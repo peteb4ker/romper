@@ -123,7 +123,7 @@
     "rollup": "^4.67.5",
     "sharp": "^0.35.5",
     "tailwindcss": "^4.1.8",
-    "tar": "^7.5.22",
+    "tar": "^8.0.2",
     "tsx": "^4.23.15",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
     "typescript-eslint": "^8.72.1",

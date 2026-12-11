@@ -9,6 +9,7 @@ import {
   setDatabaseMissingListener,
 } from "./db/utils/dbConnections.js";
 import { handle, sendEvent } from "./ipcHandle.js";
+import { isAllowedExternalUrl } from "./navigationPolicy.js";
 import { requestLocalStoreAccess } from "./security/localStoreAccessPrompt.js";
 import { checkSetupPathAccess, pathAccess } from "./security/pathAccess.js";
 import {
@@ -140,17 +141,14 @@ export function registerIpcHandlers(inMemorySettings: InMemorySettings) {
     shell.showItemInFolder(path);
   });
 
-  // Open an external link in the system browser (https only)
+  // Open a link Romper makes in the system browser. Any other URL is logged
+  // and dropped, so the renderer can't send data out in one
+  // (GHSA-378q-8jmr-34x8).
   handle("open-external", async (_event, url: string) => {
-    let parsed: URL;
-    try {
-      parsed = new URL(url);
-    } catch {
-      return { error: `Invalid URL: ${url}`, success: false };
-    }
-    if (parsed.protocol !== "https:") {
+    if (typeof url !== "string" || !isAllowedExternalUrl(url)) {
+      console.warn("[Security] Refused to open:", String(url).slice(0, 200));
       return {
-        error: `Refusing to open non-https URL: ${url}`,
+        error: "Refused to open a link Romper doesn't make",
         success: false,
       };
     }

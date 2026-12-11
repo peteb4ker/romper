@@ -91,6 +91,11 @@ vi.mock("../applicationMenu.js", () => ({
   createApplicationMenu: vi.fn(),
   registerMenuIpcHandlers: vi.fn(),
 }));
+vi.mock("../appProtocol.js", () => ({
+  APP_INDEX_URL: "app://romper/index.html",
+  registerAppProtocol: vi.fn(),
+  registerAppSchemePrivileges: vi.fn(),
+}));
 vi.mock("../security/ipcSender.js", () => ({
   enforceTrustedIpcSenders: vi.fn(),
 }));
@@ -368,7 +373,7 @@ describe("main/index.ts", () => {
     process.env.NODE_ENV = originalEnv;
   });
 
-  it("handles loadFile error in production mode", async () => {
+  it("handles a failure to load the page in production mode", async () => {
     const originalEnv = process.env.NODE_ENV;
     process.env.NODE_ENV = "production";
 
@@ -376,8 +381,8 @@ describe("main/index.ts", () => {
     const mockWindow = {
       getBounds: vi.fn(() => ({ height: 800, width: 1200, x: 0, y: 0 })),
       isMaximized: vi.fn(() => false),
-      loadFile: vi.fn().mockRejectedValue(new Error("Load file failed")),
-      loadURL: vi.fn().mockResolvedValue(undefined),
+      loadFile: vi.fn().mockResolvedValue(undefined),
+      loadURL: vi.fn().mockRejectedValue(new Error("Load file failed")),
       maximize: vi.fn(),
       on: vi.fn(),
       webContents: {
@@ -420,6 +425,54 @@ describe("main/index.ts", () => {
     );
 
     spy.mockRestore();
+  });
+
+  describe("[Q-03] the window's own scheme (GHSA-378q-8jmr-34x8)", () => {
+    async function loadIn(nodeEnv: string) {
+      const originalEnv = process.env.NODE_ENV;
+      process.env.NODE_ENV = nodeEnv;
+      vi.stubEnv("VITE_DEV_SERVER_PORT", "5173");
+      const appProtocol = await import("../appProtocol.js");
+      const { BrowserWindow } = await import("electron");
+      await import("../index");
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      process.env.NODE_ENV = originalEnv;
+      vi.unstubAllEnvs();
+      return {
+        ...appProtocol,
+        BrowserWindow: vi.mocked(BrowserWindow),
+        win: vi.mocked(BrowserWindow).mock.results[0].value,
+      };
+    }
+
+    it("serves the built page from app://romper, not file://", async () => {
+      const {
+        BrowserWindow,
+        registerAppProtocol,
+        registerAppSchemePrivileges,
+        win,
+      } = await loadIn("production");
+
+      expect(registerAppSchemePrivileges).toHaveBeenCalledTimes(1);
+      expect(registerAppProtocol).toHaveBeenCalledWith(
+        expect.stringMatching(/renderer$/),
+      );
+      // The scheme answers before the window asks for its page
+      expect(
+        vi.mocked(registerAppProtocol).mock.invocationCallOrder[0],
+      ).toBeLessThan(BrowserWindow.mock.invocationCallOrder[0]);
+      expect(win.loadURL).toHaveBeenCalledWith("app://romper/index.html");
+      expect(win.loadFile).not.toHaveBeenCalled();
+    });
+
+    it("leaves development on the Vite dev server", async () => {
+      const { registerAppProtocol, registerAppSchemePrivileges, win } =
+        await loadIn("development");
+
+      expect(registerAppSchemePrivileges).not.toHaveBeenCalled();
+      expect(registerAppProtocol).not.toHaveBeenCalled();
+      expect(win.loadURL).toHaveBeenCalledWith("http://localhost:5173");
+    });
   });
 
   describe("navigation hardening (RE-02)", () => {
@@ -484,13 +537,13 @@ describe("main/index.ts", () => {
       expect(prevented).toHaveBeenCalled();
       expect(shell.openExternal).not.toHaveBeenCalled();
       expect(warn).toHaveBeenCalledWith(
-        "[Security] Blocked navigation to:",
+        "[Security] Refused to open:",
         "file:///Users/me/Downloads/evil.html",
       );
       warn.mockRestore();
     });
 
-    it("sends external http(s) links to the browser instead of navigating", async () => {
+    it("[Q-03] sends Romper's own links to the browser instead of navigating, and drops any other site (GHSA-378q-8jmr-34x8)", async () => {
       const { handlers, shell, warn } =
         await loadWithCapturedWindow("production");
       const prevented = fire(
@@ -500,6 +553,15 @@ describe("main/index.ts", () => {
       expect(prevented).toHaveBeenCalled();
       expect(shell.openExternal).toHaveBeenCalledWith(
         "https://squarp.net/rample/manual/",
+      );
+
+      expect(
+        fire(handlers.get("will-navigate"), "https://example.com/?data=1"),
+      ).toHaveBeenCalled();
+      expect(shell.openExternal).toHaveBeenCalledTimes(1);
+      expect(warn).toHaveBeenCalledWith(
+        "[Security] Refused to open:",
+        "https://example.com/?data=1",
       );
       warn.mockRestore();
     });
@@ -562,17 +624,22 @@ describe("main/index.ts", () => {
       warn.mockRestore();
     });
 
-    it("denies popups and opens only http(s) URLs externally", async () => {
+    it("[Q-03] denies popups and opens only Romper's own links externally (GHSA-378q-8jmr-34x8)", async () => {
       const { shell, warn, windowOpenHandler } =
         await loadWithCapturedWindow("production");
-      expect(windowOpenHandler?.({ url: "https://example.com/" })).toEqual({
-        action: "deny",
-      });
-      expect(windowOpenHandler?.({ url: "file:///tmp/evil.html" })).toEqual({
-        action: "deny",
-      });
+      for (const url of [
+        "https://github.com/peteb4ker/romper/issues",
+        "https://example.com/",
+        "http://github.com/peteb4ker/romper",
+        "file:///tmp/evil.html",
+      ]) {
+        expect(windowOpenHandler?.({ url }), url).toEqual({ action: "deny" });
+      }
       expect(shell.openExternal).toHaveBeenCalledTimes(1);
-      expect(shell.openExternal).toHaveBeenCalledWith("https://example.com/");
+      expect(shell.openExternal).toHaveBeenCalledWith(
+        "https://github.com/peteb4ker/romper/issues",
+      );
+      expect(warn).toHaveBeenCalledTimes(3);
       warn.mockRestore();
     });
   });
@@ -592,8 +659,8 @@ describe("main/index.ts", () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
 
     expect(enforceTrustedIpcSenders).toHaveBeenCalledWith(ipcMain, {
-      indexPath: expect.stringContaining("renderer/index.html"),
-      kind: "file",
+      indexUrl: "app://romper/index.html",
+      kind: "app",
     });
     const enforcedAt = vi.mocked(enforceTrustedIpcSenders).mock
       .invocationCallOrder[0];
@@ -627,7 +694,7 @@ describe("main/index.ts", () => {
     vi.unstubAllEnvs();
   });
 
-  it("[Q-03] a packaged build with NODE_ENV=development loads its own file and trusts only it", async () => {
+  it("[Q-03] a packaged build with NODE_ENV=development loads its own page and trusts only it", async () => {
     const originalEnv = process.env.NODE_ENV;
     process.env.NODE_ENV = "development";
     vi.stubEnv("VITE_DEV_SERVER_PORT", "5199");
@@ -643,15 +710,15 @@ describe("main/index.ts", () => {
 
     try {
       expect(enforceTrustedIpcSenders).toHaveBeenCalledWith(ipcMain, {
-        indexPath: expect.stringContaining("renderer/index.html"),
-        kind: "file",
+        indexUrl: "app://romper/index.html",
+        kind: "app",
       });
       const win = vi.mocked(BrowserWindow).mock.results[0]?.value as {
         loadFile: ReturnType<typeof vi.fn>;
         loadURL: ReturnType<typeof vi.fn>;
       };
-      expect(win.loadFile).toHaveBeenCalled();
-      expect(win.loadURL).not.toHaveBeenCalled();
+      expect(win.loadURL).toHaveBeenCalledWith("app://romper/index.html");
+      expect(win.loadFile).not.toHaveBeenCalled();
     } finally {
       (app as { isPackaged: boolean }).isPackaged = false;
       process.env.NODE_ENV = originalEnv;

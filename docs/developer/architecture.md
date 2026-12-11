@@ -83,15 +83,49 @@ into the `error` text.
 ### The renderer is untrusted
 
 Main treats every IPC argument as hostile (RE-02, RE-03). Code for this lives
-in `electron/main/security/`.
+in `electron/main/security/`, `navigationPolicy.ts` and `appProtocol.ts`.
 
+- **Its own origin** (`appProtocol.ts`, GHSA-378q-8jmr-34x8). The built
+  renderer is served from `app://romper/index.html`, never from a `file://`
+  URL: a `file://` page can read any local file the user can (with `fetch`,
+  XHR, images, iframes, workers and `import()`), around every check below.
+  `app` is registered as a standard, secure scheme that supports `fetch`
+  (`registerAppSchemePrivileges`, when the main module loads, before the
+  app is ready), and its handler serves only regular files inside
+  `dist/renderer` for the host `romper`: the path is decoded segment by
+  segment, encoded separators and `..` are refused, and the resolved path,
+  links followed, must stay inside the folder; anything else is a 404. So
+  the page's origin is `app://romper`, the Content-Security-Policy's
+  `'self'` (`hardenProductionCsp` in `vite.config.ts`) means that origin
+  alone, and `file:` URLs are another origin the page can't read. Packaged
+  builds also turn off the `GrantFileProtocolExtraPrivileges` fuse
+  (`forge.config.cjs`), so a `file://` page would get no more than a
+  browser gives it. Development still loads the Vite dev server.
+  `tests/e2e/renderer-local-files.e2e.test.ts` tries each way of reading a
+  local file from the page, and the release's packaged-app smoke test
+  (`scripts/smoke-packaged-app.mjs`) checks the packaged window is on
+  `app://romper`, drawn, and can't read one.
+- **Navigation** (`navigationPolicy.ts`, RE-02). The window may navigate
+  only to its own page (`isAllowedAppNavigation`): the Vite origin in dev,
+  otherwise exactly `app://romper/index.html`, with any hash route or query.
+  A `file:` URL never qualifies. Popups are always denied and `<webview>` is
+  refused.
+- **Links out** (`isAllowedExternalUrl`, GHSA-378q-8jmr-34x8). A popup, a
+  navigation away from the app and the `open-external` channel open the
+  user's browser only for a link Romper makes: https on the default port,
+  no credentials, on a host in `EXTERNAL_LINK_ALLOWLIST` at or under its
+  path (`github.com/peteb4ker/romper`, `peteb4ker.github.io/romper`,
+  `squarp.net/rample`, `opensource.org/licenses`). Anything else is logged
+  (`[Security] Refused to open`) and dropped, so script in the renderer
+  can't send data out in a URL. A new link needs an entry; a unit test
+  checks every `href` and `openExternal` link in the source is on the list.
 - **Sender check** (`ipcSender.ts`). Before any handler is registered,
   `index.ts` wraps `ipcMain.handle` so every handler first checks
   `event.senderFrame`: it must be the top-level frame showing the app's own
-  page (the Vite origin in dev, the bundled `index.html` file URL otherwise;
-  the same `isAllowedAppNavigation` test the navigation guard uses).
-  Anything else throws before the handler runs. New handlers get this for
-  free; don't register them before `registerAllIpcHandlers`.
+  page (the same `isAllowedAppNavigation` test the navigation guard uses).
+  Anything else, a `file:` page included, throws before the handler runs.
+  New handlers get this for free; don't register them before
+  `registerAllIpcHandlers`.
 - **Path authorization** (`pathAccess.ts`). A channel that takes a filesystem
   path checks it with `checkPathAccess(p, { write })` (or
   `pathAccess.assertAllowed`) before touching the disk. The path is resolved

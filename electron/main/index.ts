@@ -11,6 +11,11 @@ import {
   createApplicationMenu,
   registerMenuIpcHandlers,
 } from "./applicationMenu.js";
+import {
+  APP_INDEX_URL,
+  registerAppProtocol,
+  registerAppSchemePrivileges,
+} from "./appProtocol.js";
 import { initAutoUpdater } from "./autoUpdater.js";
 import { closeAllDbConnections } from "./db/utils/dbConnections.js";
 import { registerDbIpcHandlers } from "./dbIpcHandlers.js";
@@ -24,7 +29,7 @@ import {
 import {
   type AppNavigationTarget,
   isAllowedAppNavigation,
-  isExternalHttpUrl,
+  isAllowedExternalUrl,
   resolveAppTarget,
 } from "./navigationPolicy.js";
 import { enforceTrustedIpcSenders } from "./security/ipcSender.js";
@@ -38,17 +43,21 @@ logger.log("[Romper Electron] Main process entrypoint loaded");
 
 let inMemorySettings: InMemorySettings = createSettings();
 
-const rendererIndexPath = path.resolve(__dirname, "../../renderer/index.html");
+const rendererDir = path.resolve(__dirname, "../../renderer");
 // The app's own page: the only place the window may navigate to (RE-02) and
 // the only page IPC is accepted from (RE-03). A packaged build always gets
-// its bundled file, whatever NODE_ENV or VITE_DEV_SERVER_PORT say.
+// its bundled page, whatever NODE_ENV or VITE_DEV_SERVER_PORT say, served
+// from its own scheme rather than file:// (GHSA-378q-8jmr-34x8).
 // `app.isPackaged` is readable before `ready`, so this is computed once here.
 const appTarget: AppNavigationTarget = resolveAppTarget({
-  indexPath: rendererIndexPath,
+  indexUrl: APP_INDEX_URL,
   isPackaged: app.isPackaged,
   nodeEnv: process.env.NODE_ENV,
   vitePort: process.env.VITE_DEV_SERVER_PORT,
 });
+
+// Before the app is ready, as Electron requires
+if (appTarget.kind === "app") registerAppSchemePrivileges();
 
 // ROMPER_HEADLESS=true keeps the window hidden and the app out of the way
 // (no Dock icon, no focus stealing). The e2e suite sets it so test runs
@@ -147,14 +156,14 @@ function createWindow() {
       );
     });
   } else {
-    const indexPath = rendererIndexPath;
+    const indexPath = path.join(rendererDir, "index.html");
     if (process.env.NODE_ENV !== "test") {
-      logger.log("[Romper Electron] Attempting to load:", indexPath);
+      logger.log("[Romper Electron] Attempting to load:", APP_INDEX_URL);
       if (!fs.existsSync(indexPath)) {
         console.error("[Romper Electron] index.html not found at:", indexPath);
       }
     }
-    win.loadFile(indexPath).catch((err: unknown) => {
+    win.loadURL(APP_INDEX_URL).catch((err: unknown) => {
       console.error(
         "Failed to load index.html:",
         err instanceof Error ? err.message : String(err),
@@ -173,12 +182,14 @@ function getWindowStatePath(): string {
 
 /**
  * Apply Electron navigation hardening to a window's web contents (RE-02):
- * - Deny all `window.open` / target=_blank popups, sending http(s) URLs to the
- *   user's external browser instead of opening an in-app window.
+ * - Deny all `window.open` / target=_blank popups, sending links Romper makes
+ *   (`isAllowedExternalUrl`) to the user's browser instead of opening an
+ *   in-app window. Any other URL is logged and dropped (GHSA-378q-8jmr-34x8).
  * - Allow a top-level navigation or redirect only when it stays on the app's
- *   own page (see `isAllowedAppNavigation`). Anything else is blocked; http(s)
- *   links go to the external browser, other schemes are dropped. This stops a
- *   dropped or linked local HTML file from loading with the preload bridge.
+ *   own page (see `isAllowedAppNavigation`). Anything else is blocked; links
+ *   Romper makes go to the browser, everything else is logged and dropped.
+ *   This stops a dropped or linked local HTML file from loading with the
+ *   preload bridge.
  * - Refuse `<webview>` attachment.
  *
  * Hash-router navigation doesn't trigger `will-navigate`, and a full reload
@@ -189,9 +200,7 @@ function hardenNavigation(
   appTarget: AppNavigationTarget,
 ): void {
   win.webContents.setWindowOpenHandler(({ url }) => {
-    if (isExternalHttpUrl(url)) {
-      void shell.openExternal(url);
-    }
+    openAllowedExternalUrl(url);
     return { action: "deny" };
   });
 
@@ -200,14 +209,7 @@ function hardenNavigation(
       return;
     }
     event.preventDefault();
-    if (isExternalHttpUrl(navigationUrl)) {
-      void shell.openExternal(navigationUrl);
-    } else {
-      console.warn(
-        "[Security] Blocked navigation to:",
-        navigationUrl.slice(0, 200),
-      );
-    }
+    openAllowedExternalUrl(navigationUrl);
   });
 
   win.webContents.on("will-redirect", (event, redirectUrl) => {
@@ -221,6 +223,15 @@ function hardenNavigation(
   win.webContents.on("will-attach-webview", (event) => {
     event.preventDefault();
   });
+}
+
+/** Open a link Romper makes in the user's browser; log and drop any other */
+function openAllowedExternalUrl(url: string): void {
+  if (isAllowedExternalUrl(url)) {
+    void shell.openExternal(url);
+  } else {
+    console.warn("[Security] Refused to open:", url.slice(0, 200));
+  }
 }
 
 function registerAllIpcHandlers(settings: InMemorySettings) {
@@ -251,6 +262,7 @@ function onAppReady(): void {
   logger.log("[Startup] App is starting...");
   try {
     logger.log("[Startup] App is ready. Configuring...");
+    if (appTarget.kind === "app") registerAppProtocol(rendererDir);
     createWindow();
     createApplicationMenu();
     registerMenuIpcHandlers();

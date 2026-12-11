@@ -248,7 +248,7 @@ async function checkWindow(endpoint, localFileUrl) {
 async function readWindow(webSocketUrl, localFileUrl) {
   const expression = `(async () => {
     const drawn = () =>
-      (document.getElementById("root")?.childElementCount ?? 0) > 0 &&
+      (document.getElementById("app")?.childElementCount ?? 0) > 0 &&
       document.body.innerText.trim().length > 0;
     const deadline = Date.now() + ${RENDER_TIMEOUT_MS};
     while (!drawn() && Date.now() < deadline) {

@@ -22,7 +22,7 @@ export interface LocalStoreAccessResult {
  * Let the setup wizard use a folder the user typed rather than picked
  * (RE-03). Folders already inside an allowed root pass straight through.
  * Anything else needs the user's OK in a native prompt owned by main, which
- * shows the full path; the renderer can ask for the prompt but can't answer
+ * shows the full canonical path; the renderer can ask for the prompt but can't answer
  * it. The filesystem root, the home folder and the folders above it are
  * refused outright.
  */
@@ -52,11 +52,10 @@ export async function requestLocalStoreAccess(
       granted: false,
     };
   }
-  const folder = targetPath as string;
 
   if (await isProtectedLocation(canonical)) {
     return {
-      error: `Romper can't use ${folder} as a local store. Choose a folder of its own, such as one inside Documents.`,
+      error: `Romper can't use ${canonical} as a local store. Choose a folder of its own, such as one inside Documents.`,
       granted: false,
     };
   }
@@ -65,7 +64,7 @@ export async function requestLocalStoreAccess(
     buttons: ["Use This Folder", "Cancel"],
     cancelId: 1,
     defaultId: 0,
-    detail: folder,
+    detail: canonical,
     message: "Create your Romper local store in this folder?",
     title: "Confirm Local Store Folder",
     type: "question",
@@ -77,12 +76,12 @@ export async function requestLocalStoreAccess(
 
   if (response !== 0) {
     return {
-      error: `Romper wasn't given permission to use ${folder}.`,
+      error: `Romper wasn't given permission to use ${canonical}.`,
       granted: false,
     };
   }
 
-  pathAccess.grantRoot(folder);
+  pathAccess.grantRoot(canonical);
   return { granted: true };
 }
 

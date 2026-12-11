@@ -1,32 +1,50 @@
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-
 /**
  * Where the app's own renderer page lives, which decides which navigations
- * the main window may make (RE-02).
+ * the main window may make (RE-02) and which page IPC is accepted from.
  *
  * - `dev`: the renderer is served by the Vite dev server, so any URL on that
  *   exact origin (scheme + host + port) is the app.
- * - `file`: the renderer is loaded with `loadFile`, so only that one file is
- *   the app. `URL.origin` is the opaque string `"null"` for every `file:` URL,
- *   so origins can't be compared here; the resolved file path is compared
- *   instead.
+ * - `app`: the built renderer is served from its own scheme (`appProtocol.ts`),
+ *   and only its index page, `indexUrl`, is the app. A `file:` page never is
+ *   (GHSA-378q-8jmr-34x8).
  */
 export type AppNavigationTarget =
   | { devServerOrigin: string; kind: "dev" }
-  | { indexPath: string; kind: "file" };
+  | { indexUrl: string; kind: "app" };
+
+/**
+ * A link Romper hands to the user's browser: https on the default port,
+ * no credentials, on one of these hosts at or under the path prefix
+ * (GHSA-378q-8jmr-34x8). Anything else is refused, so script in the
+ * renderer can't send data out by opening a URL of its own.
+ *
+ * These are every site Romper links to; a new link needs an entry here.
+ */
+export const EXTERNAL_LINK_ALLOWLIST: readonly {
+  host: string;
+  pathPrefix: string;
+}[] = [
+  // The project's repository and issues (About)
+  { host: "github.com", pathPrefix: "/peteb4ker/romper" },
+  // Romper's manual (status bar, Help menu)
+  { host: "peteb4ker.github.io", pathPrefix: "/romper" },
+  // The Rample manual (status bar, Help menu)
+  { host: "squarp.net", pathPrefix: "/rample" },
+  // The MIT license (About)
+  { host: "opensource.org", pathPrefix: "/licenses" },
+];
 
 /**
  * Decide whether the main window may navigate to `targetUrl`.
  *
  * Allowed:
- * - `file` target: a `file:` URL with no host whose path resolves to exactly
- *   `indexPath`. Query strings and hash fragments are ignored, so hash-router
- *   changes still work.
+ * - `app` target: a URL with the same scheme, host and port as `indexUrl`
+ *   and exactly its path. Query strings and hash fragments are ignored, so
+ *   hash-router changes and reloads still work.
  * - `dev` target: an `http:` URL whose origin equals `devServerOrigin`.
  *
- * Everything else (other local files, other origins, `data:`, `javascript:`,
- * `blob:`, custom schemes, unparseable URLs) is refused.
+ * Everything else (`file:` URLs, the app's other files, other origins,
+ * `data:`, `javascript:`, `blob:`, unparseable URLs) is refused.
  */
 export function isAllowedAppNavigation(
   targetUrl: string,
@@ -45,20 +63,34 @@ export function isAllowedAppNavigation(
     );
   }
 
-  if (url.protocol !== "file:") return false;
-  // `loadFile` produces host-less URLs; a host would mean a UNC/network path.
-  if (url.host !== "") return false;
+  const index = parseUrl(target.indexUrl);
+  return (
+    index !== null &&
+    url.protocol !== "file:" &&
+    originOf(url) === originOf(index) &&
+    url.username === "" &&
+    url.password === "" &&
+    url.pathname === index.pathname
+  );
+}
 
-  let filePath: string;
-  try {
-    // Strips query and hash; rejects encoded path separators (%2F).
-    filePath = fileURLToPath(url);
-  } catch {
+/** True for a link Romper may open in the user's browser (see the allowlist) */
+export function isAllowedExternalUrl(targetUrl: string): boolean {
+  const url = parseUrl(targetUrl);
+  if (
+    url?.protocol !== "https:" ||
+    url.port !== "" ||
+    url.username !== "" ||
+    url.password !== ""
+  ) {
     return false;
   }
-  // `fileURLToPath` output is already absolute with dot segments collapsed;
-  // it is compared as-is (not re-resolved) so a trailing slash still fails.
-  return filePath === path.resolve(target.indexPath);
+  return EXTERNAL_LINK_ALLOWLIST.some(
+    ({ host, pathPrefix }) =>
+      url.hostname === host &&
+      (url.pathname === pathPrefix ||
+        url.pathname.startsWith(`${pathPrefix}/`)),
+  );
 }
 
 /**
@@ -74,21 +106,13 @@ export function isDevelopmentMode(
   return !isPackaged && nodeEnv === "development";
 }
 
-/** True for URLs that should be handed to the user's browser. */
-export function isExternalHttpUrl(targetUrl: string): boolean {
-  const url = parseUrl(targetUrl);
-  return (
-    url !== null && (url.protocol === "http:" || url.protocol === "https:")
-  );
-}
-
 /**
  * Pick the page the app loads and trusts. Only an unpackaged development run
  * uses the Vite dev server (and only then is `vitePort` read); every other
- * run loads its own bundled `indexPath`.
+ * run loads its own page, `indexUrl`, from the app's scheme.
  */
 export function resolveAppTarget(options: {
-  indexPath: string;
+  indexUrl: string;
   isPackaged: boolean;
   nodeEnv: string | undefined;
   vitePort: string | undefined;
@@ -99,7 +123,16 @@ export function resolveAppTarget(options: {
       kind: "dev",
     };
   }
-  return { indexPath: options.indexPath, kind: "file" };
+  return { indexUrl: options.indexUrl, kind: "app" };
+}
+
+/**
+ * Scheme, host and port. `URL.origin` is the opaque `"null"` for a custom
+ * scheme in Node, though Chromium gives a registered standard scheme a real
+ * origin, so the parts are compared instead.
+ */
+function originOf(url: URL): string {
+  return `${url.protocol}//${url.host}`;
 }
 
 function parseUrl(value: string): null | URL {

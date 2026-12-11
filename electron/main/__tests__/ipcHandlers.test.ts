@@ -299,6 +299,39 @@ describe("registerIpcHandlers", () => {
     expect(shell.openExternal).not.toHaveBeenCalled();
   });
 
+  it("[Q-03] open-external opens only Romper's own links, logging any other (GHSA-378q-8jmr-34x8)", async () => {
+    const { shell } = await import("electron");
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { registerIpcHandlers } = await import("../ipcHandlers");
+    registerIpcHandlers({ localStorePath: null });
+
+    for (const url of [
+      "https://example.com/?data=1",
+      "https://github.com/someone-else/romper",
+      "https://user@github.com/peteb4ker/romper",
+    ]) {
+      const result = await ipcMainHandlers["open-external"]({}, url);
+      expect(result.success, url).toBe(false);
+      expect(warn).toHaveBeenCalledWith("[Security] Refused to open:", url);
+    }
+    const notAString = await ipcMainHandlers["open-external"](
+      {},
+      {
+        href: "https://github.com/peteb4ker/romper",
+      },
+    );
+    expect(notAString.success).toBe(false);
+    expect(shell.openExternal).not.toHaveBeenCalled();
+
+    await expect(
+      ipcMainHandlers["open-external"]({}, "https://squarp.net/rample/manual/"),
+    ).resolves.toEqual({ success: true });
+    expect(shell.openExternal).toHaveBeenCalledWith(
+      "https://squarp.net/rample/manual/",
+    );
+    warn.mockRestore();
+  });
+
   it("registers ensure-dir and creates directory", async () => {
     const { registerIpcHandlers } = await import("../ipcHandlers");
     registerIpcHandlers({ localStorePath: null });

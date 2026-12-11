@@ -95,6 +95,36 @@ describe("[UC-35] settings file", () => {
     });
   });
 
+  // GHSA-rv34-4qp3-mg9p: a key that reaches the settings object's prototype
+  // would make an inherited sdCardPath or localStorePath an allowed root
+  describe("[Q-03] keys that reach an object's prototype", () => {
+    const PROTOTYPE_KEYS = ["__proto__", "constructor", "prototype"];
+
+    it.each(PROTOTYPE_KEYS)("refuses %s as a setting key", (key) => {
+      expect(isValidSettingValue(key, { sdCardPath: "/" })).toBe(false);
+    });
+
+    it.each(PROTOTYPE_KEYS)("skips %s in the settings file", (key) => {
+      const parsed = JSON.parse(
+        `{"${key}":{"localStorePath":"/","sdCardPath":"/"},"themeMode":"dark"}`,
+      ) as Record<string, unknown>;
+
+      const settings = normalizeSettings(parsed);
+
+      expect(Object.hasOwn(settings, key)).toBe(false);
+      expect(settings.sdCardPath).toBeUndefined();
+      expect(settings.localStorePath).toBeNull();
+      expect({ ...settings }).toEqual({
+        localStorePath: null,
+        themeMode: "dark",
+      });
+    });
+
+    it("holds the settings in an object with no prototype", () => {
+      expect(Object.getPrototypeOf(normalizeSettings({}))).toBeNull();
+    });
+  });
+
   describe("writeSettingsFile", () => {
     let dir: string;
     let settingsPath: string;

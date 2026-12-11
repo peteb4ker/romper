@@ -176,6 +176,26 @@ describe("SettingsService", () => {
       expect(mockWriteSettingsFile).not.toHaveBeenCalled();
     });
 
+    it.each(["__proto__", "constructor", "prototype"])(
+      "[Q-03] refuses %s as a key and leaves the prototype, memory and file alone",
+      (key) => {
+        const before = { ...mockInMemorySettings };
+        const prototype = Object.getPrototypeOf(mockInMemorySettings);
+
+        expect(() =>
+          settingsService.writeSetting(mockInMemorySettings, key, {
+            sdCardPath: "/",
+          }),
+        ).toThrow(`Invalid value for setting ${key}`);
+
+        expect(Object.getPrototypeOf(mockInMemorySettings)).toBe(prototype);
+        expect(mockInMemorySettings.sdCardPath).toBeUndefined();
+        expect(Object.hasOwn(mockInMemorySettings, key)).toBe(false);
+        expect(mockInMemorySettings).toEqual(before);
+        expect(mockWriteSettingsFile).not.toHaveBeenCalled();
+      },
+    );
+
     it("leaves memory unchanged when the file can't be written", () => {
       mockWriteSettingsFile.mockImplementationOnce(() => {
         throw new Error("disk full");

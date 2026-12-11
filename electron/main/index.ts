@@ -29,14 +29,13 @@ import {
 import { enforceTrustedIpcSenders } from "./security/ipcSender.js";
 import { localStoreSetupService } from "./services/localStoreSetupService.js";
 import { storeCheckService } from "./services/storeCheckService.js";
+import { createSettings } from "./settingsFile.js";
 import { ServicePathManager } from "./utils/fileSystemUtils.js";
 import { logger } from "./utils/logger.js";
 
 logger.log("[Romper Electron] Main process entrypoint loaded");
 
-let inMemorySettings: InMemorySettings = {
-  localStorePath: null,
-};
+let inMemorySettings: InMemorySettings = createSettings();
 
 const isDev = process.env.NODE_ENV === "development";
 const vitePort = process.env.VITE_DEV_SERVER_PORT || "5173";

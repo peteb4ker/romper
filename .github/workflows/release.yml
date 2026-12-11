@@ -181,12 +181,14 @@ jobs:
         if: failure() && startsWith(github.ref, 'refs/tags/')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # The tag name is data: a tag can carry shell characters.
+          TAG_NAME: ${{ github.ref_name }}
         run: |
           gh issue create \
             --repo ${{ github.repository }} \
-            --title "Release ${{ github.ref_name }} blocked: preflight failed" \
+            --title "Release $TAG_NAME blocked: preflight failed" \
             --label "bug,priority:high,severity:high,Q-05" \
-            --body "Release **${{ github.ref_name }}** didn't pass preflight (tag on main and matching package.json, signing secrets, Apple credentials and agreements, SonarCloud gate). See [the run](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}).
+            --body "Release **$TAG_NAME** didn't pass preflight (tag on main and matching package.json, signing secrets, Apple credentials and agreements, SonarCloud gate). See [the run](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}).
           - [Issues](https://sonarcloud.io/project/issues?id=peteb4ker_romper&severities=CRITICAL,BLOCKER)
           - [Hotspots](https://sonarcloud.io/project/security_hotspots?id=peteb4ker_romper)
 
@@ -570,9 +572,10 @@ jobs:
         # case's status is generated from the open issues, read with gh.
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ github.ref_name }}
         run: >
           node scripts/testing-summary.mjs release-artifacts
-          --version ${{ github.ref_name }} --commit ${{ github.sha }}
+          --version "$TAG_NAME" --commit ${{ github.sha }}
           --out release-artifacts/testing-summary.json
 
       # The notes list the issues closed as completed since the previous
@@ -582,9 +585,10 @@ jobs:
         id: release-notes
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ github.ref_name }}
         run: |
           # Generate release notes using the Node.js script
-          RELEASE_NOTES=$(node scripts/generate-github-release-notes.js ${{ github.ref_name }})
+          RELEASE_NOTES=$(node scripts/generate-github-release-notes.js "$TAG_NAME")
 
           # An unsigned Windows build is only ever shipped knowingly (RE-18)
           if [ "${{ needs.preflight.outputs.windows-signed }}" = "false" ]; then

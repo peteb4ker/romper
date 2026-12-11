@@ -23,6 +23,7 @@ import { sampleService } from "./services/sampleService.js";
 import { getSdCardDialogDefaultPath } from "./services/sdCardSafety.js";
 import { settingsService } from "./services/settingsService.js";
 import { storeCheckService } from "./services/storeCheckService.js";
+import { isKnownSettingKey } from "./settingsFile.js";
 import {
   checkDiskSpaceSufficient,
   checkPathWritable,
@@ -43,6 +44,12 @@ export function registerIpcHandlers(inMemorySettings: InMemorySettings) {
   handle("read-settings", () => settingsService.readSettings(inMemorySettings));
 
   handle("write-settings", async (_event, key: string, value: unknown) => {
+    // Only the settings this version knows. Keys from a newer version are
+    // kept as loaded, but the renderer can't add any, so it can't reach the
+    // settings object's prototype (GHSA-rv34-4qp3-mg9p).
+    if (typeof key !== "string" || !isKnownSettingKey(key)) {
+      throw new Error(`Unknown setting ${String(key)}`);
+    }
     const clearing = value === null || value === undefined || value === "";
     if (PATH_SETTING_KEYS.has(key) && !clearing) {
       await pathAccess.assertAllowed(value, { write: true });

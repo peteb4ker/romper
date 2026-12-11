@@ -104,7 +104,12 @@ in `electron/main/security/`.
   - read only: files the user dropped this session (the preload reports the
     path `webUtils.getPathForFile` returns, over `register-dropped-file`).
   - `write-settings` checks `localStorePath` and `sdCardPath`, so the
-    renderer can't grant itself a root.
+    renderer can't grant itself a root. It takes only the settings this
+    version knows (`isKnownSettingKey` in `settingsFile.ts`); keys a newer
+    version saved are kept as loaded. Main holds the settings in an object
+    with no prototype (`createSettings`), and never loads or saves
+    `__proto__`, `constructor` or `prototype`, so no path setting can be
+    inherited.
   - `show-item-in-folder` checks the path as a sample source
     (`checkSampleSourceAccess`) and reveals nothing, with a console warning,
     when it is refused.

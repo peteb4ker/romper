@@ -4,7 +4,13 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { appFolder, checkAppFolder, smokeEnv } from "../smoke-packaged-app.mjs";
+import {
+  appFolder,
+  checkAppFolder,
+  devToolsEndpoint,
+  smokeEnv,
+  windowProblems,
+} from "../smoke-packaged-app.mjs";
 
 // #626: the packaged-app smoke test launched the app without its own
 // settings folder, so a local run wrote the installed app's settings.
@@ -113,6 +119,58 @@ describe("[Q-05] packaged-app smoke test app folder check", () => {
     expect(checkAppFolder(dir)).toEqual([
       "missing dist/electron/main/db/migrations/meta/_journal.json",
       "missing node_modules/better-sqlite3/package.json",
+    ]);
+  });
+});
+
+// GHSA-378q-8jmr-34x8: the fuse that stops a file:// page reading local
+// files exists only in a packaged build, and a blank window passed the
+// smoke test, so it reads the window too
+describe("[Q-03] packaged-app smoke test window check", () => {
+  const good = {
+    fonts: ["Inter", "JetBrains Mono"],
+    href: "app://romper/index.html#/kits",
+    localFile: "refused",
+    rendered: true,
+  };
+
+  it("finds the DevTools endpoint Chromium logs", () => {
+    expect(
+      devToolsEndpoint(
+        "[Startup] ...\nDevTools listening on ws://127.0.0.1:53211/devtools/browser/0b1c\n",
+      ),
+    ).toBe("http://127.0.0.1:53211");
+    expect(devToolsEndpoint("[Startup] App is starting...")).toBeNull();
+  });
+
+  it("passes the app's own page, drawn, with fonts, that can't read a local file", () => {
+    expect(windowProblems(good)).toEqual([]);
+  });
+
+  it("fails a window loaded from file:// or anywhere else", () => {
+    expect(
+      windowProblems({
+        ...good,
+        href: "file:///Applications/Romper.app/Contents/Resources/app/dist/renderer/index.html",
+      }),
+    ).toEqual([
+      "the window loaded file:///Applications/Romper.app/Contents/Resources/app/dist/renderer/index.html, not app://romper/",
+    ]);
+    expect(
+      windowProblems({ ...good, href: "app://romper.evil/" }),
+    ).toHaveLength(1);
+  });
+
+  it("fails a blank window, or one without its fonts", () => {
+    expect(windowProblems({ ...good, fonts: [], rendered: false })).toEqual([
+      "the window is blank",
+      "the window loaded no fonts",
+    ]);
+  });
+
+  it("fails a window that could read a local file", () => {
+    expect(windowProblems({ ...good, localFile: "read, status 200" })).toEqual([
+      "the window could read a local file (read, status 200)",
     ]);
   });
 });

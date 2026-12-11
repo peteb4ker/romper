@@ -1,4 +1,3 @@
-import * as path from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -11,9 +10,10 @@ import {
   withTrustedSender,
 } from "../ipcSender";
 
-const INDEX = path.resolve("/app/dist/renderer/index.html");
-const INDEX_URL = pathToFileURL(INDEX).href;
-const PROD: AppNavigationTarget = { indexPath: INDEX, kind: "file" };
+const INDEX_URL = "app://romper/index.html";
+const PROD: AppNavigationTarget = { indexUrl: INDEX_URL, kind: "app" };
+// Where the built page used to load from, before it had its own scheme
+const BUILT_INDEX_FILE = pathToFileURL("/app/dist/renderer/index.html").href;
 const DEV: AppNavigationTarget = {
   devServerOrigin: "http://localhost:5173",
   kind: "dev",
@@ -54,6 +54,27 @@ describe("ipcSender (RE-02 IPC half)", () => {
         false,
       );
       expect(isTrustedIpcSender(eventFrom(INDEX_URL), DEV)).toBe(false);
+    });
+
+    it("[Q-03] rejects every file: page, the built index.html included (GHSA-378q-8jmr-34x8)", () => {
+      for (const url of [
+        BUILT_INDEX_FILE,
+        `${BUILT_INDEX_FILE}#/kits`,
+        "file:///tmp/evil.html",
+      ]) {
+        expect(isTrustedIpcSender(eventFrom(url), PROD), url).toBe(false);
+        expect(isTrustedIpcSender(eventFrom(url), DEV), url).toBe(false);
+      }
+    });
+
+    it("rejects the app scheme's other pages and other hosts", () => {
+      for (const url of [
+        "app://romper/assets/index.js",
+        "app://romper/other.html",
+        "app://evil/index.html",
+      ]) {
+        expect(isTrustedIpcSender(eventFrom(url), PROD), url).toBe(false);
+      }
     });
 
     it("rejects subframes, missing frames and missing events", () => {

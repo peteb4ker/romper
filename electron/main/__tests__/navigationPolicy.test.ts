@@ -1,170 +1,150 @@
+import fs from "node:fs";
+import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import {
   type AppNavigationTarget,
+  EXTERNAL_LINK_ALLOWLIST,
   isAllowedAppNavigation,
+  isAllowedExternalUrl,
   isDevelopmentMode,
-  isExternalHttpUrl,
   resolveAppTarget,
 } from "../navigationPolicy";
 
-const INDEX_PATH =
-  "/Applications/Romper.app/Contents/Resources/renderer/index.html";
-const INDEX_URL = pathToFileURL(INDEX_PATH).href;
-const fileTarget: AppNavigationTarget = { indexPath: INDEX_PATH, kind: "file" };
+const INDEX_URL = "app://romper/index.html";
+const appTarget: AppNavigationTarget = { indexUrl: INDEX_URL, kind: "app" };
 const devTarget: AppNavigationTarget = {
   devServerOrigin: "http://localhost:5173",
   kind: "dev",
 };
+// Where the built page used to load from, before it had its own scheme
+const BUILT_INDEX_FILE = pathToFileURL(
+  "/Applications/Romper.app/Contents/Resources/app/dist/renderer/index.html",
+).href;
 
 describe("isAllowedAppNavigation (RE-02)", () => {
-  describe("packaged build (file: target)", () => {
+  describe("built app (app: target)", () => {
     it("allows the app's own index.html", () => {
-      expect(isAllowedAppNavigation(INDEX_URL, fileTarget)).toBe(true);
+      expect(isAllowedAppNavigation(INDEX_URL, appTarget)).toBe(true);
     });
 
     it("allows index.html with a hash route or query string", () => {
-      expect(isAllowedAppNavigation(`${INDEX_URL}#/kits`, fileTarget)).toBe(
-        true,
-      );
-      expect(isAllowedAppNavigation(`${INDEX_URL}#/about`, fileTarget)).toBe(
-        true,
-      );
+      for (const url of [
+        `${INDEX_URL}#/kits`,
+        `${INDEX_URL}#/about`,
+        `${INDEX_URL}?reload=1#/`,
+      ]) {
+        expect(isAllowedAppNavigation(url, appTarget), url).toBe(true);
+      }
+    });
+
+    it("[Q-03] trusts no file: page, not even the built index.html (GHSA-378q-8jmr-34x8)", () => {
+      for (const url of [
+        BUILT_INDEX_FILE,
+        `${BUILT_INDEX_FILE}#/kits`,
+        "file:///tmp/evil.html",
+        "file:///index.html",
+        "file://romper/index.html",
+      ]) {
+        expect(isAllowedAppNavigation(url, appTarget), url).toBe(false);
+      }
+    });
+
+    it("blocks the app's other files and paths", () => {
+      for (const url of [
+        "app://romper/",
+        "app://romper",
+        "app://romper/assets/index.js",
+        "app://romper/other.html",
+        "app://romper/index.html/",
+        "app://romper/index.html.html",
+        "app://romper/INDEX.html",
+        "app://romper/sub/index.html",
+        "app://romper//index.html",
+      ]) {
+        expect(isAllowedAppNavigation(url, appTarget), url).toBe(false);
+      }
+    });
+
+    it("compares the normalized path, so ../ that lands back on index.html is the same page", () => {
+      // WHATWG URL parsing collapses dot segments before we see the path
       expect(
-        isAllowedAppNavigation(`${INDEX_URL}?reload=1#/`, fileTarget),
+        isAllowedAppNavigation("app://romper/assets/../index.html", appTarget),
+      ).toBe(true);
+      expect(
+        isAllowedAppNavigation("app://romper/x/%2e%2e/index.html", appTarget),
       ).toBe(true);
     });
 
-    it("handles install paths with spaces and non-ASCII characters", () => {
-      const indexPath = "/Users/Zoë/My Apps/Romper.app/renderer/index.html";
-      const target: AppNavigationTarget = { indexPath, kind: "file" };
-      const url = pathToFileURL(indexPath).href;
-      expect(url).toContain("%20");
-      expect(isAllowedAppNavigation(`${url}#/kits`, target)).toBe(true);
-      expect(
-        isAllowedAppNavigation(url.replace("My%20Apps", "Other"), target),
-      ).toBe(false);
-    });
-
-    it("allows a host of localhost, which URL parsing drops for file:", () => {
-      expect(
-        isAllowedAppNavigation(`file://localhost${INDEX_PATH}`, fileTarget),
-      ).toBe(true);
-    });
-
-    it("blocks any other local file (the RE-02 hole: origin is 'null' for all file: URLs)", () => {
-      expect(new URL("file:///tmp/evil.html").origin).toBe(
-        new URL(INDEX_URL).origin,
-      );
-      expect(isAllowedAppNavigation("file:///tmp/evil.html", fileTarget)).toBe(
-        false,
-      );
-      expect(
-        isAllowedAppNavigation("file:///Users/me/Downloads/x.html", fileTarget),
-      ).toBe(false);
-    });
-
-    it("blocks other files next to index.html", () => {
-      const sibling = INDEX_URL.replace("index.html", "other.html");
-      expect(isAllowedAppNavigation(sibling, fileTarget)).toBe(false);
-      const asset = INDEX_URL.replace("index.html", "assets/index.js");
-      expect(isAllowedAppNavigation(asset, fileTarget)).toBe(false);
-    });
-
-    it("blocks look-alike paths that merely end in renderer/index.html", () => {
-      expect(
-        isAllowedAppNavigation("file:///tmp/renderer/index.html", fileTarget),
-      ).toBe(false);
-      expect(
-        isAllowedAppNavigation(`file:///tmp${INDEX_PATH}`, fileTarget),
-      ).toBe(false);
-      expect(isAllowedAppNavigation(`${INDEX_URL}.html`, fileTarget)).toBe(
-        false,
-      );
-      expect(isAllowedAppNavigation(`${INDEX_URL}/`, fileTarget)).toBe(false);
-    });
-
-    it("blocks ../ traversal that starts at index.html but leaves it", () => {
-      expect(
-        isAllowedAppNavigation(`${INDEX_URL}/../../evil.html`, fileTarget),
-      ).toBe(false);
-      expect(
-        isAllowedAppNavigation(`${INDEX_URL}/../evil.html`, fileTarget),
-      ).toBe(false);
-      expect(
-        isAllowedAppNavigation(
-          `${INDEX_URL}/%2e%2e/%2e%2e/%2e%2e/tmp/evil.html`,
-          fileTarget,
-        ),
-      ).toBe(false);
-      expect(
-        isAllowedAppNavigation(
-          "file:///Applications/Romper.app/Contents/Resources/renderer/../../../../../tmp/index.html",
-          fileTarget,
-        ),
-      ).toBe(false);
-    });
-
-    it("compares the normalized path, so ../ that lands back on index.html is the same file", () => {
-      // WHATWG URL parsing collapses dot segments before we see the path, so
-      // this is literally the app's own page, not a bypass.
-      expect(
-        isAllowedAppNavigation(
-          "file:///Applications/Romper.app/Contents/Resources/renderer/../renderer/index.html",
-          fileTarget,
-        ),
-      ).toBe(true);
+    it("blocks other hosts, ports, credentials and schemes", () => {
+      for (const url of [
+        "app://evil/index.html",
+        "app://romper.evil/index.html",
+        "app://ROMPER/index.html",
+        "app://romper:8080/index.html",
+        "app://user@romper/index.html",
+        "app://user:pass@romper/index.html",
+        "app:romper/index.html",
+        "app:/index.html",
+        "apps://romper/index.html",
+        "romper://romper/index.html",
+        "https://romper/index.html",
+        "http://romper/index.html",
+      ]) {
+        expect(isAllowedAppNavigation(url, appTarget), url).toBe(false);
+      }
     });
 
     it("blocks encoded path separators", () => {
-      const encoded = INDEX_URL.replace("/renderer/", "/renderer%2F");
-      expect(isAllowedAppNavigation(encoded, fileTarget)).toBe(false);
-    });
-
-    it("blocks file: URLs with a network host (UNC paths)", () => {
       expect(
-        isAllowedAppNavigation(`file://evil.example${INDEX_PATH}`, fileTarget),
+        isAllowedAppNavigation("app://romper/x%2F..%2Findex.html", appTarget),
+      ).toBe(false);
+      expect(
+        isAllowedAppNavigation("app://romper/%2Findex.html", appTarget),
       ).toBe(false);
     });
 
-    it("blocks case variants of the path (fail closed on case-insensitive disks)", () => {
-      expect(
-        isAllowedAppNavigation(INDEX_URL.replace("index", "INDEX"), fileTarget),
-      ).toBe(false);
-    });
-
-    it("blocks data:, javascript:, blob:, about: and custom schemes", () => {
+    it("blocks data:, javascript:, blob:, about: and other schemes", () => {
       for (const url of [
         "data:text/html,<script>alert(1)</script>",
         "data:text/html;base64,PGgxPmhpPC9oMT4=",
         "javascript:alert(1)",
-        "blob:file:///1234-5678",
+        "blob:app://romper/1234-5678",
         "about:blank",
         "chrome://settings",
         "devtools://devtools/bundled/inspector.html",
-        "romper://index.html",
         "ftp://example.com/index.html",
       ]) {
-        expect(isAllowedAppNavigation(url, fileTarget), url).toBe(false);
+        expect(isAllowedAppNavigation(url, appTarget), url).toBe(false);
       }
     });
 
     it("blocks http(s) URLs, including the dev server", () => {
-      expect(isAllowedAppNavigation("https://example.com/", fileTarget)).toBe(
+      expect(isAllowedAppNavigation("https://example.com/", appTarget)).toBe(
         false,
       );
-      expect(isAllowedAppNavigation("http://localhost:5173/", fileTarget)).toBe(
+      expect(isAllowedAppNavigation("http://localhost:5173/", appTarget)).toBe(
         false,
       );
     });
 
-    it("blocks empty and unparseable URLs", () => {
-      expect(isAllowedAppNavigation("", fileTarget)).toBe(false);
-      expect(isAllowedAppNavigation("not a url", fileTarget)).toBe(false);
-      expect(isAllowedAppNavigation("/relative/index.html", fileTarget)).toBe(
-        false,
-      );
+    it("blocks empty and unparseable URLs, and everything when the index URL is malformed", () => {
+      expect(isAllowedAppNavigation("", appTarget)).toBe(false);
+      expect(isAllowedAppNavigation("not a url", appTarget)).toBe(false);
+      expect(isAllowedAppNavigation("/index.html", appTarget)).toBe(false);
+      expect(
+        isAllowedAppNavigation(INDEX_URL, { indexUrl: "nope", kind: "app" }),
+      ).toBe(false);
+    });
+
+    it("never trusts a file: index URL, even if one were configured", () => {
+      expect(
+        isAllowedAppNavigation(BUILT_INDEX_FILE, {
+          indexUrl: BUILT_INDEX_FILE,
+          kind: "app",
+        }),
+      ).toBe(false);
     });
   });
 
@@ -213,6 +193,7 @@ describe("isAllowedAppNavigation (RE-02)", () => {
 
     it("blocks file:, data: and javascript: URLs in dev too", () => {
       expect(isAllowedAppNavigation(INDEX_URL, devTarget)).toBe(false);
+      expect(isAllowedAppNavigation(BUILT_INDEX_FILE, devTarget)).toBe(false);
       expect(isAllowedAppNavigation("file:///tmp/evil.html", devTarget)).toBe(
         false,
       );
@@ -254,23 +235,110 @@ describe("isAllowedAppNavigation (RE-02)", () => {
   });
 });
 
-describe("isExternalHttpUrl", () => {
-  it("accepts http and https URLs", () => {
-    expect(isExternalHttpUrl("https://squarp.net/rample/manual/")).toBe(true);
-    expect(isExternalHttpUrl("HTTP://EXAMPLE.COM")).toBe(true);
+describe("[Q-03] isAllowedExternalUrl (GHSA-378q-8jmr-34x8)", () => {
+  it("allows the links Romper makes", () => {
+    for (const url of [
+      "https://github.com/peteb4ker/romper",
+      "https://github.com/peteb4ker/romper/",
+      "https://github.com/peteb4ker/romper/issues",
+      "https://peteb4ker.github.io/romper/manual/",
+      "https://squarp.net/rample/manual/",
+      "https://opensource.org/licenses/MIT",
+      "https://GitHub.com/peteb4ker/romper/issues#top",
+      "https://github.com:443/peteb4ker/romper",
+    ]) {
+      expect(isAllowedExternalUrl(url), url).toBe(true);
+    }
   });
 
-  it("rejects everything else", () => {
+  it("refuses other sites, and other paths on Romper's sites", () => {
     for (const url of [
+      "https://example.com/?data=1",
+      "https://github.com/",
+      "https://github.com/peteb4ker",
+      "https://github.com/peteb4ker/romper-evil",
+      "https://github.com/someone-else/romper",
+      "https://github.com/peteb4ker/romper/../../evil/repo",
+      "https://github.com/peteb4ker/romper%2F..%2F..%2Fevil",
+      "https://gist.github.com/peteb4ker/romper",
+      "https://evil.github.io/romper/",
+      "https://peteb4ker.github.io/other/",
+      "https://squarp.net/",
+      "https://data.squarp.net/rample/x",
+      "https://opensource.org/",
+      "https://github.com.evil.example/peteb4ker/romper",
+      "https://evil.example/github.com/peteb4ker/romper",
+    ]) {
+      expect(isAllowedExternalUrl(url), url).toBe(false);
+    }
+  });
+
+  it("refuses http, other ports, credentials and other schemes", () => {
+    for (const url of [
+      "http://github.com/peteb4ker/romper",
+      "https://github.com:8443/peteb4ker/romper",
+      "https://user@github.com/peteb4ker/romper",
+      "https://user:pass@github.com/peteb4ker/romper",
       "file:///tmp/evil.html",
       "data:text/html,hi",
       "javascript:alert(1)",
       "mailto:someone@example.com",
       "smb://server/share",
+      "app://romper/index.html",
       "",
       "not a url",
     ]) {
-      expect(isExternalHttpUrl(url), url).toBe(false);
+      expect(isAllowedExternalUrl(url), url).toBe(false);
+    }
+  });
+
+  it("names each host once, by hostname, with an absolute path prefix", () => {
+    const hosts = EXTERNAL_LINK_ALLOWLIST.map(({ host }) => host);
+    expect(new Set(hosts).size).toBe(hosts.length);
+    for (const { host, pathPrefix } of EXTERNAL_LINK_ALLOWLIST) {
+      expect(host).toBe(host.toLowerCase());
+      expect(host).not.toMatch(/[:/]/);
+      expect(pathPrefix).toMatch(/^\/[^/]/);
+      expect(pathPrefix.endsWith("/")).toBe(false);
+    }
+  });
+});
+
+// A link that isn't on the allowlist does nothing when clicked, so every
+// link in the app's source must be on it
+describe("[Q-03] every link Romper makes is on the allowlist", () => {
+  const ROOT = path.resolve(__dirname, "../../..");
+  const SOURCES = ["app/renderer", "electron/main"];
+
+  function sourceFiles(dir: string): string[] {
+    return fs
+      .readdirSync(dir, { recursive: true, withFileTypes: true })
+      .filter(
+        (entry) =>
+          entry.isFile() &&
+          /\.tsx?$/.test(entry.name) &&
+          !entry.parentPath.includes("__tests__"),
+      )
+      .map((entry) => path.join(entry.parentPath, entry.name));
+  }
+
+  it("finds the links and allows each one", () => {
+    const links = new Set<string>();
+    for (const dir of SOURCES) {
+      for (const file of sourceFiles(path.join(ROOT, dir))) {
+        const code = fs.readFileSync(file, "utf8");
+        for (const match of code.matchAll(
+          /(?:href=|openExternal\(\s*)"(https?:\/\/[^"]+)"/g,
+        )) {
+          links.add(match[1]);
+        }
+      }
+    }
+
+    // About, the status bar and the Help menu link to all four sites
+    expect(links.size).toBeGreaterThanOrEqual(EXTERNAL_LINK_ALLOWLIST.length);
+    for (const link of links) {
+      expect(isAllowedExternalUrl(link), link).toBe(true);
     }
   });
 });
@@ -291,15 +359,15 @@ describe("[Q-03] isDevelopmentMode", () => {
 });
 
 describe("[Q-03] resolveAppTarget", () => {
-  const base = { indexPath: INDEX_PATH, vitePort: "5199" };
+  const base = { indexUrl: INDEX_URL, vitePort: "5199" };
 
-  it("trusts only the bundled file when packaged, ignoring NODE_ENV and the dev port", () => {
+  it("trusts only its own page when packaged, ignoring NODE_ENV and the dev port", () => {
     const target = resolveAppTarget({
       ...base,
       isPackaged: true,
       nodeEnv: "development",
     });
-    expect(target).toEqual({ indexPath: INDEX_PATH, kind: "file" });
+    expect(target).toEqual({ indexUrl: INDEX_URL, kind: "app" });
     expect(isAllowedAppNavigation("http://localhost:5199/", target)).toBe(
       false,
     );
@@ -316,7 +384,7 @@ describe("[Q-03] resolveAppTarget", () => {
     ).toEqual({ devServerOrigin: "http://localhost:5199", kind: "dev" });
     expect(
       resolveAppTarget({
-        indexPath: INDEX_PATH,
+        indexUrl: INDEX_URL,
         isPackaged: false,
         nodeEnv: "development",
         vitePort: undefined,
@@ -324,9 +392,9 @@ describe("[Q-03] resolveAppTarget", () => {
     ).toEqual({ devServerOrigin: "http://localhost:5173", kind: "dev" });
   });
 
-  it("uses the bundled file when unpackaged outside development", () => {
+  it("uses its own page when unpackaged outside development", () => {
     expect(
       resolveAppTarget({ ...base, isPackaged: false, nodeEnv: "production" }),
-    ).toEqual({ indexPath: INDEX_PATH, kind: "file" });
+    ).toEqual({ indexUrl: INDEX_URL, kind: "app" });
   });
 });

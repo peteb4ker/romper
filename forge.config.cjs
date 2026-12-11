@@ -127,6 +127,10 @@ const config = {
     // this project does not currently package with asar, and enabling it has
     // native-module (better-sqlite3) implications that are out of scope here.
     //
+    // GrantFileProtocolExtraPrivileges is off: a file:// page gets no more
+    // access than in a browser (GHSA-378q-8jmr-34x8). The window is served
+    // from its own app:// scheme instead (electron/main/appProtocol.ts).
+    //
     // Fuses are flipped during forge packaging, before the out-of-band macOS
     // signing step in .github/workflows/release.yml, so the signature covers
     // the fused binary.
@@ -136,6 +140,7 @@ const config = {
       [FuseV1Options.EnableEmbeddedAsarIntegrityValidation]: false,
       [FuseV1Options.EnableNodeCliInspectArguments]: false,
       [FuseV1Options.EnableNodeOptionsEnvironmentVariable]: false,
+      [FuseV1Options.GrantFileProtocolExtraPrivileges]: false,
       [FuseV1Options.OnlyLoadAppFromAsar]: false,
       [FuseV1Options.RunAsNode]: false,
     }),

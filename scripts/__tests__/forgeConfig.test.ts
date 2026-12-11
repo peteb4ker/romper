@@ -26,3 +26,28 @@ describe("[Q-05] forge.config.cjs DMG maker", () => {
     expect(dmgConfig?.name).toBe("Romper");
   });
 });
+
+describe("[Q-03] forge.config.cjs fuses", () => {
+  const { FuseV1Options } = require("@electron/fuses") as {
+    FuseV1Options: Record<string, number>;
+  };
+  const fuses = (
+    config as unknown as {
+      plugins: { fusesConfig?: Record<string, unknown> }[];
+    }
+  ).plugins.find((plugin) => plugin.fusesConfig)?.fusesConfig;
+
+  // GHSA-378q-8jmr-34x8: on by default, it lets a file:// page read any
+  // local file
+  it("gives file:// pages no extra privileges", () => {
+    expect(fuses?.[FuseV1Options.GrantFileProtocolExtraPrivileges]).toBe(false);
+  });
+
+  it("keeps the binary from running as Node", () => {
+    expect(fuses?.[FuseV1Options.RunAsNode]).toBe(false);
+    expect(fuses?.[FuseV1Options.EnableNodeOptionsEnvironmentVariable]).toBe(
+      false,
+    );
+    expect(fuses?.[FuseV1Options.EnableNodeCliInspectArguments]).toBe(false);
+  });
+});

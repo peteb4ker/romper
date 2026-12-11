@@ -15,6 +15,12 @@ const appVersion: string = JSON.parse(
 // leaving the dev CSP (which must allow the Vite HMR websocket) untouched.
 // The dev `connect-src ws://localhost:*` is removed from packaged builds and
 // `base-uri` / `frame-ancestors` / `object-src` are added.
+//
+// The built page is served from app://romper (electron/main/appProtocol.ts),
+// so `'self'` is that origin alone: the page's own scripts, styles, fonts
+// and images. `file:` URLs are another origin and match nothing here
+// (GHSA-378q-8jmr-34x8). `blob:` covers the workers the page makes from its
+// own code, and `data:` the images it inlines.
 function hardenProductionCsp(): Plugin {
   const productionCsp = [
     "default-src 'self'",

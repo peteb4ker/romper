@@ -12,10 +12,12 @@ import {
  * from the app's own renderer page, in the top-level frame. "The app's own
  * page" is the same test the window's navigation guard uses
  * (`isAllowedAppNavigation`): the Vite dev server origin in development,
- * exactly the bundled `index.html` otherwise (hash route and query ignored).
+ * exactly `app://romper/index.html` otherwise (hash route and query
+ * ignored). A `file:` page is never trusted (GHSA-378q-8jmr-34x8).
  *
- * Anything else (another local file the window was navigated to, a subframe,
- * a destroyed frame) is rejected before the handler sees its arguments.
+ * Anything else (a local file or other page the window was navigated to, a
+ * subframe, a destroyed frame) is rejected before the handler sees its
+ * arguments.
  */
 
 type Handler = Parameters<IpcMain["handle"]>[1];

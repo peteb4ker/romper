@@ -19,7 +19,9 @@ describe("requestLocalStoreAccess (RE-03)", () => {
   const sender = { id: 7 } as never;
 
   beforeEach(() => {
-    tmp = fs.mkdtempSync(path.join(os.tmpdir(), "romper-store-prompt-"));
+    tmp = fs.realpathSync(
+      fs.mkdtempSync(path.join(os.tmpdir(), "romper-store-prompt-")),
+    );
     pathAccess.reset();
     vi.mocked(dialog.showMessageBox).mockResolvedValue({
       checkboxChecked: false,
@@ -56,6 +58,38 @@ describe("requestLocalStoreAccess (RE-03)", () => {
     expect((await pathAccess.check(path.join(target, "A0"), "write")).ok).toBe(
       true,
     );
+  });
+
+  it("[Q-03] shows and grants the canonical path, not the typed one", async () => {
+    const real = path.join(tmp, "documents", "romper");
+    // path.join would normalize the dots away, so build the string by hand
+    const typed = `${real}${path.sep}..${path.sep}..${path.sep}launch-agents`;
+    const canonical = path.join(tmp, "launch-agents");
+    const result = await requestLocalStoreAccess(sender, typed);
+
+    expect(result).toEqual({ granted: true });
+    expect(dialog.showMessageBox).toHaveBeenCalledWith(
+      parentWindow,
+      expect.objectContaining({ detail: canonical }),
+    );
+    expect(
+      (await pathAccess.check(path.join(canonical, "A0"), "write")).ok,
+    ).toBe(true);
+    // Only the canonical folder was granted: its sibling stays refused
+    expect(
+      (await pathAccess.check(path.join(tmp, "documents"), "write")).ok,
+    ).toBe(false);
+  });
+
+  it("[Q-03] names the canonical path when the user cancels", async () => {
+    vi.mocked(dialog.showMessageBox).mockResolvedValue({
+      checkboxChecked: false,
+      response: 1,
+    });
+    const typed = `${tmp}${path.sep}documents${path.sep}..${path.sep}launch-agents`;
+    const result = await requestLocalStoreAccess(sender, typed);
+    expect(result.error).toContain(path.join(tmp, "launch-agents"));
+    expect(result.error).not.toContain("..");
   });
 
   it("grants nothing when the user cancels", async () => {

@@ -25,6 +25,7 @@ import {
   type AppNavigationTarget,
   isAllowedAppNavigation,
   isExternalHttpUrl,
+  resolveAppTarget,
 } from "./navigationPolicy.js";
 import { enforceTrustedIpcSenders } from "./security/ipcSender.js";
 import { localStoreSetupService } from "./services/localStoreSetupService.js";
@@ -37,15 +38,17 @@ logger.log("[Romper Electron] Main process entrypoint loaded");
 
 let inMemorySettings: InMemorySettings = createSettings();
 
-const isDev = process.env.NODE_ENV === "development";
-const vitePort = process.env.VITE_DEV_SERVER_PORT || "5173";
-const devServerUrl = `http://localhost:${vitePort}`;
 const rendererIndexPath = path.resolve(__dirname, "../../renderer/index.html");
 // The app's own page: the only place the window may navigate to (RE-02) and
-// the only page IPC is accepted from (RE-03).
-const appTarget: AppNavigationTarget = isDev
-  ? { devServerOrigin: devServerUrl, kind: "dev" }
-  : { indexPath: rendererIndexPath, kind: "file" };
+// the only page IPC is accepted from (RE-03). A packaged build always gets
+// its bundled file, whatever NODE_ENV or VITE_DEV_SERVER_PORT say.
+// `app.isPackaged` is readable before `ready`, so this is computed once here.
+const appTarget: AppNavigationTarget = resolveAppTarget({
+  indexPath: rendererIndexPath,
+  isPackaged: app.isPackaged,
+  nodeEnv: process.env.NODE_ENV,
+  vitePort: process.env.VITE_DEV_SERVER_PORT,
+});
 
 // ROMPER_HEADLESS=true keeps the window hidden and the app out of the way
 // (no Dock icon, no focus stealing). The e2e suite sets it so test runs
@@ -136,8 +139,8 @@ function createWindow() {
     }
   });
 
-  if (isDev) {
-    win.loadURL(devServerUrl).catch((err: unknown) => {
+  if (appTarget.kind === "dev") {
+    win.loadURL(appTarget.devServerOrigin).catch((err: unknown) => {
       console.error(
         "Failed to load URL:",
         err instanceof Error ? err.message : String(err),

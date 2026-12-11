@@ -61,12 +61,45 @@ export function isAllowedAppNavigation(
   return filePath === path.resolve(target.indexPath);
 }
 
+/**
+ * The one definition of development mode: an unpackaged build started with
+ * `NODE_ENV=development`. An installed (packaged) build is never in
+ * development mode, whatever the environment says, so it can't be pointed at
+ * a dev server by a stray `NODE_ENV` or `VITE_DEV_SERVER_PORT`.
+ */
+export function isDevelopmentMode(
+  isPackaged: boolean,
+  nodeEnv: string | undefined,
+): boolean {
+  return !isPackaged && nodeEnv === "development";
+}
+
 /** True for URLs that should be handed to the user's browser. */
 export function isExternalHttpUrl(targetUrl: string): boolean {
   const url = parseUrl(targetUrl);
   return (
     url !== null && (url.protocol === "http:" || url.protocol === "https:")
   );
+}
+
+/**
+ * Pick the page the app loads and trusts. Only an unpackaged development run
+ * uses the Vite dev server (and only then is `vitePort` read); every other
+ * run loads its own bundled `indexPath`.
+ */
+export function resolveAppTarget(options: {
+  indexPath: string;
+  isPackaged: boolean;
+  nodeEnv: string | undefined;
+  vitePort: string | undefined;
+}): AppNavigationTarget {
+  if (isDevelopmentMode(options.isPackaged, options.nodeEnv)) {
+    return {
+      devServerOrigin: `http://localhost:${options.vitePort || "5173"}`,
+      kind: "dev",
+    };
+  }
+  return { indexPath: options.indexPath, kind: "file" };
 }
 
 function parseUrl(value: string): null | URL {

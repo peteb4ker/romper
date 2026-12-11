@@ -78,8 +78,7 @@ export function isAllowedAppNavigation(
 export function isAllowedExternalUrl(targetUrl: string): boolean {
   const url = parseUrl(targetUrl);
   if (
-    !url ||
-    url.protocol !== "https:" ||
+    url?.protocol !== "https:" ||
     url.port !== "" ||
     url.username !== "" ||
     url.password !== ""

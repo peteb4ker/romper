@@ -3,7 +3,7 @@ import fs from "node:fs";
 import type { InMemorySettings } from "./types/settings.js";
 
 import { validateLocalStoreAndDb } from "./localStoreValidator.js";
-import { normalizeSettings } from "./settingsFile.js";
+import { createSettings, normalizeSettings } from "./settingsFile.js";
 import { logger } from "./utils/logger.js";
 
 export interface WindowState {
@@ -19,16 +19,16 @@ export function loadSettings(settingsPath: string): InMemorySettings {
 
   if (!fs.existsSync(settingsPath)) {
     logger.log("[Settings] Settings file not found - will use empty settings");
-    return { localStorePath: null };
+    return createSettings();
   }
 
-  let settings: InMemorySettings = { localStorePath: null };
+  let settings = createSettings();
   try {
     const fileContent = fs.readFileSync(settingsPath, "utf-8");
 
     if (fileContent.length === 0) {
       logger.log("[Settings] Settings file is empty - using empty settings");
-      return { localStorePath: null };
+      return createSettings();
     }
 
     const parsed = JSON.parse(fileContent);

@@ -15,27 +15,50 @@ const KNOWN_SETTING_CHECKS: Record<KnownSettingKey, (v: unknown) => boolean> = {
   themeMode: (v) => v === "dark" || v === "light" || v === "system",
 };
 
+/**
+ * Keys that reach an object's prototype. Never a setting: an inherited
+ * `sdCardPath` or `localStorePath` would make any folder an allowed root.
+ */
+const PROTOTYPE_KEYS: ReadonlySet<string> = new Set([
+  "__proto__",
+  "constructor",
+  "prototype",
+]);
+
+/**
+ * Empty in-memory settings. The object has no prototype, so a setting that
+ * isn't saved reads as undefined, never as something inherited.
+ */
+export function createSettings(): InMemorySettings {
+  const settings = Object.create(null) as InMemorySettings;
+  settings.localStorePath = null;
+  return settings;
+}
+
 export function isKnownSettingKey(key: string): key is KnownSettingKey {
   return Object.hasOwn(KNOWN_SETTING_CHECKS, key);
 }
 
 /**
  * Whether `value` may be saved under `key`. Known settings must have the
- * right type; other keys are kept as they are.
+ * right type; a key that reaches an object's prototype is refused; other
+ * keys are kept as they are.
  */
 export function isValidSettingValue(key: string, value: unknown): boolean {
+  if (PROTOTYPE_KEYS.has(key)) return false;
   return isKnownSettingKey(key) ? KNOWN_SETTING_CHECKS[key](value) : true;
 }
 
 /**
  * Turn the parsed settings file into in-memory settings. Every key is kept,
  * known or not, except a known setting whose value has the wrong type,
- * which is dropped so its default applies.
+ * which is dropped so its default applies, and a key that reaches an
+ * object's prototype.
  */
 export function normalizeSettings(
   parsed: Record<string, unknown>,
 ): InMemorySettings {
-  const settings: InMemorySettings = { localStorePath: null };
+  const settings = createSettings();
   for (const [key, value] of Object.entries(parsed)) {
     if (isValidSettingValue(key, value)) {
       settings[key] = value;

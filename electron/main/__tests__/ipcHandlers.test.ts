@@ -184,9 +184,34 @@ describe("registerIpcHandlers", () => {
 
     const { registerIpcHandlers } = await import("../ipcHandlers");
     registerIpcHandlers(inMemorySettings);
-    await ipcMainHandlers["write-settings"]({}, "baz", 42);
-    expect(inMemorySettings.baz).toBe(42);
+    await ipcMainHandlers["write-settings"]({}, "themeMode", "dark");
+    expect(inMemorySettings.themeMode).toBe("dark");
+    expect(inMemorySettings.foo).toBe("bar");
   });
+
+  it.each([
+    "baz",
+    "theme",
+    "__proto__",
+    "constructor",
+    "prototype",
+    "toString",
+  ])(
+    "[Q-03] write-settings refuses %s, a key that isn't a setting",
+    async (key) => {
+      const { settingsService } =
+        await import("../services/settingsService.js");
+      const { registerIpcHandlers } = await import("../ipcHandlers");
+      const inMemorySettings: InMemorySettings = { localStorePath: null };
+      registerIpcHandlers(inMemorySettings);
+
+      await expect(
+        ipcMainHandlers["write-settings"]({}, key, { sdCardPath: "/" }),
+      ).rejects.toThrow(`Unknown setting ${key}`);
+      expect(settingsService.writeSetting).not.toHaveBeenCalled();
+      expect(inMemorySettings.sdCardPath).toBeUndefined();
+    },
+  );
 
   it("[Q-02] closes the old store's database when the local store changes (RE-81)", async () => {
     const { settingsService } = await import("../services/settingsService.js");
@@ -205,7 +230,7 @@ describe("registerIpcHandlers", () => {
       "localStorePath",
       "/stores/one",
     );
-    await ipcMainHandlers["write-settings"]({}, "theme", "dark");
+    await ipcMainHandlers["write-settings"]({}, "themeMode", "dark");
     expect(closeAllDbConnections).not.toHaveBeenCalled();
 
     await ipcMainHandlers["write-settings"](

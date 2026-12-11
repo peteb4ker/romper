@@ -4,7 +4,9 @@ import { describe, expect, it } from "vitest";
 import {
   type AppNavigationTarget,
   isAllowedAppNavigation,
+  isDevelopmentMode,
   isExternalHttpUrl,
+  resolveAppTarget,
 } from "../navigationPolicy";
 
 const INDEX_PATH =
@@ -270,5 +272,61 @@ describe("isExternalHttpUrl", () => {
     ]) {
       expect(isExternalHttpUrl(url), url).toBe(false);
     }
+  });
+});
+
+describe("[Q-03] isDevelopmentMode", () => {
+  it("is false for a packaged build, whatever NODE_ENV says", () => {
+    expect(isDevelopmentMode(true, "development")).toBe(false);
+    expect(isDevelopmentMode(true, "production")).toBe(false);
+    expect(isDevelopmentMode(true, undefined)).toBe(false);
+  });
+
+  it("is true only for an unpackaged build with NODE_ENV=development", () => {
+    expect(isDevelopmentMode(false, "development")).toBe(true);
+    expect(isDevelopmentMode(false, "production")).toBe(false);
+    expect(isDevelopmentMode(false, "test")).toBe(false);
+    expect(isDevelopmentMode(false, undefined)).toBe(false);
+  });
+});
+
+describe("[Q-03] resolveAppTarget", () => {
+  const base = { indexPath: INDEX_PATH, vitePort: "5199" };
+
+  it("trusts only the bundled file when packaged, ignoring NODE_ENV and the dev port", () => {
+    const target = resolveAppTarget({
+      ...base,
+      isPackaged: true,
+      nodeEnv: "development",
+    });
+    expect(target).toEqual({ indexPath: INDEX_PATH, kind: "file" });
+    expect(isAllowedAppNavigation("http://localhost:5199/", target)).toBe(
+      false,
+    );
+    expect(isAllowedAppNavigation(INDEX_URL, target)).toBe(true);
+  });
+
+  it("uses the dev server (default port 5173) when unpackaged in development", () => {
+    expect(
+      resolveAppTarget({
+        ...base,
+        isPackaged: false,
+        nodeEnv: "development",
+      }),
+    ).toEqual({ devServerOrigin: "http://localhost:5199", kind: "dev" });
+    expect(
+      resolveAppTarget({
+        indexPath: INDEX_PATH,
+        isPackaged: false,
+        nodeEnv: "development",
+        vitePort: undefined,
+      }),
+    ).toEqual({ devServerOrigin: "http://localhost:5173", kind: "dev" });
+  });
+
+  it("uses the bundled file when unpackaged outside development", () => {
+    expect(
+      resolveAppTarget({ ...base, isPackaged: false, nodeEnv: "production" }),
+    ).toEqual({ indexPath: INDEX_PATH, kind: "file" });
   });
 });

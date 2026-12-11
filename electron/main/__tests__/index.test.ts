@@ -626,4 +626,36 @@ describe("main/index.ts", () => {
     process.env.NODE_ENV = originalEnv;
     vi.unstubAllEnvs();
   });
+
+  it("[Q-03] a packaged build with NODE_ENV=development loads its own file and trusts only it", async () => {
+    const originalEnv = process.env.NODE_ENV;
+    process.env.NODE_ENV = "development";
+    vi.stubEnv("VITE_DEV_SERVER_PORT", "5199");
+    const { app, BrowserWindow, ipcMain } = await import("electron");
+    (app as { isPackaged: boolean }).isPackaged = true;
+    const { createApplicationMenu } = await import("../applicationMenu.js");
+    vi.mocked(createApplicationMenu).mockImplementation(() => {});
+    const { enforceTrustedIpcSenders } =
+      await import("../security/ipcSender.js");
+
+    await import("../index");
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    try {
+      expect(enforceTrustedIpcSenders).toHaveBeenCalledWith(ipcMain, {
+        indexPath: expect.stringContaining("renderer/index.html"),
+        kind: "file",
+      });
+      const win = vi.mocked(BrowserWindow).mock.results[0]?.value as {
+        loadFile: ReturnType<typeof vi.fn>;
+        loadURL: ReturnType<typeof vi.fn>;
+      };
+      expect(win.loadFile).toHaveBeenCalled();
+      expect(win.loadURL).not.toHaveBeenCalled();
+    } finally {
+      (app as { isPackaged: boolean }).isPackaged = false;
+      process.env.NODE_ENV = originalEnv;
+      vi.unstubAllEnvs();
+    }
+  });
 });

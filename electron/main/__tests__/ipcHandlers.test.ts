@@ -143,6 +143,10 @@ vi.mock("../security/pathAccess.js", () => ({
   },
 }));
 
+vi.mock("../security/sampleSourceAccess.js", () => ({
+  checkSampleSourceAccess: vi.fn(() => Promise.resolve({ ok: true })),
+}));
+
 vi.mock("../security/localStoreAccessPrompt.js", () => ({
   requestLocalStoreAccess: vi.fn(() => Promise.resolve({ granted: true })),
 }));
@@ -893,6 +897,49 @@ describe("registerIpcHandlers - path authorization (RE-03)", () => {
       message: DENIED.error,
     });
     expect(archiveService.downloadAndExtractArchive).not.toHaveBeenCalled();
+  });
+
+  describe("[Q-03] [UC-25] show-item-in-folder", () => {
+    async function reveal(path: unknown, settings = {}) {
+      const { shell } = await import("electron");
+      const { checkSampleSourceAccess } =
+        await import("../security/sampleSourceAccess.js");
+      await setup(settings);
+      await ipcMainHandlers["show-item-in-folder"]({}, path);
+      return { checkSampleSourceAccess, shell };
+    }
+
+    it("reveals a path the renderer may read", async () => {
+      const settings = { localStorePath: "/store" };
+      const { checkSampleSourceAccess, shell } = await reveal(
+        "/store/samples/kick.wav",
+        settings,
+      );
+      expect(checkSampleSourceAccess).toHaveBeenCalledWith(
+        settings,
+        "/store/samples/kick.wav",
+      );
+      expect(shell.showItemInFolder).toHaveBeenCalledWith(
+        "/store/samples/kick.wav",
+      );
+    });
+
+    it.each([
+      ["a path outside every root", "/Users/me/Library/LaunchAgents"],
+      ["a non-string", { path: "/store/kick.wav" }],
+      ["a relative path", "samples/kick.wav"],
+    ])("refuses %s and reveals nothing", async (_label, path) => {
+      const access = await import("../security/sampleSourceAccess.js");
+      vi.mocked(access.checkSampleSourceAccess).mockResolvedValueOnce(DENIED);
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      const { shell } = await reveal(path);
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining("Refused show-item-in-folder"),
+      );
+      warn.mockRestore();
+      expect(access.checkSampleSourceAccess).toHaveBeenCalledWith({}, path);
+      expect(shell.showItemInFolder).not.toHaveBeenCalled();
+    });
   });
 
   it("write-settings refuses a path setting outside the roots", async () => {

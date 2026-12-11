@@ -221,8 +221,11 @@ async function runWizardTest(
       }),
   ]);
 
-  // Main asked the user to approve the typed folder before writing to it
-  expect(await getLocalStorePromptsShown(electronApp)).toEqual([targetPath]);
+  // Main asked the user to approve the folder before writing to it, showing
+  // its canonical path (the temp folder may sit behind a symlink)
+  expect(await getLocalStorePromptsShown(electronApp)).toEqual([
+    path.join(await fs.realpath(tempDir), path.basename(targetPath)),
+  ]);
 
   // Assert that the db exists
   const dbPath = path.join(targetPath, ".romperdb", "romper.sqlite");

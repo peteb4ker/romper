@@ -11,6 +11,7 @@ import {
 import { handle, sendEvent } from "./ipcHandle.js";
 import { requestLocalStoreAccess } from "./security/localStoreAccessPrompt.js";
 import { checkSetupPathAccess, pathAccess } from "./security/pathAccess.js";
+import { checkSampleSourceAccess } from "./security/sampleSourceAccess.js";
 import {
   archiveService,
   getFactorySamplesArchiveUrl,
@@ -129,8 +130,16 @@ export function registerIpcHandlers(inMemorySettings: InMemorySettings) {
   });
 
   // Show item in folder handler
-  handle("show-item-in-folder", (_event, path: string) => {
-    shell.showItemInFolder(path);
+  // The renderer is untrusted (RE-03): reveal only a file it may read, as
+  // sample paths are checked. The contract returns void, so a refusal is
+  // logged and nothing is revealed.
+  handle("show-item-in-folder", async (_event, path: unknown) => {
+    const access = await checkSampleSourceAccess(inMemorySettings, path);
+    if (!access.ok) {
+      console.warn(`Refused show-item-in-folder: ${access.error}`);
+      return;
+    }
+    shell.showItemInFolder(path as string);
   });
 
   // Open an external link in the system browser (https only)

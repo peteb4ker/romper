@@ -105,6 +105,11 @@ in `electron/main/security/`.
     path `webUtils.getPathForFile` returns, over `register-dropped-file`).
   - `write-settings` checks `localStorePath` and `sdCardPath`, so the
     renderer can't grant itself a root.
+  - `show-item-in-folder` checks the path as a sample source
+    (`checkSampleSourceAccess`) and reveals nothing, with a console warning,
+    when it is refused.
+  - The prompt for a typed local store folder (`requestLocalStoreAccess`)
+    shows and grants the canonical path, never the text as typed.
 
   The check is asynchronous (`fs.promises`) and runs under the card
   watchdog (`withCardWatchdog`), so a path on a card whose driver stopped

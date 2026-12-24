@@ -41,6 +41,15 @@ export function registerAppProtocol(rootDir: string): void {
  * - `supportFetchAPI`: the page can `fetch` its own files.
  */
 export function registerAppSchemePrivileges(): void {
+  // Electron answers each request on the scheme with Node's Request and
+  // Response (undici), which Node loads the first time one is used. Load it
+  // now, while the main module loads, rather than inside the first request:
+  // there, on CI, it once found the global `performance` missing ("Cannot
+  // read properties of undefined (reading 'markResourceTiming')") and the
+  // window never loaded.
+  if (typeof Response !== "function") {
+    throw new TypeError("Node's fetch implementation is missing");
+  }
   protocol.registerSchemesAsPrivileged([
     {
       privileges: { secure: true, standard: true, supportFetchAPI: true },

@@ -263,6 +263,58 @@ describe("useKitBankNavigation", () => {
       expect(result.current.focusedKit).toBe("B0");
     });
 
+    it("[UC-10] keeps the focused kit when an edit changes the kits", () => {
+      const { rerender, result } = renderHook(
+        (props) => useKitBankNavigation(props),
+        { initialProps: defaultProps },
+      );
+      act(() => {
+        result.current.setFocusedKit("A1");
+      });
+
+      // Starring A1 returns a new kit list; focus used to jump to A0
+      rerender({
+        ...defaultProps,
+        kits: defaultProps.kits.map((kit) =>
+          kit.name === "A1" ? { ...kit, is_favorite: true } : kit,
+        ),
+      });
+
+      expect(result.current.focusedKit).toBe("A1");
+    });
+
+    it("focuses the bank's first kit when the focused kit is gone", () => {
+      const { rerender, result } = renderHook(
+        (props) => useKitBankNavigation(props),
+        { initialProps: defaultProps },
+      );
+      act(() => {
+        result.current.setFocusedKit("A1");
+      });
+
+      rerender({
+        ...defaultProps,
+        kits: defaultProps.kits.filter((kit) => kit.name !== "A1"),
+      });
+
+      expect(result.current.focusedKit).toBe("A0");
+    });
+
+    it("[UC-07] keeps a focused kit in the bank the grid scrolls to", () => {
+      const { result } = renderHook(() => useKitBankNavigation(defaultProps));
+      act(() => {
+        result.current.setSelectedBank("B");
+      });
+
+      // An arrow key moves up to A1, and the grid scrolls to bank A
+      act(() => {
+        result.current.setFocusedKit("A1");
+        result.current.handleVisibleBankChange("A");
+      });
+
+      expect(result.current.focusedKit).toBe("A1");
+    });
+
     it("should not update focused kit for bank without kits", () => {
       const { result } = renderHook(() => useKitBankNavigation(defaultProps));
 

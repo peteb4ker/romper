@@ -57,15 +57,15 @@ This is one pattern with four passes. It doesn't add patterns to a kit.
 
 ### 2. Pads you can read at a glance
 
-| State | Looks like |
-|-------|------------|
-| Off | Dark cap, alternating shade by beat, as now |
-| Soft | Dim cap with an outline in the voice's color |
-| Normal | Full voice color |
-| Hard | Full voice color, a bright bar along the top, and a glow |
-| Firing | The whole cap flashes |
-| Won't play this loop | Faded, while the beat plays |
-| Plays in other loops | Outline only, in a loop view |
+| State                | Looks like                                               |
+| -------------------- | -------------------------------------------------------- |
+| Off                  | Dark cap, alternating shade by beat, as now              |
+| Soft                 | Dim cap with an outline in the voice's color             |
+| Normal               | Full voice color                                         |
+| Hard                 | Full voice color, a bright bar along the top, and a glow |
+| Firing               | The whole cap flashes                                    |
+| Won't play this loop | Faded, while the beat plays                              |
+| Plays in other loops | Outline only, in a loop view                             |
 
 Every state differs by shape or brightness as well as color. The other
 marks keep the places the UX review gave them (its table D2): slice number
@@ -126,9 +126,9 @@ above the loop tabs. The tabs replace the four-dot loop indicator.
 
 ### Keys
 
-| Key | In the grid |
-|-----|-------------|
-| `0` | Every loop |
+| Key        | In the grid |
+| ---------- | ----------- |
+| `0`        | Every loop  |
 | `1` to `4` | Loop 1 to 4 |
 
 Everything else keeps its key: Space, Enter, arrows, `C`, the slicer keys,
@@ -203,12 +203,12 @@ the same grid, loops and pads.
 Each row is one PR, and each is useful without the next. All wait for #953
 and the sequencer PR.
 
-| PR | What | Size | Done when |
-|----|------|------|-----------|
-| 1  | Loop tabs, loop views and the step options switches | M | Any set of loops can be set, saved, undone and heard, and old conditions play exactly as before |
-| 2  | Pad states and sizes, visible swing, transport line | M | Every state reads in both themes, and the slice strip still lines up with the pads |
-| 3  | Row names, waveforms, solo, trying samples | M | Trying a sample saves nothing, and stereo pairs stay one row |
-| 4  | Changing kits at the bar line | M | An e2e test steps through three kits while playing, with no lost steps |
+| PR  | What                                                | Size | Done when                                                                                       |
+| --- | --------------------------------------------------- | ---- | ----------------------------------------------------------------------------------------------- |
+| 1   | Loop tabs, loop views and the step options switches | M    | Any set of loops can be set, saved, undone and heard, and old conditions play exactly as before |
+| 2   | Pad states and sizes, visible swing, transport line | M    | Every state reads in both themes, and the slice strip still lines up with the pads              |
+| 3   | Row names, waveforms, solo, trying samples          | M    | Trying a sample saves nothing, and stereo pairs stay one row                                    |
+| 4   | Changing kits at the bar line                       | M    | An e2e test steps through three kits while playing, with no lost steps                          |
 
 PR 1 comes first because it adds the most: it makes trigger conditions
 something you can see. PR 2 is mostly appearance.

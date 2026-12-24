@@ -400,7 +400,9 @@ const SampleWaveform: React.FC<SampleWaveformProps> = ({
     // Snapshot current stopTrigger so the stop effect won't kill this
     // freshly started source if both triggers changed in the same batch.
     stopTriggerAtPlayRef.current = stopTrigger ?? 0;
-    if (ctx.state === "suspended") {
+    // Suspended, or interrupted by the OS (sleep, an output device change):
+    // it stays silent until it's resumed
+    if (ctx.state !== "running") {
       void ctx.resume().catch(() => {
         // Nothing more to do; onstatechange has logged it
       });

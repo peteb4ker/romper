@@ -791,15 +791,18 @@ describe("SampleWaveform", () => {
       expect(ctx.createGain).toHaveBeenCalledTimes(4);
     });
 
-    it("resumes a suspended context before playing", async () => {
-      const { ctx } = setupRegionMocks();
-      const resume = vi.fn().mockResolvedValue(undefined);
-      Object.assign(ctx, { resume, state: "suspended" });
+    it.each(["suspended", "interrupted"])(
+      "resumes a context that is %s before playing (#910)",
+      async (state) => {
+        const { ctx } = setupRegionMocks();
+        const resume = vi.fn().mockResolvedValue(undefined);
+        Object.assign(ctx, { resume, state });
 
-      await renderAndPlay({ length: 0.125, start: 0.25 });
+        await renderAndPlay({ length: 0.125, start: 0.25 });
 
-      expect(resume).toHaveBeenCalled();
-    });
+        expect(resume).toHaveBeenCalled();
+      },
+    );
 
     it("starts at the region offset and plays only its duration", async () => {
       const { gainNodes, sources } = setupRegionMocks();

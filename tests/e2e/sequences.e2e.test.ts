@@ -18,6 +18,8 @@ import { openStoreDb } from "../utils/e2e-store-db";
 
 /** One sixteenth at 120 BPM, in seconds */
 const STEP = 0.125;
+/** A kit change can wait for the bar line after next, and for samples to load */
+const CHANGEOVER = { timeout: 10_000 };
 
 type ProbeWindow = { __starts: number[] } & typeof globalThis;
 
@@ -87,7 +89,10 @@ test.describe("[UC-31] Sequences A and B", () => {
     await window.getByTestId("play-step-sequencer").click();
     for (const kit of BEAT_KITS.slice(1)) {
       await expect
-        .poll(async () => window.getByTestId("held-kit").textContent())
+        .poll(
+          async () => window.getByTestId("held-kit").textContent(),
+          CHANGEOVER,
+        )
         .toBe("");
       const before = (await starts()).length;
       await expect
@@ -99,7 +104,7 @@ test.describe("[UC-31] Sequences A and B", () => {
         /^Playing \w+ until the next bar$/,
       );
     }
-    await expect(window.getByTestId("held-kit")).toHaveText("");
+    await expect(window.getByTestId("held-kit")).toHaveText("", CHANGEOVER);
     const before = (await starts()).length;
     await expect
       .poll(async () => (await starts()).length)

@@ -17,7 +17,7 @@ export const STARTER_BEATS: StarterBeat[] = [
     id: "four-on-the-floor",
     name: "Four on the floor",
     parts: {
-      hat: "..x...x...x...x.",
+      hat: "..xo..xo..xo..xo",
       kick: "X...X...X...X...",
       perc: ".......o......o.",
       snare: "....x.......x...",
@@ -27,7 +27,7 @@ export const STARTER_BEATS: StarterBeat[] = [
     id: "backbeat",
     name: "Backbeat",
     parts: {
-      hat: "x.o.x.o.x.o.x.o.",
+      hat: "x.o.x.oox.o.x.oo",
       kick: "X.......x.x.....",
       snare: "....X.......X...",
     },

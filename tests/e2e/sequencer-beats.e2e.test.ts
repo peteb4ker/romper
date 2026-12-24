@@ -150,4 +150,25 @@ test.describe("[UC-30] Making and keeping a beat", () => {
       .poll(() => savedRow(testEnv, "B1", 0).every((v) => v === 84))
       .toBe(true);
   });
+
+  test("swing delays the even steps, and says so when a beat has none", async () => {
+    const swing = window.getByTestId("swing-input");
+    const hint = window.getByText(/This beat has no hits on them/);
+    await pad(0, 0).click();
+    await swing.fill("60");
+    await expect(hint).toBeVisible();
+
+    await drag(0, 1, 7);
+    await swing.fill("75");
+    await window.getByTestId("play-step-sequencer").click();
+    const starts = () =>
+      window.evaluate(() => (globalThis as ProbeWindow).__starts);
+    await expect.poll(async () => (await starts()).length).toBeGreaterThan(5);
+
+    // Each pair of steps splits 75:25 rather than evenly
+    const [first, second, third, fourth] = await starts();
+    expect(second - first).toBeCloseTo(STEP * 1.5, 2);
+    expect(third - second).toBeCloseTo(STEP * 0.5, 2);
+    expect(fourth - third).toBeCloseTo(STEP * 1.5, 2);
+  });
 });

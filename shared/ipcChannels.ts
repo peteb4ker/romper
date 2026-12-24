@@ -123,6 +123,7 @@ export interface IpcInvokeChannels {
   "update-kit-bpm": Call<"updateKitBpm">;
   "update-kit-metadata": Call<"updateKit">;
   "update-kit-slicer-division": Call<"updateKitSlicerDivision">;
+  "update-kit-swing": Call<"updateKitSwing">;
   "update-sample-gain": Call<"updateSampleGain">;
   "update-slice-steps": Call<"updateSliceSteps">;
   "update-step-pattern": Call<"updateStepPattern">;

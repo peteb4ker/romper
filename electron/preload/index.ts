@@ -493,6 +493,10 @@ const electronAPI = {
       console.debug("[IPC] updateKitSlicerDivision invoked", kitName, division);
     return invoke("update-kit-slicer-division", kitName, division);
   },
+  updateKitSwing: (kitName: string, swing: number) => {
+    isDev && console.debug("[IPC] updateKitSwing invoked", kitName, swing);
+    return invoke("update-kit-swing", kitName, swing);
+  },
 
   updateSampleGain: (
     kitName: string,

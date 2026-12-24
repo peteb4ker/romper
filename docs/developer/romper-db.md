@@ -38,7 +38,8 @@ Central table for kit configurations and sequencer state.
 | modified_since_sync | BOOLEAN | NOT NULL, default false | Tracks changes since last SD card sync |
 | slice_steps | TEXT (JSON) | nullable | Sequencer slicer: 4 voices x 16 steps of `{ start, length, random, locked }` in ticks of 384 per sample (null = sequential default) |
 | slicer_division | INTEGER | NOT NULL, default 16 | Kit-wide slice count (8, 12, 16, 24, 32, 48, 64, 128); whether the Rample's SLICER is per kit or per voice is unverified (#617) |
-| step_pattern | TEXT (JSON) | nullable | 4 voices x 16 steps pattern grid |
+| step_pattern | TEXT (JSON) | nullable | 4 voices x 16 steps of MIDI velocity: 0 off, 40 soft, 84 normal, 127 hard |
+| swing | INTEGER | NOT NULL, default 50 | Step sequencer swing (50 straight, to 75) |
 | trigger_conditions | TEXT (JSON) | nullable | A:B trigger conditions per step |
 
 ### voices
@@ -51,7 +52,7 @@ Per-voice settings within a kit. Each kit always has exactly 4 voice records.
 | kit_name | TEXT | NOT NULL, FK → kits.name | Kit this voice belongs to |
 | voice_number | INTEGER | NOT NULL | Voice identifier (1-4) |
 | voice_alias | TEXT | nullable | User-defined name (e.g., "Kick") |
-| sample_mode | TEXT | NOT NULL, default "first" | "first", "random", or "round-robin" |
+| sample_mode | TEXT | NOT NULL, default "first" | "first", "random", "round-robin" or "velocity" |
 | slice_enabled | BOOLEAN | NOT NULL, default false | Sequencer slice mode for this voice |
 | slice_max_length | INTEGER | NOT NULL, default 2 | Longest random slice length when varying length (1, 2, 4, 8) |
 | slice_roll_amount | INTEGER | NOT NULL, default 100 | Percent of eligible steps a roll changes (25, 50, 75, 100) |

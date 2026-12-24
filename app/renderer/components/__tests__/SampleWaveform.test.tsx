@@ -11,6 +11,8 @@ import {
   vi,
 } from "vitest";
 
+import type { PlaySlot } from "../hooks/kit-management/slotPlaybackStore";
+
 import { setupElectronAPIMock } from "../../../../tests/mocks/electron/electronAPI";
 import { applyTheme } from "../../utils/appliedTheme";
 import { SettingsProvider, useSettings } from "../../utils/SettingsContext";
@@ -893,6 +895,69 @@ describe("SampleWaveform", () => {
       expect(sources[1].start.mock.calls[0][0]).toBeCloseTo(5.205, 5);
       // (it starts its short fade then, and is over when that ends)
       expect(sources[0].stop.mock.calls[0][0]).toBeCloseTo(5.207, 5);
+    });
+
+    describe("[UC-30] playing without a render (#900)", () => {
+      async function register() {
+        const mocks = setupRegionMocks();
+        vi.spyOn(performance, "now").mockReturnValue(1000);
+        const unregister = vi.fn();
+        let play!: PlaySlot;
+        const view = render(
+          <SampleWaveform
+            kitName="A1"
+            playsStereo={false}
+            playTrigger={0}
+            registerPlayer={(player) => {
+              play = player;
+              return unregister;
+            }}
+            slotNumber={1}
+            voiceNumber={1}
+          />,
+        );
+        await act(async () => {
+          await new Promise((resolve) => setTimeout(resolve, 50));
+        });
+        return { ...mocks, play: () => play, unregister, view };
+      }
+      afterEach(() => {
+        vi.mocked(performance.now).mockRestore();
+      });
+
+      it("schedules several sounds ahead, each stopping the one before", async () => {
+        const { play, sources } = await register();
+        act(() => {
+          play()(100, { startAt: 1100 });
+          play()(100, { startAt: 1225 });
+          play()(100, { startAt: 1350 });
+        });
+        const starts = sources.map((s) => s.start.mock.calls[0][0]);
+        expect(starts[0]).toBeCloseTo(5.1, 5);
+        expect(starts[1]).toBeCloseTo(5.225, 5);
+        expect(starts[2]).toBeCloseTo(5.35, 5);
+        expect(sources[0].stop.mock.calls[0][0]).toBeCloseTo(5.227, 5);
+        expect(sources[1].stop.mock.calls[0][0]).toBeCloseTo(5.352, 5);
+        expect(sources[2].stop).not.toHaveBeenCalled();
+      });
+
+      it("cancels one scheduled sound and leaves the others", async () => {
+        const { play, sources } = await register();
+        act(() => {
+          play()(100, { startAt: 1100 });
+          const later = play()(100, { startAt: 1225 });
+          later!.stop();
+        });
+        expect(sources[1].stop.mock.calls[0][0]).toBeLessThan(5.1);
+      });
+
+      it("unregisters and stops everything when it unmounts", async () => {
+        const { play, sources, unregister, view } = await register();
+        act(() => void play()(100, { startAt: 1100 }));
+        view.unmount();
+        expect(unregister).toHaveBeenCalledTimes(1);
+        expect(sources[0].stop).toHaveBeenCalled();
+      });
     });
 
     describe("[UC-30] [UC-29] a whole sample stopped at a scheduled time (#891)", () => {

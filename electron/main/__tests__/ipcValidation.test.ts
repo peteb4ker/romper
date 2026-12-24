@@ -78,7 +78,7 @@ describe("[Q-02] IPC setting validation (RE-25)", () => {
       "Volume must be a whole number from 0 to 100, not 150",
     );
     expect(sampleModeError("loop")).toBe(
-      'Sample mode must be first, random, round-robin, not "loop"',
+      'Sample mode must be first, random, round-robin, velocity, not "loop"',
     );
     expect(bpmError(undefined)).toBe(
       "Tempo must be a whole number from 30 to 180 BPM, not undefined",

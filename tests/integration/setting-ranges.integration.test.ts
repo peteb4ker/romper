@@ -86,6 +86,10 @@ describe("[Q-02] Out-of-range settings are refused and change nothing (RE-25)", 
       true,
     );
     expect((await invoke("update-kit-bpm", "A0", 180)).success).toBe(true);
+    expect((await invoke("update-kit-swing", "A0", 75)).success).toBe(true);
+    expect(
+      (await invoke("update-voice-sample-mode", "A0", 4, "velocity")).success,
+    ).toBe(true);
     expect(
       (await invoke("update-voice-sample-mode", "A0", 3, "round-robin"))
         .success,
@@ -94,6 +98,8 @@ describe("[Q-02] Out-of-range settings are refused and change nothing (RE-25)", 
     expect(voice(2).voice_volume).toBe(0);
     expect(gain()).toBe(-24);
     expect(kit().bpm).toBe(180);
+    expect(kit().swing).toBe(75);
+    expect(voice(4).sample_mode).toBe("velocity");
     expect(voice(3).sample_mode).toBe("round-robin");
   });
 
@@ -104,6 +110,16 @@ describe("[Q-02] Out-of-range settings are refused and change nothing (RE-25)", 
       expect(result.success).toBe(false);
       expect(result.error).toMatch(/^Volume must be a whole number/);
       expect(voice(1).voice_volume).toBe(100);
+    },
+  );
+
+  it.each([49, 76, 60.5, Number.NaN, "60"])(
+    "refuses swing %s",
+    async (swing) => {
+      const result = await invoke("update-kit-swing", "A0", swing);
+      expect(result.success).toBe(false);
+      expect(result.error).toMatch(/^Swing must be a whole number/);
+      expect(kit().swing).toBe(50);
     },
   );
 

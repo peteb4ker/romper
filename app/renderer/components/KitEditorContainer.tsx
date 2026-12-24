@@ -35,6 +35,7 @@ interface KitEditorContainerProps {
     kitName?: string,
     edited?: KitWithRelations,
   ) => Promise<void>;
+  onSwingSaved?: (kitName: string, swing: number) => void;
   onToggleEditableMode?: (kitName: string) => Promise<void>;
   onToggleFavorite?: (
     kitName: string,
@@ -65,6 +66,7 @@ const KitEditorContainer: React.FC<KitEditorContainerProps> = (props) => {
     onPrevKit,
     onRefreshKitMetadata,
     onRequestSamplesReload,
+    onSwingSaved,
     onToggleEditableMode,
     onToggleFavorite,
     onUpdateKitAlias,
@@ -111,6 +113,7 @@ const KitEditorContainer: React.FC<KitEditorContainerProps> = (props) => {
       onPrevKit={onPrevKit}
       onRefreshKitMetadata={onRefreshKitMetadata}
       onRequestSamplesReload={handleRequestSamplesReload}
+      onSwingSaved={onSwingSaved}
       onToggleEditableMode={onToggleEditableMode}
       onToggleFavorite={onToggleFavorite}
       onUpdateKitAlias={onUpdateKitAlias}

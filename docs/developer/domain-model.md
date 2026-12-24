@@ -337,16 +337,17 @@ Kit fields, each owned by a column of `kits`:
 | `is_favorite` | Starred | none | `toggleKitFavorite` (`toggle-kit-favorite`): flips the stored value and returns the new one | `kits[i]`, set from the returned value (#453 removed the shadow map) |
 | `modified_since_sync` | The next write will change this kit on the card (#566) | none | see below | `kits[i]`; `markGainSaved` patches it locally after a gain save; the Modified filter and count (`useKitFilters`), card border, header badge |
 | `bpm` | Sequencer tempo, 30 to 180 | none | `updateKit` via `update-kit-bpm`; no reload after, but `KitsView` patches the kit's `bpm` in `kits` once it's saved (`useBpm` `onSaved`) | `KitStepSequencer`'s `useBpm`, which drives playback and resets on the kit name as well as the loaded BPM |
-| `step_pattern` | 4 voices × 16 steps | none | `updateKit` via `update-step-pattern`, then a full reload; undo and redo write it with the conditions and slices via `restore-kit-sequence` | `useStepPattern` state and `latestRef`; `useSequenceHistory` |
+| `swing` | Where every second step falls in its pair, 50 (straight) to 75 | none | `updateKit` via `update-kit-swing`; patched into `kits` once saved, like `bpm` | `KitStepSequencer`'s `useSwing` |
+| `step_pattern` | Velocity per step, 4 voices × 16 steps: 0 off, 40 soft, 84 normal, 127 hard | none | `updateKit` via `update-step-pattern`, then a full reload; undo and redo write it with the conditions and slices via `restore-kit-sequence` | `useStepPattern` state and `latestRef`; `useSequenceHistory` |
 | `trigger_conditions` | A:B condition per step | none | `updateKit` via `update-trigger-conditions`, then a full reload | `useTriggerConditions` state and ref |
 | `slice_steps` | Slice per step, in ticks of 384 per sample | mirrors | `updateKit` via `update-slice-steps` (debounced reload) | `useSliceSteps` state and ref |
 | `slicer_division` | Slices per sample (8 to 128) | mirrors the SLICER setting | `updateKit` via `update-kit-slicer-division` | `useSliceSteps` |
 
 - **Rample relationship of the sequencer fields:** the manual describes no
-  step sequencer, tempo or trigger conditions on the module. Romper's
+  step sequencer, tempo, swing or trigger conditions on the module. Romper's
   sequencer previews what an external sequencer would trigger
   ([Trig a sample](https://squarp.net/rample/manual/#npDPEfP)): **none** for
-  BPM and conditions, **mirrors** for the slicer. The Rample's SLICER is a
+  BPM, swing and conditions, **mirrors** for the slicer. The Rample's SLICER is a
   device setting ([Settings](https://squarp.net/rample/manual/#VhwOTqd),
   [Advanced parameters](https://squarp.net/rample/manual/#C0ft3/t),
   [Note about start point & sample length](https://squarp.net/rample/manual/#XX9CMqGW9):
@@ -360,7 +361,7 @@ Kit fields, each owned by a column of `kits`:
   `flagBankKitsModified` (bank rename or clear, since the bank's name file
   sits beside its kits); new and duplicated kits start set; a scan sets it
   only when it adds samples. Edits the card never sees don't set it: voice
-  names, the kit alias, `editable`, BPM, steps, trigger conditions, slicer
+  names, the kit alias, `editable`, BPM, swing, steps, trigger conditions, slicer
   data and settings, level and sample mode. Cleared on every kit by a
   completed, uncancelled write, except kits with a skipped sample
   (`markAllKitsAsSyncedExcept`), and by setup import (`markKitsAsSyncedTx`,
@@ -421,20 +422,21 @@ voice number):
 | `voice_alias` | Your name for the voice, or one inferred from a file name | none | `updateVoiceAlias` (`update-voice-alias`, flags the kit); scan and setup (`inferMissingVoiceAliases`, only unnamed voices); the editor's `handleInferVoiceNames` | `kits[i].voices`; `useKitEditorLogic.voiceNames`; `KitVoicePanels.voiceData`; `useVoiceNameEditor` `editValue`; grid icon (`extractVoiceNames`) |
 | `stereo_mode` | Links this voice with the next as a stereo pair | writes (see [Stereo](#stereo)) | `updateVoiceStereoMode` (`update-voice-stereo-mode`, refused for a read-only kit, flags the kit) | `KitVoicePanels.voiceData` → `useStereoHandling`; `KitStepSequencer.stereoLinks`; grid badge; search |
 | `voice_volume` | Preview level, 0 to 100 | mirrors [Levels/Drive effect](https://squarp.net/rample/manual/#zPtALyJ) loosely; never written to the card | `updateVoiceVolume` (`update-voice-volume`) | `KitStepSequencer` `voiceVolumes` |
-| `sample_mode` | Which layer plays: first, random, round-robin | mirrors [Layers](https://squarp.net/rample/manual/#e+hlH+Q) and the LAYER setting, with different modes | `updateVoiceSampleMode` (`update-voice-sample-mode`) | `KitStepSequencer` `sampleModes`; `useKitStepSequencerLogic` `roundRobinIndexRef`, cleared on a kit change |
+| `sample_mode` | Which layer plays: first, random, round-robin, velocity | mirrors [Layers](https://squarp.net/rample/manual/#e+hlH+Q) and the LAYER setting, with different modes | `updateVoiceSampleMode` (`update-voice-sample-mode`) | `KitStepSequencer` `sampleModes`; `sequencerEngine.ts` `rotation`, cleared on a kit change |
 | `slice_enabled`, `slice_max_length`, `slice_roll_amount`, `slice_vary_length` | Slicer settings | mirrors | `updateVoiceSliceSettings` (`update-voice-slice-settings`) | `useVoiceSliceSettings` state and ref |
 | mute | Silence a voice in the sequencer | none ([Mute groups](https://squarp.net/rample/manual/#qdSsFkF) is a different feature) | not saved | `KitStepSequencer` `voiceMutes`, cleared when you step to another kit |
 
 - **Invariants:**
   - Exactly one row per kit and voice number (not enforced: #510).
   - Voice data is keyed by voice number, never by position.
-  - A sample mode is one of `first`, `random`, `round-robin`
+  - A sample mode is one of `first`, `random`, `round-robin`, `velocity`
     (`sampleModeError`); a level is 0 to 100 (`volumeError`).
 - **Disagreements on main:**
   - The Rample's layer modes are "MANUAL, RANDOM, CYCLIC, REVERSE CYCLIC,
     VELOCITY", and [Multi–layers kits](https://squarp.net/rample/manual/#XX2FJ2ONj)
     says layers play "randomly (by default)". Romper has `first` (its
-    default), `random` and `round-robin`, and saves none of it to the card,
+    default), `random`, `round-robin` and `velocity`, and saves none of it
+    to the card,
     since the Rample keeps layer modes in its own STORE data. A parity gap
     (Layers in the [Rample manual index](rample-manual-index.md)), not a bug.
   - `updateVoiceAlias` reports success when the voice row doesn't exist,

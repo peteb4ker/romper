@@ -41,6 +41,7 @@ export const kits = sqliteTable("kits", {
   step_pattern: text("step_pattern", { mode: "json" }).$type<
     null | number[][]
   >(), // JSON storage for step patterns
+  swing: integer("swing").notNull().default(50), // Sequencer swing: where each pair's second step falls, in percent (50 = straight, to 75)
   trigger_conditions: text("trigger_conditions", { mode: "json" }).$type<
     (null | string)[][] | null
   >(), // JSON storage for A:B trigger conditions (4 voices x 16 steps)
@@ -54,7 +55,7 @@ export const voices = sqliteTable(
     kit_name: text("kit_name")
       .notNull()
       .references(() => kits.name), // FK to kits.name
-    sample_mode: text("sample_mode").notNull().default("first"), // "first" | "random" | "round-robin"
+    sample_mode: text("sample_mode").notNull().default("first"), // "first" | "random" | "round-robin" | "velocity"
     slice_enabled: integer("slice_enabled", { mode: "boolean" })
       .notNull()
       .default(false), // Sequencer slice mode for this voice

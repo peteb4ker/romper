@@ -1,6 +1,8 @@
 import {
   KIT_BPM_MAX,
   KIT_BPM_MIN,
+  KIT_SWING_MAX,
+  KIT_SWING_MIN,
   SAMPLE_GAIN_DB_MAX,
   SAMPLE_GAIN_DB_MIN,
   SAMPLE_MODES,
@@ -45,7 +47,7 @@ export function gainError(gainDb: unknown): null | string {
     : `Gain must be from ${SAMPLE_GAIN_DB_MIN} to +${SAMPLE_GAIN_DB_MAX} dB, not ${describe(gainDb)}`;
 }
 
-/** A voice's sample mode: first, random or round-robin */
+/** A voice's sample mode: first, random, round-robin or velocity */
 export function sampleModeError(mode: unknown): null | string {
   return (SAMPLE_MODES as readonly unknown[]).includes(mode)
     ? null
@@ -57,6 +59,13 @@ export function slotNumberError(slotNumber: unknown): null | string {
   return wholeNumberInRange(slotNumber, 0, SLOTS_PER_VOICE - 1)
     ? null
     : `Slot must be a whole number from 0 to ${SLOTS_PER_VOICE - 1}, not ${describe(slotNumber)}`;
+}
+
+/** A kit's swing: a whole number from 50 (straight) to 75 */
+export function swingError(swing: unknown): null | string {
+  return wholeNumberInRange(swing, KIT_SWING_MIN, KIT_SWING_MAX)
+    ? null
+    : `Swing must be a whole number from ${KIT_SWING_MIN} to ${KIT_SWING_MAX}, not ${describe(swing)}`;
 }
 
 /** A voice number: a whole number from 1 to 4 */

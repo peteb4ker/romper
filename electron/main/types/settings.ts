@@ -14,6 +14,9 @@ export interface KnownSettings {
   /** Ask before deleting a sample. The renderer defaults it to on. */
   confirmDestructiveActions?: boolean;
 
+  /** Carry the sequencer's beat to the next kit. Off by default. */
+  keepBeat?: boolean;
+
   /** Path to the local store directory. Can be null if not configured. */
   localStorePath: null | string;
 

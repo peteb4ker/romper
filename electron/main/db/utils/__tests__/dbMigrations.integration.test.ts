@@ -422,6 +422,38 @@ describe("[Q-02] Upgrading a library is all or nothing (RE-33)", () => {
     });
   });
 
+  // The sequencer saved every step it turned on as 127 until steps had a
+  // strength, so those become normal steps
+  describe("[UC-30] step strength and swing", () => {
+    it("makes existing steps normal, keeps other velocities, and adds no swing", () => {
+      const dbDir = libraryAt(
+        CURRENT.slice(0, CURRENT.indexOf("0018_sequencer_swing_strength")),
+      );
+      const row = [127, 0, 12, 64, ...new Array<number>(12).fill(0)];
+      withLibrary(dbDir, (sqlite) =>
+        sqlite
+          .prepare("UPDATE kits SET step_pattern = ?")
+          .run(JSON.stringify([row, row, row, row])),
+      );
+
+      expect(upgrade(dbDir).success).toBe(true);
+
+      withLibrary(dbDir, (sqlite) => {
+        const kit = sqlite
+          .prepare("SELECT step_pattern, swing FROM kits")
+          .get() as { step_pattern: string; swing: number };
+        const upgraded = [84, ...row.slice(1)];
+        expect(JSON.parse(kit.step_pattern)).toEqual([
+          upgraded,
+          upgraded,
+          upgraded,
+          upgraded,
+        ]);
+        expect(kit.swing).toBe(50);
+      });
+    });
+  });
+
   // #510: nothing stopped a second row for the same voice before 0015, so
   // the upgrade merges duplicates, keeping the row with the user's settings,
   // and then refuses new ones

@@ -461,9 +461,9 @@ but not paused or resumed._
 
 - Exporting patterns to external formats.
 - Multiple patterns per kit.
-- Accent/velocity per step (TODO: later)
+- Accent/velocity per step (TODO: later). _Built (2026-12-24): soft, normal and hard steps._
 - Advanced sequencing features
-- swing (later)
+- swing (later). _Built (2026-12-24): one amount per kit, 50 to 75._
 - probability (never)
 - Adjustable tempo (later). _Built (2026-10-01): BPM 30 to 180 per kit._
 - Choke groups
@@ -827,7 +827,7 @@ In the kit browser, kit item cards show useful kit metadata including:
 
 - **Reference-Based Preview**: Sample preview uses `source_path` references for playback without copying files to local store.
 - **Conversion Timing**: Sample format conversion (16 bit 44100 Hz, stereo-to-mono) occurs only during sync, not during preview.
-- **Voice-Aware Sequencer**: XOX sequencer pattern data is stored in the Romper DB per kit, with sequencer playback using the first sample in each voice based on `voice_number` assignment. _Built differently (2026-10-01): each voice picks its sample by `sample_mode` (first, random or round-robin), and a voice in slice mode plays a region of it._
+- **Voice-Aware Sequencer**: XOX sequencer pattern data is stored in the Romper DB per kit, with sequencer playback using the first sample in each voice based on `voice_number` assignment. _Built differently (2026-10-01): each voice picks its sample by `sample_mode` (first, random, round-robin or velocity), and a voice in slice mode plays a region of it._
 - **External File Dependencies**: Preview system must handle missing source files gracefully, displaying appropriate warnings when files cannot be located.
 - Future enhancements may include adjustable tempo, per-step sample selection, and additional SQLite persistence features. _Adjustable tempo is built (status 2026-10-01)._
 

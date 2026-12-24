@@ -6,6 +6,7 @@ import React, {
   useState,
 } from "react";
 
+import type { PlaySlot } from "./hooks/kit-management/slotPlaybackStore";
 import type { PlayOptions, PlayRegion } from "./kitTypes";
 
 import {
@@ -13,6 +14,7 @@ import {
   SampleAudioDecodeError,
 } from "../utils/sampleAudioCache";
 import { getSharedAudioContext } from "../utils/sharedAudioContext";
+import { toContextTime } from "./audioClock";
 import { useLatestRef } from "./hooks/shared/useLatestRef";
 import { clearVoiceLevel, setVoiceLevel } from "./led-icon/audioLevels";
 import { bufferForVoice } from "./monoMixdown";
@@ -40,6 +42,11 @@ interface SampleWaveformProps {
   playsStereo: boolean;
   playTrigger: number; // increment to trigger play externally
   /**
+   * Hands over a function that plays the slot without a render, for the
+   * sequencer (#900). Called on mount; returns what to call on unmount.
+   */
+  registerPlayer?: (play: PlaySlot) => () => void;
+  /**
    * The file in the slot (`slotSampleSource`), or null until it's known.
    * When another file takes the slot, the slot reloads (#575).
    */
@@ -49,6 +56,16 @@ interface SampleWaveformProps {
   voiceColor?: string; // CSS color or var(--voice-N) reference
   voiceNumber: number;
   volume?: number; // 0-100, applied via GainNode
+}
+
+/** A sound this slot started or scheduled, until it's over */
+interface SlotSound {
+  /** Context time it's over: its natural end, or when it's choked */
+  endsAt: number;
+  isStereo: boolean;
+  offset: number;
+  sound: SampleSound;
+  startTime: number;
 }
 
 function computeRms(
@@ -78,21 +95,6 @@ function playWindow(
   return { offset, playLength };
 }
 
-/**
- * Convert a performance.now() timestamp to a context time (now if unset or
- * past). getOutputTimestamp() pairs the two clocks precisely; currentTime alone
- * can advance in coarse (~10 ms) chunks, which would jitter scheduled starts.
- */
-function toContextTime(ctx: BaseAudioContext, at?: number): number {
-  if (at == null) return ctx.currentTime;
-  const stamp = (ctx as AudioContext).getOutputTimestamp?.();
-  const mapped =
-    stamp?.contextTime != null && stamp.performanceTime
-      ? stamp.contextTime + (at - stamp.performanceTime) / 1000
-      : ctx.currentTime + (at - performance.now()) / 1000;
-  return Math.max(ctx.currentTime, mapped);
-}
-
 const SampleWaveform: React.FC<SampleWaveformProps> = ({
   gainDb,
   kitName,
@@ -101,6 +103,7 @@ const SampleWaveform: React.FC<SampleWaveformProps> = ({
   playOptions,
   playsStereo,
   playTrigger,
+  registerPlayer,
   sampleSource,
   slotNumber,
   stopTrigger,
@@ -126,8 +129,9 @@ const SampleWaveform: React.FC<SampleWaveformProps> = ({
   const [fileChanges, setFileChanges] = useState(0);
   // The file the loaded audio is from, once known
   const loadedSourceRef = useRef(sampleSource ?? null);
-  // The sound this slot started last, until it ends or is stopped
-  const soundRef = useRef<null | SampleSound>(null);
+  // This slot's sounds, oldest first. The sequencer schedules ahead, so
+  // several can wait behind the one that's sounding (#900).
+  const soundsRef = useRef<SlotSound[]>([]);
   const animationRef = useRef<null | number>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const gainNodeRef = useRef<GainNode | null>(null);
@@ -226,23 +230,29 @@ const SampleWaveform: React.FC<SampleWaveformProps> = ({
     [audioBufferRef, paint],
   );
 
-  // Stop playback logic. `stopAt` (context time) lets a choke land exactly
-  // when the next scheduled sound starts, instead of leaving a gap before it.
+  // Nothing sounds or waits to: show the slot stopped
+  const showStopped = useCallback(() => {
+    setIsPlaying(false);
+    showPlayhead(null);
+    clearVoiceLevel(voiceNumber);
+    if (animationRef.current) {
+      cancelAnimationFrame(animationRef.current);
+      animationRef.current = null;
+    }
+  }, [voiceNumber, showPlayhead]);
+
+  // Stop everything this slot plays. `stopAt` (context time) lets a choke
+  // land exactly when the next scheduled sound starts, instead of leaving a
+  // gap before it.
   const stopPlayback = useCallback(
     (stopAt?: number) => {
-      // It stays in the voice-choke registry until it has gone quiet, so
-      // Stop can still silence it (#908)
-      soundRef.current?.stop(stopAt);
-      soundRef.current = null;
-      setIsPlaying(false);
-      showPlayhead(null);
-      clearVoiceLevel(voiceNumber);
-      if (animationRef.current) {
-        cancelAnimationFrame(animationRef.current);
-        animationRef.current = null;
-      }
+      // Sounds stay in the voice-choke registry until they have gone quiet,
+      // so Stop can still silence them (#908)
+      for (const { sound } of soundsRef.current) sound.stop(stopAt);
+      soundsRef.current = [];
+      showStopped();
     },
-    [voiceNumber, showPlayhead],
+    [showStopped],
   );
 
   // Another file in the slot: a delete or move shifted the samples after
@@ -267,43 +277,16 @@ const SampleWaveform: React.FC<SampleWaveformProps> = ({
     [loaded, playsStereo],
   );
 
-  // Play sample and animate playhead (triggered by playTrigger prop)
-  useEffect(() => {
-    // A gain that couldn't be read plays nothing, then or later (#636)
-    if (gainDb === null) {
-      handledPlayTriggerRef.current = playTrigger;
-      return;
-    }
-    if (!playBuffer || !audioCtxRef.current) return;
-    // Play only on a new trigger: not on mount, and not again when the
-    // buffer reloads
-    if (playTrigger === handledPlayTriggerRef.current) return;
-    handledPlayTriggerRef.current = playTrigger;
-    const ctx = audioCtxRef.current;
-    // Sequencer triggers are scheduled slightly ahead on a steady timeline
-    // (performance.now() ms); convert to this context's clock
-    const startTime = toContextTime(ctx, playOptions?.startAt);
-    // Stop any previous playback as this one starts
-    stopPlayback(startTime);
-    // Snapshot current stopTrigger so the stop effect won't kill this
-    // freshly started source if both triggers changed in the same batch.
-    stopTriggerAtPlayRef.current = stopTrigger ?? 0;
-    // Suspended, or interrupted by the OS (sleep, an output device change):
-    // it stays silent until it's resumed
-    if (ctx.state !== "running") {
-      void ctx.resume().catch(() => {
-        // Nothing more to do; onstatechange has logged it
-      });
-    }
-    // Volume gain and VU meters are created once per context and reused.
-    // Creating meters per trigger leaked thousands of connected nodes a
-    // minute under the sequencer (RE-14). Meters show what plays, so
-    // linking or unlinking the voice rebuilds them.
-    const isStereo = playBuffer.numberOfChannels >= 2;
-    if (gainNodeRef.current && metersStereoRef.current !== isStereo) {
-      releaseMeters();
-    }
-    if (!gainNodeRef.current) {
+  // The slot's volume and VU meters, created once per context and reused.
+  // Creating meters per trigger leaked thousands of connected nodes a
+  // minute under the sequencer (RE-14). Meters show what plays, so linking
+  // or unlinking the voice rebuilds them.
+  const slotOutput = useCallback(
+    (ctx: AudioContext, isStereo: boolean): GainNode => {
+      if (gainNodeRef.current && metersStereoRef.current !== isStereo) {
+        releaseMeters();
+      }
+      if (gainNodeRef.current) return gainNodeRef.current;
       metersStereoRef.current = isStereo;
       const gain = ctx.createGain();
       gain.connect(ctx.destination);
@@ -324,74 +307,142 @@ const SampleWaveform: React.FC<SampleWaveformProps> = ({
       } else {
         gain.connect(analyserL);
       }
-    }
-    // Logarithmic volume curve: x^2 approximates perceived loudness
-    const voiceLinear = volume == null ? 1 : volume / 100;
-    const voiceGain = voiceLinear * voiceLinear;
-    const sampleGain = Math.pow(10, (gainDb ?? 0) / 20); // dB to linear
-    gainNodeRef.current.gain.setValueAtTime(voiceGain * sampleGain, startTime);
+      return gain;
+    },
+    [releaseMeters],
+  );
 
-    // Region (slice) playback: offset + duration
-    const playRegion = playOptions?.region;
-    const { offset, playLength } = playWindow(playBuffer.duration, playRegion);
-    const sound = startSound({
-      buffer: playBuffer,
-      ctx,
-      destination: gainNodeRef.current,
-      onEnded: () => {
-        soundRef.current = null;
-        setIsPlaying(false);
-        showPlayhead(null);
-        clearVoiceLevel(voiceNumber);
-        if (animationRef.current) cancelAnimationFrame(animationRef.current);
-      },
-      onReleased: () => releaseVoice(),
-      region: playRegion ? { offset, playLength } : undefined,
-      startTime,
-    });
-    soundRef.current = sound;
-    // The voice is monophonic: this sound stops anything else on it,
-    // whichever slot or component started it (and is stopped in turn)
-    const releaseVoice = claimVoice(
-      voiceNumber,
-      (atMs) => {
-        const at = toContextTime(ctx, atMs);
-        if (soundRef.current === sound) stopPlayback(at);
-        else sound.stop(at);
-      },
-      playOptions?.startAt,
-    );
-    setIsPlaying(true);
-    function animate() {
-      if (!playBuffer) return;
-      const elapsed = Math.max(0, ctx.currentTime - startTime);
-
-      // Report RMS levels for VU meter
-      const leftRms =
-        analyserLRef.current && analyserDataLRef.current
-          ? computeRms(analyserLRef.current, analyserDataLRef.current)
-          : 0;
-      const rightRms =
-        analyserRRef.current && analyserDataRRef.current
-          ? computeRms(analyserRRef.current, analyserDataRRef.current)
-          : leftRms;
-      setVoiceLevel(voiceNumber, {
-        isStereo,
-        left: leftRms,
-        right: rightRms,
-      });
-
-      if (elapsed < playLength) {
-        showPlayhead(Math.min((offset + elapsed) / playBuffer.duration, 1));
-        animationRef.current = requestAnimationFrame(animate);
-      } else {
-        setIsPlaying(false);
-        showPlayhead(null);
-        clearVoiceLevel(voiceNumber);
+  // Follow the sound that's heard now: its playhead and level. Runs while
+  // any of the slot's sounds plays or waits to.
+  const animate = useCallback(
+    function frame(ctx: AudioContext) {
+      const now = ctx.currentTime;
+      soundsRef.current = soundsRef.current.filter((s) => s.endsAt > now);
+      if (soundsRef.current.length === 0) {
+        showStopped();
+        return;
       }
+      const heard = soundsRef.current.filter((s) => s.startTime <= now).at(-1);
+      const buffer = audioBufferRef.current;
+      if (heard && buffer) {
+        // Report RMS levels for the VU meter
+        const left =
+          analyserLRef.current && analyserDataLRef.current
+            ? computeRms(analyserLRef.current, analyserDataLRef.current)
+            : 0;
+        const right =
+          analyserRRef.current && analyserDataRRef.current
+            ? computeRms(analyserRRef.current, analyserDataRRef.current)
+            : left;
+        setVoiceLevel(voiceNumber, { isStereo: heard.isStereo, left, right });
+        const position =
+          (heard.offset + now - heard.startTime) / buffer.duration;
+        showPlayhead(Math.min(position, 1));
+      }
+      animationRef.current = requestAnimationFrame(() => frame(ctx));
+    },
+    [audioBufferRef, showPlayhead, showStopped, voiceNumber],
+  );
+
+  // Start or schedule the sample. Undefined when there's nothing to play:
+  // no audio yet, or a gain that couldn't be read (#636).
+  const play = useCallback<PlaySlot>(
+    (atVolume, options) => {
+      const ctx = audioCtxRef.current;
+      if (!playBuffer || !ctx || gainDb === null) return undefined;
+      // Sequencer triggers are scheduled ahead on a steady timeline
+      // (performance.now() ms); convert to this context's clock
+      const startTime = toContextTime(ctx, options?.startAt);
+      // Suspended, or interrupted by the OS (sleep, an output device
+      // change): it stays silent until it's resumed
+      if (ctx.state !== "running") {
+        void ctx.resume().catch(() => {
+          // Nothing more to do; onstatechange has logged it
+        });
+      }
+      const isStereo = playBuffer.numberOfChannels >= 2;
+      const output = slotOutput(ctx, isStereo);
+      // Logarithmic volume curve: x^2 approximates perceived loudness
+      const voiceLinear = atVolume == null ? 1 : atVolume / 100;
+      const voiceGain = voiceLinear * voiceLinear;
+      const sampleGain = Math.pow(10, (gainDb ?? 0) / 20); // dB to linear
+      output.gain.setValueAtTime(voiceGain * sampleGain, startTime);
+
+      // Region (slice) playback: offset + duration
+      const region = options?.region;
+      const { offset, playLength } = playWindow(playBuffer.duration, region);
+      const forget = () => {
+        const left = soundsRef.current.filter((s) => s !== entry);
+        if (left.length === soundsRef.current.length) return;
+        soundsRef.current = left;
+        if (left.length === 0) showStopped();
+      };
+      const sound = startSound({
+        buffer: playBuffer,
+        ctx,
+        destination: output,
+        gain: options?.gain,
+        onEnded: () => forget(),
+        onReleased: () => {
+          releaseVoice();
+          forget();
+        },
+        region: region ? { offset, playLength } : undefined,
+        startTime,
+      });
+      const entry: SlotSound = {
+        endsAt: startTime + playLength,
+        isStereo,
+        offset,
+        sound,
+        startTime,
+      };
+      const stop = (at: number) => {
+        sound.stop(at);
+        entry.endsAt = Math.min(entry.endsAt, at);
+        // Over already, or before it started
+        if (at <= ctx.currentTime || at <= startTime) forget();
+      };
+      // The voice is monophonic: this sound stops anything else on it,
+      // whichever slot or component started it (and is stopped in turn)
+      const releaseVoice = claimVoice(
+        voiceNumber,
+        (atMs) => stop(toContextTime(ctx, atMs)),
+        options?.startAt,
+      );
+      soundsRef.current.push(entry);
+      setIsPlaying(true);
+      if (animationRef.current) cancelAnimationFrame(animationRef.current);
+      animate(ctx);
+      return { stop: () => stop(ctx.currentTime) };
+    },
+    [animate, gainDb, playBuffer, showStopped, slotOutput, voiceNumber],
+  );
+
+  // Play when playTrigger counts up (a click or a key in the kit editor)
+  useEffect(() => {
+    // A gain that couldn't be read plays nothing, then or later (#636)
+    if (gainDb === null) {
+      handledPlayTriggerRef.current = playTrigger;
+      return;
     }
-    animate();
+    if (!playBuffer || !audioCtxRef.current) return;
+    // Play only on a new trigger: not on mount, and not again when the
+    // buffer reloads
+    if (playTrigger === handledPlayTriggerRef.current) return;
+    handledPlayTriggerRef.current = playTrigger;
+    // Snapshot current stopTrigger so the stop effect won't kill this
+    // freshly started source if both triggers changed in the same batch.
+    stopTriggerAtPlayRef.current = stopTrigger ?? 0;
+    play(volume, playOptions);
   }, [playTrigger, playBuffer]); // eslint-disable-line react-hooks/exhaustive-deps -- stopTrigger read for snapshot only, not as a dependency
+
+  // The sequencer plays through this, without a render (#900)
+  const playRef = useLatestRef(play);
+  useEffect(
+    () => registerPlayer?.((...args) => playRef.current(...args)),
+    [registerPlayer, playRef],
+  );
 
   // Stop playback when stopTrigger changes (voice choke or manual stop)
   useEffect(() => {

@@ -77,6 +77,19 @@ export function useKitPlayback() {
     },
     [slotPlayback],
   );
+  /**
+   * Play a sequencer hit at once, without waiting for a render (#900). The
+   * audio layer's voice choke stops whatever else is on the voice.
+   */
+  const handleSequencerPlay = useCallback(
+    (voice: number, slot: number, volume?: number, options?: PlayOptions) =>
+      slotPlayback.play(
+        slotKey(voice, slot),
+        volume ?? voiceLevels.current[voice],
+        options,
+      ),
+    [slotPlayback],
+  );
   const handleStop = useCallback(
     (voice: number, slot: number) => {
       const key = slotKey(voice, slot);
@@ -101,6 +114,7 @@ export function useKitPlayback() {
 
   return {
     handlePlay,
+    handleSequencerPlay,
     handleStop,
     handleVoiceLevelsChange,
     handleWaveformPlayingChange,

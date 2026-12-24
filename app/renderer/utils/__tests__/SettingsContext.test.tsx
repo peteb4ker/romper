@@ -3,7 +3,7 @@ import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { setupElectronAPIMock } from "../../../../tests/mocks/electron/electronAPI";
-import { SettingsProvider, useSettings } from "../SettingsContext";
+import { SettingsProvider, useKeepBeat, useSettings } from "../SettingsContext";
 
 // Mock electronAPI
 const mockElectronAPI = {
@@ -195,6 +195,46 @@ describe("[UC-35] SettingsContext", () => {
       expect(result.current).not.toBe(null);
       expect(result.current.themeMode).toBe("system");
       expect(result.current.isDarkMode).toBe(true);
+    });
+  });
+
+  describe("[UC-30] keeping the beat between kits", () => {
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <SettingsProvider>{children}</SettingsProvider>
+    );
+    const load = async () => {
+      const view = renderHook(() => useKeepBeat(), { wrapper });
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      });
+      return view.result;
+    };
+
+    it("is off until it's turned on, and saves the choice", async () => {
+      const result = await load();
+      expect(result.current.keepBeat).toBe(false);
+      await act(async () => {
+        expect(await result.current.setKeepBeat!(true)).toBe(true);
+      });
+      expect(mockElectronAPI.setSetting).toHaveBeenCalledWith("keepBeat", true);
+      expect(result.current.keepBeat).toBe(true);
+    });
+
+    it("stays as it was when the save fails", async () => {
+      mockElectronAPI.setSetting.mockRejectedValue(new Error("Disk full"));
+      const result = await load();
+      await act(async () => {
+        expect(await result.current.setKeepBeat!(true)).toBe(false);
+      });
+      expect(result.current.keepBeat).toBe(false);
+    });
+
+    it("is off without a provider", () => {
+      const { result } = renderHook(() => useKeepBeat());
+      expect(result.current).toEqual({
+        keepBeat: false,
+        setKeepBeat: undefined,
+      });
     });
   });
 

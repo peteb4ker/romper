@@ -18,6 +18,8 @@ interface StartSoundOptions {
   buffer: AudioBuffer;
   ctx: BaseAudioContext;
   destination: AudioNode;
+  /** The sound's own level, from 0 to 1; 1 if unset */
+  gain?: number;
   /** It played to its end; not called for a sound that was stopped */
   onEnded: () => void;
   /** It's over, however it ended, and its nodes are disconnected */
@@ -33,6 +35,7 @@ export function startSound({
   buffer,
   ctx,
   destination,
+  gain = 1,
   onEnded,
   onReleased,
   region,
@@ -48,17 +51,19 @@ export function startSound({
   if (region) {
     const end = startTime + region.playLength;
     envelope.gain.setValueAtTime(0, startTime);
-    envelope.gain.linearRampToValueAtTime(1, startTime + fade);
-    envelope.gain.setValueAtTime(1, end - fade);
+    envelope.gain.linearRampToValueAtTime(gain, startTime + fade);
+    envelope.gain.setValueAtTime(gain, end - fade);
     envelope.gain.linearRampToValueAtTime(0, end);
+  } else if (gain !== 1) {
+    envelope.gain.setValueAtTime(gain, startTime);
   }
 
   /** The envelope's level at `t`, as scheduled above */
   const levelAt = (t: number): number => {
-    if (!region || fade === 0) return 1;
+    if (!region || fade === 0) return gain;
     const fromStart = (t - startTime) / fade;
     const toEnd = (startTime + region.playLength - t) / fade;
-    return Math.min(1, Math.max(0, Math.min(fromStart, toEnd)));
+    return gain * Math.min(1, Math.max(0, Math.min(fromStart, toEnd)));
   };
 
   let released = false;

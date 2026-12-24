@@ -10,10 +10,7 @@ import {
 } from "vitest";
 
 import { claimVoice } from "../../../voiceChoke";
-import {
-  SCHEDULE_AHEAD_MS,
-  useKitStepSequencerLogic,
-} from "../useKitStepSequencerLogic";
+import { useKitStepSequencerLogic } from "../useKitStepSequencerLogic";
 
 type Params = Parameters<typeof useKitStepSequencerLogic>[0];
 
@@ -145,6 +142,7 @@ describe("useKitStepSequencerLogic", () => {
         useKitStepSequencerLogic(getDefaultParams()),
       );
 
+      act(() => result.current.setIsSeqPlaying(true));
       // Simulate worker sending step message
       act(() => {
         mockWorker.onmessage?.({
@@ -191,7 +189,7 @@ describe("useKitStepSequencerLogic", () => {
       });
 
       expect(mockWorker.postMessage).toHaveBeenCalledWith({
-        payload: { numSteps: 16, stepDuration: 125 },
+        payload: expect.objectContaining({ numSteps: 16, stepDuration: 125 }),
         type: "START",
       });
     });
@@ -653,6 +651,21 @@ describe("useKitStepSequencerLogic", () => {
       expect(mockOnPlaySample).toHaveBeenCalledWith(1, 0, 100, scheduled);
     });
 
+    it("keeps playing into the next kit when the beat carries over", () => {
+      const { rerender, result } = renderHook(
+        ({ kitName }) =>
+          useKitStepSequencerLogic({
+            ...getDefaultParams(),
+            keepPlaying: true,
+            kitName,
+          }),
+        { initialProps: { kitName: "A0" } },
+      );
+      act(() => result.current.setIsSeqPlaying(true));
+      rerender({ kitName: "A1" });
+      expect(result.current.isSeqPlaying).toBe(true);
+    });
+
     it("keeps playing while the kit stays the same", () => {
       const { rerender, result } = renderHook(
         ({ bpm }) =>
@@ -672,7 +685,7 @@ describe("useKitStepSequencerLogic", () => {
   });
 
   describe("[UC-30] Step Pattern Management", () => {
-    it("should toggle step from 0 to 127", () => {
+    it("should toggle an off step to a normal one", () => {
       const { result } = renderHook(() =>
         useKitStepSequencerLogic(getDefaultParams()),
       );
@@ -683,7 +696,7 @@ describe("useKitStepSequencerLogic", () => {
 
       expect(mockSetStepPattern).toHaveBeenCalledWith(
         expect.arrayContaining([
-          [127, 127, 0, 0, 127, 0, 0, 0, 127, 0, 0, 0, 127, 0, 0, 0], // Step 1 changed to 127
+          [127, 84, 0, 0, 127, 0, 0, 0, 127, 0, 0, 0, 127, 0, 0, 0], // Step 1 changed to 84
           defaultStepPattern[1],
           defaultStepPattern[2],
           defaultStepPattern[3],
@@ -713,6 +726,56 @@ describe("useKitStepSequencerLogic", () => {
         ]),
         expect.objectContaining({ description: "Turn step 1 on voice 1 off" }),
       );
+    });
+
+    it("changes strength with A, and turns an off step on at normal", () => {
+      const { result } = renderHook(() =>
+        useKitStepSequencerLogic({
+          ...getDefaultParams(),
+          sequencerOpen: true,
+        }),
+      );
+      const press = () =>
+        act(() => {
+          result.current.handleStepGridKeyDown({
+            key: "a",
+            preventDefault: vi.fn(),
+          } as unknown as React.KeyboardEvent<HTMLDivElement>);
+        });
+      press(); // step 1 is hard (127), so soft comes next
+      expect(mockSetStepPattern.mock.lastCall![0][0][0]).toBe(40);
+      act(() => result.current.setFocusedStep({ step: 1, voice: 0 }));
+      press();
+      expect(mockSetStepPattern.mock.lastCall![0][0][1]).toBe(84);
+    });
+
+    it("paints steps on without changing the strength of lit ones, as one undo", () => {
+      const { result } = renderHook(() =>
+        useKitStepSequencerLogic(getDefaultParams()),
+      );
+      const cells = [0, 1, 2].map((step) => ({ step, voice: 0 }));
+      act(() => result.current.paintSteps(cells, true, 7));
+      const [pattern, meta] = mockSetStepPattern.mock.lastCall!;
+      expect(pattern[0].slice(0, 4)).toEqual([127, 84, 84, 0]);
+      expect(meta?.mergeKey).toBe("paint:7");
+    });
+
+    it("saves nothing when a drag changes nothing", () => {
+      const { result } = renderHook(() =>
+        useKitStepSequencerLogic(getDefaultParams()),
+      );
+      act(() => result.current.paintSteps([{ step: 1, voice: 0 }], false, 1));
+      expect(mockSetStepPattern).not.toHaveBeenCalled();
+    });
+
+    it("refuses edits to a carried beat and says so", () => {
+      const onEditRefused = vi.fn();
+      const { result } = renderHook(() =>
+        useKitStepSequencerLogic({ ...getDefaultParams(), onEditRefused }),
+      );
+      act(() => result.current.toggleStep(0, 1));
+      expect(onEditRefused).toHaveBeenCalled();
+      expect(mockSetStepPattern).not.toHaveBeenCalled();
     });
 
     it("should not toggle step when stepPattern is null", () => {
@@ -1066,7 +1129,7 @@ describe("useKitStepSequencerLogic", () => {
 
       act(() => {
         result.current.handleStepGridKeyDown({
-          key: "a",
+          key: "q",
           preventDefault: mockPreventDefault,
         } as unknown as React.KeyboardEvent<HTMLDivElement>);
       });
@@ -1235,11 +1298,11 @@ describe("useKitStepSequencerLogic", () => {
         } as MessageEvent);
       });
 
-      expect(mockOnPlaySample).toHaveBeenCalledWith(
+      expect(mockOnPlaySample).toHaveBeenLastCalledWith(
         1,
         0, // kick.wav
         100,
-        scheduled,
+        { ...scheduled, gain: 64 / 127 },
       );
 
       // Test step 3 (velocity 1)
@@ -1253,7 +1316,7 @@ describe("useKitStepSequencerLogic", () => {
         1,
         0, // kick.wav
         100,
-        scheduled,
+        { ...scheduled, gain: 1 / 127 },
       );
     });
   });
@@ -1582,7 +1645,7 @@ describe("useKitStepSequencerLogic", () => {
   });
 
   describe("[UC-30] Scheduled timing", () => {
-    it("schedules each step ahead of its ideal time from the worker", () => {
+    it("schedules each step at its ideal time from the worker", () => {
       const { result } = renderHook(() =>
         useKitStepSequencerLogic(getDefaultParams()),
       );
@@ -1605,7 +1668,7 @@ describe("useKitStepSequencerLogic", () => {
       });
 
       const options = mockOnPlaySample.mock.calls[0][3];
-      expect(options?.startAt).toBeCloseTo(ideal + SCHEDULE_AHEAD_MS, 3);
+      expect(options?.startAt).toBeCloseTo(ideal, 3);
     });
 
     it("uses an exact, unrounded step length", () => {
@@ -1674,7 +1737,10 @@ describe("useKitStepSequencerLogic", () => {
       act(() => result.current.setIsSeqPlaying(true));
 
       expect(mockWorker.postMessage).toHaveBeenCalledWith({
-        payload: { numSteps: 16, stepDuration: 60000 / (140 * 4) },
+        payload: expect.objectContaining({
+          numSteps: 16,
+          stepDuration: 60000 / (140 * 4),
+        }),
         type: "START",
       });
     });
@@ -1903,6 +1969,24 @@ describe("[UC-30] Step worker clock (#892)", () => {
     expect(stepTimes()).toEqual([900]);
     advance(100);
     expect(stepTimes()).toEqual([900, 1000]);
+  });
+
+  it("posts steps ahead of when they're due, on the clock it's given (#900)", () => {
+    send({
+      payload: {
+        at: 1_000_000 + 50,
+        lookahead: 300,
+        numSteps: 16,
+        stepDuration: 500,
+      },
+      type: "START",
+    });
+    advance(249);
+    expect(stepTimes()).toEqual([]);
+    advance(1);
+    expect(stepTimes()).toEqual([550]);
+    advance(500);
+    expect(stepTimes()).toEqual([550, 1050]);
   });
 
   it("does not start the clock for a tempo message while stopped", () => {

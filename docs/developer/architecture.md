@@ -262,7 +262,7 @@ to skip them (RE-09).
   but nothing in the UI sets it), `is_favorite`, and
   `modified_since_sync`.
 - Each kit stores its step-sequencer pattern (`step_pattern`), A:B trigger
-  conditions (`trigger_conditions`), both JSON, and `bpm`.
+  conditions (`trigger_conditions`), both JSON, `bpm` and `swing`.
 - The sequencer slicer adds per-step slice data (`slice_steps`, JSON, in
   ticks of 384 per sample so the kit-wide `slicer_division` can change
   without losing data) and per-voice `slice_*` settings. See
@@ -334,16 +334,18 @@ to skip them (RE-09).
   channel mixed down to mono: the channel average, as `formatConverter.ts`
   writes it (`bufferForVoice` in `monoMixdown.ts`, once per load or link
   change). The meters show what plays, and are rebuilt when that changes.
-- Each voice picks a sample by `sample_mode`: `first`, `random`, or
-  `round-robin`. A voice in slice mode then plays only a region of that
+- Each voice picks a sample by `sample_mode`: `first`, `random`,
+  `round-robin` or `velocity` (by the step's strength). A voice in slice mode then plays only a region of that
   sample (`PlayOptions.region`, offset + duration with ~2 ms anti-click
   fades).
 - Sequencer timing: the step worker times each step from the start (no
-  `setInterval` drift) and sends its ideal time. Every trigger is scheduled
-  `SCHEDULE_AHEAD_MS` (80 ms) after that (`PlayOptions.startAt`), mapped to
-  the shared `AudioContext`'s clock with `getOutputTimestamp()`, so voices land exactly on
-  the grid regardless of React latency. Chokes and retriggers stop the old
-  sound at the new one's start (`stopAt`), so scheduling never opens a gap.
+  `setInterval` drift) and posts it `LOOKAHEAD_MS` early with its ideal
+  time. `sequencerEngine.ts` schedules its sounds at once
+  (`PlayOptions.startAt`), outside React, so a main-thread stall shorter
+  than the lookahead can't move or drop one (#900); see
+  [Sequencer beats](sequencer-beats.md). `audioClock.ts` maps the time to
+  the shared `AudioContext`'s clock. Chokes and retriggers stop the old
+  sound at the new one's start, so scheduling never opens a gap.
   Clicked previews play immediately. A tempo change while playing sends the
   worker `SET_TEMPO`, not `START`: the clock re-bases on the last step's
   ideal time, so the step in progress ends one new step length after it

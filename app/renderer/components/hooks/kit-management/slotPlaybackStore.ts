@@ -1,6 +1,15 @@
 import { useCallback, useSyncExternalStore } from "react";
 
-import type { PlayOptions } from "../../kitTypes";
+import type { PlayOptions, StopHandle } from "../../kitTypes";
+
+/**
+ * Plays a slot's sample at once, without a render in between (#900). Undefined
+ * when the slot has nothing to play.
+ */
+export type PlaySlot = (
+  volume: number | undefined,
+  options: PlayOptions | undefined,
+) => StopHandle | undefined;
 
 /** One slot's playback, as its waveform and play button read it */
 export interface SlotPlayback {
@@ -26,6 +35,10 @@ export interface SlotPlayback {
 export interface SlotPlaybackStore {
   /** The slot's playback; the same object until it changes */
   get: (key: string) => SlotPlayback;
+  /** Plays the slot straight away, if its waveform is mounted */
+  play: (key: string, ...args: Parameters<PlaySlot>) => ReturnType<PlaySlot>;
+  /** Called by the slot's waveform while it's mounted; returns the undo */
+  registerPlayer: (key: string, play: PlaySlot) => () => void;
   subscribe: (key: string, listener: () => void) => () => void;
   /**
    * Change a slot's playback. Its listeners hear only of a change: an
@@ -44,9 +57,17 @@ export const IDLE_SLOT: SlotPlayback = Object.freeze({
 export function createSlotPlaybackStore(): SlotPlaybackStore {
   const slots = new Map<string, SlotPlayback>();
   const listeners = new Map<string, Set<() => void>>();
+  const players = new Map<string, PlaySlot>();
 
   return {
     get: (key) => slots.get(key) ?? IDLE_SLOT,
+    play: (key, volume, options) => players.get(key)?.(volume, options),
+    registerPlayer: (key, play) => {
+      players.set(key, play);
+      return () => {
+        if (players.get(key) === play) players.delete(key);
+      };
+    },
     subscribe: (key, listener) => {
       let keyListeners = listeners.get(key);
       if (!keyListeners) {

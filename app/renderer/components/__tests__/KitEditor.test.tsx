@@ -65,6 +65,7 @@ function createMockLogic(
     },
     playback: {
       handlePlay: vi.fn(),
+      handleSequencerPlay: vi.fn(),
       handleStop: vi.fn(),
       handleVoiceLevelsChange: vi.fn(),
       handleWaveformPlayingChange: vi.fn(),

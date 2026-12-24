@@ -3,17 +3,18 @@ import type { SliceStep, VoiceSliceSettings } from "@romper/shared/sliceTypes";
 import React from "react";
 
 import type { StereoLinks } from "../../KitStepSequencer";
-import type { PlayOptions } from "../../kitTypes";
+import type { PlayOptions, StopHandle } from "../../kitTypes";
 import type { SequenceEditMeta } from "./useSequenceHistory";
 
-import { createLogger } from "../../../utils/logger";
 import { isModalDialogOpen } from "../../../utils/modalDialog";
-import { silenceAllVoices } from "../../voiceChoke";
 import {
-  resolveTriggeredSlice,
-  sliceRegion,
-  type SliceView,
-} from "../shared/sliceConstants";
+  createSequencerEngine,
+  dueVelocity,
+  type EngineState,
+  LOOKAHEAD_MS,
+  START_LEAD_MS,
+} from "../../sequencerEngine";
+import { type SliceView } from "../shared/sliceConstants";
 import {
   ensureValidStepPattern,
   type FocusedStep,
@@ -22,24 +23,18 @@ import {
   NUM_VOICES,
   ROW_COLORS,
   type SampleMode,
-  shouldTrigger,
-  type TriggerCondition,
 } from "../shared/stepPatternConstants";
-
-const log = createLogger("Sequencer");
-
-/**
- * Sequencer triggers are scheduled this far ahead of each step's ideal time,
- * so React latency and audio output latency don't reach the audio: every
- * voice starts exactly on the grid, and consecutive slices of a loop join up
- * without gaps. Sound lags the on-screen playhead by this much.
- */
-export const SCHEDULE_AHEAD_MS = 80;
+import { nextStrength, STRENGTH_VELOCITY } from "../shared/stepStrength";
+import { useLatestRef } from "../shared/useLatestRef";
 
 interface UseKitStepSequencerLogicParams {
   bpm?: number;
   gridRef?: React.RefObject<HTMLDivElement>;
+  /** Keep playing when the kit changes: the beat carries over */
+  keepPlaying?: boolean;
   kitName?: string; // Add kit name for secure playback
+  /** Set when the steps can't be edited; called instead of an edit */
+  onEditRefused?: () => void;
   /** Extra grid keys (slicer shortcuts); return true when handled. */
   onGridKeyDown?: (
     e: React.KeyboardEvent<HTMLDivElement>,
@@ -50,7 +45,7 @@ interface UseKitStepSequencerLogicParams {
     slot: number,
     volume?: number,
     options?: PlayOptions,
-  ) => void;
+  ) => StopHandle | void;
   /** Called when a slice-mode step fires, with the slice it played. */
   onSliceTriggered?: (voiceNumber: number, view: SliceView) => void;
   sampleModes?: Record<number, SampleMode>;
@@ -66,6 +61,8 @@ interface UseKitStepSequencerLogicParams {
   sliceSteps?: (null | SliceStep)[][];
   stepPattern: null | number[][];
   stereoLinks?: StereoLinks;
+  /** Percent of each pair of steps before its second step: 50 is straight */
+  swing?: number;
   triggerConditions?: (null | string)[][];
   voiceMutes?: Record<number, boolean>;
   voiceVolumes?: Record<number, number>;
@@ -81,7 +78,9 @@ export function useKitStepSequencerLogic(
   const {
     bpm = 120,
     gridRef,
+    keepPlaying = false,
     kitName,
+    onEditRefused,
     onGridKeyDown,
     onPlaySample,
     onSliceTriggered,
@@ -94,6 +93,7 @@ export function useKitStepSequencerLogic(
     sliceSteps,
     stepPattern,
     stereoLinks,
+    swing = 50,
     triggerConditions,
     voiceMutes = {},
     voiceVolumes = {},
@@ -107,9 +107,6 @@ export function useKitStepSequencerLogic(
     return 60000 / (bpm * 4);
   }, [bpm]);
 
-  // Ideal time (performance.now() ms) of the step being triggered
-  const stepTimeRef = React.useRef(0);
-
   // Create worker from inline source to avoid MIME type issues
   const workerBlob = React.useMemo(() => {
     const workerScript = `
@@ -121,6 +118,7 @@ export function useKitStepSequencerLogic(
       let stepDuration = 125; // Default, will be overridden by START message
       let startTime = 0;
       let ticks = 0;
+      let lookahead = 0; // each step is posted this long before it's due
       let lastTarget = 0; // ideal time of the last step (the clock's phase)
 
       // Drift-free clock: each step is timed from the start, not from the
@@ -142,7 +140,7 @@ export function useKitStepSequencerLogic(
             type: "STEP",
           });
           scheduleNext();
-        }, Math.max(0, target - performance.now()));
+        }, Math.max(0, target - lookahead - performance.now()));
       }
 
       self.onmessage = function (e) {
@@ -157,7 +155,11 @@ export function useKitStepSequencerLogic(
           numSteps = payload.numSteps ?? 16;
           stepDuration = payload.stepDuration ?? 125;
           if (timer) clearTimeout(timer);
-          startTime = performance.now();
+          lookahead = payload.lookahead ?? 0;
+          startTime =
+            payload.at === undefined
+              ? performance.now()
+              : payload.at - performance.timeOrigin;
           lastTarget = startTime;
           ticks = 0;
           scheduleNext();
@@ -210,6 +212,34 @@ export function useKitStepSequencerLogic(
     voice: 0,
   });
 
+  // The engine plays the sequence outside React (#900). It reads this state
+  // after every commit, and says when a step is heard.
+  const stereoSecondaries = stereoLinks?.linkedSecondaries;
+  const engineState: EngineState = {
+    onPlaySample,
+    onSliceTriggered,
+    sampleModes,
+    samples,
+    slicerDivision,
+    sliceSettings,
+    sliceSteps,
+    stepDuration,
+    stepPattern,
+    stereoSecondaries,
+    swing,
+    triggerConditions,
+    voiceMutes,
+    voiceVolumes,
+  };
+  const [engine] = React.useState(() =>
+    createSequencerEngine(engineState, (step, cycle) => {
+      setCurrentSeqStep(step);
+      setCycleCount(cycle);
+    }),
+  );
+  React.useLayoutEffect(() => engine.update(engineState));
+  React.useEffect(() => () => engine.stop(), [engine]);
+
   // Worker initialization and cleanup
   React.useEffect(() => {
     const workerUrl = URL.createObjectURL(workerBlob);
@@ -217,15 +247,13 @@ export function useKitStepSequencerLogic(
     workerRef.current = worker;
 
     worker.onmessage = (e: MessageEvent) => {
-      if (e.data.type === "STEP") {
-        const at = e.data.payload.at;
-        stepTimeRef.current =
-          typeof at === "number"
-            ? at - performance.timeOrigin
-            : performance.now();
-        setCurrentSeqStep(e.data.payload.currentStep);
-        setCycleCount(e.data.payload.cycleCount ?? 0);
-      }
+      if (e.data.type !== "STEP") return;
+      const { at, currentStep, cycleCount: cycle = 0 } = e.data.payload;
+      const due =
+        typeof at === "number"
+          ? at - performance.timeOrigin
+          : performance.now();
+      engine.step(currentStep, cycle, due);
     };
 
     return () => {
@@ -233,11 +261,7 @@ export function useKitStepSequencerLogic(
       workerRef.current = null;
       URL.revokeObjectURL(workerUrl);
     };
-  }, [workerBlob]);
-
-  // Sample triggering on step advance
-  const lastStepRef = React.useRef<null | number>(null);
-  const roundRobinIndexRef = React.useRef<Record<number, number>>({});
+  }, [engine, workerBlob]);
 
   // Worker playback control. Play and stop restart the worker; a tempo change
   // while playing only re-bases its clock (#892), so a held arrow key on the
@@ -257,133 +281,38 @@ export function useKitStepSequencerLogic(
       return;
     }
     wasPlayingRef.current = isSeqPlaying;
-    // The next Play sounds step 1 even if the last one played was step 1 (#893)
-    lastStepRef.current = null;
 
     if (isSeqPlaying) {
-      // The first step plays straight away; later steps come from the worker
-      stepTimeRef.current = performance.now();
+      // The first step is the engine's; later steps come from the worker,
+      // on the same clock
+      const at = performance.now() + START_LEAD_MS;
+      engine.start(at);
       worker.postMessage({
-        payload: { numSteps: NUM_STEPS, stepDuration },
+        payload: {
+          at: performance.timeOrigin + at,
+          lookahead: LOOKAHEAD_MS,
+          numSteps: NUM_STEPS,
+          stepDuration,
+        },
         type: "START",
       });
     } else {
       worker.postMessage({ type: "STOP" });
-      // Samples still playing, and the steps already scheduled, stop too
-      silenceAllVoices();
+      // Every voice goes quiet at once, long samples included (#908)
+      engine.stop();
     }
-  }, [isSeqPlaying, stepDuration]);
+  }, [engine, isSeqPlaying, stepDuration]);
 
   // The editor isn't remounted when you step to another kit, so the next kit
-  // starts stopped, from its first layer (#565)
+  // starts stopped, from its first layer (#565), unless the beat carries over
   const [playingKit, setPlayingKit] = React.useState(kitName);
   if (playingKit !== kitName) {
     setPlayingKit(kitName);
-    setIsSeqPlaying(false);
+    if (!keepPlaying) setIsSeqPlaying(false);
   }
   React.useEffect(() => {
-    roundRobinIndexRef.current = {};
-  }, [kitName]);
-
-  /**
-   * Select a sample slot based on the voice's sample mode. Returns the slot,
-   * not the file name: a voice can hold two files with the same name (RE-45).
-   */
-  const selectSample = React.useCallback(
-    (voiceNumber: number, voiceSamples: string[]): number | undefined => {
-      if (!voiceSamples || voiceSamples.length === 0) return undefined;
-
-      const mode = sampleModes[voiceNumber] || "first";
-
-      let slot: number;
-      switch (mode) {
-        case "random":
-          slot = Math.floor(Math.random() * voiceSamples.length); // NOSONAR - not cryptographic, used for musical randomization
-          break;
-        case "round-robin": {
-          const currentIndex = roundRobinIndexRef.current[voiceNumber] ?? 0;
-          slot = currentIndex % voiceSamples.length;
-          roundRobinIndexRef.current[voiceNumber] =
-            (currentIndex + 1) % voiceSamples.length;
-          break;
-        }
-        case "first":
-        default:
-          slot = 0;
-      }
-      return voiceSamples[slot] ? slot : undefined;
-    },
-    [sampleModes],
-  );
-
-  React.useEffect(() => {
-    if (!isSeqPlaying || !stepPattern) return;
-    if (lastStepRef.current === currentSeqStep) return; // Only trigger on step change
-
-    lastStepRef.current = currentSeqStep;
-    // Anchor to the step's ideal time (not now) so late messages don't add
-    // jitter; playback clamps anything already past to "now"
-    const startAt = stepTimeRef.current + SCHEDULE_AHEAD_MS;
-
-    // Use explicit voice numbers 1-4 to match the voice_number field architecture
-    for (let voiceIdx = 0; voiceIdx < NUM_VOICES; voiceIdx++) {
-      const voiceNumber = voiceIdx + 1; // Convert 0-based index to 1-based voice number
-      const due = isVoiceDue({
-        cycleCount,
-        step: currentSeqStep,
-        stepPattern,
-        stereoLinks,
-        triggerConditions,
-        voiceIdx,
-        voiceMutes,
-      });
-      if (!due) continue;
-
-      const slot = selectSample(voiceNumber, samples[voiceNumber]);
-      log.debug(
-        `Step ${currentSeqStep} voice ${voiceNumber}: cycle=${cycleCount}, slot=${slot}`,
-      );
-      if (slot === undefined) {
-        log.debug(`No sample available for voice ${voiceNumber}`);
-        continue;
-      }
-
-      const vol = voiceVolumes[voiceNumber] ?? 100;
-      const slice = sliceSettings?.[voiceNumber];
-      if (slice?.enabled) {
-        // Slice mode: the slot is chosen above; now pick its slice
-        const view = resolveTriggeredSlice(
-          sliceSteps?.[voiceIdx]?.[currentSeqStep] ?? null,
-          currentSeqStep,
-          slicerDivision,
-          slice,
-        );
-        onPlaySample(voiceNumber, slot, vol, {
-          region: sliceRegion(view, slicerDivision),
-          startAt,
-        });
-        onSliceTriggered?.(voiceNumber, view);
-      } else {
-        onPlaySample(voiceNumber, slot, vol, { startAt });
-      }
-    }
-  }, [
-    isSeqPlaying,
-    currentSeqStep,
-    cycleCount,
-    stepPattern,
-    stereoLinks,
-    triggerConditions,
-    samples,
-    onPlaySample,
-    onSliceTriggered,
-    selectSample,
-    sliceSettings,
-    slicerDivision,
-    sliceSteps,
-    voiceMutes,
-    voiceVolumes,
-  ]);
+    engine.resetRotation();
+  }, [engine, kitName]);
 
   // Step pattern management
   const safeStepPattern = React.useMemo(() => {
@@ -398,52 +327,116 @@ export function useKitStepSequencerLogic(
         { length: NUM_VOICES },
         (_, voiceIdx) =>
           isSeqPlaying &&
-          isVoiceDue({
-            cycleCount,
-            step: currentSeqStep,
-            stepPattern: safeStepPattern,
-            stereoLinks,
-            triggerConditions,
+          dueVelocity(
+            {
+              stepPattern: safeStepPattern,
+              stereoSecondaries,
+              triggerConditions,
+              voiceMutes,
+            },
             voiceIdx,
-            voiceMutes,
-          }),
+            currentSeqStep,
+            cycleCount,
+          ) > 0,
       ),
     [
       currentSeqStep,
       cycleCount,
       isSeqPlaying,
       safeStepPattern,
-      stereoLinks,
+      stereoSecondaries,
       triggerConditions,
       voiceMutes,
     ],
   );
 
-  // Step toggling
+  // The pattern on screen, so edits in one event each see the one before
+  const patternRef = useLatestRef(stepPattern);
+  const editSteps = React.useCallback(
+    (
+      cells: FocusedStep[],
+      velocityFor: (current: number) => number,
+      meta: SequenceEditMeta,
+    ) => {
+      if (onEditRefused) {
+        onEditRefused();
+        return;
+      }
+      const pattern = patternRef.current;
+      if (!pattern) return;
+      const next = pattern.map((row) => [...row]);
+      let changed = false;
+      for (const { step, voice } of cells) {
+        const velocity = velocityFor(next[voice][step]);
+        changed ||= velocity !== next[voice][step];
+        next[voice][step] = velocity;
+      }
+      if (!changed) return;
+      patternRef.current = next;
+      void setStepPattern(next, meta);
+    },
+    [onEditRefused, patternRef, setStepPattern],
+  );
+
   const toggleStep = React.useCallback(
     (voiceIdx: number, stepIdx: number) => {
-      if (!stepPattern) return;
-      const oldVelocity = stepPattern[voiceIdx][stepIdx];
-      const newVelocity = oldVelocity > 0 ? 0 : 127;
-
-      log.debug(
-        `Toggling step voice ${voiceIdx + 1}, step ${stepIdx}: ${oldVelocity} -> ${newVelocity}`,
+      const isOn = (patternRef.current?.[voiceIdx]?.[stepIdx] ?? 0) > 0;
+      editSteps(
+        [{ step: stepIdx, voice: voiceIdx }],
+        () => (isOn ? 0 : STRENGTH_VELOCITY.normal),
+        {
+          description: `Turn step ${stepIdx + 1} on voice ${voiceIdx + 1} ${isOn ? "off" : "on"}`,
+          // A slice click can toggle a step and assign its slice: one undo
+          mergeKey: `step:${voiceIdx}:${stepIdx}`,
+        },
       );
+    },
+    [editSteps, patternRef],
+  );
 
-      const newPattern = stepPattern.map((row, v) =>
-        v === voiceIdx
-          ? row.map((velocity, s) => (s === stepIdx ? newVelocity : velocity))
-          : row,
+  /**
+   * Turn steps on or off as a drag crosses them; `stroke` names the drag, so
+   * it undoes in one go. Steps already on keep their strength.
+   */
+  const paintSteps = React.useCallback(
+    (cells: FocusedStep[], on: boolean, stroke: number) => {
+      editSteps(
+        cells,
+        (current) => {
+          if (!on) return 0;
+          return current > 0 ? current : STRENGTH_VELOCITY.normal;
+        },
+        {
+          description: on ? "Paint steps" : "Erase steps",
+          mergeKey: `paint:${stroke}`,
+        },
       );
+    },
+    [editSteps],
+  );
 
-      log.debug(`New pattern for voice ${voiceIdx + 1}:`, newPattern[voiceIdx]);
-      void setStepPattern(newPattern, {
-        description: `Turn step ${stepIdx + 1} on voice ${voiceIdx + 1} ${newVelocity > 0 ? "on" : "off"}`,
-        // A slice click can toggle a step and assign its slice: one undo
-        mergeKey: `step:${voiceIdx}:${stepIdx}`,
+  /** Set a step's strength by velocity, turning it on if it's off */
+  const setStepVelocity = React.useCallback(
+    (voiceIdx: number, stepIdx: number, velocity: number) => {
+      editSteps([{ step: stepIdx, voice: voiceIdx }], () => velocity, {
+        description: `Change the strength of step ${stepIdx + 1} on voice ${voiceIdx + 1}`,
+        mergeKey: `strength:${voiceIdx}:${stepIdx}`,
       });
     },
-    [stepPattern, setStepPattern],
+    [editSteps],
+  );
+
+  /** Step through normal, hard and soft; an off step turns on */
+  const cycleStrength = React.useCallback(
+    (voiceIdx: number, stepIdx: number) => {
+      const current = patternRef.current?.[voiceIdx]?.[stepIdx] ?? 0;
+      setStepVelocity(
+        voiceIdx,
+        stepIdx,
+        STRENGTH_VELOCITY[nextStrength(current)],
+      );
+    },
+    [patternRef, setStepVelocity],
   );
 
   // Focus navigation — skips stereo-linked secondary voices
@@ -513,6 +506,7 @@ export function useKitStepSequencerLogic(
       else if (e.key === "ArrowDown") moveFocus("down");
       else if (e.key === "ArrowUp") moveFocus("up");
       else if (e.key === "Enter") toggleStep(voice, step);
+      else if (e.key === "a" || e.key === "A") cycleStrength(voice, step);
       else if (e.key === " ") {
         // Space is the transport, as in every DAW. Stop it here so the
         // sequencer-wide Space handler doesn't toggle playback twice.
@@ -523,7 +517,14 @@ export function useKitStepSequencerLogic(
       }
       e.preventDefault();
     },
-    [sequencerOpen, focusedStep, moveFocus, toggleStep, onGridKeyDown],
+    [
+      sequencerOpen,
+      focusedStep,
+      moveFocus,
+      toggleStep,
+      cycleStrength,
+      onGridKeyDown,
+    ],
   );
 
   // Space plays and stops while the sequencer is open, wherever focus is,
@@ -569,6 +570,7 @@ export function useKitStepSequencerLogic(
   return {
     currentSeqStep,
     cycleCount,
+    cycleStrength,
     firingVoices,
     focusedStep,
     gridRefInternal,
@@ -579,6 +581,7 @@ export function useKitStepSequencerLogic(
     LED_GLOWS,
     NUM_STEPS,
     NUM_VOICES,
+    paintSteps,
     // Constants
     ROW_COLORS,
 
@@ -586,6 +589,7 @@ export function useKitStepSequencerLogic(
     setFocusedStep,
     // Actions
     setIsSeqPlaying,
+    setStepVelocity,
     toggleStep,
   };
 }
@@ -600,30 +604,6 @@ function isGridKeyTarget(
   if (target === grid) return true;
   const el = target as HTMLElement | null;
   return !!el && grid.contains(el) && el.getAttribute?.("role") === "gridcell";
-}
-
-/**
- * Whether a voice should fire on this step: not a stereo-linked secondary,
- * not muted, step on, and its A:B condition met this cycle.
- */
-function isVoiceDue(args: {
-  cycleCount: number;
-  step: number;
-  stepPattern: number[][];
-  stereoLinks?: StereoLinks;
-  triggerConditions?: (null | string)[][];
-  voiceIdx: number;
-  voiceMutes: Record<number, boolean>;
-}): boolean {
-  const { cycleCount, step, stepPattern, stereoLinks, voiceIdx } = args;
-  const voiceNumber = voiceIdx + 1;
-  // Secondary voices that are stereo-linked play through their primary
-  if (stereoLinks?.linkedSecondaries.has(voiceNumber)) return false;
-  if (args.voiceMutes[voiceNumber]) return false;
-  if ((stepPattern[voiceIdx][step] ?? 0) <= 0) return false; // velocity > 0 = on
-  const condition = (args.triggerConditions?.[voiceIdx]?.[step] ??
-    null) as TriggerCondition;
-  return shouldTrigger(condition, cycleCount);
 }
 
 /**

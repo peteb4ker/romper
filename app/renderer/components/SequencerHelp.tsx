@@ -30,6 +30,8 @@ const ALL_SHORTCUTS: { group: string; items: Shortcut[] }[] = [
       { does: "Play / stop", keys: ["Space"] },
       { does: "Move between steps", keys: ["←", "↑", "↓", "→"] },
       { does: "Toggle the step", keys: ["Enter"] },
+      { does: "Change the step's strength", keys: ["A", "⇧ Click"] },
+      { does: "Turn several steps on or off", keys: ["Drag"] },
       { does: "Step options (conditions, slice)", keys: ["C", "Right-click"] },
       { does: "Undo / redo", keys: [UNDO, REDO] },
       {

@@ -47,6 +47,6 @@ Romper keeps its database in a `.romperdb` folder inside a local store directory
 - [Getting Started](getting-started) -- Installation, first-time setup, and connecting your SD card
 - [Kit Browser](kit-browser) -- Navigating banks, filtering kits, and managing your library
 - [Kit Editor](kit-editor) -- Editing voices, assigning samples, and previewing sounds
-  - [Step Sequencer](step-sequencer) -- Programming patterns, trigger conditions, and sample modes
+  - [Step Sequencer](step-sequencer) -- Programming patterns, step strength, swing, trigger conditions, and sample modes
 - [Syncing](syncing) -- Writing kits to your SD card and managing factory samples
 - [Keyboard Shortcuts](keyboard-shortcuts) -- Complete shortcut reference for fast workflow

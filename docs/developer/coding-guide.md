@@ -8,7 +8,8 @@ title: Coding Guide
 Conventions that aren't obvious from the code. ESLint and Prettier enforce
 formatting, import/key ordering (perfectionist, alphabetical), `no-explicit-any`,
 floating promises, and a cognitive-complexity limit; run `npm run lint` to
-auto-fix what can be fixed. See [architecture.md](architecture.md) for how
+auto-fix what can be fixed, and review its diff: it reorders Map and Set
+literals, which can change behavior. See [architecture.md](architecture.md) for how
 the pieces fit.
 
 ## Components and hooks
@@ -50,9 +51,7 @@ fill 2 mono voices."
 - Single-key shortcuts ignore presses with Cmd, Ctrl or Alt held
   (`hasCommandModifier`), keys typed in a text field, and keys pressed while
   a modal dialog is open (`isModalDialogOpen`).
-- Choosing a shortcut, like any wording or behaviour choice, is a product
-  decision: it needs the maintainer's sign-off recorded on the issue before it's
-  built.
+- Choosing a new shortcut is a product decision: ask the maintainer first.
 
 ## IPC and the database
 

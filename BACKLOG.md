@@ -1,120 +1,59 @@
 # Backlog
 
-The backlog is [GitHub issues](https://github.com/peteb4ker/romper/issues):
-issues are what is going to happen; pull requests are what happened. This
-file is the protocol, plus the history from before the issue tracker.
+The backlog is [GitHub issues](https://github.com/peteb4ker/romper/issues),
+the only record of open work and new findings. `RE-` IDs in older commits,
+code and docs refer to a
+[frozen findings register](aidlc-docs/inception/reverse-engineering/code-quality-assessment.md);
+leave them, and don't add to it.
 
-Issues are the only record of open work and new findings. The `RE-` IDs of
-the [findings register](aidlc-docs/inception/reverse-engineering/code-quality-assessment.md)
-are retired: the register is a frozen snapshot, and `RE-` IDs in older
-commits, issues, code and docs (and in the table at the end of this file)
-refer to it. Leave them as they are, and don't add to the register.
+## Labels
 
-Everything traces from a user-oriented statement: a use case (`UC-NN`) or a
-quality (`Q-NN`) in [`use-cases.md`](docs/developer/use-cases.md). Each
-issue carries:
+Each issue carries:
 
-- the `UC-NN` or `Q-NN` label where a user would notice it (a quality when
-  no single use case shows it);
-- a kind: `bug`, `quality`, `ops`, `documentation` (the docs and the code
-  disagree) or `test` (a missing or weak test);
+- the `UC-NN` or `Q-NN` label from
+  [`use-cases.md`](docs/developer/use-cases.md) where a user would notice it
+  (a quality when no single use case shows it);
+- a kind: `bug`, `quality`, `ops`, `documentation` (docs and code disagree),
+  `test` (a missing or weak test) or `enhancement`;
 - a severity: `severity:high`, `severity:medium` or `severity:low`.
 
-Status is generated from the issues, never edited by hand: an entry is
-supported when no open issue carries its label, and partial when at least
-one does. Only "not built" is written in the register
-(`**Status:** not built`). So nobody edits a status: opening an issue makes
-its entry partial, and closing the last one makes it supported. See the
-statuses with `npm run trace`, in CI's Lint job summary, or on the
-website's testing page (as of the latest release).
+Statuses are generated from open issues (`npm run trace`), never edited: an
+entry is partial while an open issue carries its label, and supported
+otherwise. Only `**Status:** not built` is written in the register.
+`npm run trace:check` reports label and coverage problems: as warnings on a
+PR, as failures in a release.
 
-`npm run trace:check` also checks what a release can't ship with: every
-UC/Q label on an issue is in the register, every entry has its label, and
-every supported entry has a test above unit level or declares the gap. On a
-pull request (CI's Lint job) these are warnings, an annotation plus a line
-in the job summary, because anyone can open or close an issue and that
-mustn't turn every PR red. The release fails on them
-(`npm run trace:check -- --strict-issues` in the preflight), and on not
-being able to read the issues at all.
+New outside issues arrive labelled `triage` or unlabelled. Triage them
+first: add the three labels and remove `triage`, or close it, or label it
+`question`, `duplicate` or `invalid`.
 
-## Triage first
+## Pick and claim
 
-New issues from outside arrive labelled `triage` (the issue template adds
-it) or with no labels at all. They don't count towards any status and never
-fail a check; the Lint job lists them as needing triage. Before picking
-other work, triage them:
-
-```sh
-gh issue list --label triage
-```
-
-Give each one a UC/Q label, a kind and a severity, and remove `triage` (or
-close it, or label it `question`, `duplicate` or `invalid`). Its entry turns
-partial by itself.
-
-## Pick
-
-By severity, then by use case:
-
-```sh
-gh issue list --label severity:high
-gh issue list --label severity:medium --label UC-19
-```
-
-Skip an issue that someone has claimed: a linked pull request
-(`gh issue view <N> --json closedByPullRequestsReferences`, or the issue's
-Development panel) or a claim comment.
-
-## Claim
-
-Open a draft pull request whose description says `Fixes #N` (GitHub links
-it to the issue), or comment on the issue. Both are visible to local and
-cloud sessions alike.
-
-- **Branch:** `fix/<issue>-<slug>`, for example `fix/537-import-stereo`.
-- **Commit and PR titles:** conventional, ending with the issue number:
-  `fix(scan): keep stereo samples stereo after importing a card (#537)`.
-
-A UX or product decision (a shortcut, wording, a behaviour choice) needs
-the maintainer's sign-off recorded on the issue before you build it. If the issue has
-none, ask the coordinator; don't pick one yourself.
+Pick by severity, then use case
+(`gh issue list --label severity:high`). Skip an issue with a linked pull
+request or a claim comment. Claim one by opening a draft pull request that
+says `Fixes #N`, or by commenting.
 
 ## Fix
 
-- Tag the tests that prove the fix with the entry's ID (`[UC-19]`, `[Q-02]`)
-  in a `describe` or `test` title.
-- Look for siblings: other callers or code paths with the same bug. Fix
-  them in the pull request or file issues for them, and list them in its
-  description either way.
-- The pull request's description ends with `Fixes #N`, once per issue it
-  fixes. Merging closes the issue; the release notes list the issues a
-  release closed (see the `release` skill).
-- Don't edit the entry's status: when the pull request closes the entry's
-  last open issue, it becomes supported by itself. The check counts the
-  issues a pull request fixes as closed, so its job summary shows the
-  status the merge brings, and warns if the entry would then be supported
-  with no test above unit level (add one, or declare the gap).
-- Partly fixed: say `Part of #N` instead, and comment on the issue with what
-  is done and what is left.
+- Branch `fix/<issue>-<slug>`; commit and PR titles are conventional and end
+  with the issue number: `fix(scan): keep stereo samples stereo (#537)`.
+- Tag the tests that prove the fix with the entry's ID (`[UC-19]`).
+- Look for siblings: other code paths with the same bug. Fix them or file
+  issues, and list them in the description.
+- End the description with `Fixes #N` per issue; merging closes it. For a
+  partial fix, say `Part of #N` and comment on the issue with what's left.
 
-## Report a new finding
+## Report a finding
 
-First re-check `origin/main`: describe only what's on main, never code that
-exists only in an open pull request. Then open an issue:
+Check that it's on `origin/main`, not only in an open PR. Then open an issue:
 
 - **Title:** what a user would notice, in plain words, without code.
-- **Labels:** the UC/Q, a kind and a severity, as above.
-- **Body:** the statement, an **Affects:** link to the entry in
-  `use-cases.md`, the technical detail, where in the code (by symbol and
-  file, not line number), a suggested fix, and the footer "Fix it in a pull
-  request whose description says `Fixes #<this issue>`; merging closes the
-  issue and lists it in the next release's notes."
-- A claim about how the Rample behaves quotes the
-  [Rample manual](https://squarp.net/rample/manual/) or says "unverified on
+- **Body:** the problem, an **Affects:** link to the `use-cases.md` entry,
+  where in the code (symbol and file, not line number) and a suggested fix.
+- A claim about the Rample quotes the
+  [manual](https://squarp.net/rample/manual/) or says "unverified on
   hardware".
-- Nothing else to update: the issue makes its entry partial by itself.
-
-The same goes for editing an issue: re-check main first.
 
 ## Fixed before the issue tracker
 

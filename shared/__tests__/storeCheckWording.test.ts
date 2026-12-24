@@ -42,9 +42,7 @@ import {
 const finding = (overrides: Partial<StoreCheckKitFinding> = {}) =>
   createStoreCheckFinding({ kitName: "A3", ...overrides });
 
-// The wording below is the maintainer's, approved on #824 (2026-10-30) in
-// docs/developer/store-check.md ("Wording"). A change to it is a product
-// decision.
+// These pin the wording so a change to it is deliberate.
 describe("[UC-05] [Q-06] store check wording (#824)", () => {
   describe("the Scan kit fix (#821)", () => {
     it("reads 'Scan kit' exactly, as approved", () => {

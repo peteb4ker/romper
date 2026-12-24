@@ -292,6 +292,15 @@ to skip them (RE-09).
   also chokes the samples it started, through per-slot playback state that
   kit reloads don't reset (RE-13, #497). This is Romper's design; the Rample manual doesn't describe a choke, so
   whether the module does the same is unverified on hardware.
+- **Every sound has its own envelope** (`startSound` in `sampleSound.ts`).
+  A sound that's cut off (a choke, a stop button, the sequencer's Stop)
+  fades over 2 ms, so it doesn't click (#909); one that plays to its end
+  isn't changed. The earliest stop wins. The sequencer's Stop calls
+  `silenceAllVoices` (`voiceChoke.ts`), which also ends sounds scheduled
+  but not started, and ones waiting for a choke that's still to come (#908).
+- A preview plays at its voice's current level (#895): `KitStepSequencer`,
+  which owns the levels, reports them to `useKitPlayback`. A level change
+  applies from the next sound.
 - Each slot's playback (play and stop triggers, playing, options, volume)
   lives in a store keyed by slot (`slotPlaybackStore.ts`), held by
   `useKitPlayback`. Each slot subscribes to its own entry, so a trigger

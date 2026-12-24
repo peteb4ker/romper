@@ -677,7 +677,8 @@ to mono when written. See
 
 The play button on a sample, or Space on the selected one, previews it.
 Starting a sample stops whatever else is playing on that voice (voice
-choke). See
+choke). It plays at the voice's level (#895), and fades briefly when it's
+cut off (#909). See
 [Single Sample Playback](../manual/kit-editor.md#single-sample-playback).
 
 **Concepts:** [Playback and voice choke](domain-model.md#playback-and-voice-choke), [Sample](domain-model.md#sample), [Stereo](domain-model.md#stereo).
@@ -685,7 +686,7 @@ choke). See
 - **Renderer:** `app/renderer/components/hooks/voice-panels/useVoicePanelButtons.tsx`
   (`renderPlayButton`); `app/renderer/components/hooks/kit-management/useKitPlayback.ts`;
   `app/renderer/components/voiceChoke.ts` (`claimVoice`);
-  `app/renderer/components/SampleWaveform.tsx`; `app/renderer/utils/sharedAudioContext.ts`;
+  `app/renderer/components/SampleWaveform.tsx`; `app/renderer/components/sampleSound.ts` (`startSound`); `app/renderer/utils/sharedAudioContext.ts`;
   `app/renderer/utils/sampleAudioCache.ts` (`loadSampleAudio`).
 - **IPC:** `get-sample-audio-buffer` (`electron/main/ipcHandlers.ts`).
 - **Main:** `electron/main/services/sampleService.ts` (`getSampleAudioBuffer`) →
@@ -694,7 +695,7 @@ choke). See
 ### UC-30 Step sequencer
 
 A 16-step grid per voice previews a kit's pattern at a set BPM. Patterns and
-BPM are saved with the kit. See
+BPM are saved with the kit. Stop silences every voice at once (#908). See
 [Step Sequencer](../manual/step-sequencer.md#grid-basics).
 
 **Concepts:** [Kit](domain-model.md#kit), [Playback and voice choke](domain-model.md#playback-and-voice-choke).

@@ -12,7 +12,7 @@ export interface SlotPlayback {
   playTrigger: number;
   /** Counts stops (a choke or the Stop button); each increment stops it */
   stopTrigger: number;
-  /** The volume the sequencer last played it at (0-100), if any */
+  /** The level it last played at (0-100), if any */
   volume?: number;
 }
 

@@ -64,6 +64,8 @@ interface KitStepSequencerProps {
     volume?: number,
     options?: PlayOptions,
   ) => void;
+  /** Told each voice's level (0-100), so previews play at it (#895) */
+  onVoiceLevelsChange?: (levels: Record<number, number>) => void;
   /** Called once main saved a voice setting, with the kit it returned (#452) */
   onVoiceSettingChanged?: (edited?: KitEdit) => void;
   samples: { [voice: number]: string[] };
@@ -134,6 +136,7 @@ const KitStepSequencer: React.FC<KitStepSequencerProps> = (props) => {
     kitName,
     onBpmSaved,
     onMessage,
+    onVoiceLevelsChange,
     onVoiceSettingChanged,
     triggerConditions,
   } = props;
@@ -168,6 +171,9 @@ const KitStepSequencer: React.FC<KitStepSequencerProps> = (props) => {
   const [voiceVolumes, setVoiceVolumes] = React.useState<
     Record<number, number>
   >(() => volumesFromVoices(props.voices));
+  React.useEffect(() => {
+    onVoiceLevelsChange?.(voiceVolumes);
+  }, [onVoiceLevelsChange, voiceVolumes]);
 
   // Sample mode state — initialized from voice data, managed locally
   const [sampleModes, setSampleModes] = React.useState<

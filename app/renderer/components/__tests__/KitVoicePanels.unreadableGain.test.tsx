@@ -55,6 +55,8 @@ function createAudio() {
       connect: vi.fn(),
       disconnect: vi.fn(),
       gain: {
+        cancelScheduledValues: vi.fn(),
+        linearRampToValueAtTime: vi.fn(),
         setValueAtTime: (value: number) => gains.push(value),
       },
     }),

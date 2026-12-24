@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { claimVoice, soundingCount } from "../voiceChoke";
+import { claimVoice, silenceAllVoices, soundingCount } from "../voiceChoke";
 
 describe("[UC-29] voiceChoke", () => {
   it("stops the voice's other sounds when one starts, at its start time", () => {
@@ -34,5 +34,37 @@ describe("[UC-29] voiceChoke", () => {
     claimVoice(14, vi.fn());
 
     expect(ended).not.toHaveBeenCalled();
+  });
+});
+
+describe("[UC-30] silenceAllVoices (#908)", () => {
+  it("stops every voice now, including a sound due to be choked later", () => {
+    const choked = vi.fn();
+    const scheduled = vi.fn();
+    const otherVoice = vi.fn();
+    claimVoice(21, choked);
+    claimVoice(21, scheduled, 5000);
+    claimVoice(22, otherVoice);
+
+    silenceAllVoices();
+
+    expect(choked.mock.calls).toEqual([[5000], []]);
+    expect(scheduled.mock.calls).toEqual([[]]);
+    expect(otherVoice.mock.calls).toEqual([[]]);
+    expect(soundingCount(21)).toBe(0);
+
+    silenceAllVoices();
+    expect(scheduled).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves a sound that's over alone", () => {
+    const ended = vi.fn();
+    const release = claimVoice(23, ended);
+    claimVoice(23, vi.fn(), 5000);
+    release();
+
+    silenceAllVoices();
+
+    expect(ended).toHaveBeenCalledTimes(1); // the choke only
   });
 });

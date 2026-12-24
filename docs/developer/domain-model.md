@@ -786,7 +786,9 @@ voice and slot):
   (`get-sample-audio-buffer`), cached by file version in
   `sampleAudioCache.ts` (#478).
 - **Invariants:** starting a sound on a voice stops every other sound on it
-  at the new one's start; audio comes from main by kit, voice and slot,
+  at the new one's start; stopping the sequencer stops every sound (#908); a
+  sound cut off fades, so it doesn't click (#909); a preview plays at its
+  voice's level (#895); audio comes from main by kit, voice and slot,
   never by path.
 - **Disagreements on main:**
   - Preview doesn't apply the voice's stereo setting (#569).

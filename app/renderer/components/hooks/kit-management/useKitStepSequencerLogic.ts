@@ -8,6 +8,7 @@ import type { SequenceEditMeta } from "./useSequenceHistory";
 
 import { createLogger } from "../../../utils/logger";
 import { isModalDialogOpen } from "../../../utils/modalDialog";
+import { silenceAllVoices } from "../../voiceChoke";
 import {
   resolveTriggeredSlice,
   sliceRegion,
@@ -268,6 +269,8 @@ export function useKitStepSequencerLogic(
       });
     } else {
       worker.postMessage({ type: "STOP" });
+      // Samples still playing, and the steps already scheduled, stop too
+      silenceAllVoices();
     }
   }, [isSeqPlaying, stepDuration]);
 

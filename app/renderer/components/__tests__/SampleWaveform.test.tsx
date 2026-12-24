@@ -49,7 +49,7 @@ function createMockAudioContext<T extends object>(overrides: T) {
     createGain: vi.fn(() => ({
       connect: vi.fn(),
       disconnect: vi.fn(),
-      gain: { setValueAtTime: vi.fn() },
+      gain: createMockAudioParam(),
     })),
     currentTime: 0,
     // Pending until a test resolves it
@@ -57,6 +57,15 @@ function createMockAudioContext<T extends object>(overrides: T) {
     destination: {},
     state: "running",
     ...overrides,
+  };
+}
+
+function createMockAudioParam() {
+  return {
+    cancelScheduledValues: vi.fn(),
+    linearRampToValueAtTime: vi.fn(),
+    setValueAtTime: vi.fn(),
+    value: 1,
   };
 }
 
@@ -368,7 +377,7 @@ describe("SampleWaveform", () => {
     const mockGainNode = {
       connect: vi.fn(),
       disconnect: vi.fn(),
-      gain: { setValueAtTime: vi.fn() },
+      gain: createMockAudioParam(),
     };
     const mockSource = {
       buffer: null,
@@ -451,7 +460,7 @@ describe("SampleWaveform", () => {
       const gainNodes: {
         connect: Mock;
         disconnect: Mock;
-        gain: Record<string, unknown>;
+        gain: ReturnType<typeof createMockAudioParam>;
       }[] = [];
       const sources: {
         connect: Mock;
@@ -484,12 +493,7 @@ describe("SampleWaveform", () => {
           const node = {
             connect: vi.fn(),
             disconnect: vi.fn(),
-            gain: {
-              cancelScheduledValues: vi.fn(),
-              linearRampToValueAtTime: vi.fn(),
-              setValueAtTime: vi.fn(),
-              value: 1,
-            },
+            gain: createMockAudioParam(),
           };
           gainNodes.push(node);
           return node;
@@ -756,9 +760,12 @@ describe("SampleWaveform", () => {
 
         expect(sources).toHaveLength(2);
         expect(sources[0].stop).toHaveBeenCalled();
-        const slot2Volume = gainNodes.find((n) =>
-          sources[1].connect.mock.calls.some(([target]) => target === n),
-        )!;
+        // The source plays through its own envelope into the slot's volume
+        const feeds = (from: { connect: Mock }) =>
+          gainNodes.find((n) =>
+            from.connect.mock.calls.some(([target]) => target === n),
+          )!;
+        const slot2Volume = feeds(feeds(sources[1]));
         expect(slot2Volume.gain.setValueAtTime).toHaveBeenCalledWith(
           Math.pow(10, -6 / 20),
           expect.any(Number),
@@ -884,7 +891,8 @@ describe("SampleWaveform", () => {
       expect(sources[0].start.mock.calls[0][0]).toBeCloseTo(5.08, 5);
       // The retriggered slice is scheduled, and the first stops right then
       expect(sources[1].start.mock.calls[0][0]).toBeCloseTo(5.205, 5);
-      expect(sources[0].stop.mock.calls[0][0]).toBeCloseTo(5.205, 5);
+      // (it starts its short fade then, and is over when that ends)
+      expect(sources[0].stop.mock.calls[0][0]).toBeCloseTo(5.207, 5);
     });
 
     describe("[UC-30] [UC-29] a whole sample stopped at a scheduled time (#891)", () => {
@@ -923,16 +931,20 @@ describe("SampleWaveform", () => {
         expect(sources[0].disconnect).toHaveBeenCalled();
       });
 
-      it("stops and disconnects at once when no time is given", async () => {
-        const { sources } = await playThenChokeAt(undefined);
-        expect(sources[0].stop).toHaveBeenCalled();
-        expect(sources[0].disconnect).toHaveBeenCalled();
-      });
-
-      it("stops and disconnects at once when the time is in the past", async () => {
-        const { sources } = await playThenChokeAt(500);
-        expect(sources[0].disconnect).toHaveBeenCalled();
-      });
+      it.each([undefined, 500])(
+        "fades out at once when the time is %s (none, or past) (#909)",
+        async (stopAt) => {
+          const { gainNodes, sources } = await playThenChokeAt(stopAt);
+          const envelope = gainNodes.find((n) =>
+            sources[0].connect.mock.calls.some(([target]) => target === n),
+          )!;
+          expect(envelope.gain.setValueAtTime).toHaveBeenLastCalledWith(1, 5);
+          expect(
+            envelope.gain.linearRampToValueAtTime,
+          ).toHaveBeenLastCalledWith(0, 5.002);
+          expect(sources[0].stop).toHaveBeenCalledWith(5.002);
+        },
+      );
 
       it("disconnects by timer if onended never fires (stopped before its start)", async () => {
         try {
@@ -947,12 +959,11 @@ describe("SampleWaveform", () => {
         }
       });
 
-      it("survives disconnect throwing on a second release", async () => {
+      it("releases its nodes once, however often it's told it ended", async () => {
         const { sources } = await playThenChokeAt(1080);
-        sources[0].disconnect.mockImplementation(() => {
-          throw new Error("already disconnected");
-        });
-        expect(() => act(() => sources[0].onended?.())).not.toThrow();
+        act(() => sources[0].onended?.());
+        act(() => sources[0].onended?.());
+        expect(sources[0].disconnect).toHaveBeenCalledTimes(1);
       });
 
       it("disconnects a pending stop after unmount without a state update", async () => {
@@ -1060,7 +1071,7 @@ describe("SampleWaveform", () => {
     expect(mockCanvasContext.stroke).toHaveBeenCalled();
   });
 
-  it("clears onended on previous source when replaying to prevent stale callback", async () => {
+  it("ignores the previous source ending once another plays", async () => {
     const mockSource1 = {
       buffer: null,
       connect: vi.fn(),
@@ -1080,7 +1091,7 @@ describe("SampleWaveform", () => {
     const mockGainNode = {
       connect: vi.fn(),
       disconnect: vi.fn(),
-      gain: { setValueAtTime: vi.fn() },
+      gain: createMockAudioParam(),
     };
     const mockAudioBuffer = {
       duration: 1.0,
@@ -1111,9 +1122,11 @@ describe("SampleWaveform", () => {
       success: true,
     });
 
+    const onPlayingChange = vi.fn();
     const { rerender } = render(
       <SampleWaveform
         kitName="A1"
+        onPlayingChange={onPlayingChange}
         playsStereo={false}
         playTrigger={0}
         slotNumber={1}
@@ -1131,6 +1144,7 @@ describe("SampleWaveform", () => {
       rerender(
         <SampleWaveform
           kitName="A1"
+          onPlayingChange={onPlayingChange}
           playsStereo={false}
           playTrigger={1}
           slotNumber={1}
@@ -1143,11 +1157,12 @@ describe("SampleWaveform", () => {
     // source1 should have an onended handler set by the play effect
     expect(mockSource1.onended).not.toBeNull();
 
-    // Second play — stopPlayback() should clear source1.onended before stopping
+    // Second play stops source1
     await act(async () => {
       rerender(
         <SampleWaveform
           kitName="A1"
+          onPlayingChange={onPlayingChange}
           playsStereo={false}
           playTrigger={2}
           slotNumber={1}
@@ -1156,10 +1171,12 @@ describe("SampleWaveform", () => {
       );
     });
 
-    // source1's onended should have been cleared to prevent stale callback
-    expect(mockSource1.onended).toBeNull();
     expect(mockSource1.stop).toHaveBeenCalled();
+    onPlayingChange.mockClear();
+    act(() => mockSource1.onended?.());
+    // It cleans up after itself, and the slot is still playing source2
     expect(mockSource1.disconnect).toHaveBeenCalled();
+    expect(onPlayingChange).not.toHaveBeenCalled();
     // source2 should be the new active source
     expect(mockSource2.start).toHaveBeenCalled();
   });
@@ -1176,7 +1193,7 @@ describe("SampleWaveform", () => {
     const mockGainNode = {
       connect: vi.fn(),
       disconnect: vi.fn(),
-      gain: { setValueAtTime: vi.fn() },
+      gain: createMockAudioParam(),
     };
     const mockAudioBuffer = {
       duration: 1.0,
@@ -1277,7 +1294,7 @@ describe("SampleWaveform", () => {
     const mockGainNode = {
       connect: vi.fn(),
       disconnect: vi.fn(),
-      gain: { setValueAtTime: vi.fn() },
+      gain: createMockAudioParam(),
     };
     const mockAudioBuffer = {
       duration: 1.0,
@@ -1356,9 +1373,9 @@ describe("SampleWaveform", () => {
       );
     });
 
-    // stopPlayback should have been called: onended cleared, source stopped and disconnected
-    expect(mockSource.onended).toBeNull();
+    // It stops, and disconnects once it has faded out
     expect(mockSource.stop).toHaveBeenCalled();
+    act(() => mockSource.onended?.());
     expect(mockSource.disconnect).toHaveBeenCalled();
     // cancelAnimationFrame should have been called for cleanup
     expect(globalThis.cancelAnimationFrame).toHaveBeenCalled();
@@ -1369,10 +1386,17 @@ describe("SampleWaveform", () => {
       const gainNode = {
         connect: vi.fn(),
         disconnect: vi.fn(),
-        gain: { setValueAtTime: vi.fn() },
+        gain: createMockAudioParam(),
       };
       const ctx = createMockAudioContext({
-        createGain: vi.fn(() => gainNode),
+        // The volume comes first, then an envelope for each sound
+        createGain: vi
+          .fn(() => ({
+            connect: vi.fn(),
+            disconnect: vi.fn(),
+            gain: createMockAudioParam(),
+          }))
+          .mockImplementationOnce(() => gainNode),
         decodeAudioData: vi.fn(async () => ({
           duration: 1,
           getChannelData: vi.fn(() => new Float32Array(100)),
@@ -1416,7 +1440,7 @@ describe("SampleWaveform", () => {
           />,
         );
       });
-      expect(ctx.createGain).toHaveBeenCalledTimes(1);
+      expect(ctx.createGain).toHaveBeenCalledTimes(2);
       return { ctx, gainNode, view };
     }
 
@@ -1513,7 +1537,7 @@ describe("SampleWaveform", () => {
         createGain: vi.fn(() => ({
           connect: vi.fn(),
           disconnect: vi.fn(),
-          gain: { setValueAtTime: vi.fn() },
+          gain: createMockAudioParam(),
         })),
         decodeAudioData: vi.fn(async () => stereoBuffer()),
       });
@@ -1611,7 +1635,8 @@ describe("SampleWaveform", () => {
       });
 
       expect(sources[1].buffer?.numberOfChannels).toBe(2);
-      expect(ctx.createGain).toHaveBeenCalledTimes(2);
+      // A volume for each link state, and an envelope for each sound
+      expect(ctx.createGain).toHaveBeenCalledTimes(4);
       expect(ctx.createChannelSplitter).toHaveBeenCalledTimes(1);
       expect(getVoiceLevel(1)?.isStereo).toBe(true);
     });
@@ -1670,7 +1695,7 @@ describe("SampleWaveform", () => {
         createGain: vi.fn(() => ({
           connect: vi.fn(),
           disconnect: vi.fn(),
-          gain: { setValueAtTime: vi.fn() },
+          gain: createMockAudioParam(),
         })),
         // Main answers by slot: whichever file is in it when asked
         decodeAudioData: vi.fn(async () => buffers[decodes++]),

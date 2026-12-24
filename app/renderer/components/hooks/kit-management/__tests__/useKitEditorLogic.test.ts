@@ -62,6 +62,7 @@ type VoicePanels = ReturnType<typeof useKitVoicePanels>;
 const mockPlayback = (overrides: Partial<Playback> = {}): Playback => ({
   handlePlay: vi.fn(),
   handleStop: vi.fn(),
+  handleVoiceLevelsChange: vi.fn(),
   handleWaveformPlayingChange: vi.fn(),
   playbackError: null,
   slotPlayback: createSlotPlaybackStore(),

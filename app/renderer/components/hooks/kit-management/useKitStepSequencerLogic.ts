@@ -37,7 +37,7 @@ interface UseKitStepSequencerLogicParams {
   bpm?: number;
   gridRef?: React.RefObject<HTMLDivElement>;
   /** Whether a slot of a kit has loaded its sample, or can't */
-  isSlotLoaded?: EngineState["isSlotLoaded"];
+  isSlotLoaded?: NonNullable<EngineState["isSlotLoaded"]>;
   kitName?: string; // Add kit name for secure playback
   /**
    * Called as another kit comes on screen while the sequencer plays: what
@@ -79,7 +79,7 @@ interface UseKitStepSequencerLogicParams {
   /** Percent of each pair of steps before its second step: 50 is straight */
   swing?: number;
   /** Slots to play whatever the sample mode says, by voice */
-  triedSlots?: EngineState["triedSlots"];
+  triedSlots?: NonNullable<EngineState["triedSlots"]>;
   voiceMutes?: Record<number, boolean>;
   voiceVolumes?: Record<number, number>;
 }

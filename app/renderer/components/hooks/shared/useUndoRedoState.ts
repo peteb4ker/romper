@@ -55,7 +55,11 @@ export function useUndoRedoState({
         if (!belongsTo(action, { kitName, storePath }, prev.owner)) {
           return prev;
         }
-        const merged = mergeSequenceEdit(prev.undoStack[0], action);
+        // An edit being undone doesn't take more edits in: the undo is
+        // already writing back what it had
+        const merged = prev.isUndoing
+          ? null
+          : mergeSequenceEdit(prev.undoStack[0], action);
         return {
           ...prev,
           error: null,
@@ -90,7 +94,9 @@ export function useUndoRedoState({
 
   // Handle successful undo operation. `madeFor` is the history the undo
   // started on; when you've stepped to another kit since, the result
-  // doesn't move the action onto the new kit's redo history (#887).
+  // doesn't move the action onto the new kit's redo history (#887). An edit
+  // made while the undo ran is on top by now: it stays, and as any new edit
+  // it leaves nothing to redo.
   const handleUndoSuccess = useCallback(
     (actionToUndo: AnyUndoAction, madeFor: UndoHistoryOwner) => {
       setState((prev) => {
@@ -98,8 +104,11 @@ export function useUndoRedoState({
         return {
           ...prev,
           error: null,
-          redoStack: [actionToUndo, ...prev.redoStack],
-          undoStack: prev.undoStack.slice(1),
+          redoStack:
+            prev.undoStack[0] === actionToUndo
+              ? [actionToUndo, ...prev.redoStack]
+              : [],
+          undoStack: prev.undoStack.filter((a) => a !== actionToUndo),
         };
       });
     },

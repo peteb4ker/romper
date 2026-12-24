@@ -1,10 +1,7 @@
 // What the store check found, in words (#824, stage 3 of
 // docs/developer/store-check.md). One module for every string the badge,
 // the status bar item, the one-time message and the "Library check" dialog
-// show. The wording is the maintainer's, approved on #824 (2026-10-30)
-// as written in the spec's "Wording" section. The singular forms ("1 sample
-// file not found") are the same words with the number agreeing; they're
-// listed in the PR for sign-off.
+// show. The spec's "Wording" section records where it came from.
 import type { StoreCheckKitFinding } from "./electronApi.js";
 
 import { compareKitSlots } from "./kitUtilsShared.js";

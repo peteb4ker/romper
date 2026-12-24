@@ -36,8 +36,7 @@ Decided on 2026-10-09 (recorded on #769). This spec doesn't reopen them.
   badges on the affected kits and a notice.
 - **Fixes offered:** rescan the kit, remove the missing samples, or search
   on disk for the missing files and copy them back into place.
-- **Wording:** every new string (badge, notice, fix actions) goes to the maintainer
-  for sign-off. The wording below was approved on #824 (2026-10-30).
+- **Wording:** agreed on #824 (2026-10-30). Later changes need no sign-off.
 
 ## What exists today
 

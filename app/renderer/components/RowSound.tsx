@@ -80,7 +80,6 @@ const RowSound: React.FC<RowSoundProps> = ({
         )}
       </span>
       <canvas
-        aria-hidden
         className="block w-full h-3.5"
         height={28}
         ref={canvasRef}

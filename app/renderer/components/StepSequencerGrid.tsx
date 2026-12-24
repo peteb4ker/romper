@@ -494,6 +494,13 @@ interface StepSequencerGridProps {
   voiceVolumes?: Record<number, number>;
 }
 
+/** Which of a voice's samples is being tried, such as "2 of 3" */
+function tryingLabel(samples: string[], slot?: number): string | undefined {
+  if (slot === undefined) return undefined;
+  const upTo = samples.slice(0, slot + 1).filter(Boolean).length;
+  return `${upTo} of ${samples.filter(Boolean).length}`;
+}
+
 const StepSequencerGrid: React.FC<StepSequencerGridProps> = ({
   ariaLabel = "Step sequencer grid",
   currentSeqStep,
@@ -851,11 +858,7 @@ const StepSequencerGrid: React.FC<StepSequencerGridProps> = ({
                 sampleName={voiceSamples[shownSlot] || undefined}
                 slotKey={slotKey(voiceNumber, shownSlot)}
                 slotPlayback={slotPlayback}
-                trying={
-                  triedSlot === undefined
-                    ? undefined
-                    : `${voiceSamples.slice(0, triedSlot + 1).filter(Boolean).length} of ${sampleCount}`
-                }
+                trying={tryingLabel(voiceSamples, triedSlot)}
                 voiceNumber={voiceNumber}
               />
               <button

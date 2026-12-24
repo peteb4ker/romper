@@ -167,7 +167,7 @@ const SequenceBar: React.FC<SequenceBarProps> = ({
         onChange={(e) => onFollowChange(e.target.checked)}
         type="checkbox"
       />
-      Follow
+      <span>Follow</span>
     </label>
   </div>
 );

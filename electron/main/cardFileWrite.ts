@@ -17,8 +17,9 @@ export function cardTempPath(finalPath: string, suffix = "tmp"): string {
  */
 export async function flushCardFile(filePath: string): Promise<void> {
   // Windows only flushes a file that's open for writing, and copying a
-  // read-only file makes a read-only copy
-  if (process.platform === "win32") await fs.promises.chmod(filePath, 0o666);
+  // read-only file makes a read-only copy. Only the owner's write bit
+  // means anything there
+  if (process.platform === "win32") await fs.promises.chmod(filePath, 0o600);
   await flush(filePath, process.platform === "win32" ? "r+" : "r");
 }
 

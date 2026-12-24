@@ -4,6 +4,10 @@ import type {
   KitWithRelations,
   LocalStoreValidationDetailedResult,
 } from "@romper/shared/db/schema.js";
+import type {
+  SequenceId,
+  SequenceOrder,
+} from "@romper/shared/sequenceTypes.js";
 import type { VoiceSliceSettings } from "@romper/shared/sliceTypes.js";
 import type { SequenceSnapshot } from "@romper/shared/undoTypes.js";
 
@@ -42,6 +46,8 @@ import {
   firstError,
   gainError,
   sampleModeError,
+  sequenceError,
+  sequenceOrderError,
   slotNumberError,
   swingError,
   voiceNumberError,
@@ -332,29 +338,20 @@ export function registerDbIpcHandlers(inMemorySettings: InMemorySettings) {
     "update-step-pattern",
     createDbHandler(
       inMemorySettings,
-      (dbDir: string, kitName: string, stepPattern: number[][]) => {
-        return withEditedKit(
-          dbDir,
-          kitName,
-          updateKit(dbDir, kitName, { step_pattern: stepPattern }),
-        );
-      },
-    ),
-  );
-
-  handle(
-    "update-trigger-conditions",
-    createDbHandler(
-      inMemorySettings,
       (
         dbDir: string,
         kitName: string,
-        triggerConditions: (null | string)[][],
+        stepPattern: number[][],
+        sequence: SequenceId = "A",
       ) => {
+        const invalid = firstError(sequenceError(sequence));
+        if (invalid) return invalid;
         return withEditedKit(
           dbDir,
           kitName,
-          updateKit(dbDir, kitName, { trigger_conditions: triggerConditions }),
+          updateKit(dbDir, kitName, {
+            [sequence === "B" ? "step_pattern_b" : "step_pattern"]: stepPattern,
+          }),
         );
       },
     ),
@@ -364,36 +361,80 @@ export function registerDbIpcHandlers(inMemorySettings: InMemorySettings) {
     "update-slice-steps",
     createDbHandler(
       inMemorySettings,
-      (dbDir: string, kitName: string, sliceSteps: unknown) => {
+      (
+        dbDir: string,
+        kitName: string,
+        sliceSteps: unknown,
+        sequence: SequenceId = "A",
+      ) => {
+        const invalid = firstError(sequenceError(sequence));
+        if (invalid) return invalid;
         return withEditedKit(
           dbDir,
           kitName,
           updateKit(dbDir, kitName, {
-            slice_steps: normalizeSliceSteps(sliceSteps),
+            [sequence === "B" ? "slice_steps_b" : "slice_steps"]:
+              normalizeSliceSteps(sliceSteps),
           }),
         );
       },
     ),
   );
 
-  // Undo and redo put back the parts of a sequence that differ, in one
-  // statement, so a failure leaves none of them changed (#570)
+  handle(
+    "update-kit-sequence-order",
+    createDbHandler(
+      inMemorySettings,
+      (dbDir: string, kitName: string, order: SequenceOrder) => {
+        const invalid = firstError(sequenceOrderError(order));
+        if (invalid) return invalid;
+        return withEditedKit(
+          dbDir,
+          kitName,
+          updateKit(dbDir, kitName, { sequence_order: order }),
+        );
+      },
+    ),
+  );
+
+  handle(
+    "dismiss-sequence-note",
+    createDbHandler(inMemorySettings, (dbDir: string, kitName: string) =>
+      withEditedKit(
+        dbDir,
+        kitName,
+        updateKit(dbDir, kitName, { sequence_was_approximated: false }),
+      ),
+    ),
+  );
+
+  // Edits of several parts, undo and redo write the parts of the sequences
+  // that differ, in one statement, so a failure leaves none changed (#570)
   handle(
     "restore-kit-sequence",
     createDbHandler(
       inMemorySettings,
       (dbDir: string, kitName: string, parts: Partial<SequenceSnapshot>) => {
-        const { sliceSteps, stepPattern, triggerConditions } = parts ?? {};
-        const given = [sliceSteps, stepPattern, triggerConditions].filter(
-          (part) => part !== undefined,
-        );
-        if (given.length === 0 || !given.every(Array.isArray)) {
+        const { sliceSteps, sliceStepsB, stepPattern, stepPatternB } =
+          parts ?? {};
+        const given = [sliceSteps, sliceStepsB, stepPattern, stepPatternB];
+        // Only B can be null: it hasn't been used
+        const valid =
+          given.some((part) => part !== undefined) &&
+          [sliceSteps, stepPattern].every(isGridOrUnset) &&
+          [sliceStepsB, stepPatternB].every(
+            (part) => part === null || isGridOrUnset(part),
+          );
+        if (!valid) {
           return { error: "No sequence to restore", success: false };
         }
         return updateKit(dbDir, kitName, {
           ...(stepPattern && { step_pattern: stepPattern }),
-          ...(triggerConditions && { trigger_conditions: triggerConditions }),
+          ...(stepPatternB !== undefined && { step_pattern_b: stepPatternB }),
           ...(sliceSteps && { slice_steps: normalizeSliceSteps(sliceSteps) }),
+          ...(sliceStepsB !== undefined && {
+            slice_steps_b: sliceStepsB && normalizeSliceSteps(sliceStepsB),
+          }),
         });
       },
     ),
@@ -549,6 +590,11 @@ export function registerDbIpcHandlers(inMemorySettings: InMemorySettings) {
 
   // Progress events are handled via webContents.send in syncService
   // No IPC handler needed for onSyncProgress as it's a renderer-side event listener
+}
+
+/** A sequence part that's left out, or a grid of voices and steps */
+function isGridOrUnset(part: unknown): boolean {
+  return part === undefined || Array.isArray(part);
 }
 
 /**

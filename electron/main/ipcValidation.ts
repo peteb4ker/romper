@@ -11,6 +11,10 @@ import {
   VOICE_VOLUME_MAX,
   VOICE_VOLUME_MIN,
 } from "@romper/shared/kitSettingLimits.js";
+import {
+  isSequenceOrder,
+  SEQUENCE_ORDERS,
+} from "@romper/shared/sequenceTypes.js";
 
 /**
  * Runtime checks for values the renderer sends over IPC (RE-25). Each
@@ -52,6 +56,20 @@ export function sampleModeError(mode: unknown): null | string {
   return (SAMPLE_MODES as readonly unknown[]).includes(mode)
     ? null
     : `Sample mode must be ${SAMPLE_MODES.join(", ")}, not ${describe(mode)}`;
+}
+
+/** Which of a kit's sequences: A or B */
+export function sequenceError(sequence: unknown): null | string {
+  return sequence === "A" || sequence === "B"
+    ? null
+    : `Sequence must be A or B, not ${describe(sequence)}`;
+}
+
+/** The order sequences A and B play in */
+export function sequenceOrderError(order: unknown): null | string {
+  return isSequenceOrder(order)
+    ? null
+    : `Play order must be ${SEQUENCE_ORDERS.join(", ")}, not ${describe(order)}`;
 }
 
 /** A slot index: a whole number from 0 to 11 */

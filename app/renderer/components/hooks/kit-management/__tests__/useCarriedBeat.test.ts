@@ -5,9 +5,10 @@ import { type Beat, useCarriedBeat } from "../useCarriedBeat";
 
 const beatWith = (step: number, bpm = 120): Beat => ({
   bpm,
+  order: "A",
   stepPattern: [Array.from({ length: 16 }, (_, s) => (s === step ? 84 : 0))],
+  stepPatternB: null,
   swing: 50,
-  triggerConditions: [new Array(16).fill(null)],
 });
 const EMPTY = beatWith(-1);
 const A0 = beatWith(0, 90);

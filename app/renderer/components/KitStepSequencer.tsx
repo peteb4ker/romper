@@ -1,9 +1,11 @@
 import type { KitEdit, Sample } from "@romper/shared/db/schema";
+import type { SequenceId, SequenceOrder } from "@romper/shared/sequenceTypes";
 import type { SliceStep } from "@romper/shared/sliceTypes";
-import type { AnyUndoAction } from "@romper/shared/undoTypes";
+import type { AnyUndoAction, SequenceSnapshot } from "@romper/shared/undoTypes";
 
 import React from "react";
 
+import type { SlotPlaybackStore } from "./hooks/kit-management/slotPlaybackStore";
 import type { SliceView } from "./hooks/shared/sliceConstants";
 import type { PlayOptions, SequenceUndo, StopHandle } from "./kitTypes";
 
@@ -17,38 +19,45 @@ import {
 } from "./hooks/kit-management/useCarriedBeat";
 import { useKitStepSequencerLogic } from "./hooks/kit-management/useKitStepSequencerLogic";
 import { useSequenceHistory } from "./hooks/kit-management/useSequenceHistory";
+import { useSequencerSession } from "./hooks/kit-management/useSequencerSession";
 import {
   type SlicerVoiceData,
   useSlicerEditor,
   useVoiceSliceSettings,
 } from "./hooks/kit-management/useSlicerEditor";
 import {
+  type Sequence,
+  sequenceOf,
+  toSnapshot,
+  usesB,
+} from "./hooks/shared/sequences";
+import {
   layOutStarterBeat,
   type StarterBeat,
 } from "./hooks/shared/starterBeats";
 import {
   createDefaultStepPattern,
-  createDefaultTriggerConditions,
   ensureValidStepPattern,
   type FocusedStep,
   NUM_VOICES,
   SAMPLE_MODE_LABELS,
   type SampleMode,
-  type TriggerCondition,
 } from "./hooks/shared/stepPatternConstants";
 import { useBpm } from "./hooks/shared/useBpm";
 import { useLatestRef } from "./hooks/shared/useLatestRef";
+import { useSequenceOrder } from "./hooks/shared/useSequenceOrder";
 import { useSettingSave } from "./hooks/shared/useSettingSave";
 import { useSliceSteps } from "./hooks/shared/useSliceSteps";
 import { useSwing } from "./hooks/shared/useSwing";
 import { useTimeouts } from "./hooks/shared/useTimeouts";
+import SequenceBar from "./SequenceBar";
 import { SequencerKeysOverlay } from "./SequencerHelp";
 import {
   PAD_GAP,
   PADS_LEFT,
+  ROW_GAP,
   SEQUENCER_VARS,
   STEPS_SPAN,
-  TRANSPORT_GAP,
 } from "./sequencerLayout";
 import SliceStrip from "./SliceStrip";
 import StepSequencerControls from "./StepSequencerControls";
@@ -63,13 +72,22 @@ export interface StereoLinks {
 interface KitStepSequencerProps {
   bpm?: number;
   gridRef?: React.RefObject<HTMLDivElement>;
+  /** Whether a slot of a kit has loaded its sample, or can't */
+  isSlotLoaded?: (kitName: string, voice: number, slot: number) => boolean;
   kitName: string;
   /** The kit's sample rows, which say which file each slot holds */
   kitSamples?: Sample[];
+  /**
+   * Called as another kit comes on screen while the sequencer plays: what
+   * plays the leaving kit's samples until the next bar line
+   */
+  letGoOfKit?: () => NonNullable<KitStepSequencerProps["onPlaySequencerHit"]>;
   /** Records sequencer edits on the kit's undo stack. */
   onAddUndoAction?: (action: AnyUndoAction) => void;
   /** Called once main has saved a kit's BPM, to patch the loaded kit (#565) */
   onBpmSaved?: (kitName: string, bpm: number) => void;
+  /** Makes a sample its voice's first; unset where the kit can't be edited */
+  onMakeFirst?: (voice: number, slot: number) => Promise<boolean>;
   /** Tells the user a sequencer edit wasn't saved (RE-91, #511) */
   onMessage?: (text: string, type?: string, duration?: number) => void;
   onPlaySample: (
@@ -95,20 +113,31 @@ interface KitStepSequencerProps {
   /** Slot selected in the voice panels; the slice strip shows it. */
   selectedSampleIdx?: number;
   selectedVoice?: number;
+  /** The order the kit's sequences play in */
+  sequenceOrder?: string;
   sequencerOpen: boolean;
   sequenceUndo?: SequenceUndo;
   setSequencerOpen: (open: boolean) => void;
   /** Resolves to whether main saved the pattern */
-  setStepPattern: (pattern: number[][]) => Promise<boolean>;
-  /** Resolves to whether main saved the conditions */
-  setTriggerConditions: (conditions: (null | string)[][]) => Promise<boolean>;
+  setStepPattern: (
+    pattern: number[][],
+    sequence?: SequenceId,
+  ) => Promise<boolean>;
   slicerDivision?: null | number;
   sliceSteps?: (null | SliceStep)[][] | null;
+  /** Sequence B's slices; null while it plays A's */
+  sliceStepsB?: (null | SliceStep)[][] | null;
+  /** The slots' decoded samples, which the rows draw */
+  slotPlayback?: SlotPlaybackStore;
   stepPattern: null | number[][];
+  /** Sequence B's steps; null until it's used */
+  stepPatternB?: null | number[][];
   /** The kit's saved swing, 50 to 75 */
   swing?: number;
-  triggerConditions: (null | string)[][];
   voices?: VoiceData[];
+  /** Its old loop conditions didn't fit A and B exactly, and the note
+   * saying so hasn't been dismissed */
+  wasApproximated?: boolean;
 }
 
 type SequencerVoices = KitStepSequencerProps["voices"];
@@ -132,6 +161,24 @@ function modesFromVoices(voices: SequencerVoices): Record<number, SampleMode> {
   }
   for (let i = 1; i <= NUM_VOICES; i++) modes[i] = "first";
   return modes;
+}
+
+/** The filled slot after the one being tried, or after the first */
+function nextSlot(samples: string[], tried?: number): number | undefined {
+  const slots = samples.flatMap((name, slot) => (name ? [slot] : []));
+  return slots[(slots.indexOf(tried ?? slots[0]) + 1) % slots.length];
+}
+
+/** The slices a row's steps start at, leaving out random ones */
+function slicesUsed(
+  steps: number[] = [],
+  sliceSteps: (null | SliceStep)[] = [],
+  views: SliceView[] = [],
+): Set<number> {
+  const used = views.filter(
+    (_, step) => steps[step] > 0 && !sliceSteps[step]?.random,
+  );
+  return new Set(used.map((view) => view.startSlice));
 }
 
 /** The voices linked as stereo pairs */
@@ -170,14 +217,6 @@ function tempoDials(
   };
 }
 
-function unmutedVoices(): Record<number, boolean> {
-  const mutes: Record<number, boolean> = {};
-  for (let i = 1; i <= NUM_VOICES; i++) {
-    mutes[i] = false;
-  }
-  return mutes;
-}
-
 /** Each voice's level: the loaded voices', or 100 until they load */
 function volumesFromVoices(voices: SequencerVoices): Record<number, number> {
   const volumes: Record<number, number> = {};
@@ -196,6 +235,28 @@ function withRow<T>(rows: T[][], index: number, row: T[]): T[][] {
   return rows.map((current, i) => (i === index ? [...row] : current));
 }
 
+/** Says a kit's old loop conditions couldn't be kept exactly */
+const SequenceNote: React.FC<{ onDismiss: () => void }> = ({ onDismiss }) => (
+  <div
+    className="flex items-center gap-3 mb-2 px-3 py-1.5 rounded-md border border-border-strong bg-surface-2 text-xs text-text-primary"
+    data-testid="sequence-note"
+    role="status"
+  >
+    <span className="flex-1">
+      This beat used loop conditions. Sequences A and B can&apos;t repeat them
+      exactly, so check how it sounds.
+    </span>
+    <button
+      className="btn-secondary h-6 px-2"
+      data-testid="dismiss-sequence-note"
+      onClick={onDismiss}
+      type="button"
+    >
+      OK
+    </button>
+  </div>
+);
+
 const KitStepSequencer: React.FC<KitStepSequencerProps> = (props) => {
   // Destructure props used inside useCallback to satisfy exhaustive-deps
   // without depending on the whole `props` object.
@@ -205,7 +266,6 @@ const KitStepSequencer: React.FC<KitStepSequencerProps> = (props) => {
     onMessage,
     onVoiceLevelsChange,
     onVoiceSettingChanged,
-    triggerConditions,
   } = props;
 
   // The kit on screen, so a save that fails after you step to another kit
@@ -226,20 +286,29 @@ const KitStepSequencer: React.FC<KitStepSequencerProps> = (props) => {
     onSaved: props.onSwingSaved,
   });
 
+  const { order: ownOrder, setOrder: setOwnOrder } = useSequenceOrder({
+    initialOrder: props.sequenceOrder,
+    kitName,
+    onMessage,
+    onSaved: onVoiceSettingChanged,
+  });
+
   // The beat on screen: the kit's own, or one carried over from another
   // kit, which plays but isn't saved here
   const { keepBeat, setKeepBeat } = useKeepBeat();
   const { bpm: ownBpm } = bpmLogic;
   const { swing: ownSwing } = swingLogic;
   const ownStepPattern = props.stepPattern;
+  const ownStepPatternB = props.stepPatternB ?? null;
   const ownBeat = React.useMemo<Beat>(
     () => ({
       bpm: ownBpm,
+      order: ownOrder,
       stepPattern: ensureValidStepPattern(ownStepPattern),
+      stepPatternB: ownStepPatternB,
       swing: ownSwing,
-      triggerConditions,
     }),
-    [ownBpm, ownStepPattern, ownSwing, triggerConditions],
+    [ownBpm, ownOrder, ownStepPattern, ownStepPatternB, ownSwing],
   );
   const {
     adjust: adjustCarried,
@@ -253,19 +322,21 @@ const KitStepSequencer: React.FC<KitStepSequencerProps> = (props) => {
   const [refusedIn, setRefusedIn] = React.useState<null | string>(null);
   const refuseEdit = React.useCallback(() => setRefusedIn(kitName), [kitName]);
 
-  // Voice mute state — session only, not persisted, and each kit starts
-  // unmuted: the editor isn't remounted when you step to another kit (#565)
-  const [voiceMutes, setVoiceMutes] =
-    React.useState<Record<number, boolean>>(unmutedVoices);
-  const [mutesKit, setMutesKit] = React.useState(kitName);
-  if (mutesKit !== kitName) {
-    setMutesKit(kitName);
-    setVoiceMutes(unmutedVoices());
-  }
-
-  const handleMuteToggle = React.useCallback((voiceNumber: number) => {
-    setVoiceMutes((prev) => ({ ...prev, [voiceNumber]: !prev[voiceNumber] }));
-  }, []);
+  const {
+    follow,
+    followPlaying,
+    setFollow,
+    setShown,
+    shown,
+    silentVoices,
+    soloed,
+    stopTrying,
+    toggleMute,
+    toggleSolo,
+    triedSlots,
+    trySlot,
+    voiceMutes,
+  } = useSequencerSession({ isCarried, kitName });
 
   // Voice volume state — initialized from voice data, managed locally
   const [voiceVolumes, setVoiceVolumes] = React.useState<
@@ -293,13 +364,15 @@ const KitStepSequencer: React.FC<KitStepSequencerProps> = (props) => {
   >();
 
   // Sync state from voice data when it arrives/changes
+  const showVoices = (voices: SequencerVoices) => {
+    if (!voices?.length) return;
+    setVoiceVolumes(volumesFromVoices(voices));
+    setSampleModes(modesFromVoices(voices));
+  };
   const [shownVoices, setShownVoices] = React.useState(props.voices);
   if (shownVoices !== props.voices) {
     setShownVoices(props.voices);
-    if (props.voices?.length) {
-      setVoiceVolumes(volumesFromVoices(props.voices));
-      setSampleModes(modesFromVoices(props.voices));
-    }
+    showVoices(props.voices);
   }
   React.useEffect(() => {
     if (!props.voices?.length) return;
@@ -360,6 +433,7 @@ const KitStepSequencer: React.FC<KitStepSequencerProps> = (props) => {
       const setMode = (value: SampleMode) =>
         setSampleModes((prev) => ({ ...prev, [voiceNumber]: value }));
       setMode(mode);
+      stopTrying(voiceNumber);
       void saveMode({
         current: sampleModes[voiceNumber] ?? "first",
         key: voiceNumber,
@@ -382,7 +456,15 @@ const KitStepSequencer: React.FC<KitStepSequencerProps> = (props) => {
         what: `the sample mode for voice ${voiceNumber}`,
       });
     },
-    [kitName, kitRef, onMessage, onVoiceSettingChanged, saveMode, sampleModes],
+    [
+      kitName,
+      kitRef,
+      onMessage,
+      onVoiceSettingChanged,
+      saveMode,
+      sampleModes,
+      stopTrying,
+    ],
   );
 
   // Compute stereo-linked voice pairs from voice data
@@ -399,20 +481,57 @@ const KitStepSequencer: React.FC<KitStepSequencerProps> = (props) => {
     onMessage,
     onSaved: onVoiceSettingChanged,
   });
-  // Every step, condition and slice edit goes on the kit's undo stack
+  const slicesB = useSliceSteps({
+    initialSliceSteps: props.sliceStepsB,
+    kitName,
+    onMessage,
+    onSaved: onVoiceSettingChanged,
+    sequence: "B",
+  });
+  const { setSliceSteps: setSliceStepsA } = slicerData;
+  const { setSliceSteps: setSliceStepsB } = slicesB;
+  const setSliceSteps = React.useCallback(
+    (steps: (null | SliceStep)[][], sequence: SequenceId) =>
+      sequence === "B" ? setSliceStepsB(steps) : setSliceStepsA(steps),
+    [setSliceStepsA, setSliceStepsB],
+  );
+
+  // The kit's own sequences, and what's on screen and plays: the same, or
+  // a carried beat's steps with this kit's slices
+  const ownSnapshot = React.useMemo<SequenceSnapshot>(
+    () => ({
+      sliceSteps: slicerData.sliceSteps,
+      sliceStepsB: slicesB.ownSliceSteps,
+      stepPattern: ownBeat.stepPattern,
+      stepPatternB: ownBeat.stepPatternB,
+    }),
+    [
+      ownBeat.stepPattern,
+      ownBeat.stepPatternB,
+      slicerData.sliceSteps,
+      slicesB.ownSliceSteps,
+    ],
+  );
+  const sequences = React.useMemo<Record<SequenceId, Sequence>>(() => {
+    const snapshot = {
+      ...ownSnapshot,
+      stepPattern: beat.stepPattern,
+      stepPatternB: beat.stepPatternB,
+    };
+    return { A: sequenceOf(snapshot, "A"), B: sequenceOf(snapshot, "B") };
+  }, [beat.stepPattern, beat.stepPatternB, ownSnapshot]);
+
+  // Every step and slice edit goes on the kit's undo stack
   const history = useSequenceHistory({
     kitName,
     onAddUndoAction: props.onAddUndoAction,
     onReplaced: onVoiceSettingChanged,
-    setSliceSteps: slicerData.setSliceSteps,
+    sequence: shown,
+    setSliceSteps,
     setStepPattern: props.setStepPattern,
-    setTriggerConditions: props.setTriggerConditions,
-    sliceSteps: slicerData.sliceSteps,
-    stepPattern: props.stepPattern,
-    triggerConditions,
+    snapshot: ownSnapshot,
   });
-  const { replaceSequence, setTriggerConditions: setHistoryTriggerConditions } =
-    history;
+  const { replaceSequence, startB } = history;
 
   /** An edit of several parts of the sequence, such as a cleared row */
   const editSequence = React.useCallback(
@@ -428,42 +547,39 @@ const KitStepSequencer: React.FC<KitStepSequencerProps> = (props) => {
     [isCarried, onMessage, refuseEdit, replaceSequence],
   );
 
-  const handleClearAll = () =>
+  /** An edit of the sequence on screen */
+  const editShown = (
+    change: (now: Sequence) => Partial<Sequence>,
+    description: string,
+  ) =>
     void editSequence(
-      () => ({
-        stepPattern: createDefaultStepPattern(),
-        triggerConditions: createDefaultTriggerConditions(),
-      }),
-      "Clear all steps",
+      (now) => toSnapshot(shown, change(sequenceOf(now, shown))),
+      description,
+    );
+
+  const handleClearAll = () =>
+    editShown(
+      () => ({ stepPattern: createDefaultStepPattern() }),
+      `Clear all steps of sequence ${shown}`,
     );
 
   const handleClearRow = (voiceIdx: number) =>
-    void editSequence(
+    editShown(
       (now) => ({
         stepPattern: withRow(
           now.stepPattern,
           voiceIdx,
           createDefaultStepPattern()[0],
         ),
-        triggerConditions: withRow(
-          now.triggerConditions,
-          voiceIdx,
-          createDefaultTriggerConditions()[0],
-        ),
       }),
       `Clear the steps on voice ${voiceIdx + 1}`,
     );
 
   const handleCopyRow = (from: number, to: number) =>
-    void editSequence(
+    editShown(
       (now) => ({
         sliceSteps: withRow(now.sliceSteps, to, now.sliceSteps[from]),
         stepPattern: withRow(now.stepPattern, to, now.stepPattern[from]),
-        triggerConditions: withRow(
-          now.triggerConditions,
-          to,
-          now.triggerConditions[from],
-        ),
       }),
       `Copy the steps on voice ${from + 1} to voice ${to + 1}`,
     );
@@ -472,17 +588,54 @@ const KitStepSequencer: React.FC<KitStepSequencerProps> = (props) => {
     const names = Object.fromEntries(
       (props.voices ?? []).map((v) => [v.voice_number, v.voice_alias]),
     );
-    void editSequence(
+    editShown(
       () => ({
         stepPattern: layOutStarterBeat(
           starter,
           names,
           stereoLinks.linkedSecondaries,
         ),
-        triggerConditions: createDefaultTriggerConditions(),
       }),
       `Use the ${starter.name} beat`,
     );
+  };
+
+  /** Make the sequence that isn't on screen a copy of the one that is */
+  const handleCopySequence = () => {
+    const target: SequenceId = shown === "A" ? "B" : "A";
+    void editSequence(
+      (now) => toSnapshot(target, sequenceOf(now, shown)),
+      `Copy sequence ${shown} to ${target}`,
+      target,
+    );
+  };
+
+  /** B becomes a copy of A the first time it's used in a saved beat */
+  const readyB = async (): Promise<boolean> => {
+    if (isCarried || (await startB())) return true;
+    onMessage?.("Couldn't start sequence B. Try again.", "error");
+    return false;
+  };
+
+  const handleShow = (sequence: SequenceId) => {
+    setFollow(false);
+    setShown(sequence);
+    if (sequence === "B") void readyB();
+  };
+
+  const handleOrderChange = async (order: SequenceOrder) => {
+    if (isCarried) {
+      adjustCarried({ order });
+      return;
+    }
+    if (usesB(order) && !(await readyB())) return;
+    if (kitRef.current === kitName) await setOwnOrder(order);
+  };
+
+  const handleDismissNote = async () => {
+    const result = await globalThis.electronAPI?.dismissSequenceNote?.(kitName);
+    if (result?.success) void onVoiceSettingChanged?.(result.data);
+    else onMessage?.("Couldn't dismiss the note. Try again.", "error");
   };
 
   const handleKeepBeatChange = async (keep: boolean) => {
@@ -499,7 +652,7 @@ const KitStepSequencer: React.FC<KitStepSequencerProps> = (props) => {
     const saved = await replaceSequence(
       () => ({
         stepPattern: beat.stepPattern,
-        triggerConditions: beat.triggerConditions,
+        stepPatternB: beat.stepPatternB,
       }),
       `Use ${carriedFrom}'s beat`,
     );
@@ -512,6 +665,7 @@ const KitStepSequencer: React.FC<KitStepSequencerProps> = (props) => {
     }
     if (kitRef.current !== kitName) return;
     if (beat.bpm !== bpmLogic.bpm) void bpmLogic.setBpm(beat.bpm);
+    if (beat.order !== ownOrder) void setOwnOrder(beat.order);
     if (beat.swing !== swingLogic.swing) void swingLogic.setSwing(beat.swing);
     dropCarried();
   };
@@ -522,25 +676,6 @@ const KitStepSequencer: React.FC<KitStepSequencerProps> = (props) => {
     adjustCarried,
     bpmLogic,
     swingLogic,
-  );
-
-  // Handle trigger condition change — update local state + persist
-  const handleConditionChange = React.useCallback(
-    (voiceIdx: number, stepIdx: number, condition: TriggerCondition) => {
-      if (isCarried) {
-        refuseEdit();
-        return;
-      }
-      const newConditions = triggerConditions.map((row, v) =>
-        v === voiceIdx
-          ? row.map((c, s) => (s === stepIdx ? condition : c))
-          : row,
-      );
-      void setHistoryTriggerConditions(newConditions, {
-        description: `Set step ${stepIdx + 1} on voice ${voiceIdx + 1} to ${condition ?? "always"}`,
-      });
-    },
-    [isCarried, refuseEdit, triggerConditions, setHistoryTriggerConditions],
   );
 
   const handleSliceSettingSaved = React.useCallback(
@@ -577,29 +712,62 @@ const KitStepSequencer: React.FC<KitStepSequencerProps> = (props) => {
   const logic = useKitStepSequencerLogic({
     ...props,
     bpm: beat.bpm,
-    keepPlaying: keepBeat,
+    letGoOfKit: props.letGoOfKit,
     onEditRefused: isCarried ? refuseEdit : undefined,
     onGridKeyDown,
     onPlaySample: props.onPlaySequencerHit ?? props.onPlaySample,
     onSliceTriggered,
+    order: beat.order,
     sampleModes,
+    sequences,
     setStepPattern: history.setStepPattern,
     slicerDivision: slicerData.slicerDivision,
     sliceSettings,
-    sliceSteps: slicerData.sliceSteps,
-    stepPattern: isCarried ? beat.stepPattern : props.stepPattern,
+    stepPattern: sequences[shown].stepPattern,
     stereoLinks,
     swing: beat.swing,
-    triggerConditions: beat.triggerConditions,
-    voiceMutes,
+    triedSlots,
+    voiceMutes: silentVoices,
     voiceVolumes,
   });
 
+  const { isSeqPlaying, playingBar } = logic;
+  // The kit on screen's bar, once it's the one that plays
+  const shownKitsBar = isSeqPlaying && !logic.heldKit ? playingBar : undefined;
+  followPlaying(shownKitsBar?.sequence);
+  const shownSliceSteps = sequences[shown].sliceSteps;
+
+  /** Play a row's sample as a click on its slot does */
+  const { onPlaySample } = props;
+  const playRow = (voiceNumber: number, slot = triedSlots[voiceNumber] ?? 0) =>
+    onPlaySample(voiceNumber, slot, voiceVolumes[voiceNumber]);
+
+  const handleTryNext = (voiceNumber: number) => {
+    const next = nextSlot(
+      props.samples[voiceNumber] ?? [],
+      triedSlots[voiceNumber],
+    );
+    if (next === undefined) return;
+    trySlot(voiceNumber, next);
+    // While the beat plays, it plays it
+    if (!isSeqPlaying) playRow(voiceNumber, next);
+  };
+
+  const { onMakeFirst } = props;
+  const handleMakeFirst =
+    onMakeFirst &&
+    (async (voiceNumber: number) => {
+      const slot = triedSlots[voiceNumber];
+      if (slot && (await onMakeFirst(voiceNumber, slot))) {
+        stopTrying(voiceNumber);
+      }
+    });
+
   const slicer = useSlicerEditor({
     focusedStep: logic.focusedStep,
-    isSeqPlaying: logic.isSeqPlaying,
+    isSeqPlaying,
     kitName,
-    onPlaySample: props.onPlaySample,
+    onPlaySample,
     samples: props.samples,
     selectedSampleIdx: props.selectedSampleIdx,
     selectedVoice: props.selectedVoice,
@@ -607,14 +775,21 @@ const KitStepSequencer: React.FC<KitStepSequencerProps> = (props) => {
     setSliceSteps: history.setSliceSteps,
     slicerDivision: slicerData.slicerDivision,
     sliceSettings,
-    sliceSteps: slicerData.sliceSteps,
+    sliceSteps: shownSliceSteps,
     stepPattern: logic.safeStepPattern,
     toggleStep: logic.toggleStep,
     updateSliceSettings,
     voiceVolumes,
   });
   React.useLayoutEffect(() => {
-    gridKeyRef.current = slicer.handleGridKeyDown;
+    gridKeyRef.current = (e, focus) => {
+      const isPlain = !e.metaKey && !e.ctrlKey && !e.altKey;
+      if (isPlain && (e.key === "1" || e.key === "2")) {
+        handleShow(e.key === "1" ? "A" : "B");
+        return true;
+      }
+      return slicer.handleGridKeyDown(e, focus);
+    };
     sliceTriggeredRef.current = slicer.handleSliceTriggered;
   });
 
@@ -633,6 +808,14 @@ const KitStepSequencer: React.FC<KitStepSequencerProps> = (props) => {
     }
     return unavailable;
   }, [props.samples]);
+
+  const voiceNames = React.useMemo(
+    () =>
+      Object.fromEntries(
+        (props.voices ?? []).map((v) => [v.voice_number, v.voice_alias]),
+      ),
+    [props.voices],
+  );
 
   // The shortcut overlay: "?" toggles it while the sequencer shows
   const [keysOpen, setKeysOpen] = React.useState(false);
@@ -673,25 +856,15 @@ const KitStepSequencer: React.FC<KitStepSequencerProps> = (props) => {
     (logic.safeStepPattern[editingIdx]?.[step] ?? 0) > 0;
   const selectedStep = slicer.selectedStep;
   const hover = slicer.hoverStep;
-  const usedSlices = React.useMemo(() => {
-    const used = new Set<number>();
-    if (editingIdx < 0) return used;
-    slicer.sliceViews[editingIdx]?.forEach((view, step) => {
-      const cell = slicerData.sliceSteps[editingIdx]?.[step];
-      if (
-        (logic.safeStepPattern[editingIdx]?.[step] ?? 0) > 0 &&
-        !cell?.random
-      ) {
-        used.add(view.startSlice);
-      }
-    });
-    return used;
-  }, [
-    editingIdx,
-    logic.safeStepPattern,
-    slicer.sliceViews,
-    slicerData.sliceSteps,
-  ]);
+  const usedSlices = React.useMemo(
+    () =>
+      slicesUsed(
+        logic.safeStepPattern[editingIdx],
+        shownSliceSteps[editingIdx],
+        slicer.sliceViews[editingIdx],
+      ),
+    [editingIdx, logic.safeStepPattern, shownSliceSteps, slicer.sliceViews],
+  );
 
   return (
     <StepSequencerDrawer
@@ -737,8 +910,7 @@ const KitStepSequencer: React.FC<KitStepSequencerProps> = (props) => {
             selectedStep={selectedStep}
             selectedStepRandom={
               selectedStep != null &&
-              (slicerData.sliceSteps[editingIdx]?.[selectedStep]?.random ??
-                false)
+              (shownSliceSteps[editingIdx]?.[selectedStep]?.random ?? false)
             }
             selectedView={
               selectedStep == null
@@ -769,66 +941,94 @@ const KitStepSequencer: React.FC<KitStepSequencerProps> = (props) => {
             onUse={() => void handleUseCarried()}
           />
         )}
-        <div
-          className="flex flex-row items-start"
-          style={{ gap: TRANSPORT_GAP }}
-        >
-          {/* Transport column — left */}
-          <StepSequencerControls
-            beatMenu={{
-              keepBeat,
-              onClear: handleClearAll,
-              onKeepBeatChange:
-                setKeepBeat && ((keep) => void handleKeepBeatChange(keep)),
-              onStarterBeat: handleStarterBeat,
-            }}
-            bpmLogic={dials.bpmLogic}
-            cycleCount={logic.cycleCount}
-            isSeqPlaying={logic.isSeqPlaying}
-            kitName={props.kitName}
-            onShowKeys={() => setKeysOpen(true)}
-            setIsSeqPlaying={logic.setIsSeqPlaying}
-            swingLogic={dials.swingLogic}
-          />
+        {props.wasApproximated && !isCarried && (
+          <SequenceNote onDismiss={() => void handleDismissNote()} />
+        )}
+        <div className="flex flex-col" style={{ gap: ROW_GAP }}>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <StepSequencerControls
+              beatMenu={{
+                keepBeat,
+                onClear: handleClearAll,
+                onKeepBeatChange:
+                  setKeepBeat && ((keep) => void handleKeepBeatChange(keep)),
+                onStarterBeat: handleStarterBeat,
+              }}
+              bpmLogic={dials.bpmLogic}
+              isSeqPlaying={logic.isSeqPlaying}
+              kitName={props.kitName}
+              onShowKeys={() => setKeysOpen(true)}
+              setIsSeqPlaying={logic.setIsSeqPlaying}
+              swingLogic={dials.swingLogic}
+            />
+            <SequenceBar
+              follow={follow}
+              onCopy={handleCopySequence}
+              onFollowChange={setFollow}
+              onOrderChange={(order) => void handleOrderChange(order)}
+              onShow={handleShow}
+              order={beat.order}
+              patterns={{
+                A: sequences.A.stepPattern,
+                B: sequences.B.stepPattern,
+              }}
+              playing={shownKitsBar}
+              shown={shown}
+            />
+          </div>
           {/* Grid with integrated voice controls on right */}
           <StepSequencerGrid
+            ariaLabel={`Step sequencer grid, sequence ${shown}`}
             currentSeqStep={logic.currentSeqStep}
             firingVoices={logic.firingVoices}
             focusedStep={logic.focusedStep}
             gridRef={props.gridRef || logic.gridRefInternal}
             handleStepGridKeyDown={logic.handleStepGridKeyDown}
+            heldKit={logic.heldKit}
             isSeqPlaying={logic.isSeqPlaying}
+            isShownPlaying={playingBar.sequence === shown}
             LED_GLOWS={logic.LED_GLOWS}
             NUM_STEPS={logic.NUM_STEPS}
             NUM_VOICES={logic.NUM_VOICES}
             onClearRow={handleClearRow}
-            onConditionChange={handleConditionChange}
             onCopyRow={handleCopyRow}
             onCycleStrength={logic.cycleStrength}
-            onMuteToggle={handleMuteToggle}
+            onMakeFirst={
+              handleMakeFirst && ((voice) => void handleMakeFirst(voice))
+            }
+            onMuteToggle={toggleMute}
             onPaintSteps={logic.paintSteps}
+            onPlayRow={playRow}
             onSampleModeChange={handleSampleModeChange}
             onSliceStepUpdate={slicer.updateSliceStep}
             onSliceToggle={slicer.handleSliceToggle}
+            onSoloToggle={toggleSolo}
             onStepClick={slicer.handleStepClick}
             onStepHover={slicer.setHoverStep}
             onStepVelocity={logic.setStepVelocity}
             onStepWheel={slicer.handleStepWheel}
+            onTryNext={handleTryNext}
+            onTryStop={stopTrying}
             onVolumeChange={handleVolumeChange}
             rolledSteps={slicer.rolledSteps}
             ROW_COLORS={logic.ROW_COLORS}
             safeStepPattern={logic.safeStepPattern}
             sampleModes={sampleModes}
+            samples={props.samples}
             setFocusedStep={logic.setFocusedStep}
             sliceEnabled={sliceEnabled}
             slicerDivision={slicerData.slicerDivision}
-            sliceSteps={slicerData.sliceSteps}
+            sliceSteps={shownSliceSteps}
             sliceUnavailable={sliceUnavailable}
             sliceViews={slicer.sliceViews}
+            slotPlayback={props.slotPlayback}
+            soloed={soloed}
             stereoLinks={stereoLinks}
+            swing={beat.swing}
             toggleStep={logic.toggleStep}
-            triggerConditions={beat.triggerConditions}
+            triedSlots={triedSlots}
             voiceMutes={voiceMutes}
+            voiceNames={voiceNames}
             voiceVolumes={voiceVolumes}
           />
         </div>

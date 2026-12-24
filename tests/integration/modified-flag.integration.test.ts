@@ -134,12 +134,14 @@ describe("[UC-11] Edits the next write puts on the card mark a kit modified (#56
     expect(modified("A0")).toBe(false);
   });
 
-  it("the kit's alias, BPM, steps, conditions, slicer data and editable don't", () => {
+  it("the kit's alias, BPM, steps, sequence B, slicer data and editable don't", () => {
     const edits = [
       { alias: "Drums" },
       { bpm: 140 },
       { step_pattern: [[127, 0, 0, 0]] },
-      { trigger_conditions: [["1:2"]] },
+      { step_pattern_b: [[0, 84, 0, 0]] },
+      { slice_steps_b: [[null]] },
+      { sequence_order: "AAAB" as const },
       { slice_steps: [[null]] },
       { slicer_division: 8 },
       { editable: false },

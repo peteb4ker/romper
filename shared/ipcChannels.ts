@@ -62,6 +62,7 @@ export interface IpcInvokeChannels {
   "create-romper-db": Call<"createRomperDb">;
   "delete-kit": Call<"deleteKit">;
   "delete-sample-from-slot": Call<"deleteSampleFromSlot">;
+  "dismiss-sequence-note": Call<"dismissSequenceNote">;
   /** The progress and error callbacks stay in the preload (IpcEvents) */
   "download-and-extract-archive": {
     args: [destDir: string];
@@ -122,12 +123,12 @@ export interface IpcInvokeChannels {
   "update-bank": Call<"updateBank">;
   "update-kit-bpm": Call<"updateKitBpm">;
   "update-kit-metadata": Call<"updateKit">;
+  "update-kit-sequence-order": Call<"updateKitSequenceOrder">;
   "update-kit-slicer-division": Call<"updateKitSlicerDivision">;
   "update-kit-swing": Call<"updateKitSwing">;
   "update-sample-gain": Call<"updateSampleGain">;
   "update-slice-steps": Call<"updateSliceSteps">;
   "update-step-pattern": Call<"updateStepPattern">;
-  "update-trigger-conditions": Call<"updateTriggerConditions">;
   "update-voice-alias": Call<"updateVoiceAlias">;
   "update-voice-sample-mode": Call<"updateVoiceSampleMode">;
   "update-voice-slice-settings": Call<"updateVoiceSliceSettings">;

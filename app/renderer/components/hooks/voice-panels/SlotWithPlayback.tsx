@@ -1,9 +1,9 @@
 import React from "react";
 
 import {
-  type PlaySlot,
   type SlotPlayback,
   type SlotPlaybackStore,
+  type SlotPlayer,
   useSlotPlayback,
 } from "../kit-management/slotPlaybackStore";
 
@@ -11,7 +11,7 @@ interface SlotWithPlaybackProps {
   children: (
     playback: SlotPlayback,
     /** For the slot's waveform: lets the sequencer play it directly (#900) */
-    registerPlayer: (play: PlaySlot) => () => void,
+    registerPlayer: (player: SlotPlayer) => () => void,
   ) => React.ReactElement;
   slotKey: string;
   store: SlotPlaybackStore;
@@ -28,7 +28,7 @@ export function SlotWithPlayback({
   store,
 }: SlotWithPlaybackProps) {
   const registerPlayer = React.useCallback(
-    (play: PlaySlot) => store.registerPlayer(slotKey, play),
+    (player: SlotPlayer) => store.registerPlayer(slotKey, player),
     [slotKey, store],
   );
   return children(useSlotPlayback(store, slotKey), registerPlayer);

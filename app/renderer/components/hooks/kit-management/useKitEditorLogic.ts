@@ -4,6 +4,7 @@ import type {
   KitEdit,
   KitWithRelations,
 } from "@romper/shared/db/schema";
+import type { SequenceId } from "@romper/shared/sequenceTypes";
 
 import React from "react";
 
@@ -11,7 +12,6 @@ import { favoriteFailedMessage } from "../../../utils/favoriteMessages";
 import { createLogger } from "../../../utils/logger";
 import { useSampleManagement } from "../sample-management/useSampleManagement";
 import { useStepPattern } from "../shared/useStepPattern";
-import { useTriggerConditions } from "../shared/useTriggerConditions";
 import { useVoiceAlias } from "../voice-panels/useVoiceAlias";
 import { useKitEditorKeyboardNav } from "./useKitEditorKeyboardNav";
 import { useKitErrorReporting } from "./useKitErrorReporting";
@@ -157,21 +157,26 @@ export function useKitEditorLogic(props: UseKitEditorLogicParams) {
     },
   });
 
-  // Step pattern management
-  const { setStepPattern, stepPattern } = useStepPattern({
+  // The steps of sequences A and B
+  const { setStepPattern: setStepPatternA, stepPattern } = useStepPattern({
     initialPattern: kit?.step_pattern,
     kitName,
     onMessage,
     onSaved: reloadKit,
   });
-
-  // Trigger conditions management
-  const { setTriggerConditions, triggerConditions } = useTriggerConditions({
-    initialConditions: kit?.trigger_conditions,
-    kitName,
-    onMessage,
-    onSaved: reloadKit,
-  });
+  const { setStepPattern: setStepPatternB, stepPattern: stepPatternB } =
+    useStepPattern({
+      initialPattern: kit?.step_pattern_b,
+      kitName,
+      onMessage,
+      onSaved: reloadKit,
+      sequence: "B",
+    });
+  const setStepPattern = React.useCallback(
+    (pattern: number[][], sequence: SequenceId = "A") =>
+      sequence === "B" ? setStepPatternB(pattern) : setStepPatternA(pattern),
+    [setStepPatternA, setStepPatternB],
+  );
 
   // Playback logic
   const playback = useKitPlayback();
@@ -312,11 +317,10 @@ export function useKitEditorLogic(props: UseKitEditorLogicParams) {
     setSequencerOpen,
 
     setStepPattern,
-    setTriggerConditions,
     stepPattern,
+    stepPatternB,
     toggleEditableMode,
     toggleFavorite,
-    triggerConditions,
     updateKitAlias,
 
     updateVoiceAlias,

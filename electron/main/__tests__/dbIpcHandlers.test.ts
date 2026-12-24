@@ -289,6 +289,51 @@ describe("dbIpcHandlers - Routing Tests", () => {
       });
     });
 
+    it.each([
+      ["update-step-pattern", ["A0", [[1]]], { step_pattern: [[1]] }],
+      ["update-step-pattern", ["A0", [[1]], "B"], { step_pattern_b: [[1]] }],
+      ["update-kit-sequence-order", ["A0", "AAAB"], { sequence_order: "AAAB" }],
+      ["dismiss-sequence-note", ["A0"], { sequence_was_approximated: false }],
+      [
+        "restore-kit-sequence",
+        ["A0", { sliceStepsB: null, stepPattern: [[1]], stepPatternB: null }],
+        { slice_steps_b: null, step_pattern: [[1]], step_pattern_b: null },
+      ],
+    ])("[UC-31] %s %j saves %j", async (channel, args, saved) => {
+      vi.mocked(romperDbCore.updateKit)
+        .mockClear()
+        .mockReturnValue({ success: true });
+      vi.mocked(romperDbCore.getKit).mockReturnValueOnce({
+        data: { name: "A0" },
+        success: true,
+      } as unknown as ReturnType<typeof romperDbCore.getKit>);
+      const result = await handlerRegistry[channel]({}, ...args);
+      expect(result.success).toBe(true);
+      expect(romperDbCore.updateKit).toHaveBeenCalledWith(
+        "/test/path/.romperdb",
+        "A0",
+        saved,
+      );
+    });
+
+    it.each([
+      ["update-step-pattern", [[[1]], "C"], /Sequence must be A or B/],
+      ["update-slice-steps", [[[null]], 1], /Sequence must be A or B/],
+      ["update-kit-sequence-order", ["BA"], /Play order must be A, B, ABAB/],
+      [
+        "restore-kit-sequence",
+        [{ stepPattern: null }],
+        /No sequence to restore/,
+      ],
+      ["restore-kit-sequence", [{}], /No sequence to restore/],
+    ])("[UC-31] %s refuses %j", async (channel, args, error) => {
+      vi.mocked(romperDbCore.updateKit).mockClear();
+      const result = await handlerRegistry[channel]({}, "A0", ...args);
+      expect(result).toMatchObject({ success: false });
+      expect(result.error).toMatch(error);
+      expect(romperDbCore.updateKit).not.toHaveBeenCalled();
+    });
+
     it("get-all-kits routes to database with settings validation", async () => {
       const handler = handlerRegistry["get-all-kits"];
       await handler({});

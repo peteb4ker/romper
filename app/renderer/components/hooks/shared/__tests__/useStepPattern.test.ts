@@ -117,6 +117,7 @@ describe("useStepPattern", () => {
       expect(window.electronAPI.updateStepPattern).toHaveBeenCalledWith(
         "A0",
         newPattern,
+        "A",
       );
       expect(result.current.stepPattern).toEqual(newPattern);
     });
@@ -222,6 +223,7 @@ describe("useStepPattern", () => {
       expect(window.electronAPI.updateStepPattern).toHaveBeenCalledWith(
         "A0",
         newPattern,
+        "A",
       );
 
       // Should revert to initial pattern after failure
@@ -259,6 +261,7 @@ describe("useStepPattern", () => {
       expect(window.electronAPI.updateStepPattern).toHaveBeenCalledWith(
         "A0",
         newPattern,
+        "A",
       );
 
       // Should revert to initial pattern after exception
@@ -314,6 +317,7 @@ describe("useStepPattern", () => {
       expect(window.electronAPI.updateStepPattern).toHaveBeenCalledWith(
         "A0",
         newPattern,
+        "A",
       );
 
       // Clear previous calls
@@ -329,6 +333,7 @@ describe("useStepPattern", () => {
       expect(window.electronAPI.updateStepPattern).toHaveBeenCalledWith(
         "B0",
         newPattern,
+        "A",
       );
     });
 
@@ -417,6 +422,7 @@ describe("useStepPattern", () => {
       expect(window.electronAPI.updateStepPattern).toHaveBeenCalledWith(
         "A0",
         newPattern,
+        "A",
       );
       expect(onSaved).toHaveBeenCalledTimes(1);
     });

@@ -3,6 +3,7 @@ import type {
   KitWithRelations,
   NewKit,
 } from "@romper/shared/db/schema.js";
+import type { SequenceOrder } from "@romper/shared/sequenceTypes.js";
 import type { SliceStep } from "@romper/shared/sliceTypes.js";
 
 import * as schema from "@romper/shared/db/schema.js";
@@ -60,7 +61,7 @@ export function addKitTx(db: RomperDb, kit: NewKit): void {
 /**
  * Copy a kit and all its child records (voices, samples) atomically.
  *
- * Copies every user-editable field — bpm, trigger_conditions, step_pattern,
+ * Copies every user-editable field — bpm, both sequences and their order,
  * voice aliases/volumes/modes, per-sample gain and full WAV metadata — and
  * resets the lifecycle flags (editable on, locked/favorite/synced off).
  * Runs in a single transaction so a mid-copy failure leaves no partial kit.
@@ -99,6 +100,10 @@ export function copyKit(
         // The copy isn't on the card yet: the next write adds it (RE-35)
         modified_since_sync: true,
         name: destKitName,
+        // What the upgrade to A and B kept is the original's
+        sequence_was_approximated: false,
+        step_pattern_before_ab: null,
+        trigger_conditions: null,
       })
       .run();
 
@@ -270,7 +275,7 @@ export function getKits(dbDir: string): DbResult<KitWithRelations[]> {
 
 /**
  * Update a kit's own fields. None of the fields callers change (the alias,
- * editable, BPM, steps, trigger conditions, slicer data) is written to the
+ * editable, BPM, sequences, slicer data) is written to the
  * card, so the kit isn't marked modified (#566).
  */
 export function updateKit(
@@ -283,11 +288,14 @@ export function updateKit(
     editable?: boolean;
     is_favorite?: boolean;
     name?: string;
+    sequence_order?: SequenceOrder;
+    sequence_was_approximated?: boolean;
     slice_steps?: (null | SliceStep)[][] | null;
+    slice_steps_b?: (null | SliceStep)[][] | null;
     slicer_division?: number;
     step_pattern?: null | number[][];
+    step_pattern_b?: null | number[][];
     swing?: number;
-    trigger_conditions?: (null | string)[][] | null;
   },
 ): DbResult<void> {
   return withDb(dbDir, (db) => {

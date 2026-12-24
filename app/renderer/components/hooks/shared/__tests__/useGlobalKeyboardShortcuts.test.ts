@@ -369,9 +369,20 @@ describe("useGlobalKeyboardShortcuts - Basic Tests", () => {
   describe("key ownership", () => {
     const sequenceEdit: SequenceEditAction = {
       data: {
-        after: { sliceSteps: [], stepPattern: [], triggerConditions: [] },
-        before: { sliceSteps: [], stepPattern: [], triggerConditions: [] },
+        after: {
+          sliceSteps: [],
+          sliceStepsB: null,
+          stepPattern: [],
+          stepPatternB: null,
+        },
+        before: {
+          sliceSteps: [],
+          sliceStepsB: null,
+          stepPattern: [],
+          stepPatternB: null,
+        },
         kitName: "A0",
+        sequence: "A",
       },
       description: "Turn step 1 on voice 1 on",
       id: "seq-1",

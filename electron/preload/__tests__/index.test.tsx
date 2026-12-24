@@ -740,7 +740,7 @@ describe("preload/index.tsx", () => {
         method: "updateKit",
       },
       {
-        args: ["TestKit", [[127, 0, 127, 0]]],
+        args: ["TestKit", [[127, 0, 127, 0]], "B"],
         ipcChannel: "update-step-pattern",
         method: "updateStepPattern",
       },

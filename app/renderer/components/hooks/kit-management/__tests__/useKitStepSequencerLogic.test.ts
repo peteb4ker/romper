@@ -70,11 +70,8 @@ describe("useKitStepSequencerLogic", () => {
 
   describe("Firing voices", () => {
     it("marks the rows that fire on the current step", () => {
-      const conditions = Array.from({ length: 4 }, () =>
-        new Array(16).fill(null),
-      );
-      conditions[0][0] = "2:2"; // voice 1 step 1 waits for loop 2
       const pattern = defaultStepPattern.map((row) => [...row]);
+      pattern[0][0] = 0;
       pattern[1][0] = 127; // voice 2 on at step 1
       pattern[2][0] = 127; // voice 3 on at step 1, but muted
 
@@ -82,7 +79,6 @@ describe("useKitStepSequencerLogic", () => {
         useKitStepSequencerLogic({
           ...getDefaultParams(),
           stepPattern: pattern,
-          triggerConditions: conditions,
           voiceMutes: { 3: true },
         }),
       );
@@ -617,53 +613,61 @@ describe("useKitStepSequencerLogic", () => {
   });
 
   describe("[UC-18] [UC-30] stepping to another kit (#565)", () => {
-    const step = (currentStep: number) =>
+    /** The step at `cycle` arrives, heard now */
+    const stepAt = (currentStep: number, cycleCount: number) =>
       act(() => {
         mockWorker.onmessage?.({
-          data: { payload: { currentStep }, type: "STEP" },
+          data: { payload: { currentStep, cycleCount }, type: "STEP" },
         } as MessageEvent);
       });
-
-    it("stops playing, and starts the next kit's round-robin from its first layer", () => {
-      const { rerender, result } = renderHook(
-        ({ kitName }) =>
+    const showKits = () => {
+      const heldPlay = vi.fn();
+      const view = renderHook(
+        ({ bpm, kitName }) =>
           useKitStepSequencerLogic({
             ...getDefaultParams(),
+            bpm,
             kitName,
+            letGoOfKit: () => heldPlay,
             sampleModes: { 1: "round-robin" },
           }),
-        { initialProps: { kitName: "A0" } },
+        { initialProps: { bpm: 120, kitName: "A0" } },
       );
-      act(() => result.current.setIsSeqPlaying(true));
-      step(0);
+      act(() => view.result.current.setIsSeqPlaying(true));
+      return { ...view, heldPlay };
+    };
+
+    it("[UC-30] plays the first kit on to the bar line, then the next from its first layer", () => {
+      const { heldPlay, rerender, result } = showKits();
       expect(mockOnPlaySample).toHaveBeenLastCalledWith(1, 0, 100, scheduled);
-
-      rerender({ kitName: "A1" });
-
-      expect(result.current.isSeqPlaying).toBe(false);
-      expect(mockWorker.postMessage).toHaveBeenLastCalledWith({
-        type: "STOP",
-      });
-
       mockOnPlaySample.mockClear();
-      act(() => result.current.setIsSeqPlaying(true));
-      step(4);
-      expect(mockOnPlaySample).toHaveBeenCalledWith(1, 0, 100, scheduled);
+
+      rerender({ bpm: 120, kitName: "A1" });
+      expect(result.current.isSeqPlaying).toBe(true);
+      expect(result.current.heldKit).toBe("A0");
+      expect(result.current.firingVoices).toEqual([false, false, false, false]);
+      stepAt(4, 0);
+      expect(heldPlay).toHaveBeenLastCalledWith(1, 1, 100, scheduled);
+      expect(mockOnPlaySample).not.toHaveBeenCalled();
+
+      stepAt(0, 1);
+      expect(result.current.heldKit).toBeUndefined();
+      expect(heldPlay).toHaveBeenCalledTimes(1);
+      expect(mockOnPlaySample).toHaveBeenLastCalledWith(1, 0, 100, scheduled);
     });
 
-    it("keeps playing into the next kit when the beat carries over", () => {
-      const { rerender, result } = renderHook(
-        ({ kitName }) =>
-          useKitStepSequencerLogic({
-            ...getDefaultParams(),
-            keepPlaying: true,
-            kitName,
-          }),
-        { initialProps: { kitName: "A0" } },
-      );
-      act(() => result.current.setIsSeqPlaying(true));
-      rerender({ kitName: "A1" });
-      expect(result.current.isSeqPlaying).toBe(true);
+    it("[UC-30] keeps the first kit's tempo until the bar line", () => {
+      const { rerender } = showKits();
+      mockWorker.postMessage.mockClear();
+
+      rerender({ bpm: 90, kitName: "A1" });
+      stepAt(1, 0);
+      expect(mockWorker.postMessage).not.toHaveBeenCalled();
+
+      stepAt(0, 1);
+      expect(mockWorker.postMessage.mock.calls).toEqual([
+        [{ payload: { stepDuration: 60000 / (90 * 4) }, type: "SET_TEMPO" }],
+      ]);
     });
 
     it("keeps playing while the kit stays the same", () => {
@@ -1398,25 +1402,6 @@ describe("useKitStepSequencerLogic", () => {
     });
   });
 
-  describe("Trigger Conditions", () => {
-    it("should return cycleCount in hook output with initial value 0", () => {
-      const { result } = renderHook(() =>
-        useKitStepSequencerLogic(getDefaultParams()),
-      );
-
-      expect(result.current.cycleCount).toBe(0);
-    });
-
-    it("should include cycleCount in the return interface", () => {
-      const { result } = renderHook(() =>
-        useKitStepSequencerLogic(getDefaultParams()),
-      );
-
-      expect("cycleCount" in result.current).toBe(true);
-      expect(typeof result.current.cycleCount).toBe("number");
-    });
-  });
-
   describe("Stereo Linking", () => {
     const stereoLinksV1V2 = {
       linkedSecondaries: new Set([2]),
@@ -1561,9 +1546,12 @@ describe("useKitStepSequencerLogic", () => {
         useKitStepSequencerLogic({
           ...getDefaultParams(),
           onSliceTriggered,
+          sequences: {
+            A: { sliceSteps, stepPattern: defaultStepPattern },
+            B: { sliceSteps, stepPattern: defaultStepPattern },
+          },
           slicerDivision: 16,
           sliceSettings: sliceOn,
-          sliceSteps,
         }),
       );
 
@@ -1745,19 +1733,15 @@ describe("useKitStepSequencerLogic", () => {
       });
     });
 
-    it("keeps the round-robin position and the cycle count across a tempo change", () => {
-      const conditions = Array.from({ length: 4 }, () =>
-        new Array(16).fill(null),
-      );
-      conditions[0][4] = "2:2";
+    it("keeps the round-robin position and the bar across a tempo change", () => {
       const { rerender, result } = renderHook(
         ({ bpm }) =>
           useKitStepSequencerLogic({
             ...getDefaultParams(),
             bpm,
             kitName: "A0",
+            order: "ABAB",
             sampleModes: { 1: "round-robin" },
-            triggerConditions: conditions,
           }),
         { initialProps: { bpm: 120 } },
       );
@@ -1766,27 +1750,11 @@ describe("useKitStepSequencerLogic", () => {
       step(1, 1);
 
       rerender({ bpm: 150 });
-      expect(result.current.cycleCount).toBe(1);
+      expect(result.current.playingBar.sequence).toBe("B");
       expect(result.current.isSeqPlaying).toBe(true);
 
       step(4, 1);
       expect(mockOnPlaySample).toHaveBeenLastCalledWith(1, 1, 100, scheduled);
-    });
-
-    it("stops (and sends no tempo message) when the kit and tempo change together", () => {
-      const { rerender, result } = renderHook(
-        ({ bpm, kitName }) =>
-          useKitStepSequencerLogic({ ...getDefaultParams(), bpm, kitName }),
-        { initialProps: { bpm: 120, kitName: "A0" } },
-      );
-      act(() => result.current.setIsSeqPlaying(true));
-      mockWorker.postMessage.mockClear();
-
-      rerender({ bpm: 90, kitName: "A1" });
-
-      expect(result.current.isSeqPlaying).toBe(false);
-      expect(sent("SET_TEMPO")).toHaveLength(0);
-      expect(sent("STOP")).toHaveLength(1);
     });
   });
 

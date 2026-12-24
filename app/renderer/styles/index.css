@@ -217,6 +217,7 @@
 
   /* Sequencer: a pad or row chip firing */
   --animate-seq-fire: seq-fire 220ms ease-out both;
+  --animate-seq-flash: seq-flash 220ms ease-out both;
 
   /* Sync panel animations */
   --animate-sync-panel-enter: sync-panel-enter 250ms ease-out both;
@@ -352,6 +353,16 @@ html {
   100% {
     filter: none;
     transform: none;
+  }
+}
+
+/* The light over a firing pad, fading out */
+@keyframes seq-flash {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
   }
 }
 

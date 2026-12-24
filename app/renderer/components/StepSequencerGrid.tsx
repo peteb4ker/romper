@@ -1,6 +1,7 @@
 import type { SliceStep } from "@romper/shared/sliceTypes";
 
 import {
+  CaretRightIcon,
   DiceFiveIcon,
   LockSimpleIcon,
   ScissorsIcon,
@@ -8,19 +9,17 @@ import {
 import React from "react";
 import ReactDOM from "react-dom";
 
+import type { SlotPlaybackStore } from "./hooks/kit-management/slotPlaybackStore";
 import type { RolledSteps } from "./hooks/kit-management/useSlicerEditor";
 import type { StereoLinks } from "./KitStepSequencer";
 
 import { isContextMenuKey } from "../utils/keyboardShortcuts";
-import ConditionPips from "./ConditionPips";
+import { slotKey } from "../utils/slotKey";
 import { sequentialSliceStep } from "./hooks/shared/sliceConstants";
 import {
-  describeCondition,
   type FocusedStep,
   SAMPLE_MODE_LABELS,
   type SampleMode,
-  TRIGGER_CONDITIONS,
-  type TriggerCondition,
 } from "./hooks/shared/stepPatternConstants";
 import {
   STEP_STRENGTHS,
@@ -30,15 +29,20 @@ import {
   strengthOf,
 } from "./hooks/shared/stepStrength";
 import { usePopoverDismiss } from "./hooks/shared/usePopoverDismiss";
+import RowSound from "./RowSound";
 import {
   HEADER_HEIGHT,
   LABEL_GAP,
   LABEL_WIDTH,
-  MUTE_GAP,
   MUTE_WIDTH,
   PAD_GAP,
+  PADS_GAP,
+  PADS_LEFT,
   ROW_GAP,
+  SOLO_WIDTH,
   stepOffset,
+  swingShift,
+  TRY_WIDTH,
 } from "./sequencerLayout";
 import SequencerMenu, {
   SequencerMenuHeading,
@@ -61,10 +65,10 @@ const SAMPLE_MODE_TITLES: Record<SampleMode, string> = {
     "Pick the sample by the step's strength: soft steps play the first ones, hard steps the last",
 };
 
-/** From the grid's left edge to the first pad. */
-const PADS_OFFSET = LABEL_WIDTH + LABEL_GAP + MUTE_WIDTH + MUTE_GAP;
 /** Space between the last pad and the row's settings. */
 const SETTINGS_GAP = 20;
+
+const NO_VOICES: ReadonlySet<number> = new Set();
 
 const SLICE_COLUMN_WIDTH = 30;
 const MODE_COLUMN_WIDTH = 132;
@@ -83,7 +87,6 @@ export interface StepSliceDisplay {
 }
 
 interface StepButtonProps {
-  condition: TriggerCondition;
   isFiring: boolean;
   isFocused: boolean;
   isOn: boolean;
@@ -94,11 +97,14 @@ interface StepButtonProps {
   onContextMenu: (e: React.MouseEvent) => void;
   onMouseDown: (e: React.MouseEvent) => void;
   onMouseEnter: (e: React.MouseEvent) => void;
+  /** How far swing moves the pad to the right, in px */
+  shift: number;
   slice?: StepSliceDisplay;
   stepIdx: number;
   /** Unset when the step is off */
   strength?: StepStrength;
   voiceIdx: number;
+  voiceName: string;
   voiceNumber: number;
 }
 
@@ -135,10 +141,9 @@ function sliceToggleTitle(enabled: boolean, unavailable: boolean): string {
 /** Slice number (or dice), length bar and lock mark on a lit pad. */
 const StepSliceContent: React.FC<{
   slice: StepSliceDisplay;
-  soft: boolean;
   stepIdx: number;
   voiceIdx: number;
-}> = ({ slice, soft, stepIdx, voiceIdx }) => (
+}> = ({ slice, stepIdx, voiceIdx }) => (
   <span
     className="absolute inset-0 pointer-events-none select-none"
     data-testid={`seq-slice-${voiceIdx}-${stepIdx}`}
@@ -162,7 +167,7 @@ const StepSliceContent: React.FC<{
     )}
     {slice.locked && (
       <LockSimpleIcon
-        className={`absolute top-1 right-1${soft ? " text-text-primary" : ""}`}
+        className="absolute top-1.5 right-1"
         size={9}
         weight="fill"
       />
@@ -171,7 +176,6 @@ const StepSliceContent: React.FC<{
 );
 
 const StepButton: React.FC<StepButtonProps> = ({
-  condition,
   isFiring,
   isFocused,
   isOn,
@@ -182,22 +186,23 @@ const StepButton: React.FC<StepButtonProps> = ({
   onContextMenu,
   onMouseDown,
   onMouseEnter,
+  shift,
   slice,
   stepIdx,
   strength,
   voiceIdx,
+  voiceName,
   voiceNumber,
 }) => {
-  const conditionSuffix = condition ? ` (${condition})` : "";
   const showSlice = slice && isOn;
-  const strengthSuffix =
-    strength && strength !== "normal" ? `, ${strength}` : "";
+  // The voice's color, or for a soft step a dim cap outlined in it
+  const isSoft = strength === "soft";
 
   return (
     <button
-      aria-label={`Toggle step ${stepIdx + 1} for voice ${voiceNumber}${conditionSuffix}${strengthSuffix}${isOn ? sliceAriaSuffix(slice) : ""}`}
+      aria-label={`${voiceName}, step ${stepIdx + 1}, ${strength ?? "off"}${isOn ? sliceAriaSuffix(slice) : ""}`}
       aria-pressed={isOn}
-      className={`relative shrink-0 rounded-md border-2 focus:outline-none transition-colors ${onColor} ${ledGlow}${slice?.flash ? " ring-2 ring-white" : ""}${isFiring ? " motion-safe:animate-seq-fire" : ""}`}
+      className={`relative shrink-0 rounded-md border-2 focus:outline-none transition-colors ${onColor} ${ledGlow}${slice?.flash ? " ring-2 ring-white" : ""}`}
       data-firing={isFiring || undefined}
       data-playhead={isPlayhead || undefined}
       data-slice-step={slice ? `${voiceIdx}:${stepIdx}` : undefined}
@@ -209,48 +214,33 @@ const StepButton: React.FC<StepButtonProps> = ({
       onMouseEnter={onMouseEnter}
       role="gridcell"
       style={{
-        color: isOn ? `var(--voice-${voiceNumber}-ink)` : undefined,
+        backgroundColor: isSoft
+          ? `color-mix(in srgb, var(--voice-${voiceNumber}) 28%, var(--surface-2))`
+          : undefined,
+        color: isOn && !isSoft ? `var(--voice-${voiceNumber}-ink)` : undefined,
         height: "var(--seq-pad-h)",
+        left: shift || undefined,
         width: "var(--seq-pad)",
       }}
       type="button"
     >
-      {/* Strength: a soft step is part-filled, a hard one has a bright edge */}
-      {strength === "soft" && (
-        <span
-          // Less of it on a slice step, to keep the slice number readable
-          className={`absolute inset-x-0 top-0 rounded-t-[4px] bg-surface-2/75 pointer-events-none ${showSlice ? "h-1/4" : "h-1/2"}`}
-          data-testid={`seq-soft-${voiceIdx}-${stepIdx}`}
-        />
-      )}
+      {/* A hard step has a bright bar along its top */}
       {strength === "hard" && (
         <span
-          className="absolute inset-0 rounded-[4px] border-[3px] border-current opacity-80 pointer-events-none"
+          className="absolute inset-x-1 top-1 h-1 rounded-full bg-white pointer-events-none"
           data-testid={`seq-hard-${voiceIdx}-${stepIdx}`}
         />
       )}
-      {showSlice && (
-        <StepSliceContent
-          slice={slice}
-          soft={strength === "soft"}
-          stepIdx={stepIdx}
-          voiceIdx={voiceIdx}
+      {/* The whole cap flashes as it fires, and fades unless motion is
+          reduced */}
+      {isFiring && (
+        <span
+          className="absolute -inset-0.5 rounded-md bg-white/70 pointer-events-none motion-safe:animate-seq-flash"
+          data-testid={`seq-fire-${voiceIdx}-${stepIdx}`}
         />
       )}
-      {/* Trigger condition: dots along the top when lit, centered when off.
-          Four must fit across the narrowest pad, and show on a soft step's
-          unfilled top half. */}
-      {condition && (
-        <span
-          className={`absolute pointer-events-none select-none flex justify-center ${isOn ? "inset-x-0 top-[5px] opacity-90" : "inset-0 items-center text-text-tertiary"}${strength === "soft" ? " text-text-primary" : ""}`}
-          style={{ zIndex: 1 }}
-        >
-          <ConditionPips
-            className="!gap-px"
-            condition={condition}
-            data-testid={`seq-condition-${voiceIdx}-${stepIdx}`}
-          />
-        </span>
+      {showSlice && (
+        <StepSliceContent slice={slice} stepIdx={stepIdx} voiceIdx={voiceIdx} />
       )}
       {isFocused && (
         <span
@@ -267,10 +257,8 @@ const StepButton: React.FC<StepButtonProps> = ({
 };
 
 // Step options popover (right-click)
-interface ConditionPopoverProps {
-  currentCondition: TriggerCondition;
+interface StepOptionsProps {
   onClose: () => void;
-  onSelect: (condition: TriggerCondition) => void;
   /** Sets the step's strength; no choice without it */
   onStrengthChange?: (strength: StepStrength) => void;
   position: { x: number; y: number };
@@ -293,30 +281,8 @@ export function isStepOptionsKey(
   return e.key === "c" || e.key === "C" || isContextMenuKey(e);
 }
 
-/** Up and Down move between the condition choices in the step options. */
-function moveBetweenOptions(
-  e: React.KeyboardEvent,
-  popover: HTMLElement | null,
-): void {
-  if (!popover || (e.key !== "ArrowDown" && e.key !== "ArrowUp")) return;
-  const options = Array.from(
-    popover.querySelectorAll<HTMLElement>('[data-testid^="condition-option-"]'),
-  );
-  if (options.length === 0) return;
-  const at = options.indexOf(document.activeElement as HTMLElement);
-  const step = e.key === "ArrowDown" ? 1 : -1;
-  const next =
-    at === -1
-      ? options[0]
-      : options[(at + step + options.length) % options.length];
-  e.preventDefault();
-  next.focus();
-}
-
-const ConditionPopover: React.FC<ConditionPopoverProps> = ({
-  currentCondition,
+const StepOptions: React.FC<StepOptionsProps> = ({
   onClose,
-  onSelect,
   onStrengthChange,
   position,
   sliceSection,
@@ -330,7 +296,7 @@ const ConditionPopover: React.FC<ConditionPopoverProps> = ({
   // Take focus so Escape and typing go to the popover, not the grid behind
   React.useEffect(() => {
     popoverRef.current
-      ?.querySelector<HTMLElement>('[data-active="true"]')
+      ?.querySelector<HTMLElement>('[data-testid^="strength-"]')
       ?.focus();
   }, []);
 
@@ -355,23 +321,24 @@ const ConditionPopover: React.FC<ConditionPopoverProps> = ({
     <div
       aria-label="Step options"
       className="fixed z-50 bg-surface-2 border border-border-strong rounded-lg shadow-lg py-1 min-w-[220px]"
-      data-testid="condition-popover"
+      data-testid="step-options"
       // Keep typing in the popover from reaching the grid's shortcuts
       // (portals still bubble React events); Escape must reach the dismiss hook.
       onKeyDown={(e) => {
         if (e.key === "Escape") return;
         e.stopPropagation();
-        moveBetweenOptions(e, popoverRef.current);
       }}
       ref={popoverRef}
       role="dialog"
       style={{ left: adjustedPos.x, top: adjustedPos.y }}
     >
       {sliceSection && (
-        <div className="border-b border-border-subtle mb-1">{sliceSection}</div>
+        <div className="border-b border-border-subtle mb-1 last:mb-0 last:border-b-0">
+          {sliceSection}
+        </div>
       )}
       {onStrengthChange && (
-        <div className="border-b border-border-subtle mb-1 px-3 pt-1 pb-2">
+        <div className="px-3 pt-1 pb-2">
           <div className={`pb-1 ${headerClass}`}>Strength</div>
           <div
             aria-label="Strength"
@@ -393,37 +360,6 @@ const ConditionPopover: React.FC<ConditionPopoverProps> = ({
           </div>
         </div>
       )}
-      <div className={`px-3 pt-1 pb-1 ${headerClass}`}>Plays</div>
-      {TRIGGER_CONDITIONS.map((cond) => {
-        const isActive = cond === currentCondition;
-        return (
-          <button
-            className={`flex w-full items-center gap-2.5 text-left px-3 py-1 text-xs hover:bg-surface-3 focus:outline-none focus-visible:bg-surface-3 transition-colors ${isActive ? "text-accent-primary font-semibold" : "text-text-primary"}`}
-            data-active={isActive || undefined}
-            data-testid={`condition-option-${cond ?? "always"}`}
-            key={cond ?? "always"}
-            onClick={() => {
-              onSelect(cond);
-              onClose();
-            }}
-            type="button"
-          >
-            <span className="w-7 shrink-0 flex justify-start">
-              {cond ? (
-                <ConditionPips condition={cond} />
-              ) : (
-                <span className="text-[10px] font-semibold">All</span>
-              )}
-            </span>
-            <span className="flex-1">{describeCondition(cond)}</span>
-            {cond && (
-              <span className="font-mono text-[10px] text-text-tertiary">
-                {cond}
-              </span>
-            )}
-          </button>
-        );
-      })}
     </div>
   );
 };
@@ -447,7 +383,7 @@ const StepRuler: React.FC<{ isSeqPlaying: boolean; playheadStep: number }> = ({
     aria-hidden
     className="flex items-end"
     data-testid="seq-step-ruler"
-    style={{ gap: PAD_GAP, marginLeft: PADS_OFFSET }}
+    style={{ gap: PAD_GAP, marginLeft: PADS_LEFT }}
   >
     {Array.from({ length: 16 }, (_, step) => {
       const lit = isSeqPlaying && step === playheadStep;
@@ -474,29 +410,35 @@ const StepRuler: React.FC<{ isSeqPlaying: boolean; playheadStep: number }> = ({
 );
 
 interface StepSequencerGridProps {
+  /** What the grid shows, for assistive technology */
+  ariaLabel?: string;
   currentSeqStep: number;
   /** Rows that fire on the current step (they flash). */
   firingVoices?: boolean[];
   focusedStep: FocusedStep;
   gridRef: React.RefObject<HTMLDivElement | null>;
   handleStepGridKeyDown: (e: React.KeyboardEvent<HTMLDivElement>) => void;
+  /** The kit still playing while the one on screen waits for the bar line */
+  heldKit?: string;
   isSeqPlaying: boolean;
+  /** Whether the sequence on screen is the one playing; its pads flash */
+  isShownPlaying?: boolean;
   LED_GLOWS: string[];
   NUM_STEPS: number;
   NUM_VOICES: number;
   /** The row menu's actions; the row numbers open no menu without them */
   onClearRow?: (voiceIdx: number) => void;
-  onConditionChange?: (
-    voiceIdx: number,
-    stepIdx: number,
-    condition: TriggerCondition,
-  ) => void;
   onCopyRow?: (fromVoiceIdx: number, toVoiceIdx: number) => void;
   /** Step through a step's strengths (Shift+click) */
   onCycleStrength?: (voiceIdx: number, stepIdx: number) => void;
+  /** Move the sample being tried to the voice's first slot; no choice
+   * without it */
+  onMakeFirst?: (voiceNumber: number) => void;
   onMuteToggle?: (voiceNumber: number) => void;
   /** A drag across the pads: turn these steps on or off */
   onPaintSteps?: (cells: FocusedStep[], on: boolean, stroke: number) => void;
+  /** Play the row's sample */
+  onPlayRow?: (voiceNumber: number) => void;
   onSampleModeChange?: (voiceNumber: number, mode: SampleMode) => void;
   onSliceStepUpdate?: (
     voiceIdx: number,
@@ -504,6 +446,7 @@ interface StepSequencerGridProps {
     edit: (step: SliceStep) => SliceStep,
   ) => void;
   onSliceToggle?: (voiceNumber: number) => void;
+  onSoloToggle?: (voiceNumber: number) => void;
   /** Replaces the default click (toggle) — used for slice-row selection. */
   onStepClick?: (voiceIdx: number, stepIdx: number) => void;
   onStepHover?: (step: FocusedStep | null) => void;
@@ -519,11 +462,16 @@ interface StepSequencerGridProps {
     delta: number,
     length: boolean,
   ) => void;
+  /** Try the voice's next sample, or go back to its sample mode */
+  onTryNext?: (voiceNumber: number) => void;
+  onTryStop?: (voiceNumber: number) => void;
   onVolumeChange?: (voiceNumber: number, volume: number) => void;
   rolledSteps?: null | RolledSteps;
   ROW_COLORS: string[];
   safeStepPattern: number[][];
   sampleModes?: Record<number, SampleMode>;
+  /** Each voice's sample names by slot */
+  samples?: Record<number, string[]>;
   setFocusedStep: (step: FocusedStep) => void;
   /** Voices (by number) in slice mode. */
   sliceEnabled?: Record<number, boolean>;
@@ -532,51 +480,70 @@ interface StepSequencerGridProps {
   /** Voices (by number) that can't be sliced (no samples). */
   sliceUnavailable?: Record<number, boolean>;
   sliceViews?: { lengthSlices: number; startSlice: number }[][];
+  /** Holds the decoded samples the rows draw */
+  slotPlayback?: SlotPlaybackStore;
+  soloed?: ReadonlySet<number>;
   stereoLinks?: StereoLinks;
+  swing?: number;
   toggleStep: (voiceIdx: number, stepIdx: number) => void;
-  triggerConditions?: (null | string)[][];
+  /** The slots being tried, by voice */
+  triedSlots?: Record<number, number | undefined>;
   voiceMutes?: Record<number, boolean>;
+  /** The voices' names, by number */
+  voiceNames?: Record<number, null | string | undefined>;
   voiceVolumes?: Record<number, number>;
 }
 
 const StepSequencerGrid: React.FC<StepSequencerGridProps> = ({
+  ariaLabel = "Step sequencer grid",
   currentSeqStep,
   firingVoices = [],
   focusedStep,
   gridRef,
   handleStepGridKeyDown,
+  heldKit,
   isSeqPlaying,
+  isShownPlaying = true,
   LED_GLOWS,
   NUM_STEPS: _NUM_STEPS,
   NUM_VOICES,
   onClearRow,
-  onConditionChange,
   onCopyRow,
   onCycleStrength,
+  onMakeFirst,
   onMuteToggle,
   onPaintSteps,
+  onPlayRow,
   onSampleModeChange,
   onSliceStepUpdate,
   onSliceToggle,
+  onSoloToggle,
   onStepClick,
   onStepHover,
   onStepVelocity,
   onStepWheel,
+  onTryNext,
+  onTryStop,
   onVolumeChange,
   rolledSteps,
   ROW_COLORS,
   safeStepPattern,
   sampleModes = {},
+  samples = {},
   setFocusedStep,
   sliceEnabled = {},
   slicerDivision = 16,
   sliceSteps,
   sliceUnavailable = {},
   sliceViews,
+  slotPlayback,
+  soloed = NO_VOICES,
   stereoLinks,
+  swing = 50,
   toggleStep,
-  triggerConditions,
+  triedSlots = {},
   voiceMutes = {},
+  voiceNames = {},
   voiceVolumes = {},
 }) => {
   const [popover, setPopover] = React.useState<{
@@ -733,7 +700,7 @@ const StepSequencerGrid: React.FC<StepSequencerGridProps> = ({
 
   return (
     <div
-      aria-label="Step sequencer grid"
+      aria-label={ariaLabel}
       className="relative flex flex-col"
       data-testid="kit-step-sequencer-grid"
       onBlur={(e) => {
@@ -757,7 +724,7 @@ const StepSequencerGrid: React.FC<StepSequencerGridProps> = ({
           data-testid="seq-playhead-column"
           style={{
             background: "var(--seq-playhead-band)",
-            left: `calc(${PADS_OFFSET - PAD_GAP / 2}px + ${stepOffset(currentSeqStep)})`,
+            left: `calc(${PADS_LEFT - PAD_GAP / 2}px + ${stepOffset(currentSeqStep)})`,
             width: "var(--seq-pitch)",
             zIndex: 3,
           }}
@@ -766,6 +733,14 @@ const StepSequencerGrid: React.FC<StepSequencerGridProps> = ({
 
       {/* Header: step ruler and the row-settings column titles */}
       <div className="flex items-end" style={{ height: HEADER_HEIGHT }}>
+        <span
+          className="absolute left-0 truncate text-xs text-text-secondary"
+          data-testid="held-kit"
+          role="status"
+          style={{ maxWidth: PADS_LEFT - PADS_GAP }}
+        >
+          {heldKit && `Playing ${heldKit} until the next bar`}
+        </span>
         <StepRuler isSeqPlaying={isSeqPlaying} playheadStep={currentSeqStep} />
         <div
           className="flex items-end gap-2.5"
@@ -806,6 +781,14 @@ const StepSequencerGrid: React.FC<StepSequencerGridProps> = ({
           const volume = voiceVolumes[voiceNumber] ?? 100;
           const mode = sampleModes[voiceNumber] || "first";
           const isMuted = voiceMutes[voiceNumber] ?? false;
+          const isSoloed = soloed.has(voiceNumber);
+          // Solo wins over mute
+          const isSilent = soloed.size > 0 ? !isSoloed : isMuted;
+          const voiceName = voiceNames[voiceNumber] || `Voice ${voiceNumber}`;
+          const voiceSamples = samples[voiceNumber] ?? [];
+          const sampleCount = voiceSamples.filter(Boolean).length;
+          const triedSlot = triedSlots[voiceNumber];
+          const shownSlot = triedSlot ?? 0;
           const voiceLabel =
             stereoLinks?.primaryLabels[voiceNumber] ?? voiceNumber;
           const isFiring = firingVoices[voiceIdx] ?? false;
@@ -862,6 +845,32 @@ const StepSequencerGrid: React.FC<StepSequencerGridProps> = ({
                 )}
               </button>
 
+              <RowSound
+                name={voiceName}
+                onPlay={() => onPlayRow?.(voiceNumber)}
+                sampleName={voiceSamples[shownSlot] || undefined}
+                slotKey={slotKey(voiceNumber, shownSlot)}
+                slotPlayback={slotPlayback}
+                trying={
+                  triedSlot === undefined
+                    ? undefined
+                    : `${voiceSamples.slice(0, triedSlot + 1).filter(Boolean).length} of ${sampleCount}`
+                }
+                voiceNumber={voiceNumber}
+              />
+              <button
+                aria-label={`Try the next sample on ${voiceName}`}
+                className="flex items-center justify-center h-[min(30px,var(--seq-pad-h))] rounded-md border border-border-default bg-surface-2 text-text-tertiary shrink-0 hover:text-text-primary hover:bg-surface-3 disabled:opacity-40 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary transition-colors"
+                data-testid={`try-next-${voiceIdx}`}
+                disabled={sampleCount < 2}
+                onClick={() => onTryNext?.(voiceNumber)}
+                style={{ marginInline: LABEL_GAP, width: TRY_WIDTH }}
+                title="Try this voice's next sample. Nothing is saved; click the row's number to keep it or go back."
+                type="button"
+              >
+                <CaretRightIcon size={13} weight="bold" />
+              </button>
+
               {/* Mute: a performance control, so it sits with the row label */}
               <button
                 aria-label={`${isMuted ? "Unmute" : "Mute"} voice ${voiceNumber}`}
@@ -869,7 +878,7 @@ const StepSequencerGrid: React.FC<StepSequencerGridProps> = ({
                 className={`flex items-center justify-center h-[min(30px,var(--seq-pad-h))] rounded-md border text-xs font-bold shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary transition-colors ${isMuted ? "bg-accent-warning border-accent-warning text-[#1a1d23]" : "bg-surface-2 border-border-default text-text-tertiary hover:text-text-primary hover:bg-surface-3"}`}
                 data-testid={`voice-mute-${voiceIdx}`}
                 onClick={() => onMuteToggle?.(voiceNumber)}
-                style={{ marginRight: MUTE_GAP, width: MUTE_WIDTH }}
+                style={{ marginRight: LABEL_GAP, width: MUTE_WIDTH }}
                 title={
                   isMuted
                     ? "Muted for this session. Click to unmute."
@@ -880,22 +889,36 @@ const StepSequencerGrid: React.FC<StepSequencerGridProps> = ({
                 M
               </button>
 
+              <button
+                aria-label={`${isSoloed ? "Stop soloing" : "Solo"} voice ${voiceNumber}`}
+                aria-pressed={isSoloed}
+                className={`flex items-center justify-center h-[min(30px,var(--seq-pad-h))] rounded-md border text-xs font-bold shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary transition-colors ${isSoloed ? "bg-transport-play border-transport-play text-[#1a1d23]" : "bg-surface-2 border-border-default text-text-tertiary hover:text-text-primary hover:bg-surface-3"}`}
+                data-testid={`voice-solo-${voiceIdx}`}
+                onClick={() => onSoloToggle?.(voiceNumber)}
+                style={{ marginRight: PADS_GAP, width: SOLO_WIDTH }}
+                title={
+                  isSoloed
+                    ? "Soloed for this session. Click to stop."
+                    : "Solo: silence the voices that aren't soloed (for this session only)"
+                }
+                type="button"
+              >
+                S
+              </button>
+
               {/* Pads */}
               <div
-                className={`flex items-center transition-opacity${isMuted && !isLinkedSecondary ? " opacity-35" : ""}`}
+                className={`flex items-center transition-opacity${isSilent && !isLinkedSecondary ? " opacity-35" : ""}`}
                 style={{ gap: PAD_GAP }}
               >
                 {Array.from({ length: 16 }, (_, stepIdx) => {
                   const velocity = safeStepPattern[voiceIdx][stepIdx];
                   const isOn = velocity > 0;
                   const isPlayhead = isSeqPlaying && currentSeqStep === stepIdx;
-                  const condition = (triggerConditions?.[voiceIdx]?.[stepIdx] ??
-                    null) as TriggerCondition;
 
                   return (
                     <StepButton
-                      condition={condition}
-                      isFiring={isPlayhead && isFiring}
+                      isFiring={isPlayhead && isFiring && isShownPlaying}
                       isFocused={
                         hasFocus &&
                         focusedStep.voice === voiceIdx &&
@@ -904,7 +927,11 @@ const StepSequencerGrid: React.FC<StepSequencerGridProps> = ({
                       isOn={isOn}
                       isPlayhead={isPlayhead}
                       key={`seq-step-voice-${voiceIdx}-step-${stepIdx}`}
-                      ledGlow={isOn ? LED_GLOWS[voiceIdx] : ""}
+                      ledGlow={
+                        strengthOf(velocity) === "hard" && isOn
+                          ? LED_GLOWS[voiceIdx]
+                          : ""
+                      }
                       onClick={(e) => handleStepClick(e, voiceIdx, stepIdx)}
                       onColor={
                         isOn ? ROW_COLORS[voiceIdx] : offPadClass(stepIdx)
@@ -920,10 +947,12 @@ const StepSequencerGrid: React.FC<StepSequencerGridProps> = ({
                         continueStroke(e, pad);
                         onStepHover?.(pad);
                       }}
+                      shift={swingShift(stepIdx, swing)}
                       slice={stepSlice(voiceIdx, stepIdx)}
                       stepIdx={stepIdx}
                       strength={isOn ? strengthOf(velocity) : undefined}
                       voiceIdx={voiceIdx}
+                      voiceName={voiceName}
                       voiceNumber={voiceNumber}
                     />
                   );
@@ -1026,6 +1055,34 @@ const StepSequencerGrid: React.FC<StepSequencerGridProps> = ({
           position={rowMenu.position}
           testId="seq-row-menu"
         >
+          {triedSlots[rowMenu.voiceIdx + 1] !== undefined && (
+            <>
+              <SequencerMenuHeading>
+                Trying sample {(triedSlots[rowMenu.voiceIdx + 1] ?? 0) + 1}
+              </SequencerMenuHeading>
+              {onMakeFirst && (triedSlots[rowMenu.voiceIdx + 1] ?? 0) > 0 && (
+                <SequencerMenuItem
+                  onClick={() => {
+                    onMakeFirst(rowMenu.voiceIdx + 1);
+                    closeRowMenu();
+                  }}
+                  testId="make-first"
+                >
+                  Make it the first sample
+                </SequencerMenuItem>
+              )}
+              <SequencerMenuItem
+                onClick={() => {
+                  onTryStop?.(rowMenu.voiceIdx + 1);
+                  closeRowMenu();
+                }}
+                testId="stop-trying"
+              >
+                Stop trying it
+              </SequencerMenuItem>
+              <div className="my-1 border-t border-border-subtle" />
+            </>
+          )}
           <SequencerMenuHeading>Copy this row to</SequencerMenuHeading>
           {Array.from({ length: NUM_VOICES }, (_, to) => to)
             .filter(
@@ -1061,15 +1118,8 @@ const StepSequencerGrid: React.FC<StepSequencerGridProps> = ({
       {/* Step options popover — portal to body to escape overflow:hidden + transform */}
       {popover &&
         ReactDOM.createPortal(
-          <ConditionPopover
-            currentCondition={
-              (triggerConditions?.[popover.voiceIdx]?.[popover.stepIdx] ??
-                null) as TriggerCondition
-            }
+          <StepOptions
             onClose={closePopover}
-            onSelect={(condition) => {
-              onConditionChange?.(popover.voiceIdx, popover.stepIdx, condition);
-            }}
             onStrengthChange={
               onStepVelocity &&
               ((strength) =>

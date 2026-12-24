@@ -454,6 +454,94 @@ describe("[Q-02] Upgrading a library is all or nothing (RE-33)", () => {
     });
   });
 
+  // Two sequences and a play order took over from per-step loop conditions
+  describe("[UC-31] loop conditions become sequences A and B", () => {
+    const BEFORE_0019 = CURRENT.slice(0, CURRENT.indexOf("0019_sequences_a_b"));
+    type Hits = Record<number, null | string>;
+    const stepsAt = (...steps: number[]) =>
+      Array.from({ length: 4 }, (_, voice) =>
+        Array.from({ length: 16 }, (_, step) =>
+          voice === 1 && steps.includes(step) ? 40 + step : 0,
+        ),
+      );
+    const conditionsFor = (hits: Hits) =>
+      Array.from({ length: 4 }, (_, voice) =>
+        Array.from({ length: 16 }, (_, step) =>
+          voice === 1 ? (hits[step] ?? null) : null,
+        ),
+      );
+    /** Upgrades a kit whose voice 2 has these steps and conditions */
+    const upgradeKit = (steps: null | string, conditions: null | string) => {
+      const dbDir = libraryAt(BEFORE_0019);
+      withLibrary(dbDir, (sqlite) =>
+        sqlite
+          .prepare("UPDATE kits SET step_pattern = ?, trigger_conditions = ?")
+          .run(steps, conditions),
+      );
+      expect(upgrade(dbDir).error).toBeUndefined();
+      return withLibrary(dbDir, (sqlite) =>
+        sqlite.prepare("SELECT * FROM kits").get(),
+      ) as Record<string, null | number | string>;
+    };
+
+    it.each<[string, Hits, number[], number[], string, number]>([
+      [
+        "1:2 and 2:2",
+        { 0: null, 1: "1:2", 2: "2:2" },
+        [0, 1],
+        [0, 2],
+        "ABAB",
+        0,
+      ],
+      ["1:4 and 3:4", { 0: null, 1: "1:4", 2: "3:4" }, [0, 1], [0], "AAAB", 1],
+      ["1:4 alone", { 0: null, 7: "1:4" }, [0], [0, 7], "AAAB", 1],
+      ["3:4 alone", { 0: null, 7: "3:4" }, [0], [0, 7], "AAAB", 1],
+      ["4:4", { 0: null, 7: "4:4" }, [0], [0, 7], "AAAB", 0],
+      ["2:4 alone", { 0: null, 7: "2:4" }, [0], [0, 7], "AAAB", 1],
+      [
+        "four different loops",
+        { 1: "1:4", 2: "2:4", 3: "3:4", 4: "4:4" },
+        [1],
+        [4],
+        "AAAB",
+        1,
+      ],
+    ])("converts %s", (_name, hits, a, b, order, approximated) => {
+      const steps = JSON.stringify(stepsAt(...Object.keys(hits).map(Number)));
+      const conditions = JSON.stringify(conditionsFor(hits));
+
+      const kit = upgradeKit(steps, conditions);
+
+      expect(JSON.parse(kit.step_pattern as string)).toEqual(stepsAt(...a));
+      expect(JSON.parse(kit.step_pattern_b as string)).toEqual(stepsAt(...b));
+      expect(kit.sequence_order).toBe(order);
+      expect(kit.sequence_was_approximated).toBe(approximated);
+      // The original can still be read
+      expect(kit.step_pattern_before_ab).toBe(steps);
+      expect(kit.trigger_conditions).toBe(conditions);
+    });
+
+    it.each([
+      ["no conditions", JSON.stringify(stepsAt(0)), null],
+      [
+        "conditions only on steps that are off",
+        JSON.stringify(stepsAt(0)),
+        JSON.stringify(conditionsFor({ 5: "1:2" })),
+      ],
+      ["no steps", null, JSON.stringify(conditionsFor({ 5: "1:2" }))],
+      ["steps that aren't JSON", "[[1:2", "[1:2"],
+      ["steps that aren't a grid", "[1,2]", JSON.stringify(conditionsFor({}))],
+      ["a short grid", "[[84],[84]]", '[["1:2"],["2:2"]]'],
+    ])("leaves a kit with %s as it was", (_name, steps, conditions) => {
+      const kit = upgradeKit(steps, conditions);
+      expect(kit.step_pattern).toBe(steps);
+      expect(kit.step_pattern_b).toBeNull();
+      expect(kit.step_pattern_before_ab).toBeNull();
+      expect(kit.sequence_order).toBe("A");
+      expect(kit.sequence_was_approximated).toBe(0);
+    });
+  });
+
   // #510: nothing stopped a second row for the same voice before 0015, so
   // the upgrade merges duplicates, keeping the row with the user's settings,
   // and then refuses new ones

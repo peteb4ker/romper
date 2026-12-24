@@ -134,6 +134,13 @@
       "when": 1798151455339,
       "tag": "0018_sequencer_swing_strength",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "6",
+      "when": 1798153935953,
+      "tag": "0019_sequences_a_b",
+      "breakpoints": true
     }
   ]
 }

@@ -10,6 +10,7 @@ import type {
 } from "./db/schema.js";
 import type { RampleKitSaveView } from "./rampleKitSaveView.js";
 import type { RampleSaveBackupResult } from "./rampleSave.js";
+import type { SequenceId, SequenceOrder } from "./sequenceTypes.js";
 import type { SliceStep, VoiceSliceSettings } from "./sliceTypes.js";
 import type { WriteStereoSummary } from "./stereoLinkRules.js";
 import type { SequenceSnapshot, VoiceSnapshot } from "./undoTypes.js";
@@ -127,6 +128,8 @@ export interface ElectronAPI {
       { affectedSamples: Sample[]; deletedSamples: Sample[] } & SampleEditKit
     >
   >;
+  /** Stop saying the kit's loop conditions didn't fit A and B exactly */
+  dismissSequenceNote: (kitName: string) => Promise<DbResult<KitEdit>>;
   /**
    * Installs the Squarp factory samples; main owns the archive URL.
    * `retryable` is set only when downloading again could succeed (RE-77).
@@ -275,8 +278,9 @@ export interface ElectronAPI {
   ) => Promise<{ error?: string; granted: boolean }>;
   rescanKit: (kitName: string) => Promise<DbResult<KitScanResult>>;
   /**
-   * Put back the given parts of a kit's sequence (steps, trigger conditions,
-   * slices) for undo and redo, in one write: all of them or none (#570).
+   * Write the given parts of a kit's sequences (steps and slices of A and
+   * B), for an edit of several, undo and redo: all of them or none (#570).
+   * Null puts B back to unused.
    */
   restoreKitSequence: (
     kitName: string,
@@ -352,6 +356,11 @@ export interface ElectronAPI {
     updates: KitMetadataUpdates,
   ) => Promise<DbResult>;
   updateKitBpm: (kitName: string, bpm: number) => Promise<DbResult>;
+  /** Set the order the kit's sequences A and B play in */
+  updateKitSequenceOrder: (
+    kitName: string,
+    order: SequenceOrder,
+  ) => Promise<DbResult<KitEdit>>;
   updateKitSlicerDivision: (
     kitName: string,
     division: number,
@@ -366,14 +375,12 @@ export interface ElectronAPI {
   updateSliceSteps: (
     kitName: string,
     sliceSteps: (null | SliceStep)[][],
+    sequence?: SequenceId,
   ) => Promise<DbResult<KitEdit>>;
   updateStepPattern: (
     kitName: string,
     stepPattern: number[][],
-  ) => Promise<DbResult<KitEdit>>;
-  updateTriggerConditions: (
-    kitName: string,
-    triggerConditions: (null | string)[][],
+    sequence?: SequenceId,
   ) => Promise<DbResult<KitEdit>>;
   updateVoiceAlias: (
     kitName: string,

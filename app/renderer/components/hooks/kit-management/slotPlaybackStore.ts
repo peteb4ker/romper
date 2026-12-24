@@ -13,6 +13,8 @@ export type PlaySlot = (
 
 /** One slot's playback, as its waveform and play button read it */
 export interface SlotPlayback {
+  /** Its decoded sample, once loaded */
+  audio?: AudioBuffer;
   /** Region, start and stop times for the next or current play */
   options?: PlayOptions;
   /** The slot's waveform reports it's sounding */
@@ -35,16 +37,39 @@ export interface SlotPlayback {
 export interface SlotPlaybackStore {
   /** The slot's playback; the same object until it changes */
   get: (key: string) => SlotPlayback;
+  /** Whether the slot's waveform has loaded that kit's sample, or can't */
+  isLoaded: (key: string, kitName: string) => boolean;
+  /**
+   * Another kit is about to take the slots: let every sound play on, and
+   * return what plays the leaving kit's slots, by key.
+   */
+  letGo: () => (
+    key: string,
+    ...args: Parameters<PlaySlot>
+  ) => ReturnType<PlaySlot>;
   /** Plays the slot straight away, if its waveform is mounted */
   play: (key: string, ...args: Parameters<PlaySlot>) => ReturnType<PlaySlot>;
   /** Called by the slot's waveform while it's mounted; returns the undo */
-  registerPlayer: (key: string, play: PlaySlot) => () => void;
+  registerPlayer: (key: string, player: SlotPlayer) => () => void;
   subscribe: (key: string, listener: () => void) => () => void;
   /**
    * Change a slot's playback. Its listeners hear only of a change: an
    * update that leaves every field as it was notifies no one.
    */
   update: (key: string, change: (slot: SlotPlayback) => SlotPlayback) => void;
+}
+
+/** What a slot's waveform offers the sequencer while it's mounted */
+export interface SlotPlayer {
+  /**
+   * Give up the sounds it started, so they play on, and return a player for
+   * its sample that works once the slot holds another one. Undefined when
+   * the slot has nothing to play.
+   */
+  letGo: () => PlaySlot | undefined;
+  /** The kit whose sample it has loaded, or failed to load */
+  loadedKit: () => null | string;
+  play: PlaySlot;
 }
 
 /** A slot nothing has played: what every slot reads until it's triggered */
@@ -57,15 +82,22 @@ export const IDLE_SLOT: SlotPlayback = Object.freeze({
 export function createSlotPlaybackStore(): SlotPlaybackStore {
   const slots = new Map<string, SlotPlayback>();
   const listeners = new Map<string, Set<() => void>>();
-  const players = new Map<string, PlaySlot>();
+  const players = new Map<string, SlotPlayer>();
 
   return {
     get: (key) => slots.get(key) ?? IDLE_SLOT,
-    play: (key, volume, options) => players.get(key)?.(volume, options),
-    registerPlayer: (key, play) => {
-      players.set(key, play);
+    isLoaded: (key, kitName) => players.get(key)?.loadedKit() === kitName,
+    letGo: () => {
+      const leaving = new Map(
+        [...players].map(([key, player]) => [key, player.letGo()] as const),
+      );
+      return (key, volume, options) => leaving.get(key)?.(volume, options);
+    },
+    play: (key, volume, options) => players.get(key)?.play(volume, options),
+    registerPlayer: (key, player) => {
+      players.set(key, player);
       return () => {
-        if (players.get(key) === play) players.delete(key);
+        if (players.get(key) === player) players.delete(key);
       };
     },
     subscribe: (key, listener) => {
@@ -105,6 +137,7 @@ export function useSlotPlayback(
 
 function sameSlot(a: SlotPlayback, b: SlotPlayback): boolean {
   return (
+    a.audio === b.audio &&
     a.options === b.options &&
     a.playing === b.playing &&
     a.playTrigger === b.playTrigger &&

@@ -1,5 +1,7 @@
-import type { SliceStep, VoiceSliceSettings } from "@romper/shared/sliceTypes";
+import type { SequenceId, SequenceOrder } from "@romper/shared/sequenceTypes";
+import type { VoiceSliceSettings } from "@romper/shared/sliceTypes";
 
+import { DEFAULT_SEQUENCE_ORDER } from "@romper/shared/sequenceTypes";
 import React from "react";
 
 import type { StereoLinks } from "../../KitStepSequencer";
@@ -12,8 +14,10 @@ import {
   dueVelocity,
   type EngineState,
   LOOKAHEAD_MS,
+  type PlayingBar,
   START_LEAD_MS,
 } from "../../sequencerEngine";
+import { type Sequence, sequenceAt } from "../shared/sequences";
 import { type SliceView } from "../shared/sliceConstants";
 import {
   ensureValidStepPattern,
@@ -27,12 +31,19 @@ import {
 import { nextStrength, STRENGTH_VELOCITY } from "../shared/stepStrength";
 import { useLatestRef } from "../shared/useLatestRef";
 
+const FIRST_BAR: PlayingBar = { position: 0, sequence: "A" };
+
 interface UseKitStepSequencerLogicParams {
   bpm?: number;
   gridRef?: React.RefObject<HTMLDivElement>;
-  /** Keep playing when the kit changes: the beat carries over */
-  keepPlaying?: boolean;
+  /** Whether a slot of a kit has loaded its sample, or can't */
+  isSlotLoaded?: EngineState["isSlotLoaded"];
   kitName?: string; // Add kit name for secure playback
+  /**
+   * Called as another kit comes on screen while the sequencer plays: what
+   * plays the leaving kit's samples until the next bar line
+   */
+  letGoOfKit?: () => EngineState["onPlaySample"];
   /** Set when the steps can't be edited; called instead of an edit */
   onEditRefused?: () => void;
   /** Extra grid keys (slicer shortcuts); return true when handled. */
@@ -48,9 +59,13 @@ interface UseKitStepSequencerLogicParams {
   ) => StopHandle | void;
   /** Called when a slice-mode step fires, with the slice it played. */
   onSliceTriggered?: (voiceNumber: number, view: SliceView) => void;
+  /** The order the sequences play in; just A if unset */
+  order?: SequenceOrder;
   sampleModes?: Record<number, SampleMode>;
   samples: { [voice: number]: string[] };
   sequencerOpen: boolean;
+  /** What plays; `stepPattern` in both if unset */
+  sequences?: Record<SequenceId, Sequence>;
   setSequencerOpen: (open: boolean) => void;
   setStepPattern: (
     pattern: number[][],
@@ -58,12 +73,13 @@ interface UseKitStepSequencerLogicParams {
   ) => Promise<void> | void;
   slicerDivision?: number;
   sliceSettings?: Record<number, VoiceSliceSettings>;
-  sliceSteps?: (null | SliceStep)[][];
+  /** The steps on screen, which the grid edits */
   stepPattern: null | number[][];
   stereoLinks?: StereoLinks;
   /** Percent of each pair of steps before its second step: 50 is straight */
   swing?: number;
-  triggerConditions?: (null | string)[][];
+  /** Slots to play whatever the sample mode says, by voice */
+  triedSlots?: EngineState["triedSlots"];
   voiceMutes?: Record<number, boolean>;
   voiceVolumes?: Record<number, number>;
 }
@@ -78,23 +94,25 @@ export function useKitStepSequencerLogic(
   const {
     bpm = 120,
     gridRef,
-    keepPlaying = false,
+    isSlotLoaded,
     kitName,
+    letGoOfKit,
     onEditRefused,
     onGridKeyDown,
     onPlaySample,
     onSliceTriggered,
+    order = DEFAULT_SEQUENCE_ORDER,
     sampleModes = {},
     samples,
     sequencerOpen,
+    sequences: givenSequences,
     setStepPattern,
     slicerDivision = 16,
     sliceSettings,
-    sliceSteps,
     stepPattern,
     stereoLinks,
     swing = 50,
-    triggerConditions,
+    triedSlots,
     voiceMutes = {},
     voiceVolumes = {},
   } = params;
@@ -190,20 +208,26 @@ export function useKitStepSequencerLogic(
     return new Blob([workerScript], { type: "application/javascript" });
   }, []);
 
+  // The step length the worker's clock runs at
+  const tempoRef = React.useRef(stepDuration);
+
   // Playback state
   const [isSeqPlaying, setIsSeqPlaying] = React.useState(false);
   const [currentSeqStep, setCurrentSeqStep] = React.useState<number>(0);
-  const [cycleCount, setCycleCount] = React.useState<number>(0);
+  const [playingBar, setPlayingBar] = React.useState<PlayingBar>(FIRST_BAR);
 
   // Stopping rewinds at once rather than when the worker answers, so a quick
   // Play starts at step 1 (#893)
   const [wasPlaying, setWasPlaying] = React.useState(false);
   if (wasPlaying !== isSeqPlaying) {
     setWasPlaying(isSeqPlaying);
-    if (!isSeqPlaying) {
-      setCurrentSeqStep(0);
-      setCycleCount(0);
-    }
+    // Until its first step is heard, playing shows the bar about to start
+    setPlayingBar(
+      isSeqPlaying
+        ? { kitName, position: 0, sequence: sequenceAt(order, 0) }
+        : FIRST_BAR,
+    );
+    if (!isSeqPlaying) setCurrentSeqStep(0);
   }
 
   // Focus management for keyboard navigation
@@ -215,27 +239,54 @@ export function useKitStepSequencerLogic(
   // The engine plays the sequence outside React (#900). It reads this state
   // after every commit, and says when a step is heard.
   const stereoSecondaries = stereoLinks?.linkedSecondaries;
+  // Step pattern management
+  const safeStepPattern = React.useMemo(() => {
+    return ensureValidStepPattern(stepPattern);
+  }, [stepPattern]);
+  const sequences = React.useMemo(() => {
+    if (givenSequences) return givenSequences;
+    const only = { sliceSteps: [], stepPattern: safeStepPattern };
+    return { A: only, B: only };
+  }, [givenSequences, safeStepPattern]);
   const engineState: EngineState = {
+    isSlotLoaded,
+    kitName,
     onPlaySample,
     onSliceTriggered,
+    order,
     sampleModes,
     samples,
+    sequences,
     slicerDivision,
     sliceSettings,
-    sliceSteps,
     stepDuration,
-    stepPattern,
     stereoSecondaries,
     swing,
-    triggerConditions,
+    triedSlots,
     voiceMutes,
     voiceVolumes,
   };
   const [engine] = React.useState(() =>
-    createSequencerEngine(engineState, (step, cycle) => {
+    createSequencerEngine(engineState, (step, bar) => {
       setCurrentSeqStep(step);
-      setCycleCount(cycle);
+      setPlayingBar((prev) =>
+        prev.position === bar.position &&
+        prev.sequence === bar.sequence &&
+        prev.kitName === bar.kitName
+          ? prev
+          : bar,
+      );
     }),
+  );
+  // Before this kit's slots go, the engine takes what it needs to play on to
+  // the bar line. A layout effect's cleanup runs ahead of the slots' own.
+  const letGoRef = useLatestRef(letGoOfKit);
+  React.useLayoutEffect(
+    () => () => {
+      const letGo = letGoRef.current;
+      if (letGo) engine.hold(letGo);
+    },
+    [engine, kitName, letGoRef],
   );
   React.useLayoutEffect(() => engine.update(engineState));
   React.useEffect(() => () => engine.stop(), [engine]);
@@ -253,7 +304,16 @@ export function useKitStepSequencerLogic(
         typeof at === "number"
           ? at - performance.timeOrigin
           : performance.now();
-      engine.step(currentStep, cycle, due);
+      const newTempo = engine.step(currentStep, cycle, due);
+      if (newTempo !== undefined) {
+        // Another kit's first bar: the worker's next step has to follow its
+        // tempo, so this can't wait for a render
+        tempoRef.current = newTempo;
+        worker.postMessage({
+          payload: { stepDuration: newTempo },
+          type: "SET_TEMPO",
+        });
+      }
     };
 
     return () => {
@@ -262,6 +322,12 @@ export function useKitStepSequencerLogic(
       URL.revokeObjectURL(workerUrl);
     };
   }, [engine, workerBlob]);
+
+  // The kit before this one plays on until a bar line
+  const isHeld =
+    isSeqPlaying &&
+    playingBar.kitName !== undefined &&
+    playingBar.kitName !== kitName;
 
   // Worker playback control. Play and stop restart the worker; a tempo change
   // while playing only re-bases its clock (#892), so a held arrow key on the
@@ -272,7 +338,9 @@ export function useKitStepSequencerLogic(
     if (!worker) return;
 
     if (isSeqPlaying === wasPlayingRef.current) {
-      if (isSeqPlaying) {
+      // Another kit's tempo waits for its first bar
+      if (isSeqPlaying && !isHeld && tempoRef.current !== stepDuration) {
+        tempoRef.current = stepDuration;
         worker.postMessage({
           payload: { stepDuration },
           type: "SET_TEMPO",
@@ -286,6 +354,7 @@ export function useKitStepSequencerLogic(
       // The first step is the engine's; later steps come from the worker,
       // on the same clock
       const at = performance.now() + START_LEAD_MS;
+      tempoRef.current = stepDuration;
       engine.start(at);
       worker.postMessage({
         payload: {
@@ -301,51 +370,31 @@ export function useKitStepSequencerLogic(
       // Every voice goes quiet at once, long samples included (#908)
       engine.stop();
     }
-  }, [engine, isSeqPlaying, stepDuration]);
-
-  // The editor isn't remounted when you step to another kit, so the next kit
-  // starts stopped, from its first layer (#565), unless the beat carries over
-  const [playingKit, setPlayingKit] = React.useState(kitName);
-  if (playingKit !== kitName) {
-    setPlayingKit(kitName);
-    if (!keepPlaying) setIsSeqPlaying(false);
-  }
-  React.useEffect(() => {
-    engine.resetRotation();
-  }, [engine, kitName]);
-
-  // Step pattern management
-  const safeStepPattern = React.useMemo(() => {
-    return ensureValidStepPattern(stepPattern);
-  }, [stepPattern]);
+  }, [engine, isHeld, isSeqPlaying, stepDuration]);
 
   // Which rows fire on the current step (for the pads' and chips' flash):
-  // on, unmuted, and their condition met this cycle
+  // on and unmuted
   const firingVoices = React.useMemo(
     () =>
       Array.from(
         { length: NUM_VOICES },
         (_, voiceIdx) =>
           isSeqPlaying &&
+          !isHeld &&
           dueVelocity(
-            {
-              stepPattern: safeStepPattern,
-              stereoSecondaries,
-              triggerConditions,
-              voiceMutes,
-            },
+            { stereoSecondaries, voiceMutes },
+            sequences[playingBar.sequence].stepPattern,
             voiceIdx,
             currentSeqStep,
-            cycleCount,
           ) > 0,
       ),
     [
       currentSeqStep,
-      cycleCount,
+      isHeld,
       isSeqPlaying,
-      safeStepPattern,
+      playingBar.sequence,
+      sequences,
       stereoSecondaries,
-      triggerConditions,
       voiceMutes,
     ],
   );
@@ -554,7 +603,7 @@ export function useKitStepSequencerLogic(
           // (frames come late in a hidden window)
           if (
             (document.activeElement as HTMLElement | null)?.closest?.(
-              '[data-testid="condition-popover"]',
+              '[data-testid="step-options"]',
             )
           ) {
             return;
@@ -569,12 +618,13 @@ export function useKitStepSequencerLogic(
 
   return {
     currentSeqStep,
-    cycleCount,
     cycleStrength,
     firingVoices,
     focusedStep,
     gridRefInternal,
     handleStepGridKeyDown,
+    // The kit still playing while this one waits for the bar line
+    heldKit: isHeld ? playingBar.kitName : undefined,
     // State
     isSeqPlaying,
 
@@ -582,6 +632,10 @@ export function useKitStepSequencerLogic(
     NUM_STEPS,
     NUM_VOICES,
     paintSteps,
+    // Where the play order is; the first letter while stopped
+    playingBar: isSeqPlaying
+      ? playingBar
+      : { ...FIRST_BAR, sequence: sequenceAt(order, 0) },
     // Constants
     ROW_COLORS,
 

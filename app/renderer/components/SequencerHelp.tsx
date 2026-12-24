@@ -32,7 +32,8 @@ const ALL_SHORTCUTS: { group: string; items: Shortcut[] }[] = [
       { does: "Toggle the step", keys: ["Enter"] },
       { does: "Change the step's strength", keys: ["A", "⇧ Click"] },
       { does: "Turn several steps on or off", keys: ["Drag"] },
-      { does: "Step options (conditions, slice)", keys: ["C", "Right-click"] },
+      { does: "Step options (strength, slice)", keys: ["C", "Right-click"] },
+      { does: "Show sequence A or B", keys: ["1", "2"] },
       { does: "Undo / redo", keys: [UNDO, REDO] },
       {
         does: "Close step options, then the slicer, then the kit",

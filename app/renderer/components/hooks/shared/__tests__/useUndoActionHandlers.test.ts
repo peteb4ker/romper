@@ -454,8 +454,9 @@ describe("useUndoActionHandlers", () => {
     it("undo writes the before-state back", async () => {
       const before = {
         sliceSteps: [[null]],
+        sliceStepsB: null,
         stepPattern: [[0]],
-        triggerConditions: [[null]],
+        stepPatternB: null,
       };
       const after = { ...before, stepPattern: [[127]] };
       const { result } = renderHook(() => useUndoActionHandlers());
@@ -466,6 +467,7 @@ describe("useUndoActionHandlers", () => {
           "Turn step 1 on voice 1 on",
           before,
           after,
+          "A",
         ),
       );
 

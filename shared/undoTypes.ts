@@ -3,6 +3,7 @@
 
 import type { Sample } from "./db/schema";
 import type { RestoredMissingFile } from "./electronApi";
+import type { SequenceId } from "./sequenceTypes";
 import type { SliceStep } from "./sliceTypes";
 
 export interface AddSampleAction extends UndoAction {
@@ -179,7 +180,7 @@ export type SampleSnapshot = Pick<
 >;
 
 /**
- * A sequencer edit: steps, trigger conditions and slices, before and after.
+ * A sequencer edit: steps and slices of sequence A or B, before and after.
  * Undo writes `before` back; redo writes `after`.
  */
 export interface SequenceEditAction extends UndoAction {
@@ -191,15 +192,18 @@ export interface SequenceEditAction extends UndoAction {
     /** Consecutive edits with the same key (e.g. scroll-wheel nudges of
      * one step) merge into one undo step. */
     mergeKey?: string;
+    /** The sequence it changed, which undo and redo show */
+    sequence: SequenceId;
   };
   type: "SEQUENCE_EDIT";
 }
 
-/** Everything a sequencer edit can change. */
+/** Everything a sequencer edit can change. B's parts are null until it's used. */
 export interface SequenceSnapshot {
   sliceSteps: (null | SliceStep)[][];
+  sliceStepsB: (null | SliceStep)[][] | null;
   stepPattern: number[][];
-  triggerConditions: (null | string)[][];
+  stepPatternB: null | number[][];
 }
 
 export interface UndoAction {

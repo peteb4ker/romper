@@ -29,7 +29,6 @@ vi.mock("../hooks/kit-management/useKitEditorLogic", () => ({
 import { createSlotPlaybackStore } from "../hooks/kit-management/slotPlaybackStore";
 // Import after mocking and access the mocked function
 import { useKitEditorLogic } from "../hooks/kit-management/useKitEditorLogic";
-import { createDefaultTriggerConditions } from "../hooks/shared/stepPatternConstants";
 const mockUseKitEditorLogic = vi.mocked(useKitEditorLogic);
 
 type KitEditorLogic = ReturnType<typeof useKitEditorLogic>;
@@ -69,6 +68,8 @@ function createMockLogic(
       handleStop: vi.fn(),
       handleVoiceLevelsChange: vi.fn(),
       handleWaveformPlayingChange: vi.fn(),
+      isSlotLoaded: vi.fn(() => true),
+      letGoOfKit: vi.fn(() => vi.fn()),
       playbackError: null,
       slotPlayback,
     },
@@ -88,11 +89,10 @@ function createMockLogic(
     setSelectedVoice: vi.fn(),
     setSequencerOpen: vi.fn(),
     setStepPattern: vi.fn(),
-    setTriggerConditions: vi.fn(),
     stepPattern: Array.from({ length: 4 }, () => Array(16).fill(0)),
+    stepPatternB: null,
     toggleEditableMode: vi.fn(),
     toggleFavorite: vi.fn(),
-    triggerConditions: createDefaultTriggerConditions(),
     updateKitAlias: vi.fn(),
     updateVoiceAlias: vi.fn(),
     ...overrides,

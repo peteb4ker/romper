@@ -14,6 +14,7 @@ import type {
   IpcEvents,
   IpcResult,
 } from "@romper/shared/ipcChannels.js";
+import type { SequenceId, SequenceOrder } from "@romper/shared/sequenceTypes";
 import type {
   SliceStep,
   VoiceSliceSettings,
@@ -229,6 +230,10 @@ const electronAPI = {
         slotNumber,
       );
     return invoke("delete-sample-from-slot", kitName, voiceNumber, slotNumber);
+  },
+  dismissSequenceNote: (kitName: string) => {
+    isDev && console.debug("[IPC] dismissSequenceNote invoked", kitName);
+    return invoke("dismiss-sequence-note", kitName);
   },
   downloadAndExtractArchive: (
     destDir: string,
@@ -488,6 +493,11 @@ const electronAPI = {
     isDev && console.debug("[IPC] updateKitBpm invoked", kitName, bpm);
     return invoke("update-kit-bpm", kitName, bpm);
   },
+  updateKitSequenceOrder: (kitName: string, order: SequenceOrder) => {
+    isDev &&
+      console.debug("[IPC] updateKitSequenceOrder invoked", kitName, order);
+    return invoke("update-kit-sequence-order", kitName, order);
+  },
   updateKitSlicerDivision: (kitName: string, division: number) => {
     isDev &&
       console.debug("[IPC] updateKitSlicerDivision invoked", kitName, division);
@@ -521,28 +531,28 @@ const electronAPI = {
     );
   },
 
-  updateSliceSteps: (kitName: string, sliceSteps: (null | SliceStep)[][]) => {
-    isDev && console.debug("[IPC] updateSliceSteps invoked", kitName);
-    return invoke("update-slice-steps", kitName, sliceSteps);
-  },
-
-  updateStepPattern: (kitName: string, stepPattern: number[][]) => {
-    isDev &&
-      console.debug("[IPC] updateStepPattern invoked", kitName, stepPattern);
-    return invoke("update-step-pattern", kitName, stepPattern);
-  },
-
-  updateTriggerConditions: (
+  updateSliceSteps: (
     kitName: string,
-    triggerConditions: (null | string)[][],
+    sliceSteps: (null | SliceStep)[][],
+    sequence?: SequenceId,
+  ) => {
+    isDev && console.debug("[IPC] updateSliceSteps invoked", kitName, sequence);
+    return invoke("update-slice-steps", kitName, sliceSteps, sequence);
+  },
+
+  updateStepPattern: (
+    kitName: string,
+    stepPattern: number[][],
+    sequence?: SequenceId,
   ) => {
     isDev &&
       console.debug(
-        "[IPC] updateTriggerConditions invoked",
+        "[IPC] updateStepPattern invoked",
         kitName,
-        triggerConditions,
+        stepPattern,
+        sequence,
       );
-    return invoke("update-trigger-conditions", kitName, triggerConditions);
+    return invoke("update-step-pattern", kitName, stepPattern, sequence);
   },
 
   updateVoiceAlias: (

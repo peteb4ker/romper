@@ -1,11 +1,16 @@
+import type { SequenceOrder } from "@romper/shared/sequenceTypes";
+
 import React from "react";
 
 /** What carries over from kit to kit: the rhythm, not the sounds */
 export interface Beat {
   bpm: number;
+  /** The order sequences A and B play in */
+  order: SequenceOrder;
   stepPattern: number[][];
+  /** Sequence B's steps; null while it's unused */
+  stepPatternB: null | number[][];
   swing: number;
-  triggerConditions: (null | string)[][];
 }
 
 interface CarriedBeat {
@@ -52,9 +57,9 @@ export function useCarriedBeat({
     setSeen({ beat, kitName });
   }
 
-  /** Change the carried beat's tempo or swing, without saving it */
+  /** Change the carried beat's tempo, swing or order, without saving it */
   const adjust = React.useCallback(
-    (change: Partial<Pick<Beat, "bpm" | "swing">>) =>
+    (change: Partial<Pick<Beat, "bpm" | "order" | "swing">>) =>
       setCarried((prev) =>
         prev ? { ...prev, beat: { ...prev.beat, ...change } } : prev,
       ),
@@ -67,5 +72,7 @@ export function useCarriedBeat({
 }
 
 function hasSteps(beat: Beat): boolean {
-  return beat.stepPattern.some((row) => row.some((velocity) => velocity > 0));
+  return [beat.stepPattern, beat.stepPatternB].some((pattern) =>
+    pattern?.some((row) => row.some((velocity) => velocity > 0)),
+  );
 }

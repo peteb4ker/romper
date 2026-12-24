@@ -11,9 +11,11 @@ import {
 import {
   findStaleCardEntries,
   getSdCardDialogDefaultPath,
+  needsTargetConfirmation,
   reachesDeviceSaveFolder,
   removeAppleDoubleCompanion,
   removeCardEntries,
+  unreviewedCardEntries,
   validateSdCardTarget,
 } from "../sdCardSafety";
 
@@ -81,6 +83,24 @@ describe("[UC-34] sdCardSafety", () => {
       ]);
       expect(result.ok).toBe(false);
     });
+
+    it.runIf(process.platform !== "win32")(
+      "[Q-03] rejects the folder volumes are mounted in, not a card inside it (#897)",
+      async () => {
+        const user = os.userInfo().username;
+        const folders =
+          process.platform === "darwin"
+            ? ["/Volumes", "/volumes/"]
+            : ["/media", `/media/${user}`, `/run/media/${user}/`];
+        for (const folder of folders) {
+          const result = await validateSdCardTarget(folder, [store]);
+          expect(result.reason, folder).toMatch(/Choose the card inside it/);
+        }
+        expect(
+          await validateSdCardTarget(`${folders[1]}/RAMPLE-TEST`, [store]),
+        ).toEqual({ ok: true });
+      },
+    );
 
     it("rejects the local store itself", async () => {
       const result = await validateSdCardTarget(store, [store]);
@@ -342,6 +362,65 @@ describe("[UC-34] sdCardSafety", () => {
       expect(
         await findStaleCardEntries(path.join(root, "missing"), contents({})),
       ).toEqual([]);
+    });
+  });
+
+  describe("[Q-03] needsTargetConfirmation (#897)", () => {
+    const put = (name: string) => {
+      fs.mkdirSync(path.dirname(path.join(card, name)), { recursive: true });
+      fs.writeFileSync(path.join(card, name), "x");
+    };
+
+    it("doesn't ask about a folder with nothing in it to lose", async () => {
+      expect(await needsTargetConfirmation(path.join(root, "none"))).toBe(
+        false,
+      );
+      expect(await needsTargetConfirmation(card)).toBe(false);
+      put(".DS_Store");
+      put("System Volume Information/IndexerVolumeGuid");
+      expect(await needsTargetConfirmation(card)).toBe(false);
+    });
+
+    it.each(["_save/A0.rpl", "A - ALWIS.rtf", "b7/1 KICK.WAV"])(
+      "doesn't ask about a folder with %s in it",
+      async (name) => {
+        put("notes.txt");
+        expect(await needsTargetConfirmation(card)).toBe(true);
+        put(name);
+        expect(await needsTargetConfirmation(card)).toBe(false);
+      },
+    );
+
+    it("asks when kit-named folders hold no kit's samples", async () => {
+      put("A1/invoice.pdf");
+      put("B2/holiday.wav");
+      expect(await needsTargetConfirmation(card)).toBe(true);
+    });
+  });
+
+  describe("[Q-03] unreviewedCardEntries (#884)", () => {
+    it("lists what the user didn't see, but not what the write replaces", () => {
+      const contents = {
+        bankFiles: ["A - Café.rtf".normalize("NFC")],
+        kits: new Map([["A0", ["1-01 Café.wav".normalize("NFC")]]]),
+      };
+      const inKit = (name: string) => path.join("A0", name);
+
+      expect(
+        unreviewedCardEntries(
+          [
+            "A - Café.rtf".normalize("NFD"),
+            inKit("1-01 Café.wav".normalize("NFD")),
+            inKit("1-02 seen.wav"),
+            inKit("1-03 new.wav"),
+            inKit("romper-0123abcd.old"),
+            inKit("romper-0123abcd.tmp"),
+            "Z9",
+          ],
+          [inKit("1-02 seen.wav")],
+          contents,
+        ),
+      ).toEqual([inKit("1-03 new.wav"), inKit("romper-0123abcd.old"), "Z9"]);
     });
   });
 

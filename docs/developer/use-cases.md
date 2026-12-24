@@ -773,8 +773,8 @@ step, with rolls ("happy accidents") to generate patterns. See
 **Write** in the browser header compares the store with the card and shows a
 summary: kits and samples to write, how many samples are converted for
 format and for gain, files the store no longer has, samples that can't be
-written, and a warning for samples shorter than the Rample's 50 ms minimum
-(#576). It then makes the card match the
+written (including any whose file is on the card itself, #885), and a
+warning for samples shorter than the Rample's 50 ms minimum (#576). It then makes the card match the
 store. It converts files the Rample can't play, applies gain, mixes stereo
 files on unlinked voices to mono, writes bank name files, and leaves the
 Rample's own `_save` folder alone, after keeping a copy of it in the store
@@ -783,7 +783,10 @@ where stereo rule 2 says, and leaves a quarantined kit off the card with
 its card folder untouched (#537); the summary lists both. A file the card
 already holds byte for byte isn't written again (#650). Cancel stops
 between files, and between removals; a card that stops responding fails
-the write with a message saying so (#653). See
+the write with a message saying so (#653). The write removes only what the
+summary listed, and starts over with a new summary if the card has more
+to remove (#884). A folder that doesn't look like a Rample card needs a
+confirmation (#897). See
 [Syncing](../manual/syncing.md) and the spec,
 [`sd-card-layout.md`](sd-card-layout.md).
 

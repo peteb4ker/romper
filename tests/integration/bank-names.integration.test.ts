@@ -107,7 +107,7 @@ describe("[UC-12] Naming and clearing a bank (RE-23)", () => {
     await invoke("update-bank", "A", { artist: "" });
     const result = await syncService.startKitSync(
       { localStorePath },
-      { sdCardPath },
+      { reviewedRemovals: ["A - ALWIS.rtf"], sdCardPath },
     );
 
     expect(result.success).toBe(true);

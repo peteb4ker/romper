@@ -8,7 +8,12 @@ import type {
 } from "@romper/shared/electronApi.js";
 import type { WriteStereoSummary } from "@romper/shared/stereoLinkRules.js";
 
-import { WRITE_IN_PROGRESS_MESSAGE } from "@romper/shared/cardMessages.js";
+import {
+  CARD_CHANGED_MESSAGE,
+  describeReplacesCardSample,
+  SAMPLE_ON_CARD_MESSAGE,
+  WRITE_IN_PROGRESS_MESSAGE,
+} from "@romper/shared/cardMessages.js";
 import { cardSampleFileName } from "@romper/shared/rampleCardLayout.js";
 import { describeTooShortCount } from "@romper/shared/rampleFormat.js";
 import * as fs from "node:fs";
@@ -36,8 +41,12 @@ import {
 } from "./rtfFileService.js";
 import {
   type CardContents,
+  cardFileFinder,
+  cardPathKey,
   findStaleCardEntries,
+  needsTargetConfirmation,
   removeCardEntries,
+  unreviewedCardEntries,
   validateSdCardTarget,
 } from "./sdCardSafety.js";
 import {
@@ -177,6 +186,11 @@ class SyncService {
         return { error: planResult.error, success: false };
       }
       const plan = planResult.data;
+      const target = await this.reviewTarget(
+        inMemorySettings,
+        plan.cardContents,
+        sdCardPath,
+      );
       const fileCount = plan.files.length;
       // Files re-encoded, by why (#576): gain re-encodes count too
       const conversions = { format: 0, gain: 0 };
@@ -216,10 +230,8 @@ class SyncService {
         conversions,
         fileCount,
         kitCount: plan.kitCount,
-        removals: sdCardPath
-          ? await findStaleCardEntries(sdCardPath, plan.cardContents)
-          : [],
         stereo: plan.stereo,
+        ...target,
         validationErrors: plan.validationErrors,
         warnings: plan.warnings,
       };
@@ -294,6 +306,31 @@ class SyncService {
   }
 
   /**
+   * True when the card isn't the one the user reviewed in the summary
+   * (#884): it holds something to remove that wasn't listed, or it doesn't
+   * look like a Rample card and nobody was asked about that (#897).
+   */
+  private async differsFromReview(
+    options: SyncOptions,
+    cardContents: CardContents,
+  ): Promise<boolean> {
+    if (
+      !options.confirmedTarget &&
+      (await needsTargetConfirmation(options.sdCardPath))
+    ) {
+      return true;
+    }
+    const unreviewed = unreviewedCardEntries(
+      await findStaleCardEntries(options.sdCardPath, cardContents),
+      options.reviewedRemovals ?? [],
+      cardContents,
+    );
+    if (unreviewed.length === 0) return false;
+    logger.log("Card entries the write summary didn't list:", unreviewed);
+    return true;
+  }
+
+  /**
    * Estimate sync time based on file count, size, and conversion needs
    */
   private estimateSyncTime(totalFiles: number, conversions: number): number {
@@ -347,6 +384,7 @@ class SyncService {
     samples: Sample[],
     warnings: string[],
     quarantinedKits: Set<string>,
+    sourceFiles: Iterable<string>,
   ): CardContents {
     const kits = new Map<string, string[]>();
     for (const sample of samples) {
@@ -376,7 +414,64 @@ class SyncService {
       }
     }
 
-    return { bankFiles, keepKits: quarantinedKits, kits };
+    return { bankFiles, keepKits: quarantinedKits, kits, sourceFiles };
+  }
+
+  /**
+   * Read every sample's file and plan its copy or conversion, in sample
+   * order. A sample can't be written when its own file is on the card, or
+   * when it would replace such a file (#885): the write mustn't change a
+   * file a sample plays from. `sourcesOnCard` holds those files, as
+   * `cardPathKey`s.
+   */
+  private async planSampleFiles(
+    samples: Sample[],
+    localStorePath: string,
+    sdCardPath?: string,
+  ): Promise<{ planned: SyncResults[]; sourcesOnCard: Set<string> }> {
+    const findOnCard = sdCardPath ? await cardFileFinder(sdCardPath) : null;
+    const planned: SyncResults[] = [];
+    // The kit that uses each file on the card
+    const usedBy = new Map<string, string>();
+    for (let start = 0; start < samples.length; start += PLAN_BATCH_SIZE) {
+      const batch = samples.slice(start, start + PLAN_BATCH_SIZE);
+      const plans = batch.map(async (sample) => {
+        const results = emptySyncResults();
+        await syncSampleProcessingService.processSampleForSync(
+          sample,
+          localStorePath,
+          results,
+          sdCardPath,
+        );
+        const missing = results.validationErrors.some(
+          (error) => error.type === "missing_file",
+        );
+        const onCard = missing
+          ? null
+          : ((await findOnCard?.(sample.source_path)) ?? null);
+        if (onCard !== null) {
+          usedBy.set(onCard, sample.kit_name);
+          refuseFiles(results, SAMPLE_ON_CARD_MESSAGE);
+        }
+        return results;
+      });
+      // Batches bound how many files are open at once
+      planned.push(...(await Promise.all(plans))); // NOSONAR: batched on purpose
+      await yieldToEventLoop(); // NOSONAR: yields between batches on purpose (RE-82)
+    }
+
+    if (sdCardPath && usedBy.size > 0) {
+      for (const results of planned) {
+        const [file] = [...results.filesToCopy, ...results.filesToConvert];
+        const kitName =
+          file &&
+          usedBy.get(
+            cardPathKey(path.relative(sdCardPath, file.destinationPath)),
+          );
+        if (kitName) refuseFiles(results, describeReplacesCardSample(kitName));
+      }
+    }
+    return { planned, sourcesOnCard: new Set(usedBy.keys()) };
   }
 
   /**
@@ -409,39 +504,27 @@ class SyncService {
     // What reading each sample's file found, in sample order
     const sampleFiles: PlannedSampleFile[] = [];
     const fileStatuses: SampleFileStatus[] = [];
-    for (let start = 0; start < samples.length; start += PLAN_BATCH_SIZE) {
-      const batch = samples.slice(start, start + PLAN_BATCH_SIZE);
-      const plans = batch.map(async (sample) => {
-        const sampleResults = emptySyncResults();
-        await syncSampleProcessingService.processSampleForSync(
-          sample,
-          localStorePath,
-          sampleResults,
-          sdCardPath,
-        );
-        return sampleResults;
+    const { planned, sourcesOnCard } = await this.planSampleFiles(
+      samples,
+      localStorePath,
+      sdCardPath,
+    );
+    for (const [i, sampleResults] of planned.entries()) {
+      const change = fileStatusChange(
+        samples[i],
+        sampleResults.validationErrors,
+      );
+      if (change) fileStatuses.push(change);
+      sampleFiles.push({
+        channels: [
+          ...sampleResults.filesToCopy,
+          ...sampleResults.filesToConvert,
+        ][0]?.channels,
+        unreadable: sampleResults.validationErrors.some((e) => e.unreadable),
       });
-      // Batches bound how many files are open at once
-      const planned = await Promise.all(plans); // NOSONAR: batched on purpose
-      // Merged in sample order, whatever order the reads finished in
-      for (const [i, sampleResults] of planned.entries()) {
-        const change = fileStatusChange(
-          batch[i],
-          sampleResults.validationErrors,
-        );
-        if (change) fileStatuses.push(change);
-        sampleFiles.push({
-          channels: [
-            ...sampleResults.filesToCopy,
-            ...sampleResults.filesToConvert,
-          ][0]?.channels,
-          unreadable: sampleResults.validationErrors.some((e) => e.unreadable),
-        });
-        results.filesToCopy.push(...sampleResults.filesToCopy);
-        results.filesToConvert.push(...sampleResults.filesToConvert);
-        results.validationErrors.push(...sampleResults.validationErrors);
-      }
-      await yieldToEventLoop(); // NOSONAR: yields between batches on purpose (RE-82)
+      results.filesToCopy.push(...sampleResults.filesToCopy);
+      results.filesToConvert.push(...sampleResults.filesToConvert);
+      results.validationErrors.push(...sampleResults.validationErrors);
     }
     for (const kitName of syncSampleProcessingService.kitsWithoutVoiceOne(
       samples,
@@ -461,6 +544,7 @@ class SyncService {
       samples,
       results.warnings,
       stereo.quarantinedKits,
+      sourcesOnCard,
     );
 
     // Decide mono conversion while planning, so the summary shows it too
@@ -499,7 +583,8 @@ class SyncService {
    * The write's refusal when it can't use this store and card, or null
    * when it can.
    * Refuses targets that are clearly not an SD card (system root, the home
-   * folder or above it, or anything overlapping a local store) before
+   * folder or above it, the folder volumes are mounted in, or anything
+   * overlapping a local store) before
    * anything is read or written. The saved path is protected too when
    * ROMPER_LOCAL_PATH overrides it.
    */
@@ -524,13 +609,19 @@ class SyncService {
   /**
    * Delete the Rample content on the card that the store no longer has,
    * reporting each removal and stopping between entries if the write is
-   * cancelled.
+   * cancelled. Only what the user reviewed goes (#884): anything else that
+   * turned up during the write stays, and the next summary lists it.
    */
   private async removeStaleEntries(
     sdCardPath: string,
     cardContents: CardContents,
+    reviewedRemovals: readonly string[],
   ): Promise<void> {
-    const stale = await findStaleCardEntries(sdCardPath, cardContents);
+    const found = await findStaleCardEntries(sdCardPath, cardContents);
+    const unreviewed = new Set(
+      unreviewedCardEntries(found, reviewedRemovals, cardContents),
+    );
+    const stale = found.filter((entry) => !unreviewed.has(entry));
     if (stale.length === 0) return;
     // The panel counts the removals: "Removing old kits… 3/40" (#653)
     syncProgressManager.emitRemovalProgress(0, stale.length);
@@ -550,6 +641,29 @@ class SyncService {
         stale.slice(0, removed),
       );
     }
+  }
+
+  /**
+   * What the summary says about the card itself: whether the write would
+   * refuse it or needs a confirmation (#897), and what it would remove
+   */
+  private async reviewTarget(
+    inMemorySettings: Record<string, unknown>,
+    cardContents: CardContents,
+    sdCardPath?: string,
+  ): Promise<
+    Pick<
+      SyncChangeSummary,
+      "removals" | "targetNeedsConfirmation" | "targetProblem"
+    >
+  > {
+    if (!sdCardPath) return { removals: [] };
+    const refusal = await this.refuseTarget(inMemorySettings, sdCardPath);
+    if (refusal) return { removals: [], targetProblem: refusal.error };
+    return {
+      removals: await findStaleCardEntries(sdCardPath, cardContents),
+      targetNeedsConfirmation: await needsTargetConfirmation(sdCardPath),
+    };
   }
 
   /** The write `startKitSync` accepted, from the card check to the end */
@@ -599,6 +713,9 @@ class SyncService {
 
       const refusal = unconfirmedSkipRefusal(validationErrors, options);
       if (refusal) return { error: refusal, success: false };
+      if (await this.differsFromReview(options, cardContents)) {
+        return { error: CARD_CHANGED_MESSAGE, success: false };
+      }
 
       // Keep a copy of the Rample's own _save folder before anything on the
       // card changes (#802, stage 2 of #786). Read-only on the card. A copy
@@ -651,7 +768,11 @@ class SyncService {
       // Only after every file is written, so a cancelled or failed sync
       // never leaves a kit with less than it had. Cancel stops between
       // removals (#653); the next write removes the rest.
-      await this.removeStaleEntries(options.sdCardPath, cardContents);
+      await this.removeStaleEntries(
+        options.sdCardPath,
+        cardContents,
+        options.reviewedRemovals ?? [],
+      );
       if (syncProgressManager.getCurrentSyncJob()?.cancelled) {
         syncProgressManager.finalizeSyncJob();
         return outcome(true, syncedFiles);
@@ -735,6 +856,21 @@ function kitsLeftIncomplete(
     if (error.kitName) incompleteKits.add(error.kitName);
   }
   return [...incompleteKits];
+}
+
+/** Take a sample's file out of the plan, listed as one that can't be written */
+function refuseFiles(results: SyncResults, error: string): void {
+  for (const file of [...results.filesToCopy, ...results.filesToConvert]) {
+    results.validationErrors.push({
+      error,
+      filename: file.filename,
+      kitName: file.kitName,
+      sourcePath: file.sourcePath,
+      type: "other",
+    });
+  }
+  results.filesToCopy = [];
+  results.filesToConvert = [];
 }
 
 /**

@@ -79,12 +79,16 @@ export function useKitSync({ onMessage, onRefreshKits }: UseKitSyncOptions) {
   // Handler to confirm sync operation
   const handleConfirmSync = useCallback(
     async (options: {
+      confirmedTarget: boolean;
+      reviewedRemovals: string[];
       sdCardPath: null | string;
       skipInvalidFiles: boolean;
     }) => {
       if (!options.sdCardPath) return;
 
       const success = await startSync({
+        confirmedTarget: options.confirmedTarget,
+        reviewedRemovals: options.reviewedRemovals,
         sdCardPath: options.sdCardPath,
         skipInvalidFiles: options.skipInvalidFiles,
       });

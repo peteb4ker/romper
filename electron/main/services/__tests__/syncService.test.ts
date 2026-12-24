@@ -59,9 +59,15 @@ vi.mock("../../rample/rampleSaveBackup.js", () => ({
   logRampleSaveBackup: vi.fn(),
 }));
 
-vi.mock("../sdCardSafety.js", () => ({
+vi.mock("../sdCardSafety.js", async (importOriginal) => ({
+  // Every sample's file is on the computer, not on the card (#885)
+  cardFileFinder: vi.fn(async () => async () => null),
   findStaleCardEntries: vi.fn(async () => []),
+  needsTargetConfirmation: vi.fn(async () => false),
   removeCardEntries: vi.fn(async () => ({ refused: [], removed: 0 })),
+  unreviewedCardEntries: (
+    await importOriginal<typeof import("../sdCardSafety.js")>()
+  ).unreviewedCardEntries,
   validateSdCardTarget: vi.fn(async () => ({ ok: true })),
 }));
 
@@ -439,13 +445,17 @@ describe("[UC-34] SyncService", () => {
         order.push("write");
         return 0;
       });
-      mockFindStaleCardEntries.mockResolvedValueOnce(["B3", "A0/1-02 old.wav"]);
+      // Listed before the write, then again after it
+      mockFindStaleCardEntries
+        .mockResolvedValueOnce(["B3", "A0/1-02 old.wav"])
+        .mockResolvedValueOnce(["B3", "A0/1-02 old.wav"]);
       mockRemoveCardEntries.mockImplementationOnce(async () => {
         order.push("remove");
         return { refused: [], removed: 2 };
       });
 
       const result = await syncService.startKitSync(mockSettings, {
+        reviewedRemovals: ["B3", "A0/1-02 old.wav"],
         sdCardPath: "/sd/card",
       });
 
@@ -460,7 +470,10 @@ describe("[UC-34] SyncService", () => {
 
     it("[UC-34] stops removing when the write is cancelled, and records nothing (#653)", async () => {
       vi.spyOn(syncProgressManager, "emitFinalizingProgress");
-      mockFindStaleCardEntries.mockResolvedValueOnce(["B3", "C4"]);
+      // Listed before the write, then again after it
+      mockFindStaleCardEntries
+        .mockResolvedValueOnce(["B3", "C4"])
+        .mockResolvedValueOnce(["B3", "C4"]);
       mockRemoveCardEntries.mockImplementationOnce(
         async (_card, _entries, options) => {
           // Cancel arrives while the first entry is removed
@@ -471,6 +484,7 @@ describe("[UC-34] SyncService", () => {
       );
 
       const result = await syncService.startKitSync(mockSettings, {
+        reviewedRemovals: ["B3", "C4"],
         sdCardPath: "/sd/card",
       });
 

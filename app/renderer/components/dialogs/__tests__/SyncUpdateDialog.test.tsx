@@ -1,3 +1,4 @@
+import { CARD_CHANGED_MESSAGE } from "@romper/shared/cardMessages";
 import { RAMPLE_SAVE_WRITE_BACKUP_FAILED_MESSAGE } from "@romper/shared/rampleSaveMessages";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -59,6 +60,93 @@ describe("[UC-34] SyncUpdateDialog", () => {
       );
 
       expect(screen.queryByText("Write to SD Card")).not.toBeInTheDocument();
+    });
+  });
+
+  describe("[Q-03] the card the write goes to", () => {
+    const open = (
+      summary: SyncChangeSummary,
+      props: Partial<React.ComponentProps<typeof SyncUpdateDialog>> = {},
+    ) => (
+      <SyncUpdateDialog
+        isOpen={true}
+        kitName="A0"
+        localChangeSummary={summary}
+        onClose={mockOnClose}
+        onConfirm={mockOnConfirm}
+        sdCardPath="/path/to/sd"
+        {...props}
+      />
+    );
+
+    it("sends the removals it showed with the write (#884)", async () => {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      render(open({ ...mockChangeSummary, removals: ["Z9"] }));
+
+      await user.click(screen.getByTestId("confirm-sync"));
+
+      expect(mockOnConfirm).toHaveBeenCalledWith(
+        expect.objectContaining({ reviewedRemovals: ["Z9"] }),
+      );
+    });
+
+    it("shows a new summary when the card has changed, and can write again (#884)", async () => {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      const generate = vi
+        .fn()
+        .mockResolvedValueOnce({ ...mockChangeSummary, removals: ["Z9"] })
+        .mockResolvedValueOnce({ ...mockChangeSummary, removals: ["Q7"] });
+      const props = {
+        localChangeSummary: null,
+        onGenerateChangeSummary: generate,
+      };
+      const { rerender } = render(open(mockChangeSummary, props));
+      expect(await screen.findByText("Z9")).toBeInTheDocument();
+
+      rerender(
+        open(mockChangeSummary, {
+          ...props,
+          syncProgress: {
+            currentFile: "",
+            error: CARD_CHANGED_MESSAGE,
+            filesCompleted: 0,
+            status: "error",
+            totalFiles: 0,
+          },
+        }),
+      );
+
+      expect(await screen.findByText("Q7")).toBeInTheDocument();
+      expect(screen.queryByText("Z9")).not.toBeInTheDocument();
+      expect(screen.getByText(CARD_CHANGED_MESSAGE)).toBeInTheDocument();
+      expect(generate).toHaveBeenCalledTimes(2);
+      await user.click(screen.getByTestId("confirm-sync"));
+      expect(mockOnConfirm).toHaveBeenCalledWith(
+        expect.objectContaining({ reviewedRemovals: ["Q7"] }),
+      );
+    });
+
+    it("asks before writing to a folder that doesn't look like a card (#897)", async () => {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      render(open({ ...mockChangeSummary, targetNeedsConfirmation: true }));
+      const start = screen.getByTestId("confirm-sync");
+      expect(start).toBeDisabled();
+
+      await user.click(screen.getByTestId("confirm-target-checkbox"));
+      await user.click(start);
+
+      expect(mockOnConfirm).toHaveBeenCalledWith(
+        expect.objectContaining({ confirmedTarget: true }),
+      );
+    });
+
+    it("says why it won't write to a folder (#897)", () => {
+      render(open({ ...mockChangeSummary, targetProblem: "Not a card." }));
+
+      expect(screen.getByTestId("target-problem")).toHaveTextContent(
+        "Not a card.",
+      );
+      expect(screen.getByTestId("confirm-sync")).toBeDisabled();
     });
   });
 
@@ -268,6 +356,8 @@ describe("[UC-34] SyncUpdateDialog", () => {
 
       await user.click(startSyncButton);
       expect(mockOnConfirm).toHaveBeenCalledWith({
+        confirmedTarget: false,
+        reviewedRemovals: [],
         sdCardPath: "/path/to/sd",
         skipInvalidFiles: false,
       });
@@ -304,6 +394,8 @@ describe("[UC-34] SyncUpdateDialog", () => {
 
         await user.click(screen.getByTestId("confirm-sync"));
         expect(mockOnConfirm).toHaveBeenCalledWith({
+          confirmedTarget: false,
+          reviewedRemovals: [],
           sdCardPath: "/path/to/sd",
           skipInvalidFiles: true,
         });

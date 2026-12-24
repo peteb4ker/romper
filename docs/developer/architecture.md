@@ -383,9 +383,25 @@ The card mirrors the store. Once every file is written (and only if the
 sync wasn't cancelled), sync deletes the Rample content the store no
 longer has: kit folders, anything inside a kit folder that isn't one of
 its samples, and bank name files (`sdCardSafety.findStaleCardEntries`).
-The write summary lists the same entries first. Sync never touches the
-device's `_save/` folder or anything else on the card. The folder is named
-in the code (`rampleCardLayout.DEVICE_SAVE_FOLDER`, #787), not only left
+The write summary lists the same entries first, and the panel sends that
+list back with the write (`SyncOptions.reviewedRemovals`, #884). If the
+card has anything else to remove, main writes nothing and returns
+`CARD_CHANGED_MESSAGE`, and the panel makes a new summary; anything that
+turns up during the write stays. Leaving the list out means nothing was
+reviewed.
+
+Three more checks run before anything is written. A folder that volumes
+are mounted in is refused (`validateSdCardTarget`, #897). A folder with
+other things in it and no sign of a Rample card needs
+`SyncOptions.confirmedTarget` (`needsTargetConfirmation`). And no card
+file that a sample's `source_path` resolves to is removed or replaced
+(#885): `planSampleFiles` lists that sample, and any sample whose file
+would replace it, as one that can't be written, and
+`CardContents.sourceFiles` keeps the file and its folder off the removal
+list.
+
+Sync never touches the device's `_save/` folder or anything else on the
+card. The folder is named in the code (`rampleCardLayout.DEVICE_SAVE_FOLDER`, #787), not only left
 out by the kit and bank patterns: `findStaleCardEntries` skips it,
 `removeCardEntries` refuses any entry at or under it (or the card itself)
 whatever list it's given, and `processAllFiles` refuses a write whose

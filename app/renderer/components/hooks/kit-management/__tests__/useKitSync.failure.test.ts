@@ -22,6 +22,8 @@ describe("[UC-34] [UC-36] a failed write tells the user (RE-40)", () => {
 
     await act(async () => {
       await result.current.handleConfirmSync({
+        confirmedTarget: false,
+        reviewedRemovals: ["Z9"],
         sdCardPath: "/Volumes/RAMPLE",
         skipInvalidFiles: false,
       });
@@ -46,6 +48,8 @@ describe("[UC-34] [UC-36] a failed write tells the user (RE-40)", () => {
 
     await act(async () => {
       await result.current.handleConfirmSync({
+        confirmedTarget: false,
+        reviewedRemovals: ["Z9"],
         sdCardPath: "/Volumes/RAMPLE",
         skipInvalidFiles: false,
       });
@@ -74,6 +78,8 @@ describe("[UC-34] [UC-36] a failed write tells the user (RE-40)", () => {
 
     await act(async () => {
       await result.current.handleConfirmSync({
+        confirmedTarget: false,
+        reviewedRemovals: ["Z9"],
         sdCardPath: "/Volumes/RAMPLE",
         skipInvalidFiles: false,
       });

@@ -94,12 +94,16 @@ describe("useKitSync", () => {
 
       await act(async () => {
         await result.current.handleConfirmSync({
+          confirmedTarget: false,
+          reviewedRemovals: ["Z9"],
           sdCardPath: "/path/to/sd",
           skipInvalidFiles: false,
         });
       });
 
       expect(mockStartSync).toHaveBeenCalledWith({
+        confirmedTarget: false,
+        reviewedRemovals: ["Z9"],
         sdCardPath: "/path/to/sd",
         skipInvalidFiles: false,
       });
@@ -122,12 +126,16 @@ describe("useKitSync", () => {
 
       await act(async () => {
         await result.current.handleConfirmSync({
+          confirmedTarget: false,
+          reviewedRemovals: ["Z9"],
           sdCardPath: "/path/to/sd",
           skipInvalidFiles: false,
         });
       });
 
       expect(mockStartSync).toHaveBeenCalledWith({
+        confirmedTarget: false,
+        reviewedRemovals: ["Z9"],
         sdCardPath: "/path/to/sd",
         skipInvalidFiles: false,
       });
@@ -142,6 +150,8 @@ describe("useKitSync", () => {
 
       await act(async () => {
         await result.current.handleConfirmSync({
+          confirmedTarget: false,
+          reviewedRemovals: ["Z9"],
           sdCardPath: null,
           skipInvalidFiles: false,
         });
@@ -164,6 +174,8 @@ describe("useKitSync", () => {
 
       await act(async () => {
         await result.current.handleConfirmSync({
+          confirmedTarget: false,
+          reviewedRemovals: ["Z9"],
           sdCardPath: "/path/to/sd",
           skipInvalidFiles: false,
         });
@@ -186,6 +198,8 @@ describe("useKitSync", () => {
 
       await act(async () => {
         await result.current.handleConfirmSync({
+          confirmedTarget: false,
+          reviewedRemovals: ["Z9"],
           sdCardPath: "/path/to/sd",
           skipInvalidFiles: false,
         });
@@ -211,6 +225,8 @@ describe("useKitSync", () => {
 
       await act(async () => {
         await result.current.handleConfirmSync({
+          confirmedTarget: false,
+          reviewedRemovals: ["Z9"],
           sdCardPath: "/path/to/sd",
           skipInvalidFiles: false,
         });

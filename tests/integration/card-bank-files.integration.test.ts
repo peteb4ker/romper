@@ -71,7 +71,10 @@ describe("[UC-34] [Q-01] writing the bank name files to the card (#656)", () => 
     nameBank("A", "ALWIS");
     nameBank("B", "Dr. Octagon");
 
-    const result = await syncService.startKitSync(settings, { sdCardPath });
+    const result = await syncService.startKitSync(settings, {
+      reviewedRemovals: ["A - Old Name.rtf", "C0"],
+      sdCardPath,
+    });
 
     expect(result.success).toBe(true);
     expect(rtfFiles()).toEqual(["A - ALWIS.rtf", "B - Dr. Octagon.rtf"]);
@@ -114,7 +117,10 @@ describe("[UC-34] [Q-01] writing the bank name files to the card (#656)", () => 
     }, SHORT_WATCHDOG_MS / 4);
 
     const started = performance.now();
-    const result = await syncService.startKitSync(settings, { sdCardPath });
+    const result = await syncService.startKitSync(settings, {
+      reviewedRemovals: ["A - Old Name.rtf", "C0"],
+      sdCardPath,
+    });
     writing = false;
 
     expect(hung).toHaveBeenCalled();

@@ -649,7 +649,18 @@ export interface SyncChangeSummary {
    * which aren't written and whose copy on the card is kept (#537)
    */
   stereo: WriteStereoSummary;
-  /** Samples that can't be written (missing source files) */
+  /**
+   * The folder has other things in it and nothing that says it's a Rample
+   * card, so the write needs `SyncOptions.confirmedTarget` (#897)
+   */
+  targetNeedsConfirmation?: boolean;
+  /** Why the write would refuse this folder, such as the home folder */
+  targetProblem?: string;
+  /**
+   * Samples that can't be written: the file is missing or can't be read,
+   * or writing would put a file on the card that a sample uses at risk
+   * (#885)
+   */
   validationErrors: SyncValidationError[];
   warnings: string[];
 }
@@ -664,6 +675,17 @@ export interface SyncErrorDetails {
 }
 
 export interface SyncOptions {
+  /**
+   * Confirms the user chose to write to a folder that doesn't look like a
+   * Rample card (the summary's targetNeedsConfirmation, #897)
+   */
+  confirmedTarget?: boolean;
+  /**
+   * The summary's removals, as the user saw them (#884). The write removes
+   * nothing else, and refuses to start when the card holds more to remove.
+   * Without it, nothing was reviewed.
+   */
+  reviewedRemovals?: string[];
   sdCardPath: string;
   /**
    * Confirms the user chose to write everything except the samples listed

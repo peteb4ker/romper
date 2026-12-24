@@ -97,9 +97,13 @@ describe("[Q-04] [UC-01] setup and the write agree on which card folders are kit
   it("the first write keeps the lowercase folder's kit, and leaves the non-kit folder alone", async () => {
     await setUpFromCard();
 
+    const summary = await syncService.generateChangeSummary(
+      { localStorePath: store },
+      card,
+    );
     const result = await syncService.startKitSync(
       { localStorePath: store },
-      { sdCardPath: card },
+      { reviewedRemovals: summary.data?.removals, sdCardPath: card },
     );
 
     expect(result.success).toBe(true);

@@ -161,6 +161,7 @@ describe("[UC-34] [Q-07] A write that goes wrong", () => {
     fs.rmSync(source("A0", 2));
 
     const refused = await syncService.startKitSync(settings, {
+      reviewedRemovals: ["Z9"],
       sdCardPath: card,
     });
     expect(refused.success).toBe(false);
@@ -172,6 +173,7 @@ describe("[UC-34] [Q-07] A write that goes wrong", () => {
 
     // Agreeing to skip it writes the other five
     const written = await syncService.startKitSync(settings, {
+      reviewedRemovals: ["Z9"],
       sdCardPath: card,
       skipInvalidFiles: true,
     });
@@ -200,6 +202,7 @@ describe("[UC-34] [Q-07] A write that goes wrong", () => {
     afterFiles(1, () => fs.rmSync(source("A1", 3)));
 
     const result = await syncService.startKitSync(settings, {
+      reviewedRemovals: ["Z9"],
       sdCardPath: card,
     });
 
@@ -222,6 +225,7 @@ describe("[UC-34] [Q-07] A write that goes wrong", () => {
     vi.restoreAllMocks();
     fs.writeFileSync(source("A1", 3), fs.readFileSync(source("A0", 3)));
     const again = await syncService.startKitSync(settings, {
+      reviewedRemovals: ["Z9"],
       sdCardPath: card,
     });
     expect(again.success).toBe(true);
@@ -246,6 +250,7 @@ describe("[UC-34] [Q-07] A write that goes wrong", () => {
       const done = completions();
 
       const result = await syncService.startKitSync(settings, {
+        reviewedRemovals: ["Z9"],
         sdCardPath: card,
       });
 
@@ -272,6 +277,7 @@ describe("[UC-34] [Q-07] A write that goes wrong", () => {
       });
 
       const result = await syncService.startKitSync(settings, {
+        reviewedRemovals: ["Z9"],
         sdCardPath: card,
       });
 

@@ -346,7 +346,12 @@ describe("[UC-34] Sync Referenced Samples Integration Test", () => {
     expect(summary.data?.removals).toEqual(["C - OLD.rtf", "Z9"]);
 
     expect(
-      (await syncService.startKitSync(settings, { sdCardPath })).success,
+      (
+        await syncService.startKitSync(settings, {
+          reviewedRemovals: ["C - OLD.rtf", "Z9"],
+          sdCardPath,
+        })
+      ).success,
     ).toBe(true);
     expect(fs.readdirSync(sdCardPath).sort()).toEqual(
       ["A7", "B1", "_save", "notes.txt"].sort(),
@@ -360,7 +365,12 @@ describe("[UC-34] Sync Referenced Samples Integration Test", () => {
     deleteSamples(dbDir, "A7", { slotNumber: 0, voiceNumber: 2 });
     deleteKit(dbDir, "B1");
     expect(
-      (await syncService.startKitSync(settings, { sdCardPath })).success,
+      (
+        await syncService.startKitSync(settings, {
+          reviewedRemovals: [path.join("A7", "2-01 kick.wav"), "B1"],
+          sdCardPath,
+        })
+      ).success,
     ).toBe(true);
 
     expect(fs.readdirSync(sdCardPath).sort()).toEqual(

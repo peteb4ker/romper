@@ -222,9 +222,10 @@ async function runWizardTest(
   ]);
 
   // Main asked the user to approve the folder before writing to it, showing
-  // its canonical path (the temp folder may sit behind a symlink)
+  // its canonical path (the temp folder may sit behind a symlink, and on
+  // Windows only the native realpath turns RUNNER~1 into the full name)
   expect(await getLocalStorePromptsShown(electronApp)).toEqual([
-    path.join(await fs.realpath(tempDir), path.basename(targetPath)),
+    path.join(fs.realpathSync.native(tempDir), path.basename(targetPath)),
   ]);
 
   // Assert that the db exists

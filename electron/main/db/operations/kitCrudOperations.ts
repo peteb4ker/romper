@@ -286,6 +286,7 @@ export function updateKit(
     slice_steps?: (null | SliceStep)[][] | null;
     slicer_division?: number;
     step_pattern?: null | number[][];
+    swing?: number;
     trigger_conditions?: (null | string)[][] | null;
   },
 ): DbResult<void> {

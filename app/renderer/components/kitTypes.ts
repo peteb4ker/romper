@@ -34,6 +34,8 @@ export interface KitSamplePlanSlot {
 
 /** How the sequencer asks a sample to play. */
 export interface PlayOptions {
+  /** How loud this hit is, from 0 to 1 (a step's strength); 1 if unset. */
+  gain?: number;
   /** Part of the sample to play (sequencer slicer); whole sample if unset. */
   region?: PlayRegion;
   /** When to start, as a performance.now() timestamp; now if unset or past. */
@@ -70,6 +72,12 @@ export interface SampleData {
 export interface SequenceUndo {
   canUndo: boolean;
   undo: () => void;
+}
+
+/** One sound that was started or scheduled, so it can be taken back. */
+export interface StopHandle {
+  /** End it now; a sound that hasn't started never sounds */
+  stop: () => void;
 }
 
 export interface VoiceSamples {

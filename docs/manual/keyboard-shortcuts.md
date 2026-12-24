@@ -65,7 +65,9 @@ In a read-only kit, the slash key rescans the kit, the same as **Scan Kit**. In 
 | Show / hide sequencer | `S` |
 | Play / stop | `Space` |
 | Toggle current step | `Enter` |
-| Step options: trigger condition and slice | `C` (or the context-menu key, or `Shift+F10`) |
+| Change the current step's strength (normal, hard, soft) | `A`, or `Shift`+click a step |
+| Turn several steps on or off | Drag across them |
+| Step options: strength, trigger condition and slice | `C` (or the context-menu key, or `Shift+F10`) |
 | Navigate between steps | Arrow keys |
 | Undo / redo a step, condition or slice edit | `Cmd+Z` / `Cmd+Shift+Z` (macOS), `Ctrl+Z` / `Ctrl+Y` (Windows/Linux) |
 | Close the step options, then the slicer, then the kit | `Escape` |
@@ -73,7 +75,7 @@ In a read-only kit, the slash key rescans the kit, the same as **Scan Kit**. In 
 
 While the sequencer is showing, `Space` plays and stops it, as in a DAW, unless a button or field has focus. When the grid is focused, the arrow keys move between steps in the 4x16 grid and `Enter` toggles the step under the cursor.
 
-Step, condition, slice and roll edits go into the kit's undo history alongside sample edits, and you can undo them in locked kits too. Other sequencer settings, such as BPM, level and sample mode, can't be undone. Quick repeated edits to one step, such as scrolling through slices, undo in one go.
+Step, condition, slice and roll edits go into the kit's undo history alongside sample edits, and you can undo them in locked kits too. Other sequencer settings, such as BPM, swing, level and sample mode, can't be undone. Quick repeated edits to one step, such as scrolling through slices, undo in one go.
 
 ### Slicer
 

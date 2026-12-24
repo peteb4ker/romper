@@ -356,6 +356,7 @@ export interface ElectronAPI {
     kitName: string,
     division: number,
   ) => Promise<DbResult<KitEdit>>;
+  updateKitSwing: (kitName: string, swing: number) => Promise<DbResult>;
   updateSampleGain: (
     kitName: string,
     voiceNumber: number,
@@ -559,6 +560,7 @@ export interface SampleEditKit {
 
 export interface SettingsData {
   confirmDestructiveActions?: boolean;
+  keepBeat?: boolean;
   localStorePath?: null | string;
   sdCardPath?: null | string;
   theme?: string;

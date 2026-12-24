@@ -28,6 +28,7 @@ const kitRow = (name: string, overrides: Partial<Kit> = {}): Kit => ({
   slice_steps: null,
   slicer_division: 16,
   step_pattern: null,
+  swing: 50,
   trigger_conditions: null,
   ...overrides,
 });
@@ -331,6 +332,9 @@ export const createElectronAPIMock = (
     updateKitSlicerDivision: mockMethod(
       "updateKitSlicerDivision",
     ).mockResolvedValue({ success: true }),
+    updateKitSwing: mockMethod("updateKitSwing").mockResolvedValue({
+      success: true,
+    }),
     updateSampleGain: mockMethod("updateSampleGain").mockResolvedValue({
       success: true,
     }),

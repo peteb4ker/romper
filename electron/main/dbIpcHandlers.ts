@@ -43,6 +43,7 @@ import {
   gainError,
   sampleModeError,
   slotNumberError,
+  swingError,
   voiceNumberError,
   volumeError,
 } from "./ipcValidation.js";
@@ -311,6 +312,18 @@ export function registerDbIpcHandlers(inMemorySettings: InMemorySettings) {
         const invalid = firstError(bpmError(bpm));
         if (invalid) return invalid;
         return updateKit(dbDir, kitName, { bpm });
+      },
+    ),
+  );
+
+  handle(
+    "update-kit-swing",
+    createDbHandler(
+      inMemorySettings,
+      (dbDir: string, kitName: string, swing: number) => {
+        const invalid = firstError(swingError(swing));
+        if (invalid) return invalid;
+        return updateKit(dbDir, kitName, { swing });
       },
     ),
   );

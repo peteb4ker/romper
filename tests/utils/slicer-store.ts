@@ -96,8 +96,9 @@ function slice(
   };
 }
 
-function steps(on: number[]): boolean[] {
-  return Array.from({ length: 16 }, (_, s) => on.includes(s));
+/** A row with normal steps (velocity 84) where `on` says */
+function steps(on: number[]): number[] {
+  return Array.from({ length: 16 }, (_, s) => (on.includes(s) ? 84 : 0));
 }
 
 export { cleanupE2EFixture as removeSlicerStore };

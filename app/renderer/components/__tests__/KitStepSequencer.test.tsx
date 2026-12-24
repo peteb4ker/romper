@@ -23,6 +23,12 @@ vi.mock("../hooks/kit-management/useKitStepSequencerLogic", () => ({
   useKitStepSequencerLogic: vi.fn(),
 }));
 
+const keepBeat = vi.hoisted(() => ({
+  keepBeat: false,
+  setKeepBeat: vi.fn(async () => true),
+}));
+vi.mock("../../utils/SettingsContext", () => ({ useKeepBeat: () => keepBeat }));
+
 import { useKitStepSequencerLogic } from "../hooks/kit-management/useKitStepSequencerLogic";
 import KitStepSequencer from "../KitStepSequencer";
 
@@ -58,6 +64,7 @@ describe("KitStepSequencer", () => {
     return {
       currentSeqStep: 0,
       cycleCount: 0,
+      cycleStrength: vi.fn<Logic["cycleStrength"]>(),
       firingVoices: [false, false, false, false],
       focusedStep: { step: 0, voice: 0 },
       gridRefInternal: React.createRef<HTMLDivElement>(),
@@ -71,6 +78,7 @@ describe("KitStepSequencer", () => {
       ],
       NUM_STEPS: 16,
       NUM_VOICES: 4,
+      paintSteps: vi.fn<Logic["paintSteps"]>(),
       ROW_COLORS: [
         "bg-red-400",
         "bg-yellow-400",
@@ -80,6 +88,7 @@ describe("KitStepSequencer", () => {
       safeStepPattern: Array.from({ length: 4 }, () => Array(16).fill(0)),
       setFocusedStep: vi.fn<Logic["setFocusedStep"]>(),
       setIsSeqPlaying: vi.fn<Logic["setIsSeqPlaying"]>(),
+      setStepVelocity: vi.fn<Logic["setStepVelocity"]>(),
       toggleStep: vi.fn<Logic["toggleStep"]>(),
       ...overrides,
     };
@@ -1134,6 +1143,158 @@ describe("KitStepSequencer", () => {
       expect(lastCall.slicerDivision).toBe(16);
       expect(typeof lastCall.onGridKeyDown).toBe("function");
       expect(typeof lastCall.onSliceTriggered).toBe("function");
+    });
+  });
+
+  describe("[UC-30] changing the whole beat", () => {
+    const lit = (voice: number, step: number): number[][] =>
+      defaultStepPattern.map((row, v) =>
+        row.map((_, s) => (v === voice && s === step ? 84 : 0)),
+      );
+    const show = (overrides: Partial<Props> = {}) => {
+      const props: Props = {
+        bpm: 120,
+        kitName: "A0",
+        onPlaySample,
+        samples: defaultSamples,
+        sequencerOpen: true,
+        setSequencerOpen,
+        setStepPattern,
+        setTriggerConditions,
+        stepPattern: lit(0, 0),
+        triggerConditions: noConditions,
+        ...overrides,
+      };
+      const view = render(<KitStepSequencer {...props} />);
+      return {
+        update: (change: Partial<Props>) =>
+          view.rerender(<KitStepSequencer {...props} {...change} />),
+      };
+    };
+    const saved = () =>
+      vi.mocked(globalThis.electronAPI.restoreKitSequence).mock.lastCall;
+    const fromBeatMenu = async (testId: string) => {
+      fireEvent.click(screen.getByTestId("beat-menu-button"));
+      await act(async () => {
+        fireEvent.click(screen.getByTestId(testId));
+      });
+    };
+    const played = () => mockUseKitStepSequencerLogic.mock.lastCall![0];
+
+    beforeEach(() => {
+      vi.mocked(globalThis.electronAPI.restoreKitSequence)
+        .mockReset()
+        .mockResolvedValue({ success: true });
+    });
+
+    it("clears every step and condition as one undo step", async () => {
+      const onAddUndoAction = vi.fn();
+      const conditions = noConditions.map((row) => [...row]);
+      conditions[0][0] = "1:2";
+      show({ onAddUndoAction, triggerConditions: conditions });
+      await fromBeatMenu("clear-beat");
+      expect(saved()).toEqual([
+        "A0",
+        { stepPattern: defaultStepPattern, triggerConditions: noConditions },
+      ]);
+      expect(onAddUndoAction).toHaveBeenCalledTimes(1);
+      expect(onAddUndoAction.mock.calls[0][0].data.before.stepPattern).toEqual(
+        lit(0, 0),
+      );
+    });
+
+    it("lays a starter beat out by the voices' names", async () => {
+      show({
+        voices: ["Hats", "Snare", "Kick", "Perc"].map((voice_alias, i) => ({
+          voice_alias,
+          voice_number: i + 1,
+        })) as Props["voices"],
+      });
+      await fromBeatMenu("starter-beat-four-on-the-floor");
+      const pattern = saved()![1].stepPattern!;
+      expect(pattern[2].filter(Boolean)).toHaveLength(4);
+      expect(pattern[2][0]).toBe(127);
+      expect(pattern[0][2]).toBe(84);
+    });
+
+    it("says so when the change isn't saved, and adds no undo step", async () => {
+      vi.mocked(globalThis.electronAPI.restoreKitSequence).mockResolvedValue({
+        error: "locked",
+        success: false,
+      });
+      const onAddUndoAction = vi.fn();
+      const onMessage = vi.fn();
+      show({ onAddUndoAction, onMessage });
+      await fromBeatMenu("clear-beat");
+      expect(onMessage).toHaveBeenCalledWith(
+        "Couldn't change the beat. Try again.",
+        "error",
+      );
+      expect(onAddUndoAction).not.toHaveBeenCalled();
+    });
+
+    it("plays each kit's own beat with Keep this beat off", () => {
+      const { update } = show();
+      update({ kitName: "A1", stepPattern: lit(1, 1) });
+      expect(played()).toMatchObject({
+        keepPlaying: false,
+        stepPattern: lit(1, 1),
+      });
+    });
+
+    describe("with Keep this beat on", () => {
+      beforeEach(() => {
+        keepBeat.keepBeat = true;
+      });
+      afterEach(() => {
+        keepBeat.keepBeat = false;
+      });
+
+      it("plays the last kit's beat in the next kit without saving it", () => {
+        const { update } = show({ swing: 60 });
+        update({ bpm: 90, kitName: "A1", stepPattern: lit(1, 1), swing: 50 });
+        expect(played()).toMatchObject({
+          bpm: 120,
+          keepPlaying: true,
+          stepPattern: lit(0, 0),
+          swing: 60,
+        });
+        expect(screen.getByTestId("carried-beat-bar")).toHaveTextContent(
+          "This is A0's beat. A1's own beat hasn't changed.",
+        );
+        expect(saved()).toBeUndefined();
+      });
+
+      it("won't change its steps, and says what to do", async () => {
+        const { update } = show();
+        update({ kitName: "A1", stepPattern: lit(1, 1) });
+        await fromBeatMenu("clear-beat");
+        expect(saved()).toBeUndefined();
+        expect(screen.getByTestId("carried-beat-bar")).toHaveTextContent(
+          "To change its steps here, use it in A1 first.",
+        );
+      });
+
+      it("saves it in the new kit when asked, with its tempo", async () => {
+        const updateBpm = vi
+          .mocked(globalThis.electronAPI.updateKitBpm)
+          .mockResolvedValue({ success: true });
+        const { update } = show();
+        update({ bpm: 90, kitName: "A1", stepPattern: lit(1, 1) });
+        await act(async () => {
+          fireEvent.click(screen.getByTestId("use-carried-beat"));
+        });
+        expect(saved()).toEqual(["A1", { stepPattern: lit(0, 0) }]);
+        expect(updateBpm).toHaveBeenCalledWith("A1", 120);
+        expect(screen.queryByTestId("carried-beat-bar")).toBeNull();
+      });
+
+      it("goes back to the kit's own beat when asked", () => {
+        const { update } = show();
+        update({ kitName: "A1", stepPattern: lit(1, 1) });
+        fireEvent.click(screen.getByTestId("show-own-beat"));
+        expect(played().stepPattern).toEqual(lit(1, 1));
+      });
     });
   });
 });

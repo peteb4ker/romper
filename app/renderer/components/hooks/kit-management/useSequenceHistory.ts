@@ -3,7 +3,10 @@ import type { AnyUndoAction, SequenceSnapshot } from "@romper/shared/undoTypes";
 
 import React from "react";
 
-import { createSequenceEditAction } from "../shared/sequenceUndo";
+import {
+  createSequenceEditAction,
+  writeSequenceSnapshot,
+} from "../shared/sequenceUndo";
 import { ensureValidStepPattern } from "../shared/stepPatternConstants";
 import { useLatestRef } from "../shared/useLatestRef";
 
@@ -22,6 +25,8 @@ interface UseSequenceHistoryParams {
   /** The kit whose sequence is edited; its edits' undo entries name it (#887) */
   kitName: string;
   onAddUndoAction?: (action: AnyUndoAction) => void;
+  /** Shows the kit again after an edit of several parts was saved */
+  onReplaced?: () => Promise<void> | void;
   setSliceSteps: (update: SliceStepsUpdate) => Promise<boolean>;
   setStepPattern: (pattern: number[][]) => Promise<boolean>;
   setTriggerConditions: (conditions: (null | string)[][]) => Promise<boolean>;
@@ -39,6 +44,7 @@ interface UseSequenceHistoryParams {
 export function useSequenceHistory({
   kitName,
   onAddUndoAction,
+  onReplaced,
   setSliceSteps,
   setStepPattern,
   setTriggerConditions,
@@ -107,7 +113,30 @@ export function useSequenceHistory({
     [latestRef, record, setSliceSteps],
   );
 
+  /**
+   * Change several parts of the sequence as one edit: they save together
+   * and undo together. Resolves to whether main saved it.
+   */
+  const replaceSequence = React.useCallback(
+    async (
+      change: (current: SequenceSnapshot) => Partial<SequenceSnapshot>,
+      description: string,
+    ): Promise<boolean> => {
+      const before = latestRef.current;
+      const after = { ...before, ...change(before) };
+      const { success } = await writeSequenceSnapshot(kitName, after, before);
+      if (!success) return false;
+      onAddUndoAction?.(
+        createSequenceEditAction(kitName, description, before, after),
+      );
+      await onReplaced?.();
+      return true;
+    },
+    [kitName, latestRef, onAddUndoAction, onReplaced],
+  );
+
   return {
+    replaceSequence,
     setSliceSteps: recordSliceSteps,
     setStepPattern: recordStepPattern,
     setTriggerConditions: recordTriggerConditions,

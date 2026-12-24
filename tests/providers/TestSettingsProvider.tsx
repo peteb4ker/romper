@@ -48,6 +48,7 @@ export const TestSettingsProvider: React.FC<{ children: React.ReactNode }> = ({
       // State
       isInitialized: true,
       isLoading: false,
+      keepBeat: false,
       // Current settings
       localStorePath,
       localStoreStatus: {
@@ -55,9 +56,10 @@ export const TestSettingsProvider: React.FC<{ children: React.ReactNode }> = ({
         isValid: true,
         localStorePath: "/mock/local/store",
       },
-      refreshLocalStoreStatus,
 
+      refreshLocalStoreStatus,
       setConfirmDestructiveActions: setConfirmDestructiveActionsFunc,
+      setKeepBeat: async () => true,
 
       // Actions
       setLocalStorePath: setLocalStorePathAsync,

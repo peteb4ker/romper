@@ -606,7 +606,7 @@ const SCREENSHOT_TARGETS = [
   },
   {
     captureOverride: async (window, outputPath) => {
-      // Capture the transport column (play, BPM, loop indicator, shortcuts)
+      // Capture the transport column (play, BPM, swing, loops, Beat, shortcuts)
       const controls = window.locator(
         '[data-testid="kit-step-sequencer-controls"]',
       );
@@ -614,7 +614,7 @@ const SCREENSHOT_TARGETS = [
       await controls.screenshot({ path: outputPath });
     },
     description:
-      "Sequencer transport controls: play/stop, BPM, loop indicator, shortcuts",
+      "Sequencer transport controls: play/stop, BPM, swing, loop indicator, Beat, shortcuts",
     name: "manual-transport-controls",
     navigate: async (window) => {
       await window.waitForSelector('[data-testid="kit-grid"]', {
@@ -636,6 +636,30 @@ const SCREENSHOT_TARGETS = [
       }
     },
     output: "manual/transport-controls.png",
+  },
+  {
+    captureOverride: async (window, outputPath) => {
+      await window.locator('[data-testid="beat-menu-button"]').click();
+      const menu = window.locator('[data-testid="beat-menu"]');
+      await menu.waitFor({ state: "visible", timeout: 3000 });
+      await window.waitForTimeout(300);
+      await menu.screenshot({ path: outputPath });
+    },
+    description: "The Beat menu: starter beats, clear, and Keep this beat",
+    name: "manual-beat-menu",
+    navigate: async (window) => {
+      await window.waitForSelector('[data-testid="kit-grid"]', {
+        timeout: 10000,
+      });
+      const firstKit = window.locator('[data-testid^="kit-item-"]').first();
+      await firstKit.waitFor({ state: "visible", timeout: 5000 });
+      await firstKit.click();
+      await window.waitForSelector('[data-testid="kit-editor"]', {
+        timeout: 10000,
+      });
+      await showSequencer(window);
+    },
+    output: "manual/beat-menu.png",
   },
   {
     description: "Status bar at bottom of window",

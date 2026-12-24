@@ -20,7 +20,8 @@ Toggle the sequencer with the **Show/Hide Sequencer** button at the bottom of th
 The sequencer is a **4-row, 16-step grid** representing one bar of 16th notes:
 
 - Each row corresponds to one voice (Voice 1 through 4, top to bottom)
-- Click any step to toggle it on or off
+- Click any step to toggle it on or off, or drag across steps to change several at once. Starting on an off step turns steps on; starting on a lit one turns them off
+- Click a row's number to copy the row to another voice or clear it. A copy takes the steps, their strengths, trigger conditions and slices
 - Active steps light up in the voice's color
 - Off steps alternate shade every 4 steps (one beat), like the step groups on a TR-808, and the ruler above the grid numbers the steps with each beat's first step in bold
 - The pads grow with the window, up to 48 px wide
@@ -34,9 +35,40 @@ On the left side of the sequencer:
 
 - **Play/Stop button** -- Start or stop playback (or press `Space`). The button glows orange while playing. Stopping silences every voice at once, including long samples that are still ringing
 - **BPM control** -- Set the tempo (30--180 BPM). Type a value, scroll over the field, or use the up/down arrow keys; hold Shift to change it by 10
+- **Swing** -- How late every second step plays, from 50 (straight) to 75. Around 54 to 58 is a light shuffle, and 66 is close to triplets. It's saved with the kit
 - **Loop indicator** -- Four dots show which of four loops is playing. Trigger conditions (see below) count these loops
+- **Beat** -- [Starter beats, clear, and keeping a beat](#starter-beats) from kit to kit
 
 During playback the current step's whole column lights up, a light runs along the ruler, and each step flashes as it fires. A step whose condition isn't met this loop stays dark, so you can see conditions at work. The row's number chip flashes with it.
+
+## Step Strength
+
+A step can be **soft**, **normal** or **hard**. New steps are normal. To change one, `Shift`+click it, press `A` on the focused step, or right-click it and choose under **Strength**.
+
+A soft step is part-filled, and a hard one has a bold edge. Hard steps play at the voice's level; normal and soft ones play quieter. To make the strength pick a different sample as well, set the voice's sample mode to **Vel**.
+
+Beats made before strength was added show as normal steps, so they play a little quieter than they used to.
+
+## Starter Beats
+
+![Beat menu]({{ site.baseurl }}/images/manual/beat-menu.png){: .img-right}
+
+The **Beat** button under the transport has six beats to start from, such as **Four on the floor** and **Boom bap**. Choosing one replaces the kit's steps and clears its trigger conditions. The tempo and swing stay as they are.
+
+If a voice's name says it's a kick, snare or hi-hat, it gets that part. Voices without such a name get the parts that are left, in order: kick, snare, hat, percussion.
+
+**Clear all steps** empties the grid. Both can be undone.
+
+## Keeping a Beat Between Kits
+
+Turn on **Keep this beat when I change kits** in the **Beat** menu to hear one beat with different kits. When you step to the previous or next kit, the sequencer plays on with the same steps, trigger conditions, tempo and swing, using the new kit's samples. It works best when each kit has the same instruments on the same voices. It's off until you turn it on.
+
+A bar above the grid says whose beat is playing. The new kit's own beat isn't changed unless you ask:
+
+- **Use in A1** saves the beat in the kit you're on, in place of its own, so you can edit its steps there
+- **Show A1's beat** goes back to the kit's own beat
+
+Slices, sample modes, levels and mutes are always the kit's own. With the setting off, changing kits stops the sequencer and shows the new kit's beat.
 
 ## Trigger Conditions (Step Logic)
 
@@ -58,15 +90,18 @@ Each condition uses an **A:B** format, meaning "fire on the Ath repetition of ev
 
 For example, to create a snare that only hits every other bar: activate a step on the snare row and set its condition to **1:2**. To build a fill that only plays on the 4th repetition, use **4:4**. By combining different conditions across steps, you can create evolving patterns up to 64 steps long within the 16-step grid.
 
-Steps with a trigger condition show it as dots: **B** dots with dot **A** filled, so ●○○○ is **1:4** and ○● is **2:2**. Lit steps show the dots in a corner; off steps show them in the middle as a reminder. The popover spells each condition out ("Plays on loop 3 of every 4").
+Steps with a trigger condition show it as dots: **B** dots with dot **A** filled, so ●○○○ is **1:4** and ○● is **2:2**. Lit steps show the dots along the top; off steps show them in the middle as a reminder. The popover spells each condition out ("Plays on loop 3 of every 4").
 
 ## Sample Selection Mode
 
-When a voice has multiple samples loaded, the **Sample** switch (to the right of the step grid) controls which sample plays on each trigger. Click one of its three modes:
+When a voice has multiple samples loaded, the **Sample** switch (to the right of the step grid) controls which sample plays on each trigger. Click one of its four modes:
 
 - **1st** (first) -- Always plays the first sample in the voice. This is the default
 - **Rnd** (random) -- Randomly picks a sample from the voice on each trigger, adding natural variation
 - **R-R** (round-robin) -- Cycles through samples in order (1st trigger plays sample 1, 2nd plays sample 2, and so on), then wraps back to the beginning
+- **Vel** (velocity) -- Picks the sample by the step's [strength](#step-strength): soft steps play the voice's first samples, and hard steps its last
+
+The Rample has a velocity layer mode too, where the first samples play at the lowest velocities. Romper splits the range evenly between the voice's samples; whether the Rample splits it the same way is unverified on hardware.
 
 Round-robin and random modes are powerful for creating realistic drum patterns -- load multiple kick or hi-hat variations into a single voice and let the sequencer cycle through them automatically.
 
@@ -103,7 +138,7 @@ On a slice row, clicking a lit step **selects** it; clicking the selected step a
 - **Random slice each time** (right-click, or `R`) makes a step pick a new slice every time it plays, shown as a dice on the step, so the pattern never repeats exactly.
 - **Vary length** (also in the ▾ menu) makes rolls and random steps pick a random length too, up to the length you choose.
 
-Slicing works together with everything else: trigger conditions still decide *whether* a step plays, and the sample mode (1st / Rnd / R-R) still decides *which* slot plays -- the slice is then taken from that slot. Sample mode **Rnd** plus random slices gives the most surprising results.
+Slicing works together with everything else: trigger conditions still decide *whether* a step plays, and the sample mode (1st / Rnd / R-R / Vel) still decides *which* slot plays -- the slice is then taken from that slot. Sample mode **Rnd** plus random slices gives the most surprising results.
 
 **Note**: Like the rest of the sequencer, slicing is a preview inside Romper. It is not written to the SD card. To play slices on the Rample, sequence **start point** (CC x4) and **length** (CC x5) from your external sequencer, with SLICER set to the same division.
 
@@ -129,9 +164,9 @@ When two voices are configured for stereo playback (e.g., Voices 1+2 or Voices 3
 
 ## Persistence
 
-Sequencer patterns, trigger conditions, BPM, levels, sample modes, and slicer settings are all saved per-kit in the database. Your patterns persist across sessions. Voice mutes are session-only.
+Sequencer patterns, step strengths, trigger conditions, BPM, swing, levels, sample modes, and slicer settings are all saved per-kit in the database. Your patterns persist across sessions. Voice mutes are session-only.
 
-If an edit can't be saved (a step, a trigger condition, the BPM, a level, a sample mode, a slice, the slice division or a slicer setting), it goes back to what was saved and a message says so; try again. A quick run of edits that all fail, such as scrolling the BPM, gives one message.
+If an edit can't be saved (a step, a trigger condition, the BPM, the swing, a level, a sample mode, a slice, the slice division or a slicer setting), it goes back to what was saved and a message says so; try again. A quick run of edits that all fail, such as scrolling the BPM, gives one message.
 
 ## Example: Building a Pattern with the C0 Factory Kit
 
@@ -146,7 +181,7 @@ Here's what's programmed in each voice:
 - **Voice 3 (Snare)** -- Two hits using different trigger conditions: step 1 with **2:4** (fires on the 2nd cycle) and step 9 with **4:4** (fires only on the 4th cycle). This creates a snare pattern that evolves over 4 bars. Sample mode is **Rnd**.
 - **Voice 4 (Clap)** -- A single hit on step 1 with a **1:4** condition, so it only sounds on the 1st of every 4 cycles. Sample mode is **Rnd**.
 
-**What to listen for**: Because each voice uses different trigger conditions across a 4-cycle span, the pattern evolves over 4 bars before repeating. The kick appears only on bar 3, the snare shifts between bars 2 and 4, and the clap anchors bar 1 -- all while the hi-hat drives steadily underneath. Watch the **loop indicator** under the BPM to follow which bar you're on.
+**What to listen for**: Because each voice uses different trigger conditions across a 4-cycle span, the pattern evolves over 4 bars before repeating. The kick appears only on bar 3, the snare shifts between bars 2 and 4, and the clap anchors bar 1 -- all while the hi-hat drives steadily underneath. Watch the **loop indicator** under the BPM and swing to follow which bar you're on.
 
 **To recreate this pattern:**
 
@@ -163,7 +198,9 @@ Here's what's programmed in each voice:
 | Show/hide sequencer | `S` |
 | Play / stop | `Space` |
 | Toggle step | `Enter` |
-| Step options (condition, slice) | `C`, or right-click |
+| Change a step's strength | `A`, or `Shift`+click |
+| Turn several steps on or off | Drag |
+| Step options (strength, condition, slice) | `C`, or right-click |
 | Navigate steps | Arrow keys |
 | Undo / redo a step, condition or slice edit | `Cmd+Z` / `Cmd+Shift+Z` (`Ctrl+Z` / `Ctrl+Y`) |
 | Close step options, then the slicer, then the kit | `Escape` |

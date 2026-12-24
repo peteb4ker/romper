@@ -9,8 +9,9 @@ import type React from "react";
  * fixed columns either side of them are constants here.
  */
 
-/** Width of the transport column (play, BPM, loop) and the gap after it. */
-export const TRANSPORT_WIDTH = 64;
+/** Width of the transport column (play, BPM, swing, loop, beat). */
+export const TRANSPORT_WIDTH = 128;
+/** The gap after the transport column. */
 export const TRANSPORT_GAP = 12;
 /** Row label chip, mute button, and the gaps after each. */
 export const LABEL_WIDTH = 36;
@@ -40,7 +41,7 @@ export const PADS_LEFT =
  */
 export const SEQUENCER_VARS = {
   "--seq-gap": `${PAD_GAP}px`,
-  "--seq-pad": "clamp(32px, calc((100vw - 600px) / 16 - 6px), 48px)",
+  "--seq-pad": "clamp(32px, calc((100vw - 696px) / 16 - 6px), 48px)",
   "--seq-pad-h": "clamp(32px, calc(var(--seq-pad) - 8px), 40px)",
   "--seq-pitch": "calc(var(--seq-pad) + var(--seq-gap))",
 } as React.CSSProperties;

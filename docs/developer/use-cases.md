@@ -329,7 +329,7 @@ The Modified filter shows the kits the next write will change on the card
   (`electron/main/db/operations/kitScanOperations.ts`), gain and stereo link, unlink and Keep mono
   (`electron/main/db/operations/sampleCrudOperations.ts`, `electron/main/db/operations/voiceCrudOperations.ts`), a
   bank rename for every kit in the bank (`electron/main/db/operations/crudOperations.ts`, `updateBank`), and
-  every created or duplicated kit. Voice names, the kit alias, BPM, steps,
+  every created or duplicated kit. Voice names, the kit alias, BPM, swing, steps,
   trigger conditions, slicer data and settings, level and sample mode
   don't set it: the card never sees them. Cleared on every kit by a
   completed write, except kits with a skipped sample (`electron/main/services/syncService.ts`).
@@ -694,8 +694,11 @@ cut off (#909). See
 
 ### UC-30 Step sequencer
 
-A 16-step grid per voice previews a kit's pattern at a set BPM. Patterns and
-BPM are saved with the kit. Stop silences every voice at once (#908). See
+A 16-step grid per voice previews a kit's pattern at a set BPM and swing.
+Steps are soft, normal or hard. Patterns, BPM and swing are saved with the
+kit. A beat can be drawn by dragging, copied from row to row, started from a
+starter beat, or kept playing from kit to kit without saving it there. Stop
+silences every voice at once (#908). See
 [Step Sequencer](../manual/step-sequencer.md#grid-basics).
 
 **Concepts:** [Kit](domain-model.md#kit), [Playback and voice choke](domain-model.md#playback-and-voice-choke).
@@ -703,13 +706,19 @@ BPM are saved with the kit. Stop silences every voice at once (#908). See
 - **Renderer:** `app/renderer/components/KitStepSequencer.tsx`,
   `app/renderer/components/StepSequencerGrid.tsx`, `app/renderer/components/StepSequencerControls.tsx`,
   `app/renderer/components/StepSequencerDrawer.tsx`;
-  `app/renderer/components/hooks/kit-management/useKitStepSequencerLogic.ts` (scheduler worker),
-  `app/renderer/components/hooks/kit-management/useSequenceHistory.ts`; `app/renderer/components/hooks/shared/useStepPattern.ts`, `app/renderer/components/hooks/shared/useBpm.ts`
-  (both save through `app/renderer/components/hooks/shared/useSettingSave.ts`, which
+  `app/renderer/components/hooks/kit-management/useKitStepSequencerLogic.ts` (step worker),
+  `app/renderer/components/sequencerEngine.ts` (schedules the sounds, #900), `app/renderer/components/audioClock.ts`,
+  `app/renderer/components/hooks/kit-management/useCarriedBeat.ts`, `app/renderer/components/CarriedBeatBar.tsx`,
+  `app/renderer/components/BeatMenu.tsx`, `app/renderer/components/hooks/shared/starterBeats.ts`,
+  `app/renderer/components/hooks/shared/stepStrength.ts`,
+  `app/renderer/components/hooks/kit-management/useSequenceHistory.ts`; `app/renderer/components/hooks/shared/useStepPattern.ts`, `app/renderer/components/hooks/shared/useBpm.ts`,
+  `app/renderer/components/hooks/shared/useSwing.ts`
+  (these save through `app/renderer/components/hooks/shared/useSettingSave.ts`, which
   puts back steps or a BPM that isn't saved and says so, and keeps steps
   still saving on screen over a kit that comes back meanwhile),
   `app/renderer/components/hooks/shared/sequenceUndo.ts`.
-- **IPC:** `update-step-pattern`, `update-kit-bpm`.
+- **IPC:** `update-step-pattern`, `update-kit-bpm`, `update-kit-swing`,
+  `restore-kit-sequence`.
 - **Main:** `electron/main/db/operations/kitCrudOperations.ts` (`updateKit`).
 
 ### UC-31 Trigger conditions
@@ -730,8 +739,8 @@ condition, so it fires only on some passes of the loop. See
 
 ### UC-32 Sample mode, level and mute
 
-Each voice in the sequencer has a sample mode (first, random or round-robin
-across its samples), a level, and a mute that lasts for the session. See
+Each voice in the sequencer has a sample mode (first, random, round-robin or
+by the step's strength, across its samples), a level, and a mute that lasts for the session. See
 [Sample Selection Mode](../manual/step-sequencer.md#sample-selection-mode)
 and [Voice Volume and Mute](../manual/step-sequencer.md#voice-volume-and-mute).
 

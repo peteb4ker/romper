@@ -13,12 +13,14 @@ import { applyTheme } from "./appliedTheme";
 
 interface Settings {
   confirmDestructiveActions: boolean;
+  keepBeat: boolean;
   localStorePath: null | string;
   themeMode: ThemeMode;
 }
 
 type SettingsAction =
   | { payload: boolean; type: "UPDATE_CONFIRM_DESTRUCTIVE_ACTIONS" }
+  | { payload: boolean; type: "UPDATE_KEEP_BEAT" }
   | {
       payload: LocalStoreValidationDetailedResult | null;
       type: "UPDATE_LOCAL_STORE_STATUS";
@@ -40,6 +42,8 @@ interface SettingsContextProps {
 
   // State
   isLoading: boolean;
+  /** Whether the sequencer's beat carries over to the next kit */
+  keepBeat: boolean;
   // Current settings
   localStorePath: null | string;
   localStoreStatus: LocalStoreValidationDetailedResult | null;
@@ -50,6 +54,11 @@ interface SettingsContextProps {
    * save worked; the setting changes only once it has (#570).
    */
   setConfirmDestructiveActions: (enabled: boolean) => Promise<boolean>;
+  /**
+   * Save whether the beat carries over. Resolves to whether the save
+   * worked; the setting changes only once it has.
+   */
+  setKeepBeat: (enabled: boolean) => Promise<boolean>;
   // Actions
   /**
    * Save the local store path (null forgets it, which opens the setup
@@ -82,6 +91,7 @@ const initialState: SettingsState = {
   localStoreStatus: null,
   settings: {
     confirmDestructiveActions: true, // Task 12.1.2: Default to true
+    keepBeat: false,
     localStorePath: null,
     themeMode: "system", // Default to system preference
   },
@@ -149,6 +159,12 @@ function settingsReducer(
           ...state.settings,
           confirmDestructiveActions: action.payload,
         },
+      };
+
+    case "UPDATE_KEEP_BEAT":
+      return {
+        ...state,
+        settings: { ...state.settings, keepBeat: action.payload },
       };
 
     case "UPDATE_LOCAL_STORE_PATH":
@@ -222,6 +238,7 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({
       const settings: Settings = {
         confirmDestructiveActions:
           loadedSettings.confirmDestructiveActions ?? true, // Task 12.1.2: Default to true
+        keepBeat: loadedSettings.keepBeat ?? false,
         // Use environment override if available, otherwise use settings
         localStorePath:
           config.localStorePath || loadedSettings.localStorePath || null,
@@ -308,6 +325,22 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({
     }
   }, []);
 
+  // Update whether the sequencer's beat carries over to the next kit
+  const setKeepBeat = useCallback(async (enabled: boolean) => {
+    try {
+      await globalThis.electronAPI.setSetting("keepBeat", enabled);
+      dispatch({ payload: enabled, type: "UPDATE_KEEP_BEAT" });
+      return true;
+    } catch (error) {
+      console.error("Failed to update keepBeat setting:", error);
+      dispatch({
+        payload: describeError("Failed to save the keep beat setting", error),
+        type: "SET_ERROR",
+      });
+      return false;
+    }
+  }, []);
+
   // Clear error state
   const clearError = useCallback(() => {
     dispatch({ type: "CLEAR_ERROR" });
@@ -351,12 +384,14 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({
 
       // State
       isLoading: state.isLoading,
+      keepBeat: state.settings.keepBeat,
       // Current settings
       localStorePath: state.settings.localStorePath,
       localStoreStatus: state.localStoreStatus,
 
       refreshLocalStoreStatus,
       setConfirmDestructiveActions,
+      setKeepBeat,
       // Actions
       setLocalStorePath,
       setThemeMode,
@@ -365,6 +400,7 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({
     [
       clearError,
       state.settings.confirmDestructiveActions,
+      state.settings.keepBeat,
       state.error,
       state.settings.themeMode,
       state.isInitialized,
@@ -373,6 +409,7 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({
       state.localStoreStatus,
       refreshLocalStoreStatus,
       setConfirmDestructiveActions,
+      setKeepBeat,
       setLocalStorePath,
       setThemeMode,
     ],
@@ -399,6 +436,21 @@ export const useSettings = (): SettingsContextProps => {
  */
 export const useConfirmDestructiveActions = (): boolean =>
   useContext(SettingsContext)?.confirmDestructiveActions ?? true;
+
+/**
+ * Whether the sequencer's beat carries over to the next kit, and how to
+ * change it. Off by default, including where no SettingsProvider is mounted.
+ */
+export const useKeepBeat = (): {
+  keepBeat: boolean;
+  setKeepBeat?: (enabled: boolean) => Promise<boolean>;
+} => {
+  const context = useContext(SettingsContext);
+  return {
+    keepBeat: context?.keepBeat ?? false,
+    setKeepBeat: context?.setKeepBeat,
+  };
+};
 
 // Export types for external use
 export type { Settings, SettingsContextProps, ThemeMode };

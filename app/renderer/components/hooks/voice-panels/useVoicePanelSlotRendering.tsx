@@ -193,7 +193,7 @@ export function useVoicePanelSlotRendering({
           slotKey={sampleKey}
           store={slotPlayback}
         >
-          {(playback) => (
+          {(playback, registerPlayer) => (
             <li
               aria-describedby={describedBy}
               aria-label={`Sample ${sampleName} in slot ${uiSlotNumber}`}
@@ -295,6 +295,7 @@ export function useVoicePanelSlotRendering({
                 playOptions={playback.options}
                 playsStereo={playsStereo}
                 playTrigger={playback.playTrigger}
+                registerPlayer={registerPlayer}
                 sampleSource={slotSampleSource(sampleData, sampleName)}
                 slotNumber={slotNumber}
                 stopTrigger={playback.stopTrigger}

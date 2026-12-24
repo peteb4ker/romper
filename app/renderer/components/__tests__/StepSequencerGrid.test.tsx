@@ -712,4 +712,133 @@ describe("StepSequencerGrid", () => {
       expect(screen.getByTestId("seq-step-0-0").className).toMatch(/ring-2/);
     });
   });
+
+  describe("[UC-30] dragging across pads", () => {
+    const pad = (voice: number, step: number) =>
+      screen.getByTestId(`seq-step-${voice}-${step}`);
+    let onPaintSteps: ReturnType<
+      typeof vi.fn<NonNullable<Props["onPaintSteps"]>>
+    >;
+    beforeEach(() => {
+      onPaintSteps = vi.fn<NonNullable<Props["onPaintSteps"]>>();
+    });
+
+    it("turns on every step it crosses, even ones a quick drag skipped", () => {
+      render(
+        <StepSequencerGrid {...defaultProps} onPaintSteps={onPaintSteps} />,
+      );
+      fireEvent.mouseDown(pad(1, 2), { button: 0, buttons: 1 });
+      fireEvent.mouseEnter(pad(1, 5), { buttons: 1 });
+      expect(onPaintSteps).toHaveBeenCalledWith(
+        [2, 3, 4, 5].map((step) => ({ step, voice: 1 })),
+        true,
+        expect.any(Number),
+      );
+    });
+
+    it("erases when it starts on a lit step", () => {
+      defaultProps.safeStepPattern[0][0] = 84;
+      render(
+        <StepSequencerGrid {...defaultProps} onPaintSteps={onPaintSteps} />,
+      );
+      fireEvent.mouseDown(pad(0, 0), { button: 0, buttons: 1 });
+      fireEvent.mouseEnter(pad(0, 1), { buttons: 1 });
+      expect(onPaintSteps.mock.calls[0][1]).toBe(false);
+    });
+
+    it("doesn't also toggle the step it ends on, but the next click does", () => {
+      render(
+        <StepSequencerGrid {...defaultProps} onPaintSteps={onPaintSteps} />,
+      );
+      fireEvent.mouseDown(pad(0, 0), { button: 0, buttons: 1 });
+      fireEvent.mouseEnter(pad(0, 1), { buttons: 1 });
+      fireEvent.mouseEnter(pad(0, 0), { buttons: 1 });
+      fireEvent.click(pad(0, 0));
+      expect(defaultProps.toggleStep).not.toHaveBeenCalled();
+      fireEvent.mouseDown(pad(0, 0), { button: 0, buttons: 1 });
+      fireEvent.click(pad(0, 0));
+      expect(defaultProps.toggleStep).toHaveBeenCalledWith(0, 0);
+    });
+
+    it("paints nothing once the button is up", () => {
+      render(
+        <StepSequencerGrid {...defaultProps} onPaintSteps={onPaintSteps} />,
+      );
+      fireEvent.mouseDown(pad(0, 0), { button: 0, buttons: 1 });
+      fireEvent.mouseEnter(pad(0, 1), { buttons: 0 });
+      expect(onPaintSteps).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("[UC-30] step strength", () => {
+    it("shows and names soft and hard steps", () => {
+      defaultProps.safeStepPattern[0] = [40, 84, 127, ...Array(13).fill(0)];
+      render(<StepSequencerGrid {...defaultProps} />);
+      expect(screen.getByTestId("seq-soft-0-0")).toBeInTheDocument();
+      expect(screen.getByTestId("seq-hard-0-2")).toBeInTheDocument();
+      expect(
+        screen.getByRole("gridcell", {
+          name: "Toggle step 1 for voice 1, soft",
+        }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("gridcell", { name: "Toggle step 2 for voice 1" }),
+      ).toBeInTheDocument();
+    });
+
+    it("changes with Shift+click, without toggling the step", () => {
+      const onCycleStrength = vi.fn();
+      render(
+        <StepSequencerGrid
+          {...defaultProps}
+          onCycleStrength={onCycleStrength}
+        />,
+      );
+      fireEvent.click(screen.getByTestId("seq-step-2-3"), { shiftKey: true });
+      expect(onCycleStrength).toHaveBeenCalledWith(2, 3);
+      expect(defaultProps.toggleStep).not.toHaveBeenCalled();
+    });
+
+    it("can be set from the step options", () => {
+      defaultProps.safeStepPattern[0][4] = 84;
+      const onStepVelocity = vi.fn();
+      render(
+        <StepSequencerGrid
+          {...defaultProps}
+          onConditionChange={vi.fn()}
+          onStepVelocity={onStepVelocity}
+        />,
+      );
+      fireEvent.contextMenu(screen.getByTestId("seq-step-0-4"));
+      expect(screen.getByTestId("strength-normal")).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      fireEvent.click(screen.getByTestId("strength-hard"));
+      expect(onStepVelocity).toHaveBeenCalledWith(0, 4, 127);
+    });
+  });
+
+  describe("[UC-30] row menu", () => {
+    it("copies the row to another voice, or clears it", () => {
+      defaultProps.safeStepPattern[0][0] = 84;
+      const onClearRow = vi.fn();
+      const onCopyRow = vi.fn();
+      render(
+        <StepSequencerGrid
+          {...defaultProps}
+          onClearRow={onClearRow}
+          onCopyRow={onCopyRow}
+        />,
+      );
+      const chip = screen.getByTestId("seq-voice-label-0");
+      fireEvent.click(chip);
+      fireEvent.click(screen.getByTestId("copy-row-to-2"));
+      expect(onCopyRow).toHaveBeenCalledWith(0, 2);
+      expect(chip).toHaveFocus();
+      fireEvent.click(chip);
+      fireEvent.click(screen.getByTestId("clear-row"));
+      expect(onClearRow).toHaveBeenCalledWith(0);
+    });
+  });
 });

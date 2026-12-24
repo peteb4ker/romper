@@ -30,6 +30,7 @@ interface KitEditorAllProps extends KitEditorProps {
   onKitUpdated?: (kitName: string, edited?: KitEdit) => Promise<void>; // Shows the kit after an edit in it, as the edit returned it or read again (#452)
   onMessage?: (text: string, type?: string, duration?: number) => void; // Used by useKitEditorLogic hook
   onRefreshKitMetadata?: () => Promise<void>; // Targeted refresh for single kit metadata (voice aliases)
+  onSwingSaved?: (kitName: string, swing: number) => void; // The same for swing
   onToggleEditableMode?: (kitName: string) => Promise<void>; // Toggle editable mode - used via useKitEditorLogic hook
   onToggleFavorite?: (
     kitName: string,
@@ -174,6 +175,8 @@ const KitEditor: React.FC<KitEditorAllProps> = (props) => {
         onBpmSaved={props.onBpmSaved}
         onMessage={props.onMessage}
         onPlaySample={logic.playback.handlePlay}
+        onPlaySequencerHit={logic.playback.handleSequencerPlay}
+        onSwingSaved={props.onSwingSaved}
         onVoiceLevelsChange={logic.playback.handleVoiceLevelsChange}
         onVoiceSettingChanged={logic.reloadKit}
         samples={logic.samples}
@@ -187,6 +190,7 @@ const KitEditor: React.FC<KitEditorAllProps> = (props) => {
         slicerDivision={logic.kit?.slicer_division}
         sliceSteps={logic.kit?.slice_steps}
         stepPattern={logic.stepPattern}
+        swing={logic.kit?.swing}
         triggerConditions={logic.triggerConditions}
         voices={logic.kit?.voices}
       />

@@ -1,7 +1,7 @@
+import { KIT_BPM_MAX, KIT_BPM_MIN } from "@romper/shared/kitSettingLimits";
 import React from "react";
 
-import { useLatestRef } from "./useLatestRef";
-import { useSettingSave } from "./useSettingSave";
+import { useKitNumber } from "./useKitNumber";
 
 interface UseBpmParams {
   initialBpm?: number;
@@ -29,71 +29,23 @@ export function useBpm({
   onMessage,
   onSaved,
 }: UseBpmParams) {
-  // S6754 NOSONAR suppressions: both useState calls below are already
-  // destructured as [value, setter] -- the rule fires as a false positive.
-  const [bpmState, setBpmState] = React.useState(initialBpm); // NOSONAR
-  const [isEditing, setIsEditing] = React.useState(false); // NOSONAR
-
-  // The BPM on screen, so wheel nudges each see the one before
-  const latestRef = useLatestRef(bpmState);
-  const kitRef = useLatestRef(kitName);
-
-  // updateKitBpm resolves with success: false on a database failure rather
-  // than rejecting. Either way the last saved BPM goes back and the user is
-  // told (#511). A save doesn't reload the kit, so onSaved patches its copy.
-  const { reset, save } = useSettingSave<string, number>();
-
-  // Show the kit's own BPM when it's reloaded or patched, and when you step
-  // to another kit: two kits can have the same BPM, so a kit change alone
-  // must reset it too (#565)
-  const [shown, setShown] = React.useState({ initialBpm, kitName });
-  if (shown.initialBpm !== initialBpm || shown.kitName !== kitName) {
-    setShown({ initialBpm, kitName });
-    setBpmState(initialBpm);
-  }
-  React.useEffect(() => {
-    reset();
-  }, [initialBpm, kitName, reset]);
-
-  const setBpm = React.useCallback(
-    async (newBpm: number) => {
-      // Nothing to save to, so nothing changes on screen (#543)
-      if (!kitName || !globalThis.electronAPI?.updateKitBpm) return;
-
-      // Validate BPM range
-      const clampedBpm = Math.max(30, Math.min(180, Math.round(newBpm)));
-      const current = latestRef.current;
-      latestRef.current = clampedBpm;
-      setBpmState(clampedBpm);
-
-      await save({
-        current,
-        key: kitName,
-        onSaved: () => onSaved?.(kitName, clampedBpm),
-        report: (saved) => onMessage?.(bpmNotSaved(saved), "error"),
-        restore: (saved) => {
-          // The kit changed while this was saving; its BPM is on screen
-          if (kitRef.current !== kitName) return;
-          latestRef.current = saved;
-          setBpmState(saved);
-        },
-        send: () => globalThis.electronAPI.updateKitBpm(kitName, clampedBpm),
-        value: clampedBpm,
-        what: `the BPM for kit ${kitName}`,
-      });
-    },
-    [kitName, kitRef, latestRef, onMessage, onSaved, save],
-  );
-
-  const validateBpm = React.useCallback((value: number): boolean => {
-    return value >= 30 && value <= 180 && Number.isInteger(value);
-  }, []);
-
+  const [isEditing, setIsEditing] = React.useState(false); // NOSONAR - S6754 false positive
+  const { setValue, validate, value } = useKitNumber({
+    initial: initialBpm,
+    kitName,
+    max: KIT_BPM_MAX,
+    min: KIT_BPM_MIN,
+    notSaved: bpmNotSaved,
+    onMessage,
+    onSaved,
+    send: () => globalThis.electronAPI?.updateKitBpm,
+    what: "the BPM",
+  });
   return {
-    bpm: bpmState,
+    bpm: value,
     isEditing,
-    setBpm,
+    setBpm: setValue,
     setIsEditing,
-    validateBpm,
+    validateBpm: validate,
   };
 }

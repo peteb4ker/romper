@@ -10,6 +10,7 @@ const isOptionalPath = (value: unknown): boolean =>
 /** What each known setting may hold. Anything else is refused (RE-21). */
 const KNOWN_SETTING_CHECKS: Record<KnownSettingKey, (v: unknown) => boolean> = {
   confirmDestructiveActions: (v) => typeof v === "boolean",
+  keepBeat: (v) => typeof v === "boolean",
   localStorePath: isOptionalPath,
   sdCardPath: isOptionalPath,
   themeMode: (v) => v === "dark" || v === "light" || v === "system",

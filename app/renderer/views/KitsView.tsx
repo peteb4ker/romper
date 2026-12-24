@@ -252,6 +252,11 @@ const KitsView: React.FC = () => {
     [updateKit],
   );
 
+  const handleSwingSaved = useCallback(
+    (kitName: string, swing: number) => updateKit(kitName, { swing }),
+    [updateKit],
+  );
+
   // Reload the open kit after its voice names change
   const handleRefreshKitMetadata = useCallback(async () => {
     if (navigation.selectedKit) {
@@ -295,6 +300,7 @@ const KitsView: React.FC = () => {
             onPrevKit={navigation.handlePrevKit}
             onRefreshKitMetadata={handleRefreshKitMetadata}
             onRequestSamplesReload={handleRequestSamplesReload}
+            onSwingSaved={handleSwingSaved}
             onToggleEditableMode={toggleKitEditable}
             onToggleFavorite={toggleKitFavorite}
             onUpdateKitAlias={updateKitAlias}

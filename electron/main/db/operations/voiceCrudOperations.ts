@@ -69,8 +69,9 @@ export function updateVoiceAlias(
 }
 
 /**
- * Update voice sample mode ("first" | "random" | "round-robin"). The mode
- * isn't written to the card, so the kit isn't marked modified (#566).
+ * Update voice sample mode ("first" | "random" | "round-robin" |
+ * "velocity"). The mode isn't written to the card, so the kit isn't marked
+ * modified (#566).
  */
 export function updateVoiceSampleMode(
   dbDir: string,

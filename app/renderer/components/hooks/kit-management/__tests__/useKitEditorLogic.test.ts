@@ -30,6 +30,7 @@ vi.mock("../../sample-management/useSampleManagement", () => ({
 vi.mock("../useKitPlayback", () => ({
   useKitPlayback: vi.fn(() => ({
     handlePlay: vi.fn(),
+    handleSequencerPlay: vi.fn(),
     handleStop: vi.fn(),
     handleWaveformPlayingChange: vi.fn(),
     playbackError: null,
@@ -61,6 +62,7 @@ type VoicePanels = ReturnType<typeof useKitVoicePanels>;
 
 const mockPlayback = (overrides: Partial<Playback> = {}): Playback => ({
   handlePlay: vi.fn(),
+  handleSequencerPlay: vi.fn(),
   handleStop: vi.fn(),
   handleVoiceLevelsChange: vi.fn(),
   handleWaveformPlayingChange: vi.fn(),

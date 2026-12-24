@@ -44,6 +44,13 @@ updates:
       - dependency-name: "@types/react-window"
         update-types:
           - version-update:semver-major
+      # package.json's override gives both copies of node-gyp (ours and
+      # @electron/rebuild's) this tar. They need tar 7: with tar 8 node-gyp
+      # can't unpack the Node headers, so npm ci fails wherever CI has no
+      # cached headers. Remove this rule once both depend on tar 8.
+      - dependency-name: tar
+        update-types:
+          - version-update:semver-major
     groups:
       npm-minor-and-patch:
         update-types:

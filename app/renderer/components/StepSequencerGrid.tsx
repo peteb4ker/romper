@@ -615,7 +615,7 @@ const StepSequencerGrid: React.FC<StepSequencerGridProps> = ({
     strokeRef.current = {
       at,
       id: strokeCount.current,
-      on: !(safeStepPattern[at.voice][at.step] > 0),
+      on: safeStepPattern[at.voice][at.step] <= 0,
       painting: false,
     };
   };

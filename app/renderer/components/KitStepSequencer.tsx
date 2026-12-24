@@ -134,6 +134,42 @@ function modesFromVoices(voices: SequencerVoices): Record<number, SampleMode> {
   return modes;
 }
 
+/** The voices linked as stereo pairs */
+function stereoLinksOf(voices: SequencerVoices): StereoLinks {
+  const linkedSecondaries = new Set<number>();
+  const primaryLabels: Record<number, string> = {};
+  for (const voice of voices ?? []) {
+    if (!voice.stereo_mode || voice.voice_number >= NUM_VOICES) continue;
+    const secondary = voice.voice_number + 1;
+    linkedSecondaries.add(secondary);
+    primaryLabels[voice.voice_number] = `${voice.voice_number}+${secondary}`;
+  }
+  return { linkedSecondaries, primaryLabels };
+}
+
+/** The tempo and swing dials. A carried beat's don't save. */
+function tempoDials(
+  isCarried: boolean,
+  beat: Beat,
+  adjust: (change: Partial<Pick<Beat, "bpm" | "swing">>) => void,
+  bpmLogic: ReturnType<typeof useBpm>,
+  swingLogic: ReturnType<typeof useSwing>,
+) {
+  if (!isCarried) return { bpmLogic, swingLogic };
+  return {
+    bpmLogic: {
+      ...bpmLogic,
+      bpm: beat.bpm,
+      setBpm: (bpm: number) => adjust({ bpm }),
+    },
+    swingLogic: {
+      ...swingLogic,
+      setSwing: (swing: number) => adjust({ swing }),
+      swing: beat.swing,
+    },
+  };
+}
+
 function unmutedVoices(): Record<number, boolean> {
   const mutes: Record<number, boolean> = {};
   for (let i = 1; i <= NUM_VOICES; i++) {
@@ -350,23 +386,10 @@ const KitStepSequencer: React.FC<KitStepSequencerProps> = (props) => {
   );
 
   // Compute stereo-linked voice pairs from voice data
-  const stereoLinks = React.useMemo<StereoLinks>(() => {
-    const linkedSecondaries = new Set<number>();
-    const primaryLabels: Record<number, string> = {};
-
-    if (props.voices) {
-      for (const voice of props.voices) {
-        if (voice.stereo_mode && voice.voice_number < NUM_VOICES) {
-          const secondary = voice.voice_number + 1;
-          linkedSecondaries.add(secondary);
-          primaryLabels[voice.voice_number] =
-            `${voice.voice_number}+${secondary}`;
-        }
-      }
-    }
-
-    return { linkedSecondaries, primaryLabels };
-  }, [props.voices]);
+  const stereoLinks = React.useMemo(
+    () => stereoLinksOf(props.voices),
+    [props.voices],
+  );
 
   // Slicer: per-step slice data, kit-wide division, per-voice settings
   const slicerData = useSliceSteps({
@@ -492,6 +515,14 @@ const KitStepSequencer: React.FC<KitStepSequencerProps> = (props) => {
     if (beat.swing !== swingLogic.swing) void swingLogic.setSwing(beat.swing);
     dropCarried();
   };
+
+  const dials = tempoDials(
+    isCarried,
+    beat,
+    adjustCarried,
+    bpmLogic,
+    swingLogic,
+  );
 
   // Handle trigger condition change — update local state + persist
   const handleConditionChange = React.useCallback(
@@ -751,29 +782,13 @@ const KitStepSequencer: React.FC<KitStepSequencerProps> = (props) => {
                 setKeepBeat && ((keep) => void handleKeepBeatChange(keep)),
               onStarterBeat: handleStarterBeat,
             }}
-            bpmLogic={
-              isCarried
-                ? {
-                    ...bpmLogic,
-                    bpm: beat.bpm,
-                    setBpm: (bpm) => adjustCarried({ bpm }),
-                  }
-                : bpmLogic
-            }
+            bpmLogic={dials.bpmLogic}
             cycleCount={logic.cycleCount}
             isSeqPlaying={logic.isSeqPlaying}
             kitName={props.kitName}
             onShowKeys={() => setKeysOpen(true)}
             setIsSeqPlaying={logic.setIsSeqPlaying}
-            swingLogic={
-              isCarried
-                ? {
-                    ...swingLogic,
-                    setSwing: (swing) => adjustCarried({ swing }),
-                    swing: beat.swing,
-                  }
-                : swingLogic
-            }
+            swingLogic={dials.swingLogic}
           />
           {/* Grid with integrated voice controls on right */}
           <StepSequencerGrid

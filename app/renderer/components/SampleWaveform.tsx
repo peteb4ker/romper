@@ -81,6 +81,13 @@ function computeRms(
   return Math.sqrt(sum / dataArray.length);
 }
 
+/** The sound heard at `now`: the latest that has started */
+function lastStarted(sounds: SlotSound[], now: number): SlotSound | undefined {
+  let latest: SlotSound | undefined;
+  for (const sound of sounds) if (sound.startTime <= now) latest = sound;
+  return latest;
+}
+
 /** Offset and duration (seconds) to play: a region of the buffer, or all of it. */
 function playWindow(
   duration: number,
@@ -322,7 +329,7 @@ const SampleWaveform: React.FC<SampleWaveformProps> = ({
         showStopped();
         return;
       }
-      const heard = soundsRef.current.filter((s) => s.startTime <= now).at(-1);
+      const heard = lastStarted(soundsRef.current, now);
       const buffer = audioBufferRef.current;
       if (heard && buffer) {
         // Report RMS levels for the VU meter

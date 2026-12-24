@@ -98,7 +98,7 @@ const BeatMenu: React.FC<BeatMenuProps> = ({
                   type="checkbox"
                 />
                 <span>
-                  Keep this beat when I change kits
+                  Keep this beat when I change kits{" "}
                   <span className="block text-text-tertiary">
                     Best when each kit has the same instruments on the same
                     voices

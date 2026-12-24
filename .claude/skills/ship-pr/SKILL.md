@@ -9,7 +9,7 @@ Ship PR(s) `$ARGUMENTS`.
 ## Ship
 
 Go in the order given, one at a time: each merge puts every other PR
-behind `main`. Skip PRs labelled `hold` (waiting on a product decision) or
+behind `main`. Skip PRs labelled `hold` (someone asked to wait) or
 `do-not-merge`.
 
 ```sh
@@ -54,7 +54,6 @@ Never merge with `--admin`, merge a held PR, or use "Update branch". If
    rebased tree for each removed export, `ElectronAPI` member and IPC channel.
 5. The description says `Fixes #N` (or `Part of #N`) and lists the siblings
    checked. UI changes include their screenshots and manual text.
-6. If the PR needs a product decision nobody has made (not wording), label
-   it `hold` and ask. Remove the label once it's decided.
+6. The description says which shortcut or behavior choices you made, and why.
 7. On a lockfile conflict, take your side, then run `npm install` and check
    that the overrides survived.

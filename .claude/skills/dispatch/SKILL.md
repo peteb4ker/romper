@@ -30,14 +30,13 @@ Follow CLAUDE.md. Also:
 - Before pushing: npm run typecheck, npm run lint:check, npm run test:fast.
   Take the PR to green CI and 0 new Sonar issues (npm run sonar:pr -- <PR>).
 - Don't merge or arm auto-merge.
-- Stop and report if the diff outgrows the task, a product decision is
-  needed, or it touches the card write, a migration, _save or a release
-  and this prompt didn't say so.
+- Stop and report if the diff outgrows the task, or it touches the card
+  write, a migration, _save or a release and this prompt didn't say so.
 - For an investigation, mark each claim confirmed or inferred, and finish
   with options and a recommendation. Don't write the fix unless asked.
 
 Report: PR and head SHA, CI and Sonar status, what changed, test evidence,
-decisions needed, anything left, worktree path.
+choices made, anything left, worktree path.
 ```
 
 Read the diff yourself before shipping a Haiku or Sonnet PR that touches

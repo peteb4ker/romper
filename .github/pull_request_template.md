@@ -10,7 +10,7 @@
 
 ## Decisions
 
-<!-- A UX or product choice this PR makes (shortcut, behaviour), and where it was decided. Delete if none. -->
+<!-- A UX or product choice this PR makes (shortcut, behaviour), and why. Delete if none. -->
 
 ## Verified
 

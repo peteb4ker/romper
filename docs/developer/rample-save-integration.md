@@ -684,8 +684,8 @@ with the kit. Only fields confirmed by a hardware check can be edited.
 
 ## Decisions for the maintainer
 
-Recommendations, not decisions: each needs the maintainer's sign-off on the epic
-before its stage is built.
+Each stage follows the recommendation unless the maintainer has decided
+otherwise on the epic.
 
 | # | Question | Recommendation |
 |---|---|---|

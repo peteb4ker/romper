@@ -88,7 +88,7 @@ sentence) is fine in a doc that cites the section, as the domain model does.
      `documentation` when our docs disagree with the manual) and a severity
      (`severity:low` unless it breaks what Romper writes);
    - the body links the manual section by anchor and says what Romper does
-     today, in our words. Whether to build it is the maintainer's decision.
+     today, in our words.
 
    Then put the issue number in that row's Notes, which takes it off the
    candidate list. Check `gh issue list --label Q-08 --state all` first,

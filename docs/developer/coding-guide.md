@@ -51,7 +51,6 @@ fill 2 mono voices."
 - Single-key shortcuts ignore presses with Cmd, Ctrl or Alt held
   (`hasCommandModifier`), keys typed in a text field, and keys pressed while
   a modal dialog is open (`isModalDialogOpen`).
-- Choosing a new shortcut is a product decision: ask the maintainer first.
 
 ## IPC and the database
 

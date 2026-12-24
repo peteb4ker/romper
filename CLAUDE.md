@@ -38,9 +38,8 @@ churn in `package-lock.json` unless you're changing dependencies.
 - Write user-facing wording yourself: plain, specific, consistent with the
   UI. It needs no approval, and you may change existing wording, including
   strings marked "approved", updating the tests that pin it.
-- A new shortcut or a change in product behaviour that the task doesn't
-  already settle is the maintainer's decision. Ask once, with a
-  recommendation.
+- Decide open questions about shortcuts and product behaviour yourself too,
+  and say what you chose and why in the PR.
 - Merge with `npm run ship -- <N>` (`ship-pr` skill), not GitHub's "Update
   branch" button. From a desktop-app session, turn on the PR's Auto-fix.
 - Name sessions `💻 <feature> #<PR>` (local) or `☁️ <feature> #<PR>`

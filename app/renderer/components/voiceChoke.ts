@@ -15,12 +15,16 @@
 /** Stops one sound at `atMs` (a performance.now() time), or now. */
 export type StopSound = (atMs?: number) => void;
 
+/** Each voice's live sounds */
 const sounding = new Map<number, Set<StopSound>>();
+
+/** Choked sounds still sounding until the one that chokes them starts */
+const ending = new Set<StopSound>();
 
 /**
  * Register a sound starting on `voice` at `atMs` (performance.now() time,
  * or now), stopping every other sound on the voice as it starts. Returns
- * a release function to call when the sound ends or is stopped.
+ * a release function to call once the sound is over, however it ended.
  */
 export function claimVoice(
   voice: number,
@@ -35,13 +39,26 @@ export function claimVoice(
   // prettier-ignore
   for (const other of [...sounds]) { // NOSONAR - snapshot: stop callbacks may re-enter and change the set
     sounds.delete(other);
+    ending.add(other);
     other(atMs);
   }
   sounds.add(stop);
   const claimed = sounds;
   return () => {
     claimed.delete(stop);
+    ending.delete(stop);
   };
+}
+
+/**
+ * Stop every sound now: playing, scheduled but not yet started, and choked
+ * but not yet ended. The sequencer's Stop (#908).
+ */
+export function silenceAllVoices(): void {
+  const all = [...ending, ...[...sounding.values()].flatMap((s) => [...s])];
+  ending.clear();
+  sounding.clear();
+  for (const stop of all) stop();
 }
 
 /** For tests: how many sounds a voice has registered. */

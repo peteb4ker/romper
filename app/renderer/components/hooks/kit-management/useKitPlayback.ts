@@ -32,6 +32,16 @@ export function useKitPlayback() {
   // playing) and nothing re-renders or resets it.
   const activeSamples = useRef(new Set<string>());
 
+  // Each voice's level (0-100) in the sequencer, as it is now. A preview
+  // plays at it, as the sequencer does (#895).
+  const voiceLevels = useRef<Record<number, number>>({});
+  const handleVoiceLevelsChange = useCallback(
+    (levels: Record<number, number>) => {
+      voiceLevels.current = levels;
+    },
+    [],
+  );
+
   const handlePlay = useCallback(
     (voice: number, slot: number, volume?: number, options?: PlayOptions) => {
       const key = slotKey(voice, slot);
@@ -62,7 +72,7 @@ export function useKitPlayback() {
         // later play
         options,
         playTrigger: state.playTrigger + 1,
-        volume: volume ?? state.volume,
+        volume: volume ?? voiceLevels.current[voice],
       }));
     },
     [slotPlayback],
@@ -92,6 +102,7 @@ export function useKitPlayback() {
   return {
     handlePlay,
     handleStop,
+    handleVoiceLevelsChange,
     handleWaveformPlayingChange,
     playbackError,
     slotPlayback,

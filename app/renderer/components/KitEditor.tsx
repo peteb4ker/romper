@@ -174,6 +174,7 @@ const KitEditor: React.FC<KitEditorAllProps> = (props) => {
         onBpmSaved={props.onBpmSaved}
         onMessage={props.onMessage}
         onPlaySample={logic.playback.handlePlay}
+        onVoiceLevelsChange={logic.playback.handleVoiceLevelsChange}
         onVoiceSettingChanged={logic.reloadKit}
         samples={logic.samples}
         selectedSampleIdx={logic.selectedSampleIdx}

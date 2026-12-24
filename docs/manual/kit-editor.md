@@ -166,7 +166,7 @@ If a gain change can't be saved, the knob goes back to the saved gain and a mess
 Per-sample gain and the [voice volume slider]({{ site.baseurl }}/manual/step-sequencer#voice-volume-and-mute) in the step sequencer serve different purposes:
 
 - **Per-sample gain** adjusts the relative loudness of individual samples within a voice. It is **baked into the WAV file** when you [write to the SD card]({{ site.baseurl }}/manual/syncing), so the Rample hardware plays the sample at the adjusted level
-- **Voice volume** controls the overall playback level of an entire voice during sequencer preview. It is **not saved to the SD card** -- it only affects preview playback in Romper
+- **Voice volume** controls the overall playback level of an entire voice, in the sequencer and when you play a single sample. It is **not saved to the SD card** -- it only affects preview playback in Romper
 
 When both are active during preview, Romper combines them: the sample plays at its gain-adjusted level, then the voice volume scales the output. On hardware, only the baked-in gain applies -- voice volume has no effect on the Rample.
 

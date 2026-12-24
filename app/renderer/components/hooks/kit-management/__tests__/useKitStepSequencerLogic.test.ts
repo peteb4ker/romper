@@ -9,6 +9,7 @@ import {
   vi,
 } from "vitest";
 
+import { claimVoice } from "../../../voiceChoke";
 import {
   SCHEDULE_AHEAD_MS,
   useKitStepSequencerLogic,
@@ -214,6 +215,22 @@ describe("useKitStepSequencerLogic", () => {
 
       expect(mockWorker.postMessage).toHaveBeenCalledWith({ type: "STOP" });
     });
+  });
+
+  it("[UC-30] silences every voice when playback stops (#908)", () => {
+    const { result } = renderHook(() =>
+      useKitStepSequencerLogic(getDefaultParams()),
+    );
+    act(() => result.current.setIsSeqPlaying(true));
+    const stops = [1, 2, 3, 4].map((voice) => {
+      const stop = vi.fn();
+      claimVoice(voice, stop);
+      return stop;
+    });
+
+    act(() => result.current.setIsSeqPlaying(false));
+
+    for (const stop of stops) expect(stop.mock.calls).toEqual([[]]);
   });
 
   describe("Sample Triggering", () => {

@@ -16,11 +16,9 @@ import { getSharedAudioContext } from "../utils/sharedAudioContext";
 import { useLatestRef } from "./hooks/shared/useLatestRef";
 import { clearVoiceLevel, setVoiceLevel } from "./led-icon/audioLevels";
 import { bufferForVoice } from "./monoMixdown";
+import { type SampleSound, startSound } from "./sampleSound";
 import { claimVoice } from "./voiceChoke";
 import { useWaveformPainter } from "./waveformDrawing";
-
-// Short gain ramp at slice edges and on choke, so slices don't click
-const ANTI_CLICK_SECONDS = 0.002;
 
 interface SampleWaveformProps {
   /**
@@ -66,21 +64,6 @@ function computeRms(
   return Math.sqrt(sum / dataArray.length);
 }
 
-/** Gain envelope with short fades at both ends of a slice, so it doesn't click. */
-function createSliceEnvelope(
-  ctx: BaseAudioContext,
-  startTime: number,
-  playLength: number,
-): GainNode {
-  const envelope = ctx.createGain();
-  const fade = Math.min(ANTI_CLICK_SECONDS, playLength / 4);
-  envelope.gain.setValueAtTime(0, startTime);
-  envelope.gain.linearRampToValueAtTime(1, startTime + fade);
-  envelope.gain.setValueAtTime(1, startTime + playLength - fade);
-  envelope.gain.linearRampToValueAtTime(0, startTime + playLength);
-  return envelope;
-}
-
 /** Offset and duration (seconds) to play: a region of the buffer, or all of it. */
 function playWindow(
   duration: number,
@@ -93,94 +76,6 @@ function playWindow(
     Math.min(region.length * duration, duration - offset),
   );
   return { offset, playLength };
-}
-
-/**
- * Disconnect a source whose stop is scheduled, once it has ended. Touches only
- * the source's own node: no state or refs, which a newer source may own.
- * `onended` is the normal route; a source stopped before its own start may not
- * fire it in every engine, so a timer past the stop time disconnects as well
- * (disconnecting twice is harmless).
- */
-function releaseSourceAfterStop(
-  source: AudioBufferSourceNode,
-  ctx: BaseAudioContext,
-  stopTime: number,
-): void {
-  const release = () => {
-    try {
-      source.disconnect();
-    } catch {
-      // Already disconnected
-    }
-  };
-  source.onended = release;
-  setTimeout(release, (stopTime - ctx.currentTime) * 1000 + 100);
-}
-
-/** Start a source now, at a scheduled time, or for a region only. */
-function startSource(
-  source: AudioBufferSourceNode,
-  ctx: BaseAudioContext,
-  startTime: number,
-  window?: { offset: number; playLength: number },
-): void {
-  if (window) {
-    source.start(startTime, window.offset, window.playLength);
-  } else if (startTime > ctx.currentTime) {
-    source.start(startTime);
-  } else {
-    source.start();
-  }
-}
-
-/**
- * Stop a playing source at `stopAt` (context time, or now). Slice sources
- * fade out over a few ms instead of cutting, so they don't click.
- */
-function stopSource(
-  source: AudioBufferSourceNode,
-  envelope: GainNode | null,
-  ctx: BaseAudioContext | null,
-  stopAt?: number,
-): void {
-  // Clear onended BEFORE stop() to prevent the stale callback from
-  // firing asynchronously and corrupting state for a newly started source.
-  source.onended = null;
-  const t = ctx ? Math.max(ctx.currentTime, stopAt ?? 0) : 0;
-  if (!envelope || !ctx) {
-    // A stop in the future (a choke scheduled ahead of the next hit) must
-    // keep sounding until then: disconnect() would end it now (#891).
-    const pending = ctx !== null && t > ctx.currentTime;
-    try {
-      source.stop(t);
-    } catch {
-      // Ignore stop errors
-    }
-    if (pending) {
-      releaseSourceAfterStop(source, ctx, t);
-    } else {
-      source.disconnect();
-    }
-    return;
-  }
-  try {
-    if (envelope.gain.cancelAndHoldAtTime) {
-      envelope.gain.cancelAndHoldAtTime(t);
-    } else {
-      envelope.gain.cancelScheduledValues(t);
-      envelope.gain.setValueAtTime(envelope.gain.value, t);
-    }
-    envelope.gain.linearRampToValueAtTime(0, t + ANTI_CLICK_SECONDS);
-    source.onended = () => {
-      source.disconnect();
-      envelope.disconnect();
-    };
-    source.stop(t + ANTI_CLICK_SECONDS);
-  } catch {
-    source.disconnect();
-    envelope.disconnect();
-  }
 }
 
 /**
@@ -231,11 +126,8 @@ const SampleWaveform: React.FC<SampleWaveformProps> = ({
   const [fileChanges, setFileChanges] = useState(0);
   // The file the loaded audio is from, once known
   const loadedSourceRef = useRef(sampleSource ?? null);
-  const sourceRef = useRef<AudioBufferSourceNode | null>(null);
-  // Per-source envelope used for region (slice) playback anti-click fades
-  const envelopeRef = useRef<GainNode | null>(null);
-  // Releases this component's sound from the voice-choke registry
-  const releaseVoiceRef = useRef<(() => void) | null>(null);
+  // The sound this slot started last, until it ends or is stopped
+  const soundRef = useRef<null | SampleSound>(null);
   const animationRef = useRef<null | number>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const gainNodeRef = useRef<GainNode | null>(null);
@@ -338,14 +230,10 @@ const SampleWaveform: React.FC<SampleWaveformProps> = ({
   // when the next scheduled sound starts, instead of leaving a gap before it.
   const stopPlayback = useCallback(
     (stopAt?: number) => {
-      const source = sourceRef.current;
-      if (source) {
-        stopSource(source, envelopeRef.current, audioCtxRef.current, stopAt);
-        sourceRef.current = null;
-        envelopeRef.current = null;
-      }
-      releaseVoiceRef.current?.();
-      releaseVoiceRef.current = null;
+      // It stays in the voice-choke registry until it has gone quiet, so
+      // Stop can still silence it (#908)
+      soundRef.current?.stop(stopAt);
+      soundRef.current = null;
       setIsPlaying(false);
       showPlayhead(null);
       clearVoiceLevel(voiceNumber);
@@ -395,7 +283,7 @@ const SampleWaveform: React.FC<SampleWaveformProps> = ({
     // Sequencer triggers are scheduled slightly ahead on a steady timeline
     // (performance.now() ms); convert to this context's clock
     const startTime = toContextTime(ctx, playOptions?.startAt);
-    // Stop any previous playback (clears stale onended) as this one starts
+    // Stop any previous playback as this one starts
     stopPlayback(startTime);
     // Snapshot current stopTrigger so the stop effect won't kill this
     // freshly started source if both triggers changed in the same batch.
@@ -407,8 +295,6 @@ const SampleWaveform: React.FC<SampleWaveformProps> = ({
         // Nothing more to do; onstatechange has logged it
       });
     }
-    const source = ctx.createBufferSource();
-    source.buffer = playBuffer;
     // Volume gain and VU meters are created once per context and reused.
     // Creating meters per trigger leaked thousands of connected nodes a
     // minute under the sequencer (RE-14). Meters show what plays, so
@@ -445,41 +331,36 @@ const SampleWaveform: React.FC<SampleWaveformProps> = ({
     const sampleGain = Math.pow(10, (gainDb ?? 0) / 20); // dB to linear
     gainNodeRef.current.gain.setValueAtTime(voiceGain * sampleGain, startTime);
 
-    // Region (slice) playback: offset + duration, with an anti-click envelope
+    // Region (slice) playback: offset + duration
     const playRegion = playOptions?.region;
     const { offset, playLength } = playWindow(playBuffer.duration, playRegion);
-    if (playRegion) {
-      const envelope = createSliceEnvelope(ctx, startTime, playLength);
-      source.connect(envelope);
-      envelope.connect(gainNodeRef.current);
-      envelopeRef.current = envelope;
-    } else {
-      source.connect(gainNodeRef.current);
-    }
-
-    startSource(
-      source,
+    const sound = startSound({
+      buffer: playBuffer,
       ctx,
+      destination: gainNodeRef.current,
+      onEnded: () => {
+        soundRef.current = null;
+        setIsPlaying(false);
+        showPlayhead(null);
+        clearVoiceLevel(voiceNumber);
+        if (animationRef.current) cancelAnimationFrame(animationRef.current);
+      },
+      onReleased: () => releaseVoice(),
+      region: playRegion ? { offset, playLength } : undefined,
       startTime,
-      playRegion ? { offset, playLength } : undefined,
-    );
-    sourceRef.current = source;
+    });
+    soundRef.current = sound;
     // The voice is monophonic: this sound stops anything else on it,
     // whichever slot or component started it (and is stopped in turn)
-    const sliceEnvelopeForChoke = envelopeRef.current;
     const releaseVoice = claimVoice(
       voiceNumber,
       (atMs) => {
         const at = toContextTime(ctx, atMs);
-        if (sourceRef.current === source) {
-          stopPlayback(at);
-        } else {
-          stopSource(source, sliceEnvelopeForChoke, ctx, at);
-        }
+        if (soundRef.current === sound) stopPlayback(at);
+        else sound.stop(at);
       },
       playOptions?.startAt,
     );
-    releaseVoiceRef.current = releaseVoice;
     setIsPlaying(true);
     function animate() {
       if (!playBuffer) return;
@@ -510,17 +391,6 @@ const SampleWaveform: React.FC<SampleWaveformProps> = ({
       }
     }
     animate();
-    const sliceEnvelope = envelopeRef.current;
-    source.onended = () => {
-      // Release the finished source and its slice envelope from the graph
-      source.disconnect();
-      sliceEnvelope?.disconnect();
-      releaseVoice();
-      setIsPlaying(false);
-      showPlayhead(null);
-      clearVoiceLevel(voiceNumber);
-      if (animationRef.current) cancelAnimationFrame(animationRef.current);
-    };
   }, [playTrigger, playBuffer]); // eslint-disable-line react-hooks/exhaustive-deps -- stopTrigger read for snapshot only, not as a dependency
 
   // Stop playback when stopTrigger changes (voice choke or manual stop)

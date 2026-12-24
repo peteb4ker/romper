@@ -81,7 +81,7 @@ tell which sections changed. Read the text on the page.
 | Settings › SLICER | [#VhwOTqd](https://squarp.net/rample/manual/#VhwOTqd) | `28798e2914a2` | 2026-10-08 | mirrors, documents | UC-33 |  | A device setting with EXP; Romper keeps a division per kit and has no EXP. Stored once, in `_save/settings.rpl` (`slicer_quantize_postv200`), not per kit; still to check on hardware (#617). |
 | Settings › LAYER | [#VhwOTqd](https://squarp.net/rample/manual/#VhwOTqd) | `b09db9e76169` | 2026-10-08 | mirrors | UC-32 |  | The device's default layer mode; see Layers. Stored as `layerMode` in `_save/settings.rpl`. |
 | Settings › ASSIGN | [#VhwOTqd](https://squarp.net/rample/manual/#VhwOTqd) | `fda9df959200` | 2026-10-08 | none |  |  | Stored as `assign` in `_save/settings.rpl`; see Assign a CV input (#786). |
-| Settings › ANTICLIC | [#VhwOTqd](https://squarp.net/rample/manual/#VhwOTqd) | `b0b286cf7b4b` | 2026-10-08 | none |  |  | Previews don't fade samples in or out. |
+| Settings › ANTICLIC | [#VhwOTqd](https://squarp.net/rample/manual/#VhwOTqd) | `b0b286cf7b4b` | 2026-10-08 | none |  |  | Previews fade only slices and sounds that are cut off. |
 | Settings › VUMETER | [#VhwOTqd](https://squarp.net/rample/manual/#VhwOTqd) | `ec92ab85b78e` | 2026-10-08 | none |  |  | Not a gap: the device's display. |
 | Settings › FLIP | [#VhwOTqd](https://squarp.net/rample/manual/#VhwOTqd) | `67ab07c72014` | 2026-10-08 | none |  |  | Not a gap: the device's display. |
 | Settings › AUTOSAVE | [#VhwOTqd](https://squarp.net/rample/manual/#VhwOTqd) | `7852ff312298` | 2026-10-08 | none |  |  | Stored as `autosave` in `_save/settings.rpl`; the last kit is recorded by an empty `autosave_<kit>.rpl` (inferred, #786). |

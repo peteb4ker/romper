@@ -88,13 +88,20 @@ describe("useKitPlayback", () => {
     expect(slotOf(result, "1:0").volume).toBe(50);
   });
 
-  it("keeps a volume until a play gives another", () => {
+  it("[UC-29] [UC-32] previews at the voice's level now, not the level last played (#895)", () => {
     const { result } = renderHook(() => useKitPlayback());
     act(() => {
-      result.current.handlePlay(1, 0, 60);
-      result.current.handlePlay(1, 0);
+      result.current.handleVoiceLevelsChange({ 1: 60, 2: 90 });
+      result.current.handlePlay(1, 0); // never played by the sequencer
     });
     expect(slotOf(result, "1:0").volume).toBe(60);
+
+    act(() => {
+      result.current.handlePlay(1, 0, 60); // the sequencer plays it
+      result.current.handleVoiceLevelsChange({ 1: 0, 2: 90 });
+      result.current.handlePlay(1, 0);
+    });
+    expect(slotOf(result, "1:0").volume).toBe(0);
   });
 
   it("chokes other playing samples on the same voice", () => {

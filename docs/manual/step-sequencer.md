@@ -32,7 +32,7 @@ The sequencer is a **4-row, 16-step grid** representing one bar of 16th notes:
 
 On the left side of the sequencer:
 
-- **Play/Stop button** -- Start or stop playback (or press `Space`). The button glows orange while playing
+- **Play/Stop button** -- Start or stop playback (or press `Space`). The button glows orange while playing. Stopping silences every voice at once, including long samples that are still ringing
 - **BPM control** -- Set the tempo (30--180 BPM). Type a value, scroll over the field, or use the up/down arrow keys; hold Shift to change it by 10
 - **Loop indicator** -- Four dots show which of four loops is playing. Trigger conditions (see below) count these loops
 
@@ -111,7 +111,7 @@ Slicing works together with everything else: trigger conditions still decide *wh
 
 ![Voice controls]({{ site.baseurl }}/images/manual/voice-controls.png){: .img-left}
 
-Each voice has a **Level** slider on the right side of its row, with its value beside it. Drag the slider to adjust that voice's playback volume (0--100%). Level changes are saved to the kit.
+Each voice has a **Level** slider on the right side of its row, with its value beside it. Drag the slider to adjust that voice's playback volume (0--100%). It applies to the sequencer and to samples you play from the kit editor, from the next sample played. Level changes are saved to the kit.
 
 **Note**: Voice volume only affects preview playback in Romper -- it is **not written to the SD card** during sync. If you need volume adjustments that carry over to the Rample hardware, use the per-sample [gain control]({{ site.baseurl }}/manual/kit-editor#gain-control) in the Kit Editor, which is baked into each WAV file on sync.
 

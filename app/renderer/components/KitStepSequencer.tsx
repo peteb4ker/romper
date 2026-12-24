@@ -27,6 +27,7 @@ import {
 } from "./hooks/kit-management/useSlicerEditor";
 import {
   type Sequence,
+  sequenceAt,
   sequenceOf,
   toSnapshot,
   usesB,
@@ -49,6 +50,7 @@ import { useSequenceOrder } from "./hooks/shared/useSequenceOrder";
 import { useSettingSave } from "./hooks/shared/useSettingSave";
 import { useSliceSteps } from "./hooks/shared/useSliceSteps";
 import { useSwing } from "./hooks/shared/useSwing";
+import { useSwingHint } from "./hooks/shared/useSwingHint";
 import { useTimeouts } from "./hooks/shared/useTimeouts";
 import SequenceBar from "./SequenceBar";
 import { SequencerKeysOverlay } from "./SequencerHelp";
@@ -678,6 +680,17 @@ const KitStepSequencer: React.FC<KitStepSequencerProps> = (props) => {
     swingLogic,
   );
 
+  const setSwing = useSwingHint({
+    kitName,
+    onMessage,
+    samples: props.samples,
+    setSwing: dials.swingLogic.setSwing,
+    stepPatterns: Array.from(
+      beat.order,
+      (_, bar) => sequences[sequenceAt(beat.order, bar)].stepPattern,
+    ),
+  });
+
   const handleSliceSettingSaved = React.useCallback(
     (edited?: KitEdit) => void onVoiceSettingChanged?.(edited),
     [onVoiceSettingChanged],
@@ -959,7 +972,7 @@ const KitStepSequencer: React.FC<KitStepSequencerProps> = (props) => {
               kitName={props.kitName}
               onShowKeys={() => setKeysOpen(true)}
               setIsSeqPlaying={logic.setIsSeqPlaying}
-              swingLogic={dials.swingLogic}
+              swingLogic={{ ...dials.swingLogic, setSwing }}
             />
             <SequenceBar
               follow={follow}

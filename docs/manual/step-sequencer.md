@@ -53,7 +53,7 @@ Above the grid:
 
 - **Play/Stop button** -- Start or stop playback (or press `Space`). The button glows orange while playing. Stopping silences every voice at once, including long samples that are still ringing
 - **BPM control** -- Set the tempo (30--180 BPM). Type a value, scroll over the field, or use the up/down arrow keys; hold Shift to change it by 10
-- **Swing** -- How late every second step plays, from 50 (straight) to 75. Around 54 to 58 is a light shuffle, and 66 is close to triplets. The pads that play late move to the right with it. It's saved with the kit
+- **Swing** -- How late the even steps (2, 4, 6 and so on) play, from 50 (straight) to 75. Around 54 to 58 is a light shuffle, and 66 is close to triplets. The pads that play late move to the right with it. A beat with hits only on odd steps sounds the same at any swing, and a message says so when you turn it up. It's saved with the kit
 - **Beat** -- [Starter beats, clear, and keeping a beat](#starter-beats) from kit to kit
 
 ## Sequences A and B
@@ -66,13 +66,13 @@ A kit has two sequences, **A** and **B**, and an order to play them in. Use B fo
 - **Copy A to B** -- Replaces B with a copy of A. While you're looking at B, the button reads **Copy B to A**
 - **Order** -- Each letter is one bar, and the bar that's playing lights up. A new order starts at the next bar
 
-| Order | Plays |
-|-------|-------|
-| **A** (default) | A every bar |
-| **B** | B every bar |
-| **ABAB** | A and B in turn |
-| **AABB** | A twice, then B twice |
-| **AAAB** | A three times, then B |
+| Order           | Plays                 |
+| --------------- | --------------------- |
+| **A** (default) | A every bar           |
+| **B**           | B every bar           |
+| **ABAB**        | A and B in turn       |
+| **AABB**        | A twice, then B twice |
+| **AAAB**        | A three times, then B |
 
 - **Follow** -- Shows whichever sequence is playing. It's off by default, so the grid doesn't change while you're editing it
 
@@ -132,7 +132,7 @@ Round-robin and random modes are powerful for creating realistic drum patterns -
 
 ## Slicer
 
-The slicer plays **parts of a long sample** from each step -- a drum break, a vocal phrase, a chord progression -- the same way the Rample plays a slice when an external sequencer sends it *start point* and *length* (CC x4 and CC x5).
+The slicer plays **parts of a long sample** from each step -- a drum break, a vocal phrase, a chord progression -- the same way the Rample plays a slice when an external sequencer sends it _start point_ and _length_ (CC x4 and CC x5).
 
 **To slice a sample:**
 
@@ -163,7 +163,7 @@ On a slice row, clicking a lit step **selects** it; clicking the selected step a
 - **Random slice each time** (right-click, or `R`) makes a step pick a new slice every time it plays, shown as a dice on the step, so the pattern never repeats exactly.
 - **Vary length** (also in the ▾ menu) makes rolls and random steps pick a random length too, up to the length you choose.
 
-Slicing works together with everything else: the steps still decide *when* the voice plays, and the sample mode (1st / Rnd / R-R / Vel) still decides *which* slot plays -- the slice is then taken from that slot. Sample mode **Rnd** plus random slices gives the most surprising results.
+Slicing works together with everything else: the steps still decide _when_ the voice plays, and the sample mode (1st / Rnd / R-R / Vel) still decides _which_ slot plays -- the slice is then taken from that slot. Sample mode **Rnd** plus random slices gives the most surprising results.
 
 **Note**: Like the rest of the sequencer, slicing is a preview inside Romper. It is not written to the SD card. To play slices on the Rample, sequence **start point** (CC x4) and **length** (CC x5) from your external sequencer, with SLICER set to the same division.
 
@@ -213,22 +213,22 @@ Then try the voices' settings. If the snare has a quiet sample first and a loud 
 
 ## Keyboard Shortcuts
 
-| Action | Shortcut |
-|--------|----------|
-| Show/hide sequencer | `S` |
-| Play / stop | `Space` |
-| Toggle step | `Enter` |
-| Change a step's strength | `A`, or `Shift`+click |
-| Turn several steps on or off | Drag |
-| Show sequence A / B | `1` / `2` |
-| Step options (strength, slice) | `C`, or right-click |
-| Navigate steps | Arrow keys |
-| Undo / redo a step or slice edit | `Cmd+Z` / `Cmd+Shift+Z` (`Ctrl+Z` / `Ctrl+Y`) |
-| Close step options, then the slicer, then the kit | `Escape` |
-| All sequencer shortcuts | `?` |
-| Previous / next slice (slice rows) | `[` / `]` |
-| Shorter / longer slice (slice rows) | `{` / `}` |
-| Random slice each time (slice rows) | `R` |
-| Lock step (slice rows) | `L` |
-| Roll slices (slice rows) | `D` |
-| Undo the last roll | `Cmd+Z` / `Ctrl+Z` |
+| Action                                            | Shortcut                                      |
+| ------------------------------------------------- | --------------------------------------------- |
+| Show/hide sequencer                               | `S`                                           |
+| Play / stop                                       | `Space`                                       |
+| Toggle step                                       | `Enter`                                       |
+| Change a step's strength                          | `A`, or `Shift`+click                         |
+| Turn several steps on or off                      | Drag                                          |
+| Show sequence A / B                               | `1` / `2`                                     |
+| Step options (strength, slice)                    | `C`, or right-click                           |
+| Navigate steps                                    | Arrow keys                                    |
+| Undo / redo a step or slice edit                  | `Cmd+Z` / `Cmd+Shift+Z` (`Ctrl+Z` / `Ctrl+Y`) |
+| Close step options, then the slicer, then the kit | `Escape`                                      |
+| All sequencer shortcuts                           | `?`                                           |
+| Previous / next slice (slice rows)                | `[` / `]`                                     |
+| Shorter / longer slice (slice rows)               | `{` / `}`                                     |
+| Random slice each time (slice rows)               | `R`                                           |
+| Lock step (slice rows)                            | `L`                                           |
+| Roll slices (slice rows)                          | `D`                                           |
+| Undo the last roll                                | `Cmd+Z` / `Ctrl+Z`                            |

@@ -6,13 +6,21 @@ const house = STARTER_BEATS.find((b) => b.id === "four-on-the-floor")!;
 const lit = (row: number[]) => row.flatMap((v, i) => (v > 0 ? [i] : []));
 const KICK = [0, 4, 8, 12];
 const SNARE = [4, 12];
-const HAT = [2, 6, 10, 14];
+const HAT = [2, 3, 6, 7, 10, 11, 14, 15];
 
 describe("[UC-30] starter beats", () => {
   it.each(STARTER_BEATS)("$name has one bar per part", ({ parts }) => {
     for (const bar of Object.values(parts)) {
       expect(bar).toMatch(/^[.oxX]{16}$/);
     }
+  });
+
+  // On one of the parts every kit is likely to have, not percussion
+  it.each(STARTER_BEATS)("$name has hits for swing to move", ({ parts }) => {
+    const { hat = "", kick = "", snare = "" } = parts;
+    expect([kick, snare, hat].some((bar) => /^(..)*.[oxX]/.test(bar))).toBe(
+      true,
+    );
   });
 
   it("gives unnamed voices kick, snare, hat and percussion in order", () => {

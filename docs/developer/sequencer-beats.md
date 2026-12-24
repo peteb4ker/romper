@@ -55,7 +55,9 @@ hardware.
 
 `kits.swing`, 50 (straight) to 75: where the second sixteenth of each pair
 falls, as a percentage of the pair. The worker's clock stays straight and the
-engine delays the even-numbered steps.
+engine delays the even-numbered steps. A beat with hits only on
+odd steps can't swing, so `useSwingHint` says so once per kit, and every
+starter beat has hits on even steps.
 
 ## Editing
 

@@ -39,11 +39,12 @@ Built with modern web technologies (**Electron**, **React**, **TypeScript**, **D
 ### 🔊 **Audio Preview and Step Sequencer**
 - Play samples directly in the app without loading them on hardware, with a waveform for each
 - **XOX-style step sequencer**: 16 steps across all 4 voices, 30–180 BPM
-- **Trigger conditions** (1:2 through 4:4) make a step fire only on some loops, for patterns up to 64 steps long
+- **Sequences A and B** with a play order, such as AAAB for a fill every fourth bar
+- **The beat keeps playing** while you step from kit to kit, and changes over at the next bar
 - **Sample modes** per voice: always the first sample, random, or round-robin through the voice's layers
 - **Slicer**: cut a long sample into Rample-style slices (/8 to /128) and choose a slice for each step. **Roll** randomizes slices, **Lock** keeps the steps you like, and a step can pick a new slice every time it plays
-- Per-voice **level** and **mute**; a linked stereo pair plays as one row
-- **Undo** for step, condition and slice edits; patterns, conditions and slices are saved with each kit
+- Per-voice **level**, **mute** and **solo**, and a button that tries the next sample in the beat; a linked stereo pair plays as one row
+- **Undo** for step and slice edits; both sequences and their slices are saved with each kit
 
 The sequencer is a preview: it isn't written to the SD card. See the [Step Sequencer manual page](https://peteb4ker.github.io/romper/manual/step-sequencer).
 

@@ -27,7 +27,7 @@ async function refuseSaves(app: ElectronApplication, channel: string) {
   }, channel);
 }
 
-// #511: a step, condition, BPM, slice, slice division or slicer setting that
+// #511: a step, play order, BPM, slice, slice division or slicer setting that
 // main didn't save used to snap back (or stay on screen) with nothing said.
 // Each now goes back to what was saved, and one message says so.
 test.describe("[UC-36] Sequencer edits that aren't saved say so (#511)", () => {
@@ -35,7 +35,7 @@ test.describe("[UC-36] Sequencer edits that aren't saved say so (#511)", () => {
     expectedMessages: {
       "a refused save is an error toast, mirrored to the console": {
         pattern:
-          /Couldn't (save the (steps|trigger conditions|BPM|slices|slice division)|turn slicing (on|off) for voice \d)\b.*Try again\./,
+          /Couldn't (save the (steps|play order|BPM|slices|slice division)|turn slicing (on|off) for voice \d)\b.*Try again\./,
       },
     },
   });
@@ -67,9 +67,9 @@ test.describe("[UC-36] Sequencer edits that aren't saved say so (#511)", () => {
     if (testEnv) await cleanupE2EFixture(testEnv);
   });
 
-  test("[UC-30] [UC-31] a step, condition or BPM that isn't saved goes back", async () => {
+  test("[UC-30] [UC-31] a step, play order or BPM that isn't saved goes back", async () => {
     await refuseSaves(electronApp, "update-step-pattern");
-    await refuseSaves(electronApp, "update-trigger-conditions");
+    await refuseSaves(electronApp, "update-kit-sequence-order");
     await refuseSaves(electronApp, "update-kit-bpm");
     const errors = window.locator('[data-testid="message-error"]');
 
@@ -86,18 +86,16 @@ test.describe("[UC-36] Sequencer edits that aren't saved say so (#511)", () => {
     await expect(step).toHaveAttribute("aria-pressed", wasOn ?? "false");
     await expect(errors).toHaveCount(1);
 
-    // Trigger condition: set step 6 of voice 3 to play every other loop
-    await step.click({ button: "right" });
-    await window.locator('[data-testid="condition-option-1:2"]').click();
+    // Play order: A three times, then B
+    const order = window.getByTestId("sequence-order-AAAB");
+    await order.click();
 
     await expect(
       window.getByText(
-        "Couldn't save the trigger conditions, so they're back as they were. Try again.",
+        "Couldn't save the play order, so it's back to A. Try again.",
       ),
     ).toBeVisible();
-    await expect(
-      window.locator('[data-testid="seq-condition-2-5"]'),
-    ).toHaveCount(0);
+    await expect(order).toHaveAttribute("aria-pressed", "false");
 
     // BPM: three nudges up, all refused, give one message
     const bpm = window.locator('[data-testid="bpm-input"]');

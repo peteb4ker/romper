@@ -261,9 +261,10 @@ to skip them (RE-09).
   for kits imported at setup), `locked` (scan and kit delete respect it,
   but nothing in the UI sets it), `is_favorite`, and
   `modified_since_sync`.
-- Each kit stores its step-sequencer pattern (`step_pattern`), A:B trigger
-  conditions (`trigger_conditions`), both JSON, `bpm` and `swing`.
-- The sequencer slicer adds per-step slice data (`slice_steps`, JSON, in
+- Each kit stores two step-sequencer patterns, A and B (`step_pattern` and
+  `step_pattern_b`, JSON), the order they play in (`sequence_order`), `bpm`
+  and `swing`. See [step-grid.md](step-grid.md).
+- The sequencer slicer adds per-step slice data (`slice_steps` and `slice_steps_b`, JSON, in
   ticks of 384 per sample so the kit-wide `slicer_division` can change
   without losing data) and per-voice `slice_*` settings. See
   [step-sequencer-slicer.md](step-sequencer-slicer.md).

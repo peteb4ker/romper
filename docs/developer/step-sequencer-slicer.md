@@ -9,6 +9,10 @@ implementation_status: implemented on branch claude/inspiring-cray-avt5kh (Phase
 
 # PRD: Step Sequencer Slicer
 
+Sequences A and B have since replaced trigger conditions, and each has its own
+slices (`slice_steps` and `slice_steps_b`). See
+[`step-grid.md`](step-grid.md). The text below is as first specified.
+
 ## Overview
 
 Add a **slicer** to the step sequencer. A long sample (a drum break, a

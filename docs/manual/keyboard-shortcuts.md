@@ -67,15 +67,16 @@ In a read-only kit, the slash key rescans the kit, the same as **Scan Kit**. In 
 | Toggle current step | `Enter` |
 | Change the current step's strength (normal, hard, soft) | `A`, or `Shift`+click a step |
 | Turn several steps on or off | Drag across them |
-| Step options: strength, trigger condition and slice | `C` (or the context-menu key, or `Shift+F10`) |
+| Show sequence A / B | `1` / `2` |
+| Step options: strength and slice | `C` (or the context-menu key, or `Shift+F10`) |
 | Navigate between steps | Arrow keys |
-| Undo / redo a step, condition or slice edit | `Cmd+Z` / `Cmd+Shift+Z` (macOS), `Ctrl+Z` / `Ctrl+Y` (Windows/Linux) |
+| Undo / redo a step or slice edit | `Cmd+Z` / `Cmd+Shift+Z` (macOS), `Ctrl+Z` / `Ctrl+Y` (Windows/Linux) |
 | Close the step options, then the slicer, then the kit | `Escape` |
 | Show all sequencer shortcuts | `?` |
 
 While the sequencer is showing, `Space` plays and stops it, as in a DAW, unless a button or field has focus. When the grid is focused, the arrow keys move between steps in the 4x16 grid and `Enter` toggles the step under the cursor.
 
-Step, condition, slice and roll edits go into the kit's undo history alongside sample edits, and you can undo them in locked kits too. Other sequencer settings, such as BPM, swing, level and sample mode, can't be undone. Quick repeated edits to one step, such as scrolling through slices, undo in one go.
+Step, slice and roll edits go into the kit's undo history alongside sample edits, and you can undo them in locked kits too. Other sequencer settings, such as BPM, swing, play order, level and sample mode, can't be undone. Quick repeated edits to one step, such as scrolling through slices, undo in one go.
 
 ### Slicer
 
@@ -88,7 +89,7 @@ These work on a step in a row with slice mode (✂) turned on. Everything they d
 | Random slice each time on / off | `R` |
 | Lock on / off (rolls skip it) | `L` |
 | Roll the row | `D` |
-| Undo the last roll (or a step, condition or slice edit) | `Cmd+Z` / `Ctrl+Z` |
+| Undo the last roll (or a step or slice edit) | `Cmd+Z` / `Ctrl+Z` |
 | Change slice / length with the mouse | Scroll wheel / Shift + scroll wheel over the step |
 | Play a span without assigning it | `Option` (macOS) / `Alt` (Windows/Linux) + click or drag on the waveform |
 

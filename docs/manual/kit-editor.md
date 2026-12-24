@@ -182,7 +182,7 @@ Click the **play icon** on any sample row to hear it. While it plays, the icon b
 
 The step sequencer lets you audition all four voices together in a rhythmic pattern. Program a looping 16-step sequence to hear how your kit's samples work together before syncing to the Rample. Toggle it with the **Show/Hide Sequencer** button at the bottom of the kit view, or press `S`.
 
-See the full [Step Sequencer]({{ site.baseurl }}/manual/step-sequencer) guide for details on the grid, transport controls, trigger conditions, sample selection modes, voice volume/mute, and a walkthrough example.
+See the full [Step Sequencer]({{ site.baseurl }}/manual/step-sequencer) guide for details on the grid, transport controls, sequences A and B, sample selection modes, voice volume, mute and solo, and a walkthrough example.
 
 ## On the Rample
 
@@ -206,13 +206,13 @@ You don't need to return to the Kit Browser to switch kits. Use:
 - **Previous kit**: `,` (comma) key or the left arrow in the header
 - **Next kit**: `.` (period) key or the right arrow in the header
 
-Kits come in slot order (A0, A1, ... B0), whatever search or filter you set in the Kit Browser. This lets you quickly compare kits one after another.
+Kits come in slot order (A0, A1, ... B0), whatever search or filter you set in the Kit Browser. This lets you quickly compare kits one after another. If the [step sequencer]({{ site.baseurl }}/manual/step-sequencer#changing-kits-while-playing) is playing, it plays on.
 
 ## Undo and Redo
 
 Press `Cmd+Z` (`Ctrl+Z`) to undo and `Cmd+Shift+Z` (`Ctrl+Y`) to redo, or use **Edit > Undo** and **Edit > Redo**. Undo covers:
 
 - Adding, deleting and moving samples (in an editable kit)
-- Step, trigger condition and slice edits in the [step sequencer]({{ site.baseurl }}/manual/step-sequencer)
+- Step and slice edits in the [step sequencer]({{ site.baseurl }}/manual/step-sequencer)
 
 Gain, kit and voice names, the Locked/Editable switch and stereo links aren't undoable. The history belongs to the open kit: it's cleared when you open another kit or go back to the Kit Browser. While you're typing in a text field, `Cmd+Z` undoes your typing instead.

@@ -1,10 +1,10 @@
 <!--
 title: The step grid, elevated - Specification
 priority: high
-status: proposed
+status: implemented
 updated: 2026-12-24
 context_size: medium
-implementation_status: nothing built; needs #953 and the five-improvements sequencer PR first
+implementation_status: all four parts built, in one PR; not yet heard on real speakers
 -->
 
 # The step grid, elevated
@@ -19,13 +19,11 @@ It builds on [`sequencer-ux-review.md`](sequencer-ux-review.md) and changes
 three of its decisions: rows get names, not only numbers (Q3), the transport
 moves above the grid, and sequences A and B replace trigger conditions.
 
-## Already being built
+## Built before this
 
-The five-improvements sequencer PR adds soft, normal and hard steps, swing,
+[`sequencer-beats.md`](sequencer-beats.md) (#957) added soft, normal and hard steps, swing,
 drag to paint, clearing and copying rows, steadier timing (#900), starter
-beats, and a setting that carries a beat from kit to kit. This spec draws
-those features and doesn't define them again. Where that PR and this spec
-differ on a gesture or a key, the PR wins.
+beats, and a setting that carries a beat from kit to kit. This spec draws those features and doesn't define them again.
 
 ## What changes
 
@@ -67,15 +65,15 @@ of pads would halve the pad height.
 
 **Trigger conditions are retired.** A and B replace the per-step conditions
 (`1:2` to `4:4`), which made a step skip some loops. The conditions list, the
-dots on pads and the loop indicator go. "Saved conditions" below says what
+dots on pads and the loop indicator are gone. "Saved conditions" below says what
 happens to patterns that use them.
 
 ### 2. Pads you can read at a glance
 
 | State  | Looks like                                               |
 | ------ | -------------------------------------------------------- |
-| Off    | Dark cap, alternating shade by beat, as now              |
-| Soft   | Dim cap with an outline in the voice's color             |
+| Off    | Plain cap, alternating shade by beat                     |
+| Soft   | Pale cap with an outline in the voice's color            |
 | Normal | Full voice color                                         |
 | Hard   | Full voice color, a bright bar along the top, and a glow |
 | Firing | The whole cap flashes                                    |
@@ -103,8 +101,7 @@ From left to right, each row has:
 **Trying samples.** The arrow plays the voice's next slot in place of what
 its sample mode would pick, and the row shows "3 of 9". It wraps round to
 the first. This saves nothing, and it ends when you change the sample mode
-or the kit. In an editable kit, **Make first** moves the sample to slot 1,
-with the same undo as any move.
+or the kit. In an editable kit, **Make it the first sample**, in the row number's menu, moves the sample to slot 1, with the same undo as any move.
 
 **Solo.** Solo silences the other voices. Soloing a second voice adds it.
 Solo wins over mute, and both last for the session, like mute today.
@@ -113,19 +110,17 @@ A stereo pair is still one row, named after its left voice.
 
 ### 4. Swing you can see
 
-Pads on the off-beat 16ths shift right as swing goes up, by at most a third
-of the gap between pads. It's only a picture of the timing: click areas,
-the ruler and the slice strip don't move.
+Pads on the off-beat 16ths move right as swing goes up, by at most half of the gap between pads. It's only a picture of the timing: the ruler and the slice strip don't move.
 
 ### 5. Changing kits without stopping
 
 The kit arrows and `,` and `.` keep the beat going.
 
 - The new kit opens on screen at once. Its sounds start at the next bar
-  line, and the header says "Playing A0 until the next bar".
+  line, and a line above the row names says "Playing A0 until the next bar".
+- Sounds are scheduled a little ahead, so a bar line that is already scheduled is too late, and the switch waits for the one after it.
 - If you change kits several times within a bar, only the last one plays.
-- If the new kit's samples aren't decoded by the bar line, the old kit plays
-  another bar. A sample that can't be read is left out and doesn't hold up
+- If the new kit's samples aren't decoded by the bar line, the old kit plays another bar, up to four. After that the new kit starts with what it has. A sample that can't be read is left out and doesn't hold up
   the switch.
 - With the carry setting off, the new kit plays its own pattern and BPM.
   With it on, the carried beat goes on.
@@ -133,8 +128,7 @@ The kit arrows and `,` and `.` keep the beat going.
 
 ### Transport
 
-Play, BPM, swing and the carry setting sit in one line, with A, B and the
-play order below it. With the carry setting on, both sequences and their
+Play, BPM, swing and the Beat menu share one line with A, B and the play order. In a narrow window the sequences wrap to a second line. With the carry setting on, both sequences and their
 order go with the beat.
 
 ### Keys
@@ -144,8 +138,7 @@ order go with the beat.
 | `1` | Show A      |
 | `2` | Show B      |
 
-`C` still opens the step options on a slice row. On other rows it does
-nothing, because conditions were all it offered there. Everything else keeps
+`C` opens the step options: strength on every row, and the slice on a slice row. Everything else keeps
 its key: Space, Enter, arrows, the slicer keys, undo and `?`. The play order,
 Follow, mute, solo and the next-sample arrow are controls you can reach with
 Tab. A pad's accessible name gives its voice, step and strength, for example
@@ -165,6 +158,7 @@ With reduced motion on, pads change color as they fire but don't fade.
   which sequence they change. The order gets its own channel. Main accepts
   only the five orders. This changes the IPC contract and the schema, so the
   PR runs alone.
+- `dismiss-sequence-note` clears `sequence_was_approximated`, which the migration sets on beats it couldn't keep exactly.
 - Duplicating a kit copies both sequences and the order.
 
 ### Saved conditions
@@ -173,22 +167,27 @@ The migration that adds the columns also converts kits whose steps have
 conditions. Conditions repeat every four loops, so it works out loops 1 to 4
 and picks the order that plays the same thing:
 
-| Loops                        | A      | B      | Order |
-| ---------------------------- | ------ | ------ | ----- |
-| All four the same            | Loop 1 | Empty  | A     |
-| 1 and 3 match, 2 and 4 match | Loop 1 | Loop 2 | ABAB  |
-| 1 and 2 match, 3 and 4 match | Loop 1 | Loop 3 | AABB  |
-| 1, 2 and 3 match             | Loop 1 | Loop 4 | AAAB  |
-| Anything else                | Loop 1 | Loop 4 | AAAB  |
+| Loops                        | A             | B        | Order               |
+| ---------------------------- | ------------- | -------- | ------------------- |
+| All four the same            | Loop 1        | Empty    | A                   |
+| 1 and 3 match, 2 and 4 match | Loop 1        | Loop 2   | ABAB                |
+| 1, 2 and 3 match             | Loop 1        | Loop 4   | AAAB                |
+| Only 1, 2 or 3 is different  | The other bar | That one | AAAB, with the note |
+| Anything else                | Loop 1        | Loop 4   | AAAB, with the note |
 
-The last row can't be exact: two sequences can't hold three or four different
-bars. The manual's C0 example is one of these. For those kits, the sequencer
-says once, when it's opened: "This beat used loop conditions. A and B can't
-repeat them exactly, so check how it sounds."
+AABB never comes up: a condition plays a step on one loop in two or one in
+four, never on two loops in a row.
+
+The last two rows can't be exact. An odd bar in another place moves to the end
+of the four, and two sequences can't hold three or four different bars. For
+those kits, the sequencer says so until it's dismissed: "This beat used loop
+conditions. Sequences A and B can't repeat them exactly, so check how it
+sounds."
 
 Conditions on steps that are off have no sound, so they're ignored. The
-migration leaves `trigger_conditions` as it was, and nothing reads it after
-that, so the original pattern can still be recovered. Kits without conditions
+migration leaves `trigger_conditions` as it was and copies the steps it belongs
+to into `step_pattern_before_ab`. Nothing reads either after that, so the
+original pattern can still be recovered. Kits without conditions
 aren't touched.
 
 ### Drawing
@@ -210,28 +209,14 @@ engine from the sequencer PR. Every sound still goes through `claimVoice`.
 None of the three needs a new IPC channel. **Make first** uses the existing
 sample move.
 
-## Plan
+## How it was built
 
-Each row is one PR, and each is useful without the next. All wait for #953
-and the sequencer PR.
-
-| PR  | What                                                                    | Size | Done when                                                                             |
-| --- | ----------------------------------------------------------------------- | ---- | ------------------------------------------------------------------------------------- |
-| 1   | Sequences A and B, play order, converting saved conditions (runs alone) | L    | Each order plays, saves and undoes, and tests cover every row of the conversion table |
-| 2   | Pad states and sizes, visible swing, transport line                     | M    | Every state reads in both themes, and the slice strip still lines up with the pads    |
-| 3   | Row names, waveforms, solo, trying samples                              | M    | Trying a sample saves nothing, and stereo pairs stay one row                          |
-| 4   | Changing kits at the bar line                                           | M    | An e2e test steps through three kits while playing, with no lost steps                |
-
-PR 1 comes first because the grid's layout depends on it. It also updates the
-"Multiple patterns per kit" non-goal in
-[`product-requirements.md`](product-requirements.md) to allow two. PR 2 is
-mostly appearance.
-
-Each PR updates the manual and screenshots, adds its counts to
-`tests/perf/budgets.ts`, and tags its tests: UC-30 for sequences, pads and
-transport, UC-32 for solo and trying samples, UC-18 for changing kits. PR 1
-rewrites UC-31 from trigger conditions to sequences A and B, and rewrites the
-manual's C0 example.
+Pete asked for all four parts at once, so they landed in one PR: sequences and
+the conversion, pad states and swing, row names with solo and trying samples,
+and changing kits at the bar line. Tests are tagged UC-31 for sequences, UC-30
+for pads and transport, UC-32 for solo and trying samples, and UC-18 for
+changing kits. `tests/e2e/sequences.e2e.test.ts` steps through three kits while
+playing.
 
 ## Not included
 

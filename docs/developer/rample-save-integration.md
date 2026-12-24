@@ -51,8 +51,8 @@ safe, but:
 ## Non-goals
 
 - Anything the Rample doesn't store. A kit file has no BPM, steps,
-  patterns, trigger conditions, sample names or stereo flag, so Romper's
-  sequencer, BPM, trigger conditions and stereo links stay Romper-only.
+  patterns, sequences A and B, sample names or stereo flag, so Romper's
+  sequencer, BPM and stereo links stay Romper-only.
 - MIDI and CV behavior on the computer. Program change, MIDI notes and CV
   assignments can be shown and documented, not previewed.
 - Previewing the device's effects (pitch, bits, filter, freeze, drive,
@@ -164,7 +164,7 @@ versions; see [Firmware versions](#firmware-versions).
   which still needs check 7 to close.
 - **Stereo isn't stored.** No kit key mentions stereo or links, which
   agrees with the invariant that stereo is a voice setting Romper owns.
-- **The Rample has no sequencer state.** No BPM, steps or conditions.
+- **The Rample has no sequencer state.** No BPM, steps or sequences.
 
 ## Firmware versions
 

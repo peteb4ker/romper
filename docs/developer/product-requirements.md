@@ -460,7 +460,7 @@ but not paused or resumed._
 ### Preview and Audition Non-Goals
 
 - Exporting patterns to external formats.
-- Multiple patterns per kit.
+- Multiple patterns per kit. _Changed (2026-12-24): each kit has two, A and B, with a play order. No more than two._
 - Accent/velocity per step (TODO: later). _Built (2026-12-24): soft, normal and hard steps._
 - Advanced sequencing features
 - swing (later). _Built (2026-12-24): one amount per kit, 50 to 75._

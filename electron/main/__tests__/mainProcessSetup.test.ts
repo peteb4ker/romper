@@ -7,6 +7,7 @@ vi.mock("../localStoreValidator.js", () => ({
 
 import { validateLocalStoreAndDb } from "../localStoreValidator.js";
 import {
+  keepWindowOnScreen,
   loadSettings,
   loadWindowState,
   saveWindowState,
@@ -226,6 +227,42 @@ describe("loadWindowState", () => {
     vi.spyOn(fs, "readFileSync").mockReturnValue("not json");
     const result = loadWindowState("/mock/window-state.json");
     expect(result).toEqual({ height: 800, width: 1200 });
+  });
+});
+
+describe("[Q-07] keepWindowOnScreen (#910)", () => {
+  const laptop = { height: 875, width: 1440, x: 0, y: 25 };
+  const external = { height: 1440, width: 2560, x: 1440, y: 0 };
+  const at = (x: number, y: number) => ({ height: 800, width: 1200, x, y });
+
+  it("keeps a position on a connected display", () => {
+    const state = at(1700, 200);
+    expect(keepWindowOnScreen(state, [laptop, external])).toBe(state);
+  });
+
+  it("drops a position on a display that's gone, and keeps the size", () => {
+    expect(keepWindowOnScreen(at(1700, 200), [laptop])).toEqual({
+      height: 800,
+      width: 1200,
+    });
+  });
+
+  it.each([
+    ["only a sliver shows at the side", at(1400, 100)],
+    ["the title bar is above the display", at(100, -400)],
+    ["the title bar is below the display", at(100, 895)],
+  ])("drops it when %s", (_why, state) => {
+    expect(keepWindowOnScreen(state, [laptop])).not.toHaveProperty("x");
+  });
+
+  it("keeps a window that hangs partly off a display", () => {
+    const state = at(-900, 25);
+    expect(keepWindowOnScreen(state, [laptop])).toBe(state);
+  });
+
+  it("leaves a state without a position alone", () => {
+    const state = { height: 800, width: 1200 };
+    expect(keepWindowOnScreen(state, [laptop])).toBe(state);
   });
 });
 

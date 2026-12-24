@@ -92,6 +92,9 @@ in `electron/main/security/`.
   the same `isAllowedAppNavigation` test the navigation guard uses).
   Anything else throws before the handler runs. New handlers get this for
   free; don't register them before `registerAllIpcHandlers`.
+- **Permissions** (`permissions.ts`). The page gets none: every request for
+  the microphone, camera, location, notifications and the like is refused
+  (#907). A feature that needs one allows just that one there.
 - **Path authorization** (`pathAccess.ts`). A channel that takes a filesystem
   path checks it with `checkPathAccess(p, { write })` (or
   `pathAccess.assertAllowed`) before touching the disk. The path is resolved
@@ -170,8 +173,9 @@ in `electron/main/security/`.
   Integration tests don't need to: the shared teardown closes every
   connection when each test ends, before the test's own cleanup deletes
   its temp store (see [Testing](#testing)).
-  `busy_timeout` stays: there's no single-instance lock, so another Romper
-  or a tool can hold the write lock.
+  Only one Romper runs per user-data folder (`requestSingleInstanceLock` in
+  `index.ts`, #898), but `busy_timeout` stays: `npm run dev` beside the
+  installed app, or a tool, can hold the write lock.
 - **A unit of work per change** (RE-28). `withDb(dbDir, fn)` runs reads and
   single statements; `withDbTransaction(dbDir, fn)` runs `fn` as one
   transaction (`BEGIN IMMEDIATE`) and is reentrant: called inside another,

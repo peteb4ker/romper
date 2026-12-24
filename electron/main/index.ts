@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, shell } from "electron";
+import { app, BrowserWindow, ipcMain, screen, shell } from "electron";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -16,6 +16,7 @@ import { closeAllDbConnections } from "./db/utils/dbConnections.js";
 import { registerDbIpcHandlers } from "./dbIpcHandlers.js";
 import { registerIpcHandlers } from "./ipcHandlers.js";
 import {
+  keepWindowOnScreen,
   loadSettings,
   loadWindowState,
   saveWindowState,
@@ -28,6 +29,7 @@ import {
   resolveAppTarget,
 } from "./navigationPolicy.js";
 import { enforceTrustedIpcSenders } from "./security/ipcSender.js";
+import { refusePermissions } from "./security/permissions.js";
 import { localStoreSetupService } from "./services/localStoreSetupService.js";
 import { storeCheckService } from "./services/storeCheckService.js";
 import { createSettings } from "./settingsFile.js";
@@ -56,7 +58,7 @@ const appTarget: AppNavigationTarget = resolveAppTarget({
 // window over CDP the same way it drives a visible one.
 const isHeadless = process.env.ROMPER_HEADLESS === "true";
 
-const preloadPath = path.resolve(__dirname, "../preload/index.mjs");
+const preloadPath = path.resolve(__dirname, "../preload/index.cjs");
 logger.log(" Electron will use preload:", preloadPath);
 
 function createWindow() {
@@ -81,7 +83,11 @@ function createWindow() {
   }
 
   const statePath = getWindowStatePath();
-  const windowState = loadWindowState(statePath);
+  // The display it was on may be gone, so check before the window opens there
+  const windowState = keepWindowOnScreen(
+    loadWindowState(statePath),
+    screen.getAllDisplays().map((display) => display.workArea),
+  );
 
   const win: BrowserWindow = new BrowserWindow({
     height: windowState.height,
@@ -98,7 +104,7 @@ function createWindow() {
       // Windows, so requestAnimationFrame stalls after the first couple of
       // frames. Offscreen rendering drives frames without showing anything.
       offscreen: isHeadless,
-      preload: path.resolve(__dirname, "../preload/index.cjs"),
+      preload: preloadPath,
       sandbox: true,
     },
     width: windowState.width,
@@ -107,6 +113,7 @@ function createWindow() {
   });
 
   hardenNavigation(win, appTarget);
+  refusePermissions(win.webContents.session);
 
   // A headless run (the e2e suite) shouldn't be heard either. Muting the
   // page silences output only: the audio graph and timing run as normal.
@@ -298,12 +305,34 @@ function onAppReady(): void {
 // S7785). Converting the Electron main entry to top-level await causes
 // `electron.launch` to hang in e2e (ESM-main bootstrap deadlock), so this
 // pattern is intentional.
-void app.whenReady().then(onAppReady); // NOSONAR - S7785, see note
+// Two copies on one library would overwrite each other's edits (#898), so a
+// second one shows the first one's window and quits. The lock is per
+// user-data folder: e2e runs and `npm run dev` have their own, and still
+// work beside the installed app.
+const isOnlyInstance = app.requestSingleInstanceLock();
+if (isOnlyInstance) {
+  app.on("second-instance", showExistingWindow);
+  void app.whenReady().then(onAppReady); // NOSONAR - S7785, see note
+} else {
+  logger.log("[Startup] Romper is already running; showing its window");
+  app.quit();
+}
+
+/** Bring the open window to the front, for someone who opened Romper again */
+function showExistingWindow(): void {
+  const win = BrowserWindow.getAllWindows()[0];
+  if (!win || isHeadless) return;
+  if (win.isMinimized()) win.restore();
+  win.show();
+  win.focus();
+}
 
 // A setup that never finished (Cancel on first run quits mid-import) must not
 // leave a half-built store that makes the next launch refuse the folder
 // (RE-66). Synchronous, so it completes before the process exits.
 app.on("will-quit", () => {
+  // A second copy opened nothing, and the first is still using the store
+  if (!isOnlyInstance) return;
   const results = localStoreSetupService.cleanupUnfinishedSetups(
     ServicePathManager.getLocalStorePath(inMemorySettings),
   );

@@ -120,7 +120,7 @@ describe("[UC-26] useUndoRedoState", () => {
     it("clears undo and redo when the store changes, for a kit of the same name", () => {
       const { rerender, result } = renderStack("A0", "/stores/one");
       act(() => {
-        result.current.addAction(mockAction);
+        result.current.addAction(deleteSampleAction());
         result.current.addAction(mockAction);
         result.current.handleUndoSuccess(mockAction, {
           kitName: "A0",
@@ -264,6 +264,40 @@ describe("[UC-26] useUndoRedoState", () => {
       expect(result.current.redoStack[0]).toEqual(mockAction);
       expect(result.current.canUndo).toBe(false);
       expect(result.current.canRedo).toBe(true);
+    });
+
+    it("keeps an edit made while the undo was running (#910)", () => {
+      const { result } = renderHook(() => useUndoRedoState({ kitName: "A0" }));
+      const edit = deleteSampleAction();
+
+      act(() => {
+        result.current.addAction(mockAction);
+        result.current.setUndoing(true);
+        result.current.addAction(edit);
+        result.current.handleUndoSuccess(mockAction, owner);
+        result.current.setUndoing(false);
+      });
+
+      expect(result.current.undoStack).toEqual([edit]);
+      // The undone action came before the edit, so it can't be redone
+      expect(result.current.redoStack).toEqual([]);
+    });
+
+    it("doesn't merge an edit into the one being undone (#910)", () => {
+      const { result } = renderHook(() => useUndoRedoState({ kitName: "A0" }));
+      const empty = { sliceSteps: [], stepPattern: [], triggerConditions: [] };
+      const mid = { ...empty, stepPattern: [[1]] };
+      const nudge = createSequenceEditAction("A0", "N", empty, mid, "slice");
+      const next = createSequenceEditAction("A0", "N", empty, mid, "slice");
+
+      act(() => {
+        result.current.addAction(nudge);
+        result.current.setUndoing(true);
+        result.current.addAction(next);
+        result.current.handleUndoSuccess(nudge, owner);
+      });
+
+      expect(result.current.undoStack).toEqual([next]);
     });
 
     it("should clear error on successful undo", () => {

@@ -14,6 +14,39 @@ export interface WindowState {
   y?: number;
 }
 
+interface ScreenArea {
+  height: number;
+  width: number;
+  x: number;
+  y: number;
+}
+
+/** How much of the window's top edge must be on a display to grab it by */
+const REACHABLE_WIDTH = 100;
+const REACHABLE_HEIGHT = 30;
+
+/**
+ * The saved window state, without its position when no connected display
+ * shows enough of the window's title bar to move it by: the display it was
+ * on may be unplugged. Electron then centers the window (#910).
+ */
+export function keepWindowOnScreen(
+  state: WindowState,
+  displays: ScreenArea[],
+): WindowState {
+  const { x, y, ...rest } = state;
+  if (x === undefined || y === undefined) return state;
+  const reachable = displays.some(
+    (area) =>
+      Math.min(x + state.width, area.x + area.width) - Math.max(x, area.x) >=
+        REACHABLE_WIDTH &&
+      Math.min(y + REACHABLE_HEIGHT, area.y + area.height) -
+        Math.max(y, area.y) >=
+        REACHABLE_HEIGHT / 2,
+  );
+  return reachable ? state : rest;
+}
+
 export function loadSettings(settingsPath: string): InMemorySettings {
   logger.log("[Settings] Loading settings from:", settingsPath);
 

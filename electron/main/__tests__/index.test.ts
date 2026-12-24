@@ -36,6 +36,7 @@ vi.mock("electron", () => {
     getPath: vi.fn(() => "/mock/userData"),
     on: vi.fn(),
     quit: vi.fn(),
+    requestSingleInstanceLock: vi.fn(() => true),
     setActivationPolicy: vi.fn(),
     setName: vi.fn(),
     whenReady: vi.fn(() => Promise.resolve()),
@@ -54,6 +55,10 @@ vi.mock("electron", () => {
         getURL: vi.fn(() => ""),
         on: vi.fn(),
         send: vi.fn(),
+        session: {
+          setPermissionCheckHandler: vi.fn(),
+          setPermissionRequestHandler: vi.fn(),
+        },
         setAudioMuted: vi.fn(),
         setWindowOpenHandler: vi.fn(),
       },
@@ -68,10 +73,15 @@ vi.mock("electron", () => {
     handle: vi.fn(),
     on: vi.fn(),
   };
+  const screen = {
+    getAllDisplays: vi.fn(() => [
+      { workArea: { height: 1080, width: 1920, x: 0, y: 0 } },
+    ]),
+  };
   const shell = {
     openExternal: vi.fn(() => Promise.resolve()),
   };
-  return { app, BrowserWindow, ipcMain, Menu, shell };
+  return { app, BrowserWindow, ipcMain, Menu, screen, shell };
 });
 vi.mock("node:path", () => {
   const mock = {
@@ -202,6 +212,53 @@ describe("main/index.ts", () => {
     const { app } = await import("electron");
     await import("../index");
     expect(app.whenReady).toHaveBeenCalled();
+  });
+
+  describe("[Q-02] one copy at a time (#898)", () => {
+    const handlerFor = async (event: string) => {
+      const { app } = await import("electron");
+      return vi
+        .mocked(app.on)
+        .mock.calls.find(([name]: unknown[]) => name === event)?.[1] as
+        | (() => void)
+        | undefined;
+    };
+
+    it("quits a second copy without opening a window or cleaning up", async () => {
+      const { app, BrowserWindow } = await import("electron");
+      const { localStoreSetupService } =
+        await import("../services/localStoreSetupService.js");
+      vi.mocked(app.requestSingleInstanceLock).mockReturnValueOnce(false);
+
+      await import("../index");
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      (await handlerFor("will-quit"))?.();
+
+      expect(app.quit).toHaveBeenCalledTimes(1);
+      expect(BrowserWindow).not.toHaveBeenCalled();
+      expect(
+        localStoreSetupService.cleanupUnfinishedSetups,
+      ).not.toHaveBeenCalled();
+    });
+
+    it("shows the open window when Romper is opened again", async () => {
+      const { app, BrowserWindow } = await import("electron");
+      const win = {
+        focus: vi.fn(),
+        isMinimized: vi.fn(() => true),
+        restore: vi.fn(),
+        show: vi.fn(),
+      };
+      Object.assign(BrowserWindow, { getAllWindows: vi.fn(() => [win]) });
+
+      await import("../index");
+      (await handlerFor("second-instance"))?.();
+
+      expect(app.quit).not.toHaveBeenCalled();
+      expect(win.restore).toHaveBeenCalled();
+      expect(win.show).toHaveBeenCalled();
+      expect(win.focus).toHaveBeenCalled();
+    });
   });
 
   it("cleans up unfinished setups on quit, sparing the configured store (RE-66)", async () => {
@@ -350,6 +407,10 @@ describe("main/index.ts", () => {
         getURL: vi.fn(() => ""),
         on: vi.fn(),
         send: vi.fn(),
+        session: {
+          setPermissionCheckHandler: vi.fn(),
+          setPermissionRequestHandler: vi.fn(),
+        },
         setWindowOpenHandler: vi.fn(),
       },
     };
@@ -384,6 +445,10 @@ describe("main/index.ts", () => {
         getURL: vi.fn(() => ""),
         on: vi.fn(),
         send: vi.fn(),
+        session: {
+          setPermissionCheckHandler: vi.fn(),
+          setPermissionRequestHandler: vi.fn(),
+        },
         setWindowOpenHandler: vi.fn(),
       },
     };
@@ -445,6 +510,10 @@ describe("main/index.ts", () => {
               handlers.set(name, handler);
             }),
             send: vi.fn(),
+            session: {
+              setPermissionCheckHandler: vi.fn(),
+              setPermissionRequestHandler: vi.fn(),
+            },
             setWindowOpenHandler: vi.fn((handler: Handler) => {
               windowOpenHandler = handler;
             }),

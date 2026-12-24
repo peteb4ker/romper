@@ -146,7 +146,7 @@ const SequenceBar: React.FC<SequenceBarProps> = ({
                 <span
                   className={`px-0.5 rounded-sm ${isLit ? "bg-transport-play text-text-inverse" : ""}`}
                   data-lit={isLit || undefined}
-                  key={bar}
+                  key={option.slice(0, bar + 1)}
                 >
                   {letter}
                 </span>

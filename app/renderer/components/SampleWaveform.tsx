@@ -6,8 +6,11 @@ import React, {
   useState,
 } from "react";
 
-import type { PlaySlot } from "./hooks/kit-management/slotPlaybackStore";
-import type { PlayOptions, PlayRegion } from "./kitTypes";
+import type {
+  PlaySlot,
+  SlotPlayer,
+} from "./hooks/kit-management/slotPlaybackStore";
+import type { PlayOptions } from "./kitTypes";
 
 import {
   loadSampleAudio,
@@ -18,8 +21,7 @@ import { toContextTime } from "./audioClock";
 import { useLatestRef } from "./hooks/shared/useLatestRef";
 import { clearVoiceLevel, setVoiceLevel } from "./led-icon/audioLevels";
 import { bufferForVoice } from "./monoMixdown";
-import { type SampleSound, startSound } from "./sampleSound";
-import { claimVoice } from "./voiceChoke";
+import { playWithoutSlot, type SlotSound, startSlotSound } from "./slotSound";
 import { useWaveformPainter } from "./waveformDrawing";
 
 interface SampleWaveformProps {
@@ -30,6 +32,8 @@ interface SampleWaveformProps {
   gainDb?: null | number;
   // Secure API - uses kit/voice/slot identifiers
   kitName: string;
+  /** The slot's decoded sample once it has loaded; null if there's none */
+  onAudio?: (buffer: AudioBuffer | null) => void;
   onError?: (error: string) => void;
   onPlayingChange?: (playing: boolean) => void;
 
@@ -42,10 +46,10 @@ interface SampleWaveformProps {
   playsStereo: boolean;
   playTrigger: number; // increment to trigger play externally
   /**
-   * Hands over a function that plays the slot without a render, for the
+   * Hands over the slot's player, which plays it without a render, for the
    * sequencer (#900). Called on mount; returns what to call on unmount.
    */
-  registerPlayer?: (play: PlaySlot) => () => void;
+  registerPlayer?: (player: SlotPlayer) => () => void;
   /**
    * The file in the slot (`slotSampleSource`), or null until it's known.
    * When another file takes the slot, the slot reloads (#575).
@@ -56,16 +60,6 @@ interface SampleWaveformProps {
   voiceColor?: string; // CSS color or var(--voice-N) reference
   voiceNumber: number;
   volume?: number; // 0-100, applied via GainNode
-}
-
-/** A sound this slot started or scheduled, until it's over */
-interface SlotSound {
-  /** Context time it's over: its natural end, or when it's choked */
-  endsAt: number;
-  isStereo: boolean;
-  offset: number;
-  sound: SampleSound;
-  startTime: number;
 }
 
 function computeRms(
@@ -88,23 +82,10 @@ function lastStarted(sounds: SlotSound[], now: number): SlotSound | undefined {
   return latest;
 }
 
-/** Offset and duration (seconds) to play: a region of the buffer, or all of it. */
-function playWindow(
-  duration: number,
-  region?: PlayRegion,
-): { offset: number; playLength: number } {
-  if (!region) return { offset: 0, playLength: duration };
-  const offset = Math.min(Math.max(region.start, 0), 1) * duration;
-  const playLength = Math.max(
-    0,
-    Math.min(region.length * duration, duration - offset),
-  );
-  return { offset, playLength };
-}
-
 const SampleWaveform: React.FC<SampleWaveformProps> = ({
   gainDb,
   kitName,
+  onAudio,
   onError,
   onPlayingChange,
   playOptions,
@@ -141,6 +122,8 @@ const SampleWaveform: React.FC<SampleWaveformProps> = ({
   const soundsRef = useRef<SlotSound[]>([]);
   const animationRef = useRef<null | number>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
+  // The kit whose sample here has loaded, or turned out not to
+  const settledKitRef = useRef<null | string>(null);
   const gainNodeRef = useRef<GainNode | null>(null);
   const analyserLRef = useRef<AnalyserNode | null>(null);
   const analyserRRef = useRef<AnalyserNode | null>(null);
@@ -206,10 +189,14 @@ const SampleWaveform: React.FC<SampleWaveformProps> = ({
           // Logged for debugging, without a user-facing error for missing samples
           console.warn(`[SampleWaveform] Sample not found: ${where}:`, err);
         }
+        settledKitRef.current = kitName;
         setLoaded(null);
+        onAudio?.(null);
         return;
       }
       if (cancelled) return;
+      settledKitRef.current = kitName;
+      onAudio?.(buf);
       // Null for an empty slot
       if (!buf) {
         setLoaded(null);
@@ -225,7 +212,7 @@ const SampleWaveform: React.FC<SampleWaveformProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [kitName, voiceNumber, slotNumber, fileChanges]); // eslint-disable-line react-hooks/exhaustive-deps -- onError intentionally excluded to prevent infinite loops; sampleSource is a cache hint, and a new file reloads through fileChanges
+  }, [kitName, voiceNumber, slotNumber, fileChanges]); // eslint-disable-line react-hooks/exhaustive-deps -- onError and onAudio intentionally excluded to prevent infinite loops; sampleSource is a cache hint, and a new file reloads through fileChanges
 
   // Move the playhead (null when stopped) and draw it
   const showPlayhead = useCallback(
@@ -357,9 +344,6 @@ const SampleWaveform: React.FC<SampleWaveformProps> = ({
     (atVolume, options) => {
       const ctx = audioCtxRef.current;
       if (!playBuffer || !ctx || gainDb === null) return undefined;
-      // Sequencer triggers are scheduled ahead on a steady timeline
-      // (performance.now() ms); convert to this context's clock
-      const startTime = toContextTime(ctx, options?.startAt);
       // Suspended, or interrupted by the OS (sleep, an output device
       // change): it stays silent until it's resumed
       if (ctx.state !== "running") {
@@ -369,59 +353,26 @@ const SampleWaveform: React.FC<SampleWaveformProps> = ({
       }
       const isStereo = playBuffer.numberOfChannels >= 2;
       const output = slotOutput(ctx, isStereo);
-      // Logarithmic volume curve: x^2 approximates perceived loudness
-      const voiceLinear = atVolume == null ? 1 : atVolume / 100;
-      const voiceGain = voiceLinear * voiceLinear;
-      const sampleGain = Math.pow(10, (gainDb ?? 0) / 20); // dB to linear
-      output.gain.setValueAtTime(voiceGain * sampleGain, startTime);
-
-      // Region (slice) playback: offset + duration
-      const region = options?.region;
-      const { offset, playLength } = playWindow(playBuffer.duration, region);
-      const forget = () => {
-        const left = soundsRef.current.filter((s) => s !== entry);
-        if (left.length === soundsRef.current.length) return;
-        soundsRef.current = left;
-        if (left.length === 0) showStopped();
-      };
-      const sound = startSound({
+      const { handle, sound } = startSlotSound({
         buffer: playBuffer,
         ctx,
-        destination: output,
-        gain: options?.gain,
-        onEnded: () => forget(),
-        onReleased: () => {
-          releaseVoice();
-          forget();
+        gainDb: gainDb ?? 0,
+        onOver: (over) => {
+          const left = soundsRef.current.filter((s) => s !== over);
+          if (left.length === soundsRef.current.length) return;
+          soundsRef.current = left;
+          if (left.length === 0) showStopped();
         },
-        region: region ? { offset, playLength } : undefined,
-        startTime,
-      });
-      const entry: SlotSound = {
-        endsAt: startTime + playLength,
-        isStereo,
-        offset,
-        sound,
-        startTime,
-      };
-      const stop = (at: number) => {
-        sound.stop(at);
-        entry.endsAt = Math.min(entry.endsAt, at);
-        // Over already, or before it started
-        if (at <= ctx.currentTime || at <= startTime) forget();
-      };
-      // The voice is monophonic: this sound stops anything else on it,
-      // whichever slot or component started it (and is stopped in turn)
-      const releaseVoice = claimVoice(
+        options,
+        output,
         voiceNumber,
-        (atMs) => stop(toContextTime(ctx, atMs)),
-        options?.startAt,
-      );
-      soundsRef.current.push(entry);
+        volume: atVolume,
+      });
+      soundsRef.current.push(sound);
       setIsPlaying(true);
       if (animationRef.current) cancelAnimationFrame(animationRef.current);
       animate(ctx);
-      return { stop: () => stop(ctx.currentTime) };
+      return handle;
     },
     [animate, gainDb, playBuffer, showStopped, slotOutput, voiceNumber],
   );
@@ -444,11 +395,36 @@ const SampleWaveform: React.FC<SampleWaveformProps> = ({
     play(volume, playOptions);
   }, [playTrigger, playBuffer]); // eslint-disable-line react-hooks/exhaustive-deps -- stopTrigger read for snapshot only, not as a dependency
 
+  // Give up the slot's sounds, so they play on after another kit takes the
+  // slot, and hand over a player for the sample that needs no slot
+  const letGo = useCallback((): PlaySlot | undefined => {
+    const ctx = audioCtxRef.current;
+    const output = gainNodeRef.current;
+    if (ctx && output && soundsRef.current.length > 0) {
+      const left =
+        Math.max(...soundsRef.current.map((s) => s.endsAt)) - ctx.currentTime;
+      gainNodeRef.current = null;
+      setTimeout(() => output.disconnect(), left * 1000 + 100);
+    }
+    soundsRef.current = [];
+    showStopped();
+    if (!playBuffer || !ctx || gainDb === null) return undefined;
+    const sample = { buffer: playBuffer, ctx, gainDb: gainDb ?? 0 };
+    return (atVolume, options) =>
+      playWithoutSlot(sample, voiceNumber, atVolume, options);
+  }, [gainDb, playBuffer, showStopped, voiceNumber]);
+
   // The sequencer plays through this, without a render (#900)
   const playRef = useLatestRef(play);
+  const letGoRef = useLatestRef(letGo);
   useEffect(
-    () => registerPlayer?.((...args) => playRef.current(...args)),
-    [registerPlayer, playRef],
+    () =>
+      registerPlayer?.({
+        letGo: () => letGoRef.current(),
+        loadedKit: () => settledKitRef.current,
+        play: (...args) => playRef.current(...args),
+      }),
+    [letGoRef, registerPlayer, playRef],
   );
 
   // Stop playback when stopTrigger changes (voice choke or manual stop)

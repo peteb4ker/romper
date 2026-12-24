@@ -208,22 +208,21 @@ describe("Kit CRUD Operations - Integration Tests", () => {
       expect(kit.data!.is_favorite).toBe(true);
     });
 
-    test("[UC-31] stores a kit's trigger conditions and reads them back", () => {
+    test("[UC-31] stores a kit's sequence B and play order, and reads them back", () => {
       addKit(dbDir, { bank_letter: "A", name: "A0" });
-      const conditions = [
-        ["1:2", null, "3:4", null],
-        [null, "2:2", null, null],
-        [null, null, null, null],
-        ["1:4", null, null, "4:4"],
-      ];
+      expect(getKit(dbDir, "A0").data).toMatchObject({
+        sequence_order: "A",
+        slice_steps_b: null,
+        step_pattern_b: null,
+      });
+      const sequenceB = {
+        sequence_order: "AAAB" as const,
+        slice_steps_b: [[null]],
+        step_pattern_b: [[84, 0, 0, 127]],
+      };
 
-      expect(
-        updateKit(dbDir, "A0", { trigger_conditions: conditions }).success,
-      ).toBe(true);
-      expect(getKit(dbDir, "A0").data!.trigger_conditions).toEqual(conditions);
-
-      updateKit(dbDir, "A0", { trigger_conditions: null });
-      expect(getKit(dbDir, "A0").data!.trigger_conditions).toBeNull();
+      expect(updateKit(dbDir, "A0", sequenceB).success).toBe(true);
+      expect(getKit(dbDir, "A0").data).toMatchObject(sequenceB);
     });
 
     test("fails when updating non-existent kit", () => {

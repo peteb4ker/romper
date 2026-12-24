@@ -47,15 +47,11 @@ const defaultSamples = {
 const defaultStepPattern: number[][] = Array.from({ length: 4 }, () =>
   Array<number>(16).fill(0),
 );
-const noConditions: (null | string)[][] = Array.from({ length: 4 }, () =>
-  Array<null | string>(16).fill(null),
-);
 
 describe("KitStepSequencer", () => {
   let onPlaySample: Mock<Props["onPlaySample"]>;
   let stepPattern: number[][];
   let setStepPattern: Mock<Props["setStepPattern"]>;
-  let setTriggerConditions: Mock<Props["setTriggerConditions"]>;
   let sequencerOpen: boolean;
   let setSequencerOpen: Mock<Props["setSequencerOpen"]>;
   let mockLogic: Logic;
@@ -63,12 +59,12 @@ describe("KitStepSequencer", () => {
   function createMockLogic(overrides: Partial<Logic> = {}): Logic {
     return {
       currentSeqStep: 0,
-      cycleCount: 0,
       cycleStrength: vi.fn<Logic["cycleStrength"]>(),
       firingVoices: [false, false, false, false],
       focusedStep: { step: 0, voice: 0 },
       gridRefInternal: React.createRef<HTMLDivElement>(),
       handleStepGridKeyDown: vi.fn<Logic["handleStepGridKeyDown"]>(),
+      heldKit: undefined,
       isSeqPlaying: false,
       LED_GLOWS: [
         "shadow-glow-red",
@@ -79,6 +75,7 @@ describe("KitStepSequencer", () => {
       NUM_STEPS: 16,
       NUM_VOICES: 4,
       paintSteps: vi.fn<Logic["paintSteps"]>(),
+      playingBar: { position: 0, sequence: "A" },
       ROW_COLORS: [
         "bg-red-400",
         "bg-yellow-400",
@@ -103,9 +100,6 @@ describe("KitStepSequencer", () => {
       stepPattern = pattern;
       return true;
     });
-    setTriggerConditions = vi
-      .fn<Props["setTriggerConditions"]>()
-      .mockResolvedValue(true);
     sequencerOpen = false;
     setSequencerOpen = vi.fn<Props["setSequencerOpen"]>();
 
@@ -127,9 +121,7 @@ describe("KitStepSequencer", () => {
         sequencerOpen={sequencerOpen}
         setSequencerOpen={setSequencerOpen}
         setStepPattern={setStepPattern}
-        setTriggerConditions={setTriggerConditions}
         stepPattern={stepPattern}
-        triggerConditions={noConditions}
       />,
     );
 
@@ -152,9 +144,7 @@ describe("KitStepSequencer", () => {
         sequencerOpen={sequencerOpen}
         setSequencerOpen={setSequencerOpen}
         setStepPattern={setStepPattern}
-        setTriggerConditions={setTriggerConditions}
         stepPattern={stepPattern}
-        triggerConditions={noConditions}
       />,
     );
 
@@ -182,9 +172,7 @@ describe("KitStepSequencer", () => {
         sequencerOpen={sequencerOpen}
         setSequencerOpen={setSequencerOpen}
         setStepPattern={setStepPattern}
-        setTriggerConditions={setTriggerConditions}
         stepPattern={stepPattern}
-        triggerConditions={noConditions}
       />,
     );
 
@@ -195,7 +183,7 @@ describe("KitStepSequencer", () => {
     const next = stepPattern.map((row) => row.map(() => 127));
     await recordingSetter(next, { description: "Turn step 1 on voice 1 on" });
 
-    expect(setStepPattern).toHaveBeenCalledWith(next);
+    expect(setStepPattern).toHaveBeenCalledWith(next, "A");
     expect(onAddUndoAction).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
@@ -222,9 +210,7 @@ describe("KitStepSequencer", () => {
         sequencerOpen={sequencerOpen}
         setSequencerOpen={setSequencerOpen}
         setStepPattern={setStepPattern}
-        setTriggerConditions={setTriggerConditions}
         stepPattern={stepPattern}
-        triggerConditions={noConditions}
       />,
     );
 
@@ -233,7 +219,7 @@ describe("KitStepSequencer", () => {
     const next = stepPattern.map((row) => row.map(() => 127));
     await recordingSetter(next, { description: "Turn step 1 on voice 1 on" });
 
-    expect(setStepPattern).toHaveBeenCalledWith(next);
+    expect(setStepPattern).toHaveBeenCalledWith(next, "A");
     expect(onAddUndoAction).not.toHaveBeenCalled();
   });
 
@@ -254,9 +240,7 @@ describe("KitStepSequencer", () => {
         sequencerOpen={true}
         setSequencerOpen={setSequencerOpen}
         setStepPattern={setStepPattern}
-        setTriggerConditions={setTriggerConditions}
         stepPattern={stepPattern}
-        triggerConditions={noConditions}
         voices={voices}
       />,
     );
@@ -292,13 +276,11 @@ describe("KitStepSequencer", () => {
         sequencerOpen={true}
         setSequencerOpen={setSequencerOpen}
         setStepPattern={setStepPattern}
-        setTriggerConditions={setTriggerConditions}
         stepPattern={stepPattern}
-        triggerConditions={noConditions}
       />,
     );
 
-    const playButton = screen.getByRole("button", { name: /play/i });
+    const playButton = screen.getByRole("button", { name: "Play sequencer" });
     fireEvent.click(playButton);
 
     expect(mockSetIsSeqPlaying).toHaveBeenCalled();
@@ -317,9 +299,7 @@ describe("KitStepSequencer", () => {
         sequencerOpen={true}
         setSequencerOpen={setSequencerOpen}
         setStepPattern={setStepPattern}
-        setTriggerConditions={setTriggerConditions}
         stepPattern={stepPattern}
-        triggerConditions={noConditions}
       />,
     );
 
@@ -340,9 +320,7 @@ describe("KitStepSequencer", () => {
         sequencerOpen={true}
         setSequencerOpen={setSequencerOpen}
         setStepPattern={setStepPattern}
-        setTriggerConditions={setTriggerConditions}
         stepPattern={stepPattern}
-        triggerConditions={noConditions}
       />,
     );
 
@@ -365,9 +343,7 @@ describe("KitStepSequencer", () => {
         sequencerOpen={true}
         setSequencerOpen={setSequencerOpen}
         setStepPattern={setStepPattern}
-        setTriggerConditions={setTriggerConditions}
         stepPattern={stepPattern}
-        triggerConditions={noConditions}
         voices={[
           { sample_mode: "first", voice_number: 1, voice_volume: 100 },
           { sample_mode: "first", voice_number: 2, voice_volume: 100 },
@@ -399,9 +375,7 @@ describe("KitStepSequencer", () => {
         sequencerOpen={true}
         setSequencerOpen={setSequencerOpen}
         setStepPattern={setStepPattern}
-        setTriggerConditions={setTriggerConditions}
         stepPattern={stepPattern}
-        triggerConditions={noConditions}
         voices={[
           { sample_mode: "first", voice_number: 1, voice_volume: 100 },
           { sample_mode: "first", voice_number: 2, voice_volume: 100 },
@@ -438,9 +412,7 @@ describe("KitStepSequencer", () => {
         sequencerOpen={true}
         setSequencerOpen={setSequencerOpen}
         setStepPattern={setStepPattern}
-        setTriggerConditions={setTriggerConditions}
         stepPattern={stepPattern}
-        triggerConditions={noConditions}
         voices={[
           { sample_mode: "first", voice_number: 1, voice_volume: 100 },
           { sample_mode: "first", voice_number: 2, voice_volume: 100 },
@@ -490,9 +462,7 @@ describe("KitStepSequencer", () => {
           sequencerOpen={true}
           setSequencerOpen={setSequencerOpen}
           setStepPattern={setStepPattern}
-          setTriggerConditions={setTriggerConditions}
           stepPattern={stepPattern}
-          triggerConditions={noConditions}
           voices={[
             { sample_mode: "first", voice_number: 1, voice_volume: 100 },
             { sample_mode: "first", voice_number: 2, voice_volume: 100 },
@@ -528,9 +498,7 @@ describe("KitStepSequencer", () => {
         sequencerOpen={true}
         setSequencerOpen={setSequencerOpen}
         setStepPattern={setStepPattern}
-        setTriggerConditions={setTriggerConditions}
         stepPattern={stepPattern}
-        triggerConditions={noConditions}
       />,
     );
 
@@ -552,9 +520,7 @@ describe("KitStepSequencer", () => {
         sequencerOpen={true}
         setSequencerOpen={setSequencerOpen}
         setStepPattern={setStepPattern}
-        setTriggerConditions={setTriggerConditions}
         stepPattern={stepPattern}
-        triggerConditions={noConditions}
       />,
     );
 
@@ -586,9 +552,7 @@ describe("KitStepSequencer", () => {
         sequencerOpen={true}
         setSequencerOpen={setSequencerOpen}
         setStepPattern={setStepPattern}
-        setTriggerConditions={setTriggerConditions}
         stepPattern={stepPattern}
-        triggerConditions={noConditions}
         voices={[
           { sample_mode: "first", voice_number: 1, voice_volume: 100 },
           { sample_mode: "first", voice_number: 2, voice_volume: 100 },
@@ -625,9 +589,7 @@ describe("KitStepSequencer", () => {
           sequencerOpen={true}
           setSequencerOpen={setSequencerOpen}
           setStepPattern={setStepPattern}
-          setTriggerConditions={setTriggerConditions}
           stepPattern={stepPattern}
-          triggerConditions={noConditions}
           voices={voices}
         />,
       );
@@ -802,9 +764,7 @@ describe("KitStepSequencer", () => {
         sequencerOpen={true}
         setSequencerOpen={setSequencerOpen}
         setStepPattern={setStepPattern}
-        setTriggerConditions={setTriggerConditions}
         stepPattern={stepPattern}
-        triggerConditions={noConditions}
         voices={voicesAt(100)}
         {...extra}
       />
@@ -943,9 +903,7 @@ describe("KitStepSequencer", () => {
           sequencerOpen={true}
           setSequencerOpen={setSequencerOpen}
           setStepPattern={setStepPattern}
-          setTriggerConditions={setTriggerConditions}
           stepPattern={stepPattern}
-          triggerConditions={noConditions}
           voices={[
             { stereo_mode: true, voice_number: 1, voice_volume: 100 },
             { voice_number: 2, voice_volume: 100 },
@@ -974,9 +932,7 @@ describe("KitStepSequencer", () => {
           sequencerOpen={true}
           setSequencerOpen={setSequencerOpen}
           setStepPattern={setStepPattern}
-          setTriggerConditions={setTriggerConditions}
           stepPattern={stepPattern}
-          triggerConditions={noConditions}
           voices={[
             { stereo_mode: true, voice_number: 1, voice_volume: 100 },
             { voice_number: 2, voice_volume: 100 },
@@ -1000,9 +956,7 @@ describe("KitStepSequencer", () => {
           sequencerOpen={true}
           setSequencerOpen={setSequencerOpen}
           setStepPattern={setStepPattern}
-          setTriggerConditions={setTriggerConditions}
           stepPattern={stepPattern}
-          triggerConditions={noConditions}
           voices={[
             { voice_number: 1, voice_volume: 100 },
             { voice_number: 2, voice_volume: 100 },
@@ -1028,9 +982,7 @@ describe("KitStepSequencer", () => {
           sequencerOpen={true}
           setSequencerOpen={setSequencerOpen}
           setStepPattern={setStepPattern}
-          setTriggerConditions={setTriggerConditions}
           stepPattern={stepPattern}
-          triggerConditions={noConditions}
           voices={[
             { stereo_mode: true, voice_number: 1, voice_volume: 100 },
             { voice_number: 2, voice_volume: 100 },
@@ -1061,9 +1013,7 @@ describe("KitStepSequencer", () => {
           sequencerOpen={true}
           setSequencerOpen={setSequencerOpen}
           setStepPattern={setStepPattern}
-          setTriggerConditions={setTriggerConditions}
           stepPattern={stepPattern}
-          triggerConditions={noConditions}
           {...extra}
         />,
       );
@@ -1160,9 +1110,7 @@ describe("KitStepSequencer", () => {
         sequencerOpen: true,
         setSequencerOpen,
         setStepPattern,
-        setTriggerConditions,
         stepPattern: lit(0, 0),
-        triggerConditions: noConditions,
         ...overrides,
       };
       const view = render(<KitStepSequencer {...props} />);
@@ -1187,16 +1135,11 @@ describe("KitStepSequencer", () => {
         .mockResolvedValue({ success: true });
     });
 
-    it("clears every step and condition as one undo step", async () => {
+    it("clears every step as one undo step", async () => {
       const onAddUndoAction = vi.fn();
-      const conditions = noConditions.map((row) => [...row]);
-      conditions[0][0] = "1:2";
-      show({ onAddUndoAction, triggerConditions: conditions });
+      show({ onAddUndoAction });
       await fromBeatMenu("clear-beat");
-      expect(saved()).toEqual([
-        "A0",
-        { stepPattern: defaultStepPattern, triggerConditions: noConditions },
-      ]);
+      expect(saved()).toEqual(["A0", { stepPattern: defaultStepPattern }]);
       expect(onAddUndoAction).toHaveBeenCalledTimes(1);
       expect(onAddUndoAction.mock.calls[0][0].data.before.stepPattern).toEqual(
         lit(0, 0),
@@ -1236,10 +1179,7 @@ describe("KitStepSequencer", () => {
     it("plays each kit's own beat with Keep this beat off", () => {
       const { update } = show();
       update({ kitName: "A1", stepPattern: lit(1, 1) });
-      expect(played()).toMatchObject({
-        keepPlaying: false,
-        stepPattern: lit(1, 1),
-      });
+      expect(played()).toMatchObject({ stepPattern: lit(1, 1) });
     });
 
     describe("with Keep this beat on", () => {
@@ -1255,7 +1195,6 @@ describe("KitStepSequencer", () => {
         update({ bpm: 90, kitName: "A1", stepPattern: lit(1, 1), swing: 50 });
         expect(played()).toMatchObject({
           bpm: 120,
-          keepPlaying: true,
           stepPattern: lit(0, 0),
           swing: 60,
         });
@@ -1295,6 +1234,212 @@ describe("KitStepSequencer", () => {
         fireEvent.click(screen.getByTestId("show-own-beat"));
         expect(played().stepPattern).toEqual(lit(1, 1));
       });
+    });
+  });
+
+  describe("[UC-31] sequences A and B", () => {
+    const lit = (step: number): number[][] =>
+      defaultStepPattern.map((row, v) =>
+        row.map((_, s) => (v === 0 && s === step ? 84 : 0)),
+      );
+    const show = (overrides: Partial<Props> = {}) => {
+      const props: Props = {
+        bpm: 120,
+        kitName: "A0",
+        onMessage: vi.fn(),
+        onPlaySample,
+        samples: { 1: ["kick.wav", "boom.wav"], 2: ["snare.wav"] },
+        sequencerOpen: true,
+        setSequencerOpen,
+        setStepPattern,
+        stepPattern: lit(0),
+        ...overrides,
+      };
+      const view = render(<KitStepSequencer {...props} />);
+      return {
+        props,
+        update: (change: Partial<Props>) =>
+          view.rerender(<KitStepSequencer {...props} {...change} />),
+      };
+    };
+    const click = (testId: string) =>
+      act(async () => {
+        fireEvent.click(screen.getByTestId(testId));
+      });
+    const restore = () => vi.mocked(globalThis.electronAPI.restoreKitSequence);
+    const played = () => mockUseKitStepSequencerLogic.mock.lastCall![0];
+
+    beforeEach(() => {
+      restore().mockReset().mockResolvedValue({ success: true });
+      vi.mocked(globalThis.electronAPI.updateKitSequenceOrder)
+        .mockReset()
+        .mockResolvedValue({ success: true });
+    });
+
+    it("starts B as a copy of A when it's first shown, with no undo step", async () => {
+      const onAddUndoAction = vi.fn();
+      show({ onAddUndoAction });
+      await click("show-sequence-B");
+      expect(restore().mock.lastCall).toEqual([
+        "A0",
+        expect.objectContaining({ stepPatternB: lit(0) }),
+      ]);
+      expect(onAddUndoAction).not.toHaveBeenCalled();
+    });
+
+    it("shows and edits B, leaving A alone", async () => {
+      show({ stepPatternB: lit(4) });
+      await click("show-sequence-B");
+      expect(restore()).not.toHaveBeenCalled();
+      expect(played().stepPattern).toEqual(lit(4));
+      await played().setStepPattern(lit(5), {});
+      expect(setStepPattern).toHaveBeenLastCalledWith(lit(5), "B");
+      expect(
+        screen.getByRole("grid", { name: "Step sequencer grid, sequence B" }),
+      ).toBeInTheDocument();
+    });
+
+    it("shows A and B with the 1 and 2 keys", () => {
+      show({ stepPatternB: lit(4) });
+      const press = (key: string) =>
+        act(
+          () =>
+            void played().onGridKeyDown!({ key } as never, {
+              step: 0,
+              voice: 0,
+            }),
+        );
+      press("2");
+      expect(played().stepPattern).toEqual(lit(4));
+      press("1");
+      expect(played().stepPattern).toEqual(lit(0));
+    });
+
+    it("copies A to B as one undo step", async () => {
+      const onAddUndoAction = vi.fn();
+      show({ onAddUndoAction, stepPatternB: lit(4) });
+      await click("copy-sequence");
+      expect(restore().mock.lastCall![1]).toMatchObject({
+        stepPatternB: lit(0),
+      });
+      expect(onAddUndoAction).toHaveBeenCalledTimes(1);
+      expect(onAddUndoAction.mock.calls[0][0]).toMatchObject({
+        data: { sequence: "B" },
+        description: "Copy sequence A to B",
+      });
+    });
+
+    it("saves an order that plays B once B is there", async () => {
+      show();
+      await click("sequence-order-AAAB");
+      expect(restore()).toHaveBeenCalledTimes(1);
+      expect(
+        globalThis.electronAPI.updateKitSequenceOrder,
+      ).toHaveBeenCalledWith("A0", "AAAB");
+      expect(played().order).toBe("AAAB");
+    });
+
+    it("[Q-02] keeps the order when B can't be started, and says so", async () => {
+      restore().mockResolvedValue({ error: "locked", success: false });
+      const { props } = show();
+      await click("sequence-order-ABAB");
+      expect(
+        globalThis.electronAPI.updateKitSequenceOrder,
+      ).not.toHaveBeenCalled();
+      expect(played().order).toBe("A");
+      expect(props.onMessage).toHaveBeenCalledWith(
+        "Couldn't start sequence B. Try again.",
+        "error",
+      );
+    });
+
+    it("follows the sequence that plays, until you pick one", async () => {
+      const { update } = show({ stepPatternB: lit(4) });
+      await click("follow-sequence");
+      mockUseKitStepSequencerLogic.mockReturnValue(
+        createMockLogic({
+          isSeqPlaying: true,
+          playingBar: { position: 1, sequence: "B" },
+        }),
+      );
+      update({ stepPatternB: lit(4) });
+      expect(played().stepPattern).toEqual(lit(4));
+      await click("show-sequence-A");
+      expect(played().stepPattern).toEqual(lit(0));
+      expect(screen.getByTestId("follow-sequence")).not.toBeChecked();
+    });
+
+    it("[UC-26] shows the sequence an undo changed", () => {
+      show({ stepPatternB: lit(4) });
+      const restored = (kitName: string) =>
+        act(
+          () =>
+            void document.dispatchEvent(
+              new CustomEvent("romper:sequence-restored", {
+                detail: { kitName, sequence: "B" },
+              }),
+            ),
+        );
+      restored("A1");
+      expect(played().stepPattern).toEqual(lit(0));
+      restored("A0");
+      expect(played().stepPattern).toEqual(lit(4));
+    });
+
+    it("opens the next kit on A", async () => {
+      const { update } = show({ stepPatternB: lit(4) });
+      await click("show-sequence-B");
+      update({ kitName: "A1", stepPattern: lit(1), stepPatternB: lit(2) });
+      expect(played().stepPattern).toEqual(lit(1));
+    });
+
+    it("says an old beat's loop conditions didn't fit, until it's dismissed", async () => {
+      vi.mocked(globalThis.electronAPI.dismissSequenceNote).mockResolvedValue({
+        success: true,
+      });
+      const onVoiceSettingChanged = vi.fn();
+      show({ onVoiceSettingChanged, wasApproximated: true });
+      expect(screen.getByTestId("sequence-note")).toHaveTextContent(
+        "This beat used loop conditions.",
+      );
+      await click("dismiss-sequence-note");
+      expect(globalThis.electronAPI.dismissSequenceNote).toHaveBeenCalledWith(
+        "A0",
+      );
+      expect(onVoiceSettingChanged).toHaveBeenCalled();
+    });
+
+    it("[UC-30] silences the other voices on solo, over mute", async () => {
+      show();
+      await click("voice-mute-0");
+      await click("voice-solo-0");
+      expect(played().voiceMutes).toEqual({
+        1: false,
+        2: true,
+        3: true,
+        4: true,
+      });
+      await click("voice-solo-0");
+      expect(played().voiceMutes).toMatchObject({ 1: true, 2: false });
+    });
+
+    it("[UC-30] tries samples in turn, playing them while stopped", async () => {
+      const onMakeFirst = vi.fn(async () => true);
+      show({ onMakeFirst });
+      await click("try-next-0");
+      expect(played().triedSlots).toEqual({ 1: 1 });
+      expect(onPlaySample).toHaveBeenLastCalledWith(1, 1, 100);
+
+      await click("seq-voice-label-0");
+      await click("make-first");
+      expect(onMakeFirst).toHaveBeenCalledWith(1, 1);
+      expect(played().triedSlots?.[1]).toBeUndefined();
+
+      await click("try-next-0");
+      await click("try-next-0");
+      expect(played().triedSlots).toMatchObject({ 1: 0 });
+      await click("sample-mode-0-random");
+      expect(played().triedSlots?.[1]).toBeUndefined();
     });
   });
 });

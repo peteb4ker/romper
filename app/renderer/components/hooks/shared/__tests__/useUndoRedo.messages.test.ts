@@ -137,7 +137,7 @@ describe("[UC-26] [UC-36] telling the user when undo or redo fails (RE-40)", () 
     );
   });
 
-  // #570: the steps, conditions and slices were three saves, so a failed
+  // #570: a sequence's steps and slices were three saves, so a failed
   // undo could leave some of them undone
   it("[UC-26] [Q-02] leaves a sequencer edit whole when its undo fails", async () => {
     vi.clearAllMocks();
@@ -149,19 +149,21 @@ describe("[UC-26] [UC-36] telling the user when undo or redo fails (RE-40)", () 
       Array.from({ length: 4 }, () => new Array<T>(16).fill(fill));
     const before = {
       sliceSteps: grid(null),
+      sliceStepsB: null,
       stepPattern: grid(0),
-      triggerConditions: grid<null | string>(null),
+      stepPatternB: grid(0),
     };
     const after = {
       sliceSteps: grid(null),
+      sliceStepsB: null,
       stepPattern: grid(127),
-      triggerConditions: grid<null | string>("1:2"),
+      stepPatternB: grid(40),
     };
     const onMessage = vi.fn();
     const { result } = renderHook(() => useUndoRedo("A0", onMessage));
     act(() =>
       result.current.addAction(
-        createSequenceEditAction("A0", "Fill voice 1", before, after),
+        createSequenceEditAction("A0", "Fill voice 1", before, after, "A"),
       ),
     );
 
@@ -175,13 +177,10 @@ describe("[UC-26] [UC-36] telling the user when undo or redo fails (RE-40)", () 
       "A0",
       {
         stepPattern: before.stepPattern,
-        triggerConditions: before.triggerConditions,
+        stepPatternB: before.stepPatternB,
       },
     );
     expect(globalThis.electronAPI.updateStepPattern).not.toHaveBeenCalled();
-    expect(
-      globalThis.electronAPI.updateTriggerConditions,
-    ).not.toHaveBeenCalled();
     expect(onMessage).toHaveBeenCalledWith(
       "Couldn't undo: fill voice 1. Check the kit, then try again.",
       "error",

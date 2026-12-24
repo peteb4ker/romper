@@ -36,16 +36,21 @@ describe("[UC-26] useUndoRedoState", () => {
   describe("addAction", () => {
     it("merges a sequencer edit that continues the previous one", () => {
       const { result } = renderHook(() => useUndoRedoState({ kitName: "A0" }));
-      const empty = { sliceSteps: [], stepPattern: [], triggerConditions: [] };
+      const empty = {
+        sliceSteps: [],
+        sliceStepsB: null,
+        stepPattern: [],
+        stepPatternB: null,
+      };
       const mid = { ...empty, stepPattern: [[1]] };
       const end = { ...empty, stepPattern: [[2]] };
 
       act(() => {
         result.current.addAction(
-          createSequenceEditAction("A0", "Nudge", empty, mid, "slice:0:0"),
+          createSequenceEditAction("A0", "Nudge", empty, mid, "A", "slice:0:0"),
         );
         result.current.addAction(
-          createSequenceEditAction("A0", "Nudge", mid, end, "slice:0:0"),
+          createSequenceEditAction("A0", "Nudge", mid, end, "A", "slice:0:0"),
         );
       });
 
@@ -285,10 +290,29 @@ describe("[UC-26] useUndoRedoState", () => {
 
     it("doesn't merge an edit into the one being undone (#910)", () => {
       const { result } = renderHook(() => useUndoRedoState({ kitName: "A0" }));
-      const empty = { sliceSteps: [], stepPattern: [], triggerConditions: [] };
+      const empty = {
+        sliceSteps: [],
+        sliceStepsB: null,
+        stepPattern: [],
+        stepPatternB: null,
+      };
       const mid = { ...empty, stepPattern: [[1]] };
-      const nudge = createSequenceEditAction("A0", "N", empty, mid, "slice");
-      const next = createSequenceEditAction("A0", "N", empty, mid, "slice");
+      const nudge = createSequenceEditAction(
+        "A0",
+        "N",
+        empty,
+        mid,
+        "A",
+        "slice",
+      );
+      const next = createSequenceEditAction(
+        "A0",
+        "N",
+        empty,
+        mid,
+        "A",
+        "slice",
+      );
 
       act(() => {
         result.current.addAction(nudge);

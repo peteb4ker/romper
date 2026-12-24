@@ -1,6 +1,6 @@
 /**
- * Undoing or redoing a sequencer edit puts the steps, trigger conditions
- * and slices back in one write: if one part fails, none of them change
+ * Undoing or redoing a sequencer edit puts the steps and slices of
+ * sequences A and B back in one write: if one part fails, none of them change
  * (#570).
  *
  * Calls the real `restore-kit-sequence` handler on a real store. Fault
@@ -62,7 +62,7 @@ function sequence() {
   return {
     sliceSteps: kit?.slice_steps,
     stepPattern: kit?.step_pattern,
-    triggerConditions: kit?.trigger_conditions,
+    stepPatternB: kit?.step_pattern_b,
   };
 }
 
@@ -83,7 +83,7 @@ beforeEach(() => {
     updateKit(dbDir, "A0", {
       slice_steps: grid(null),
       step_pattern: grid(0),
-      trigger_conditions: grid(null),
+      step_pattern_b: grid(0),
     }).success,
   ).toBe(true);
   registerDbIpcHandlers({ localStorePath: store });
@@ -94,25 +94,25 @@ afterEach(() => {
 });
 
 describe("[UC-26] [Q-02] undoing a sequencer edit (#570)", () => {
-  it("puts the steps, conditions and slices back together", async () => {
+  it("puts both sequences' steps and the slices back together", async () => {
     const stepPattern = grid(0);
     stepPattern[0][0] = 127;
-    const triggerConditions = grid<null | string>(null);
-    triggerConditions[0][0] = "1:2";
+    const stepPatternB = grid(0);
+    stepPatternB[0][0] = 84;
     const sliceSteps = grid<null | SliceStep>(null);
     sliceSteps[0][0] = SLICE;
 
     const result = await handlerFor("restore-kit-sequence")({}, "A0", {
       sliceSteps,
       stepPattern,
-      triggerConditions,
+      stepPatternB,
     });
 
     expect(result).toEqual({ success: true });
     expect(sequence()).toEqual({
       sliceSteps,
       stepPattern,
-      triggerConditions,
+      stepPatternB,
     });
   });
 
@@ -125,15 +125,15 @@ describe("[UC-26] [Q-02] undoing a sequencer edit (#570)", () => {
     );
     const stepPattern = grid(0);
     stepPattern[1][4] = 100;
-    const triggerConditions = grid<null | string>(null);
-    triggerConditions[1][4] = "!1:2";
+    const stepPatternB = grid(0);
+    stepPatternB[1][4] = 84;
     const sliceSteps = grid<null | SliceStep>(null);
     sliceSteps[1][4] = SLICE;
 
     const result = await handlerFor("restore-kit-sequence")({}, "A0", {
       sliceSteps,
       stepPattern,
-      triggerConditions,
+      stepPatternB,
     });
 
     expect(result.success).toBe(false);
@@ -147,7 +147,7 @@ describe("[UC-26] [Q-02] undoing a sequencer edit (#570)", () => {
 
     const result = await handlerFor("restore-kit-sequence")({}, "A0", {
       stepPattern,
-      triggerConditions: "not a grid",
+      stepPatternB: "not a grid",
     });
 
     expect(result).toEqual({

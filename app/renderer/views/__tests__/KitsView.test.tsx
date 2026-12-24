@@ -1145,9 +1145,10 @@ describe("KitsView", () => {
 
       renameVoice1();
 
-      expect(await screen.findByText("Kick")).toBeInTheDocument();
+      // In its panel, and on its sequencer row
+      expect((await screen.findAllByText("Kick")).length).toBeGreaterThan(0);
       // Its samples stay on screen
-      expect(screen.getByText("kick.wav")).toBeInTheDocument();
+      expect(screen.getAllByText("kick.wav").length).toBeGreaterThan(0);
       expect(window.electronAPI.getKit).not.toHaveBeenCalled();
       expect(window.electronAPI.getKits).not.toHaveBeenCalled();
     });

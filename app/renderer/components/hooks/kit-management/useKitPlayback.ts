@@ -90,6 +90,23 @@ export function useKitPlayback() {
       ),
     [slotPlayback],
   );
+  /** Another kit is coming: what plays this one's slots from now on */
+  const letGoOfKit = useCallback(() => {
+    const playLeaving = slotPlayback.letGo();
+    activeSamples.current.clear();
+    return (
+      voice: number,
+      slot: number,
+      volume?: number,
+      options?: PlayOptions,
+    ) => playLeaving(slotKey(voice, slot), volume, options);
+  }, [slotPlayback]);
+  /** Whether a slot of the kit is ready to play, or can't be */
+  const isSlotLoaded = useCallback(
+    (kitName: string, voice: number, slot: number) =>
+      slotPlayback.isLoaded(slotKey(voice, slot), kitName),
+    [slotPlayback],
+  );
   const handleStop = useCallback(
     (voice: number, slot: number) => {
       const key = slotKey(voice, slot);
@@ -118,6 +135,8 @@ export function useKitPlayback() {
     handleStop,
     handleVoiceLevelsChange,
     handleWaveformPlayingChange,
+    isSlotLoaded,
+    letGoOfKit,
     playbackError,
     slotPlayback,
   };

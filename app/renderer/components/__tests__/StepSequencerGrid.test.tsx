@@ -383,78 +383,18 @@ describe("StepSequencerGrid", () => {
     });
   });
 
-  describe("[UC-31] Trigger conditions", () => {
-    it("renders condition indicator on active step with condition set", () => {
-      const triggerConditions = Array.from({ length: 4 }, () =>
-        Array(16).fill(null),
-      );
-      triggerConditions[0][0] = "1:2";
-
-      const activePattern = Array.from({ length: 4 }, () => Array(16).fill(0));
-      activePattern[0][0] = 127;
-
-      render(
-        <StepSequencerGrid
-          {...defaultProps}
-          safeStepPattern={activePattern}
-          triggerConditions={triggerConditions}
-        />,
-      );
-
-      // Drawn as dots: two of them, the first filled
-      const indicator = screen.getByTestId("seq-condition-0-0");
-      expect(indicator).toHaveAttribute("data-condition", "1:2");
-      expect(indicator).toHaveAccessibleName("Plays on loop 1 of every 2");
-      expect(indicator.children).toHaveLength(2);
-    });
-
-    it("renders dot indicator on inactive step with condition set", () => {
-      const triggerConditions = Array.from({ length: 4 }, () =>
-        Array(16).fill(null),
-      );
-      triggerConditions[1][3] = "2:4";
-
-      render(
-        <StepSequencerGrid
-          {...defaultProps}
-          triggerConditions={triggerConditions}
-        />,
-      );
-
-      const indicator = screen.getByTestId("seq-condition-1-3");
-      expect(indicator).toBeInTheDocument();
-      // Should contain the dot span, not text
-      expect(indicator).not.toHaveTextContent("2:4");
-    });
-
-    it("shows no condition indicator when condition is null", () => {
-      const triggerConditions = Array.from({ length: 4 }, () =>
-        Array(16).fill(null),
-      );
-
-      render(
-        <StepSequencerGrid
-          {...defaultProps}
-          triggerConditions={triggerConditions}
-        />,
-      );
-
-      expect(screen.queryByTestId("seq-condition-0-0")).not.toBeInTheDocument();
-    });
-
-    it("right-click on step opens condition popover", () => {
+  describe("[UC-30] step options", () => {
+    it("right-click on a step opens its options", () => {
       render(<StepSequencerGrid {...defaultProps} />);
 
       const step = screen.getByTestId("seq-step-0-0");
       fireEvent.contextMenu(step);
 
-      const popover = document.querySelector(
-        '[data-testid="condition-popover"]',
-      );
+      const popover = document.querySelector('[data-testid="step-options"]');
       expect(popover).toBeInTheDocument();
     });
 
-    // RE-48: trigger conditions could only be set by right-click
+    // RE-48: a step's options could only be opened by right-click
     describe("[Q-06] from the keyboard", () => {
       it.each([
         ["c", false],
@@ -462,22 +402,22 @@ describe("StepSequencerGrid", () => {
         ["ContextMenu", false],
         ["F10", true],
       ])("%s (Shift: %s) opens the focused step's options", (key, shiftKey) => {
-        const onConditionChange = vi.fn();
+        const onStepVelocity = vi.fn();
         render(
           <StepSequencerGrid
             {...defaultProps}
             focusedStep={{ step: 5, voice: 2 }}
-            onConditionChange={onConditionChange}
+            onStepVelocity={onStepVelocity}
           />,
         );
         const grid = screen.getByTestId("kit-step-sequencer-grid");
 
         fireEvent.keyDown(grid, { key, shiftKey });
 
-        expect(screen.getByTestId("condition-popover")).toBeInTheDocument();
+        expect(screen.getByTestId("step-options")).toBeInTheDocument();
         expect(defaultProps.handleStepGridKeyDown).not.toHaveBeenCalled();
-        fireEvent.click(screen.getByTestId("condition-option-1:2"));
-        expect(onConditionChange).toHaveBeenCalledWith(2, 5, "1:2");
+        fireEvent.click(screen.getByTestId("strength-hard"));
+        expect(onStepVelocity).toHaveBeenCalledWith(2, 5, 127);
       });
 
       it("leaves F10 without Shift, and C with Cmd, to the grid", () => {
@@ -487,38 +427,14 @@ describe("StepSequencerGrid", () => {
         fireEvent.keyDown(grid, { key: "F10" });
         fireEvent.keyDown(grid, { key: "c", metaKey: true });
 
-        expect(
-          screen.queryByTestId("condition-popover"),
-        ).not.toBeInTheDocument();
+        expect(screen.queryByTestId("step-options")).not.toBeInTheDocument();
         expect(defaultProps.handleStepGridKeyDown).toHaveBeenCalledTimes(2);
       });
 
       it("ignores C typed in the row controls", () => {
         render(<StepSequencerGrid {...defaultProps} />);
         fireEvent.keyDown(screen.getByTestId("voice-mute-0"), { key: "c" });
-        expect(
-          screen.queryByTestId("condition-popover"),
-        ).not.toBeInTheDocument();
-      });
-
-      it("Up and Down move between the conditions", () => {
-        render(<StepSequencerGrid {...defaultProps} />);
-        fireEvent.keyDown(screen.getByTestId("kit-step-sequencer-grid"), {
-          key: "c",
-        });
-        expect(document.activeElement).toBe(
-          screen.getByTestId("condition-option-always"),
-        );
-
-        fireEvent.keyDown(document.activeElement!, { key: "ArrowDown" });
-        const second = document.activeElement as HTMLElement;
-        expect(second).not.toBe(screen.getByTestId("condition-option-always"));
-        expect(second.dataset.testid).toMatch(/^condition-option-/);
-
-        fireEvent.keyDown(second, { key: "ArrowUp" });
-        expect(document.activeElement).toBe(
-          screen.getByTestId("condition-option-always"),
-        );
+        expect(screen.queryByTestId("step-options")).not.toBeInTheDocument();
       });
     });
 
@@ -535,61 +451,22 @@ describe("StepSequencerGrid", () => {
 
     it("focuses the popover, and returns focus to the grid on close", () => {
       const gridRef = React.createRef<HTMLDivElement>();
-      render(<StepSequencerGrid {...defaultProps} gridRef={gridRef} />);
+      render(
+        <StepSequencerGrid
+          {...defaultProps}
+          gridRef={gridRef}
+          onStepVelocity={vi.fn()}
+        />,
+      );
 
       fireEvent.contextMenu(screen.getByTestId("seq-step-0-0"));
-      // The current condition ("Always") takes focus, so Escape and typing
+      // The first strength takes focus, so Escape and typing
       // reach the popover rather than the grid or the kit behind it
-      expect(document.activeElement).toBe(
-        screen.getByTestId("condition-option-always"),
-      );
+      expect(document.activeElement).toBe(screen.getByTestId("strength-soft"));
 
       fireEvent.keyDown(document.activeElement!, { key: "Escape" });
-      expect(screen.queryByTestId("condition-popover")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("step-options")).not.toBeInTheDocument();
       expect(document.activeElement).toBe(gridRef.current);
-    });
-
-    it("selecting a condition calls onConditionChange", () => {
-      const mockOnConditionChange = vi.fn();
-      render(
-        <StepSequencerGrid
-          {...defaultProps}
-          onConditionChange={mockOnConditionChange}
-        />,
-      );
-
-      // Right-click to open popover
-      const step = screen.getByTestId("seq-step-2-5");
-      fireEvent.contextMenu(step);
-
-      // Select a condition from the popover
-      const option = document.querySelector(
-        '[data-testid="condition-option-1:2"]',
-      ) as HTMLElement;
-      expect(option).toBeInTheDocument();
-      fireEvent.click(option);
-
-      expect(mockOnConditionChange).toHaveBeenCalledWith(2, 5, "1:2");
-    });
-
-    it("condition text appears in step aria-label", () => {
-      const triggerConditions = Array.from({ length: 4 }, () =>
-        Array(16).fill(null),
-      );
-      triggerConditions[0][2] = "3:4";
-
-      render(
-        <StepSequencerGrid
-          {...defaultProps}
-          triggerConditions={triggerConditions}
-        />,
-      );
-
-      const step = screen.getByTestId("seq-step-0-2");
-      expect(step).toHaveAttribute(
-        "aria-label",
-        "Toggle step 3 for voice 1 (3:4)",
-      );
     });
   });
 
@@ -699,7 +576,7 @@ describe("StepSequencerGrid", () => {
     it("has no slice section on rows that are not sliced", () => {
       render(<StepSequencerGrid {...sliceProps()} />);
       fireEvent.contextMenu(screen.getByTestId("seq-step-1-0"));
-      expect(screen.getByTestId("condition-popover")).toBeInTheDocument();
+      expect(screen.getByTestId("step-options")).toBeInTheDocument();
       expect(screen.queryByTestId("slice-step-editor")).not.toBeInTheDocument();
     });
 
@@ -774,15 +651,14 @@ describe("StepSequencerGrid", () => {
     it("shows and names soft and hard steps", () => {
       defaultProps.safeStepPattern[0] = [40, 84, 127, ...Array(13).fill(0)];
       render(<StepSequencerGrid {...defaultProps} />);
-      expect(screen.getByTestId("seq-soft-0-0")).toBeInTheDocument();
       expect(screen.getByTestId("seq-hard-0-2")).toBeInTheDocument();
       expect(
         screen.getByRole("gridcell", {
-          name: "Toggle step 1 for voice 1, soft",
+          name: "Voice 1, step 1, soft",
         }),
       ).toBeInTheDocument();
       expect(
-        screen.getByRole("gridcell", { name: "Toggle step 2 for voice 1" }),
+        screen.getByRole("gridcell", { name: "Voice 1, step 2, normal" }),
       ).toBeInTheDocument();
     });
 
@@ -803,11 +679,7 @@ describe("StepSequencerGrid", () => {
       defaultProps.safeStepPattern[0][4] = 84;
       const onStepVelocity = vi.fn();
       render(
-        <StepSequencerGrid
-          {...defaultProps}
-          onConditionChange={vi.fn()}
-          onStepVelocity={onStepVelocity}
-        />,
+        <StepSequencerGrid {...defaultProps} onStepVelocity={onStepVelocity} />,
       );
       fireEvent.contextMenu(screen.getByTestId("seq-step-0-4"));
       expect(screen.getByTestId("strength-normal")).toHaveAttribute(
@@ -839,6 +711,114 @@ describe("StepSequencerGrid", () => {
       fireEvent.click(chip);
       fireEvent.click(screen.getByTestId("clear-row"));
       expect(onClearRow).toHaveBeenCalledWith(0);
+    });
+  });
+
+  describe("[UC-30] the row's sound", () => {
+    const rowProps = () => ({
+      ...defaultProps,
+      onClearRow: vi.fn(),
+      onMakeFirst: vi.fn(),
+      onPlayRow: vi.fn(),
+      onSoloToggle: vi.fn(),
+      onTryNext: vi.fn(),
+      onTryStop: vi.fn(),
+      samples: { 1: ["kick.wav", "", "boom.wav"], 2: ["snare.wav"] },
+      voiceNames: { 1: "Kick" },
+    });
+
+    it("names the row by its voice, and plays its sample when clicked", () => {
+      const props = rowProps();
+      render(<StepSequencerGrid {...props} />);
+      fireEvent.click(
+        screen.getByRole("button", { name: "Play Kick: kick.wav" }),
+      );
+      expect(props.onPlayRow).toHaveBeenCalledWith(1);
+      expect(
+        screen.getByRole("button", { name: "Voice 3, empty" }),
+      ).toBeDisabled();
+    });
+
+    it("tries the next sample only where there's more than one", () => {
+      const props = rowProps();
+      render(<StepSequencerGrid {...props} />);
+      fireEvent.click(screen.getByTestId("try-next-0"));
+      expect(props.onTryNext).toHaveBeenCalledWith(1);
+      expect(screen.getByTestId("try-next-1")).toBeDisabled();
+    });
+
+    it("says which sample it's trying, and can keep it or go back", () => {
+      const props = rowProps();
+      render(<StepSequencerGrid {...props} triedSlots={{ 1: 2 }} />);
+      expect(
+        screen.getByRole("button", { name: "Play Kick: boom.wav" }),
+      ).toBeInTheDocument();
+      expect(screen.getByTestId("seq-trying-0")).toHaveTextContent("2 of 2");
+
+      fireEvent.click(screen.getByTestId("seq-voice-label-0"));
+      fireEvent.click(screen.getByTestId("make-first"));
+      expect(props.onMakeFirst).toHaveBeenCalledWith(1);
+      fireEvent.click(screen.getByTestId("seq-voice-label-0"));
+      fireEvent.click(screen.getByTestId("stop-trying"));
+      expect(props.onTryStop).toHaveBeenCalledWith(1);
+    });
+
+    it("doesn't offer to move a sample in a kit that can't be edited", () => {
+      render(
+        <StepSequencerGrid
+          {...rowProps()}
+          onMakeFirst={undefined}
+          triedSlots={{ 1: 2 }}
+        />,
+      );
+      fireEvent.click(screen.getByTestId("seq-voice-label-0"));
+      expect(screen.queryByTestId("make-first")).not.toBeInTheDocument();
+      expect(screen.getByTestId("stop-trying")).toBeInTheDocument();
+    });
+
+    it("solos a voice, and dims the rows that go silent", () => {
+      const props = rowProps();
+      render(<StepSequencerGrid {...props} soloed={new Set([2])} />);
+      fireEvent.click(screen.getByRole("button", { name: "Solo voice 1" }));
+      expect(props.onSoloToggle).toHaveBeenCalledWith(1);
+      expect(
+        screen.getByRole("button", { name: "Stop soloing voice 2" }),
+      ).toHaveAttribute("aria-pressed", "true");
+      const pads = (voice: number) =>
+        screen.getByTestId(`seq-step-${voice}-0`).parentElement!.className;
+      expect(pads(0)).toMatch(/opacity-35/);
+      expect(pads(1)).not.toMatch(/opacity-35/);
+    });
+  });
+
+  describe("[UC-30] while it plays", () => {
+    const playing = () => ({
+      ...defaultProps,
+      firingVoices: [true, false, false, false],
+      isSeqPlaying: true,
+    });
+
+    it("flashes the pad that fires, if its sequence is on screen", () => {
+      const { rerender } = render(<StepSequencerGrid {...playing()} />);
+      expect(screen.getByTestId("seq-fire-0-0")).toBeInTheDocument();
+      rerender(<StepSequencerGrid {...playing()} isShownPlaying={false} />);
+      expect(screen.queryByTestId("seq-fire-0-0")).not.toBeInTheDocument();
+      expect(screen.getByTestId("seq-voice-fire-0")).toBeInTheDocument();
+    });
+
+    it("says which kit is still playing", () => {
+      render(<StepSequencerGrid {...playing()} heldKit="A0" />);
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "Playing A0 until the next bar",
+      );
+    });
+
+    it("moves every second pad to the right with swing, never the first", () => {
+      render(<StepSequencerGrid {...playing()} swing={75} />);
+      expect(screen.getByTestId("seq-step-0-0").style.left).toBe("");
+      expect(
+        Number.parseFloat(screen.getByTestId("seq-step-0-1").style.left),
+      ).toBeGreaterThan(0);
     });
   });
 });

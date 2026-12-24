@@ -14,7 +14,7 @@ import { describeCopyChanged } from "@romper/shared/storeCheckWording";
 
 import { createLogger } from "../../../utils/logger";
 import { requestKitRefresh } from "../kit-management/removeMissingSamples";
-import { writeSequenceSnapshot } from "./sequenceUndo";
+import { applySequenceEdit } from "./sequenceUndo";
 
 const log = createLogger("UNDO");
 
@@ -141,11 +141,7 @@ export function useUndoActionHandlers() {
       case "RESTORE_MISSING_FILE":
         return await undoRestoreMissingFile(action);
       case "SEQUENCE_EDIT":
-        return await writeSequenceSnapshot(
-          action.data.kitName,
-          action.data.before,
-          action.data.after,
-        );
+        return await applySequenceEdit(action, "undo");
       default:
         throw new Error(
           `Unknown action type: ${(action as AnyUndoAction).type}`,

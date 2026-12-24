@@ -279,6 +279,13 @@ export function useVoicePanelSlotRendering({
                 gainDb={gainsUnreadable ? null : sampleData?.gain_db}
                 key={`${kitName}-${voice}-${uiSlotNumber}-${sampleName}`}
                 kitName={kitName}
+                // The sequencer's row draws it too
+                onAudio={(audio) =>
+                  slotPlayback.update(sampleKey, (slot) => ({
+                    ...slot,
+                    audio: audio ?? undefined,
+                  }))
+                }
                 onError={(err) => {
                   if (
                     typeof globalThis !== "undefined" &&

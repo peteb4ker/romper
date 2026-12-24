@@ -11,7 +11,7 @@ import {
   vi,
 } from "vitest";
 
-import type { PlaySlot } from "../hooks/kit-management/slotPlaybackStore";
+import type { SlotPlayer } from "../hooks/kit-management/slotPlaybackStore";
 
 import { setupElectronAPIMock } from "../../../../tests/mocks/electron/electronAPI";
 import { applyTheme } from "../../utils/appliedTheme";
@@ -902,7 +902,7 @@ describe("SampleWaveform", () => {
         const mocks = setupRegionMocks();
         vi.spyOn(performance, "now").mockReturnValue(1000);
         const unregister = vi.fn();
-        let play!: PlaySlot;
+        let play!: SlotPlayer;
         const view = render(
           <SampleWaveform
             kitName="A1"
@@ -919,7 +919,13 @@ describe("SampleWaveform", () => {
         await act(async () => {
           await new Promise((resolve) => setTimeout(resolve, 50));
         });
-        return { ...mocks, play: () => play, unregister, view };
+        return {
+          ...mocks,
+          play: () => play.play,
+          player: () => play,
+          unregister,
+          view,
+        };
       }
       afterEach(() => {
         vi.mocked(performance.now).mockRestore();
@@ -949,6 +955,23 @@ describe("SampleWaveform", () => {
           later!.stop();
         });
         expect(sources[1].stop.mock.calls[0][0]).toBeLessThan(5.1);
+      });
+
+      it("[UC-18] plays its sounds on, and its sample after another kit takes the slot", async () => {
+        const { play, player, sources, view } = await register();
+        expect(player().loadedKit()).toBe("A1");
+        act(() => void play()(100, { startAt: 1100 }));
+        let playOn!: ReturnType<SlotPlayer["letGo"]>;
+        act(() => {
+          playOn = player().letGo();
+        });
+        view.unmount();
+        expect(sources[0].stop).not.toHaveBeenCalled();
+
+        playOn!(100, { startAt: 1225 });
+        expect(sources[1].start.mock.calls[0][0]).toBeCloseTo(5.225, 5);
+        // On the same voice, so it still stops the one before
+        expect(sources[0].stop.mock.calls[0][0]).toBeCloseTo(5.227, 5);
       });
 
       it("unregisters and stops everything when it unmounts", async () => {

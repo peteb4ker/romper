@@ -6,12 +6,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createMockKitWithRelations } from "../../../../../../tests/factories/kit.factory";
 import { setupElectronAPIMock } from "../../../../../../tests/mocks/electron/electronAPI";
-import {
-  createDefaultStepPattern,
-  createDefaultTriggerConditions,
-} from "../stepPatternConstants";
+import { createDefaultStepPattern } from "../stepPatternConstants";
 import { useStepPattern } from "../useStepPattern";
-import { useTriggerConditions } from "../useTriggerConditions";
 
 type Answer = () => void;
 
@@ -24,7 +20,7 @@ function fakeMain() {
   let kit: KitEdit = createMockKitWithRelations({
     name: "A0",
     step_pattern: createDefaultStepPattern(),
-    trigger_conditions: createDefaultTriggerConditions(),
+    step_pattern_b: createDefaultStepPattern(),
   });
   const answers: Answer[] = [];
   const write = (change: Partial<KitEdit>) => {
@@ -35,15 +31,17 @@ function fakeMain() {
     });
   };
   vi.mocked(globalThis.electronAPI.updateStepPattern).mockImplementation(
-    (_kit, step_pattern) => write({ step_pattern }) as never,
-  );
-  vi.mocked(globalThis.electronAPI.updateTriggerConditions).mockImplementation(
-    (_kit, trigger_conditions) => write({ trigger_conditions }) as never,
+    (_kit, pattern, sequence) =>
+      write(
+        sequence === "B"
+          ? { step_pattern_b: pattern }
+          : { step_pattern: pattern },
+      ) as never,
   );
   return { answers, initial: kit };
 }
 
-/** The steps and conditions of one kit, shown from what each save returns */
+/** Sequences A and B of one kit, shown from what each save returns */
 function useSequencer(initial: KitEdit) {
   const [kit, setKit] = React.useState(initial);
   const show = React.useCallback((edited?: KitEdit) => {
@@ -54,18 +52,13 @@ function useSequencer(initial: KitEdit) {
     kitName: "A0",
     onSaved: show,
   });
-  const conditions = useTriggerConditions({
-    initialConditions: kit.trigger_conditions,
+  const stepsB = useStepPattern({
+    initialPattern: kit.step_pattern_b,
     kitName: "A0",
     onSaved: show,
+    sequence: "B",
   });
-  return { conditions, steps };
-}
-
-function withCondition(conditions: (null | string)[][], step: number) {
-  return conditions.map((row, v) =>
-    v === 0 ? row.map((c, s) => (s === step ? "1:2" : c)) : row,
-  );
+  return { steps, stepsB };
 }
 
 function withStep(pattern: number[][], step: number) {
@@ -81,19 +74,19 @@ describe("[UC-30] [UC-31] [Q-01] sequencer edits still saving stay on screen (#7
     setupElectronAPIMock();
   });
 
-  it("keeps a step on while it saves, when a condition's save returns the kit without it", async () => {
+  it("keeps a step on while it saves, when sequence B's save returns the kit without it", async () => {
     const { answers, initial } = fakeMain();
     const { result } = renderHook(() => useSequencer(initial));
 
-    // Step 1 on, a condition on step 3, then step 2 on: three saves
+    // Step 1 on, B's step 3 on, then step 2 on: three saves
     act(() => {
       void result.current.steps.setStepPattern(
         withStep(result.current.steps.stepPattern ?? [], 0),
       );
     });
     act(() => {
-      void result.current.conditions.setTriggerConditions(
-        withCondition(result.current.conditions.triggerConditions, 2),
+      void result.current.stepsB.setStepPattern(
+        withStep(result.current.stepsB.stepPattern ?? [], 2),
       );
     });
     act(() => {
@@ -102,7 +95,7 @@ describe("[UC-30] [UC-31] [Q-01] sequencer edits still saving stay on screen (#7
       );
     });
 
-    // Step 1's save, then the condition's, which returns the kit without
+    // Step 1's save, then B's, which returns the kit without
     // step 2
     await act(async () => {
       answers[0]();
@@ -111,7 +104,7 @@ describe("[UC-30] [UC-31] [Q-01] sequencer edits still saving stay on screen (#7
     expect(result.current.steps.stepPattern?.[0].slice(0, 3)).toEqual([
       127, 127, 0,
     ]);
-    expect(result.current.conditions.triggerConditions[0][2]).toBe("1:2");
+    expect(result.current.stepsB.stepPattern?.[0][2]).toBe(127);
 
     await act(async () => {
       answers[2]();
@@ -119,16 +112,16 @@ describe("[UC-30] [UC-31] [Q-01] sequencer edits still saving stay on screen (#7
     expect(result.current.steps.stepPattern?.[0].slice(0, 3)).toEqual([
       127, 127, 0,
     ]);
-    expect(result.current.conditions.triggerConditions[0][2]).toBe("1:2");
+    expect(result.current.stepsB.stepPattern?.[0][2]).toBe(127);
   });
 
-  it("keeps a condition while it saves, when a step's save returns the kit without it", async () => {
+  it("keeps B's step while it saves, when A's save returns the kit without it", async () => {
     const { answers, initial } = fakeMain();
     const { result } = renderHook(() => useSequencer(initial));
 
     act(() => {
-      void result.current.conditions.setTriggerConditions(
-        withCondition(result.current.conditions.triggerConditions, 0),
+      void result.current.stepsB.setStepPattern(
+        withStep(result.current.stepsB.stepPattern ?? [], 0),
       );
     });
     act(() => {
@@ -137,27 +130,25 @@ describe("[UC-30] [UC-31] [Q-01] sequencer edits still saving stay on screen (#7
       );
     });
     act(() => {
-      void result.current.conditions.setTriggerConditions(
-        withCondition(result.current.conditions.triggerConditions, 1),
+      void result.current.stepsB.setStepPattern(
+        withStep(result.current.stepsB.stepPattern ?? [], 1),
       );
     });
 
-    // The step's save returns the kit with the first condition only
+    // A's save returns the kit with B's first step only
     await act(async () => {
       answers[0]();
       answers[1]();
     });
-    expect(result.current.conditions.triggerConditions[0].slice(0, 2)).toEqual([
-      "1:2",
-      "1:2",
+    expect(result.current.stepsB.stepPattern?.[0].slice(0, 2)).toEqual([
+      127, 127,
     ]);
 
     await act(async () => {
       answers[2]();
     });
-    expect(result.current.conditions.triggerConditions[0].slice(0, 2)).toEqual([
-      "1:2",
-      "1:2",
+    expect(result.current.stepsB.stepPattern?.[0].slice(0, 2)).toEqual([
+      127, 127,
     ]);
     expect(result.current.steps.stepPattern?.[0][0]).toBe(127);
   });

@@ -25,8 +25,9 @@ function deferred<T>() {
 
 const emptySequence = {
   sliceSteps: [],
+  sliceStepsB: null,
   stepPattern: [],
-  triggerConditions: [],
+  stepPatternB: null,
 };
 
 beforeEach(() => {
@@ -188,10 +189,13 @@ describe("[UC-26] [Q-02] An undo entry belongs to the kit it was made in", () =>
     );
     expect(api.restoreKitVoices).toHaveBeenLastCalledWith("A0", []);
 
-    const edit = createSequenceEditAction("A0", "Edit steps", emptySequence, {
-      ...emptySequence,
-      stepPattern: [[1]],
-    });
+    const edit = createSequenceEditAction(
+      "A0",
+      "Edit steps",
+      emptySequence,
+      { ...emptySequence, stepPattern: [[1]] },
+      "A",
+    );
     await undo.current.executeUndoAction(edit);
     expect(api.restoreKitSequence).toHaveBeenLastCalledWith("A0", {
       stepPattern: [],

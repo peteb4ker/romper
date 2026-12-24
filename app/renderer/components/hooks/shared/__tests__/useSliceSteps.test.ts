@@ -89,7 +89,11 @@ describe("useSliceSteps", () => {
       await result.current.setSliceSteps(next);
     });
 
-    expect(mockElectronAPI.updateSliceSteps).toHaveBeenCalledWith("A0", next);
+    expect(mockElectronAPI.updateSliceSteps).toHaveBeenCalledWith(
+      "A0",
+      next,
+      "A",
+    );
     expect(result.current.sliceSteps[0][0]).toEqual(next[0][0]);
     expect(onSaved).not.toHaveBeenCalled();
 

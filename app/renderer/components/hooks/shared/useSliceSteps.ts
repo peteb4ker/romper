@@ -1,4 +1,5 @@
 import type { KitEdit } from "@romper/shared/db/schema";
+import type { SequenceId } from "@romper/shared/sequenceTypes";
 
 import {
   DEFAULT_SLICER_DIVISION,
@@ -6,7 +7,7 @@ import {
   type SlicerDivision,
   type SliceStep,
 } from "@romper/shared/sliceTypes";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { createEmptySliceSteps, ensureValidSliceSteps } from "./sliceConstants";
 import { useLatestRef } from "./useLatestRef";
@@ -23,6 +24,8 @@ export interface UseSliceStepsParams {
    * returned; after the last of a burst of saves (#452)
    */
   onSaved?: (edited?: KitEdit) => Promise<void> | void;
+  /** Which of the kit's sequences the slices belong to */
+  sequence?: SequenceId;
 }
 
 export const SLICES_NOT_SAVED =
@@ -42,9 +45,10 @@ export function divisionNotSaved(division: SlicerDivision): string {
 const RELOAD_DEBOUNCE_MS = 400;
 
 /**
- * Hook for the sequencer slicer's per-step slice data and the kit-wide
- * division (mirrors useTriggerConditions: optimistic update, IPC save,
- * and on failure the last saved value back with a message, #511).
+ * Hook for the sequencer slicer's per-step slice data in one of the kit's
+ * sequences, and the kit-wide division: optimistic update, IPC save, and on
+ * failure the last saved value back with a message (#511). An unused
+ * sequence B has no slices of its own: `ownSliceSteps` is null.
  */
 export function useSliceSteps({
   initialDivision,
@@ -52,16 +56,22 @@ export function useSliceSteps({
   kitName,
   onMessage,
   onSaved,
+  sequence = "A",
 }: UseSliceStepsParams) {
   // useState is already destructured as [value, setter]; NOSONAR
   // suppresses S6754 false positive.
   // prettier-ignore
-  const [sliceSteps, setSliceStepsState] = useState<SliceStepsState>(() => ensureValidSliceSteps(initialSliceSteps)); // NOSONAR
+  const [ownSliceSteps, setSliceStepsState] = useState<null | SliceStepsState>(() => slicesOf(initialSliceSteps)); // NOSONAR
   // prettier-ignore
   const [slicerDivision, setSlicerDivisionState] = useState<SlicerDivision>(() => toDivision(initialDivision)); // NOSONAR
 
+  const sliceSteps = useMemo(
+    () => ownSliceSteps ?? createEmptySliceSteps(),
+    [ownSliceSteps],
+  );
+
   // Latest value, so updater functions compose correctly across rapid edits
-  const latestRef = useLatestRef(sliceSteps);
+  const latestRef = useLatestRef(ownSliceSteps);
   const divisionRef = useLatestRef(slicerDivision);
   const kitRef = useLatestRef(kitName);
 
@@ -69,7 +79,7 @@ export function useSliceSteps({
     pending: pendingSteps,
     reset: resetStepSaves,
     save: saveSteps,
-  } = useSettingSave<string, SliceStepsState, KitEdit>();
+  } = useSettingSave<string, null | SliceStepsState, KitEdit>();
   const {
     pending: pendingDivision,
     reset: resetDivisionSaves,
@@ -94,9 +104,9 @@ export function useSliceSteps({
     if (savingSteps) {
       setSliceStepsState(savingSteps.value);
     } else if (stepsChanged) {
-      setSliceStepsState(ensureValidSliceSteps(initialSliceSteps));
+      setSliceStepsState(slicesOf(initialSliceSteps));
     } else if (kitChanged) {
-      setSliceStepsState(createEmptySliceSteps());
+      setSliceStepsState(null);
     }
     const savingDivision = pendingDivision(kitName);
     if (savingDivision) {
@@ -144,7 +154,10 @@ export function useSliceSteps({
       if (!globalThis.electronAPI?.updateSliceSteps || !kitName) return false;
 
       const current = latestRef.current;
-      const next = typeof update === "function" ? update(current) : update;
+      const next =
+        typeof update === "function"
+          ? update(current ?? createEmptySliceSteps())
+          : update;
       latestRef.current = next;
       setSliceStepsState(next);
 
@@ -159,13 +172,22 @@ export function useSliceSteps({
           latestRef.current = saved;
           setSliceStepsState(saved);
         },
-        send: () => globalThis.electronAPI.updateSliceSteps(kitName, next),
+        send: () =>
+          globalThis.electronAPI.updateSliceSteps(kitName, next, sequence),
         value: next,
-        what: `the slices for kit ${kitName}`,
+        what: `the slices of sequence ${sequence} for kit ${kitName}`,
       });
       return saved && kitRef.current === kitName;
     },
-    [kitName, kitRef, latestRef, onMessage, saveSteps, scheduleReload],
+    [
+      kitName,
+      kitRef,
+      latestRef,
+      onMessage,
+      saveSteps,
+      scheduleReload,
+      sequence,
+    ],
   );
 
   const setSlicerDivision = useCallback(
@@ -196,11 +218,18 @@ export function useSliceSteps({
   );
 
   return {
+    ownSliceSteps,
     setSlicerDivision,
     setSliceSteps,
     slicerDivision,
     sliceSteps,
   };
+}
+
+function slicesOf(
+  value: null | SliceStepsState | undefined,
+): null | SliceStepsState {
+  return value ? ensureValidSliceSteps(value) : null;
 }
 
 function toDivision(value: null | number | undefined): SlicerDivision {

@@ -169,10 +169,18 @@ const KitEditor: React.FC<KitEditorAllProps> = (props) => {
       <KitStepSequencer
         bpm={logic.kit?.bpm}
         gridRef={logic.sequencerGridRef as React.RefObject<HTMLDivElement>}
+        isSlotLoaded={logic.playback.isSlotLoaded}
         kitName={props.kitName}
         kitSamples={logic.kit?.samples}
+        letGoOfKit={logic.playback.letGoOfKit}
         onAddUndoAction={props.onAddUndoAction}
         onBpmSaved={props.onBpmSaved}
+        onMakeFirst={
+          logic.kit?.editable
+            ? (voice, slot) =>
+                logic.sampleManagement.handleSampleMove(voice, slot, voice, 0)
+            : undefined
+        }
         onMessage={props.onMessage}
         onPlaySample={logic.playback.handlePlay}
         onPlaySequencerHit={logic.playback.handleSequencerPlay}
@@ -182,17 +190,20 @@ const KitEditor: React.FC<KitEditorAllProps> = (props) => {
         samples={logic.samples}
         selectedSampleIdx={logic.selectedSampleIdx}
         selectedVoice={logic.selectedVoice}
+        sequenceOrder={logic.kit?.sequence_order}
         sequencerOpen={logic.sequencerOpen}
         sequenceUndo={props.sequenceUndo}
         setSequencerOpen={logic.setSequencerOpen}
         setStepPattern={logic.setStepPattern}
-        setTriggerConditions={logic.setTriggerConditions}
         slicerDivision={logic.kit?.slicer_division}
         sliceSteps={logic.kit?.slice_steps}
+        sliceStepsB={logic.kit?.slice_steps_b}
+        slotPlayback={logic.playback.slotPlayback}
         stepPattern={logic.stepPattern}
+        stepPatternB={logic.stepPatternB}
         swing={logic.kit?.swing}
-        triggerConditions={logic.triggerConditions}
         voices={logic.kit?.voices}
+        wasApproximated={logic.kit?.sequence_was_approximated}
       />
     </div>
   );

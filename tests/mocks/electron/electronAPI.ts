@@ -25,9 +25,14 @@ const kitRow = (name: string, overrides: Partial<Kit> = {}): Kit => ({
   locked: false,
   modified_since_sync: false,
   name,
+  sequence_order: "A",
+  sequence_was_approximated: false,
   slice_steps: null,
+  slice_steps_b: null,
   slicer_division: 16,
   step_pattern: null,
+  step_pattern_b: null,
+  step_pattern_before_ab: null,
   swing: 50,
   trigger_conditions: null,
   ...overrides,
@@ -145,11 +150,14 @@ export const createElectronAPIMock = (
       success: true,
     }),
 
+    dismissSequenceNote: mockMethod("dismissSequenceNote").mockResolvedValue({
+      success: true,
+    }),
+
     // Archive operations
     downloadAndExtractArchive: mockMethod(
       "downloadAndExtractArchive",
     ).mockResolvedValue({ success: true }),
-
     ensureDir: mockMethod("ensureDir").mockResolvedValue({ success: true }),
     findMissingFiles: mockMethod("findMissingFiles").mockResolvedValue({
       data: {
@@ -172,6 +180,7 @@ export const createElectronAPIMock = (
       data: [],
       success: true,
     }),
+
     getAllSamplesForKit: mockMethod("getAllSamplesForKit").mockImplementation(
       () =>
         Promise.resolve({
@@ -184,7 +193,6 @@ export const createElectronAPIMock = (
           success: true,
         }),
     ),
-
     getKit: mockMethod("getKit").mockResolvedValue({
       data: mockKit,
       success: true,
@@ -248,8 +256,8 @@ export const createElectronAPIMock = (
     onStoreCheckUpdated: mockMethod("onStoreCheckUpdated").mockReturnValue(
       () => {},
     ),
-    onSyncProgress: mockMethod("onSyncProgress").mockReturnValue(() => {}),
 
+    onSyncProgress: mockMethod("onSyncProgress").mockReturnValue(() => {}),
     openExternal: mockMethod("openExternal").mockResolvedValue({
       success: true,
     }),
@@ -290,10 +298,10 @@ export const createElectronAPIMock = (
       path: "/mock/existing/path",
       success: true,
     }),
+
     selectLocalStorePath: mockMethod("selectLocalStorePath").mockResolvedValue(
       "/mock/custom/path",
     ),
-
     // File operations
     selectSdCard: mockMethod("selectSdCard").mockResolvedValue("/sd"),
     setSetting: mockMethod("setSetting").mockResolvedValue(undefined),
@@ -308,9 +316,9 @@ export const createElectronAPIMock = (
       data: emptyScan,
       success: true,
     }),
+
     showItemInFolder:
       mockMethod("showItemInFolder").mockResolvedValue(undefined),
-
     startKitSync: mockMethod("startKitSync").mockResolvedValue({
       data: {
         cancelled: false,
@@ -329,6 +337,9 @@ export const createElectronAPIMock = (
     updateKitBpm: mockMethod("updateKitBpm").mockResolvedValue({
       success: true,
     }),
+    updateKitSequenceOrder: mockMethod(
+      "updateKitSequenceOrder",
+    ).mockResolvedValue({ success: true }),
     updateKitSlicerDivision: mockMethod(
       "updateKitSlicerDivision",
     ).mockResolvedValue({ success: true }),
@@ -344,9 +355,6 @@ export const createElectronAPIMock = (
     updateStepPattern: mockMethod("updateStepPattern").mockResolvedValue({
       success: true,
     }),
-    updateTriggerConditions: mockMethod(
-      "updateTriggerConditions",
-    ).mockResolvedValue({ success: true }),
     updateVoiceAlias: mockMethod("updateVoiceAlias").mockResolvedValue({
       success: true,
     }),

@@ -9,6 +9,7 @@ import {
 } from "drizzle-orm/sqlite-core";
 // Using text({ mode: 'json' }) for step patterns - much simpler than custom encoding!
 
+import type { SequenceOrder } from "../sequenceTypes";
 import type { SliceStep } from "../sliceTypes";
 import type { KitStereoPlan } from "../stereoLinkRules";
 
@@ -34,17 +35,35 @@ export const kits = sqliteTable("kits", {
     .notNull()
     .default(false), // Task 5.3: Track if kit modified since last sync
   name: text("name").primaryKey(), // Natural key (A0, B1, etc.)
+  sequence_order: text("sequence_order")
+    .$type<SequenceOrder>()
+    .notNull()
+    .default("A"), // The order sequences A and B play in, one bar per letter
+  sequence_was_approximated: integer("sequence_was_approximated", {
+    mode: "boolean",
+  })
+    .notNull()
+    .default(false), // Its loop conditions didn't fit A and B exactly, and the user hasn't dismissed the note saying so
   slice_steps: text("slice_steps", { mode: "json" }).$type<
     (null | SliceStep)[][] | null
-  >(), // JSON storage for slicer data (4 voices x 16 steps)
+  >(), // JSON storage for sequence A's slicer data (4 voices x 16 steps)
+  slice_steps_b: text("slice_steps_b", { mode: "json" }).$type<
+    (null | SliceStep)[][] | null
+  >(), // The same for sequence B; null plays A's
   slicer_division: integer("slicer_division").notNull().default(16), // Kit-wide slice count; whether the Rample's SLICER is per kit or per voice is unverified (#617)
   step_pattern: text("step_pattern", { mode: "json" }).$type<
     null | number[][]
-  >(), // JSON storage for step patterns
+  >(), // JSON storage for sequence A's steps
+  step_pattern_b: text("step_pattern_b", { mode: "json" }).$type<
+    null | number[][]
+  >(), // Sequence B's steps; null until B is first used, and plays A's
+  step_pattern_before_ab: text("step_pattern_before_ab", {
+    mode: "json",
+  }).$type<null | number[][]>(), // The steps trigger_conditions belong to, kept by the upgrade to A and B; nothing reads it
   swing: integer("swing").notNull().default(50), // Sequencer swing: where each pair's second step falls, in percent (50 = straight, to 75)
   trigger_conditions: text("trigger_conditions", { mode: "json" }).$type<
     (null | string)[][] | null
-  >(), // JSON storage for A:B trigger conditions (4 voices x 16 steps)
+  >(), // Loop conditions from before sequences A and B; nothing reads them now
 });
 
 // Voices table - each kit has exactly 4 voices

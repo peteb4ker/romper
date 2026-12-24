@@ -236,7 +236,7 @@ describe("KitService Integration Tests", () => {
       expect(destSamplesResult.data).toHaveLength(0);
     });
 
-    it("preserves bpm, trigger conditions, voice settings, and sample gain on copy", () => {
+    it("preserves bpm, both sequences, voice settings, and sample gain on copy", () => {
       const sourceKitRecord: NewKit = {
         alias: "Full Kit",
         bank_letter: "E",
@@ -246,11 +246,13 @@ describe("KitService Integration Tests", () => {
         locked: true,
         modified_since_sync: true,
         name: "E1",
+        sequence_order: "AAAB",
+        slice_steps_b: [[null]],
         step_pattern: [
           [1, 0, 1, 0],
           [0, 1, 0, 1],
         ],
-        trigger_conditions: [["1:2", null, "3:4", null]],
+        step_pattern_b: [[84, 0, 0, 127]],
       };
       expect(addKit(TEST_DB_PATH, sourceKitRecord).success).toBe(true);
 
@@ -291,9 +293,11 @@ describe("KitService Integration Tests", () => {
       const destKit = getKit(TEST_DB_PATH, "F2");
       expect(destKit.success).toBe(true);
       expect(destKit.data?.bpm).toBe(140);
-      expect(destKit.data?.trigger_conditions).toEqual([
-        ["1:2", null, "3:4", null],
-      ]);
+      expect(destKit.data).toMatchObject({
+        sequence_order: "AAAB",
+        slice_steps_b: [[null]],
+        step_pattern_b: [[84, 0, 0, 127]],
+      });
       expect(destKit.data?.step_pattern).toEqual([
         [1, 0, 1, 0],
         [0, 1, 0, 1],

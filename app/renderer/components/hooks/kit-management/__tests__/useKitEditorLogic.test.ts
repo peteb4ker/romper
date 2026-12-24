@@ -66,6 +66,8 @@ const mockPlayback = (overrides: Partial<Playback> = {}): Playback => ({
   handleStop: vi.fn(),
   handleVoiceLevelsChange: vi.fn(),
   handleWaveformPlayingChange: vi.fn(),
+  isSlotLoaded: vi.fn(() => true),
+  letGoOfKit: vi.fn(() => vi.fn()),
   playbackError: null,
   slotPlayback: createSlotPlaybackStore(),
   ...overrides,

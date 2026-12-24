@@ -6,7 +6,7 @@ import type {
 
 import { restoredFoundPath } from "../kit-management/findMissingFiles";
 import { requestKitRefresh } from "../kit-management/removeMissingSamples";
-import { writeSequenceSnapshot } from "./sequenceUndo";
+import { applySequenceEdit } from "./sequenceUndo";
 
 /**
  * Hook for handling redo operations for different action types
@@ -59,11 +59,7 @@ export function useRedoActionHandlers() {
       case "RESTORE_MISSING_FILE":
         return redoRestoreMissingFile(action);
       case "SEQUENCE_EDIT":
-        return writeSequenceSnapshot(
-          action.data.kitName,
-          action.data.after,
-          action.data.before,
-        );
+        return applySequenceEdit(action, "redo");
       default:
         throw new Error(
           `Unknown action type: ${(action as AnyUndoAction).type}`,

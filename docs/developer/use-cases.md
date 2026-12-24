@@ -330,7 +330,7 @@ The Modified filter shows the kits the next write will change on the card
   (`electron/main/db/operations/sampleCrudOperations.ts`, `electron/main/db/operations/voiceCrudOperations.ts`), a
   bank rename for every kit in the bank (`electron/main/db/operations/crudOperations.ts`, `updateBank`), and
   every created or duplicated kit. Voice names, the kit alias, BPM, swing, steps,
-  trigger conditions, slicer data and settings, level and sample mode
+  sequence order, slicer data and settings, level and sample mode
   don't set it: the card never sees them. Cleared on every kit by a
   completed write, except kits with a skipped sample (`electron/main/services/syncService.ts`).
 
@@ -455,7 +455,8 @@ editing controls (drop, delete, gain, voice names). The kit's display name
 ### UC-18 Step to the previous or next kit
 
 In the kit editor, the header's arrow buttons and the `,` and `.` keys open
-the previous or next kit in slot order. See
+the previous or next kit in slot order. If the sequencer is playing, it plays
+on, and the new kit's sounds start at the next bar line. See
 [Navigating Between Kits](../manual/kit-editor.md#navigating-between-kits).
 
 **Concepts:** [Kit](domain-model.md#kit).
@@ -463,7 +464,9 @@ the previous or next kit in slot order. See
 - **Renderer:** `app/renderer/components/KitHeader.tsx` (prev and next buttons);
   `app/renderer/components/hooks/kit-management/useKitEditorKeyboardNav.ts` (`,` and `.`);
   `app/renderer/components/hooks/kit-management/useKitNavigation.ts` (`handleNextKit`,
-  `handlePrevKit`); wired in `app/renderer/views/KitsView.tsx`.
+  `handlePrevKit`); wired in `app/renderer/views/KitsView.tsx`;
+  `app/renderer/components/sequencerEngine.ts` (changing kits at a bar line),
+  `app/renderer/components/slotSound.ts` (sounds of the kit that's still playing).
 - **IPC, main:** none.
 
 ## Samples
@@ -626,8 +629,8 @@ focused text field keeps its own undo. See
   or move restores the voices it touched with one
   `restore-kit-voices` call: full rows, gain and WAV details included, in
   one transaction (RE-86). Redo and undoing an add replay the sample
-  channels above. Undoing or redoing a sequencer edit writes the steps,
-  trigger conditions and slices that differ with one
+  channels above. Undoing or redoing a sequencer edit writes the steps and
+  slices of the sequence that differ with one
   `restore-kit-sequence` call (#570).
 - **Main:** `electron/main/applicationMenu.ts` (Edit > Undo and Redo);
   `electron/main/db/operations/sampleCrudOperations.ts` (`restoreVoicesTx`).
@@ -697,7 +700,7 @@ cut off (#909). See
 A 16-step grid per voice previews a kit's pattern at a set BPM and swing.
 Steps are soft, normal or hard. Patterns, BPM and swing are saved with the
 kit. A beat can be drawn by dragging, copied from row to row, started from a
-starter beat, or kept playing from kit to kit without saving it there. Stop
+starter beat, or kept from kit to kit without saving it there. Stop
 silences every voice at once (#908). See
 [Step Sequencer](../manual/step-sequencer.md#grid-basics).
 
@@ -705,7 +708,8 @@ silences every voice at once (#908). See
 
 - **Renderer:** `app/renderer/components/KitStepSequencer.tsx`,
   `app/renderer/components/StepSequencerGrid.tsx`, `app/renderer/components/StepSequencerControls.tsx`,
-  `app/renderer/components/StepSequencerDrawer.tsx`;
+  `app/renderer/components/StepSequencerDrawer.tsx`,
+  `app/renderer/components/sequencerLayout.ts`;
   `app/renderer/components/hooks/kit-management/useKitStepSequencerLogic.ts` (step worker),
   `app/renderer/components/sequencerEngine.ts` (schedules the sounds, #900), `app/renderer/components/audioClock.ts`,
   `app/renderer/components/hooks/kit-management/useCarriedBeat.ts`, `app/renderer/components/CarriedBeatBar.tsx`,
@@ -721,37 +725,52 @@ silences every voice at once (#908). See
   `restore-kit-sequence`.
 - **Main:** `electron/main/db/operations/kitCrudOperations.ts` (`updateKit`).
 
-### UC-31 Trigger conditions
+### UC-31 Sequences A and B
 
-Right-click a step, or press `C` on the focused step, to give it an A:B
-condition, so it fires only on some passes of the loop. See
-[Trigger Conditions](../manual/step-sequencer.md#trigger-conditions-step-logic).
+A kit has two 16-step sequences and an order to play them in: A, B, ABAB,
+AABB or AAAB. B starts as a copy of A. Either can be copied over the other,
+and Follow shows the one that's playing. Loop conditions saved by earlier
+versions were turned into A, B and an order. See
+[Sequences A and B](../manual/step-sequencer.md#sequences-a-and-b) and the
+spec, [`step-grid.md`](step-grid.md).
 
 **Concepts:** [Kit](domain-model.md#kit).
 
-- **Renderer:** `app/renderer/components/StepSequencerGrid.tsx` (`ConditionPopover`,
-  `handleStepContextMenu`); `app/renderer/components/ConditionPips.tsx`;
-  `app/renderer/components/hooks/shared/stepPatternConstants.ts` (`shouldTrigger`),
-  `app/renderer/components/hooks/shared/useTriggerConditions.ts` (saves through
-  `app/renderer/components/hooks/shared/useSettingSave.ts`); `app/renderer/components/KitStepSequencer.tsx`.
-- **IPC:** `update-trigger-conditions`.
-- **Main:** `electron/main/db/operations/kitCrudOperations.ts` (`updateKit`).
+- **Renderer:** `app/renderer/components/SequenceBar.tsx`;
+  `app/renderer/components/hooks/shared/sequences.ts`,
+  `app/renderer/components/hooks/shared/useSequenceOrder.ts` (saves through
+  `app/renderer/components/hooks/shared/useSettingSave.ts`);
+  `app/renderer/components/hooks/kit-management/useSequenceHistory.ts` (`startB`, `replaceSequence`),
+  `app/renderer/components/hooks/kit-management/useSequencerSession.ts` (which one shows, Follow);
+  `app/renderer/components/KitStepSequencer.tsx`; `shared/sequenceTypes.ts`.
+- **IPC:** `update-kit-sequence-order`, `dismiss-sequence-note`; steps and
+  slices use the channels of [UC-30](#uc-30-step-sequencer) and
+  [UC-33](#uc-33-slicer), which say which sequence they change.
+- **Main:** `electron/main/db/operations/kitCrudOperations.ts` (`updateKit`);
+  `electron/main/db/migrations/0019_sequences_a_b.sql` (the conversion).
 
-### UC-32 Sample mode, level and mute
+### UC-32 Sample mode, level, mute and solo
 
 Each voice in the sequencer has a sample mode (first, random, round-robin or
-by the step's strength, across its samples), a level, and a mute that lasts for the session. See
-[Sample Selection Mode](../manual/step-sequencer.md#sample-selection-mode)
-and [Voice Volume and Mute](../manual/step-sequencer.md#voice-volume-and-mute).
+by the step's strength, across its samples), a level, and a mute and a solo that last
+until another kit is opened. A row can also try the voice's next sample
+without saving it, and make it the first. See
+[Sample Selection Mode](../manual/step-sequencer.md#sample-selection-mode),
+[Voice Volume](../manual/step-sequencer.md#voice-volume),
+[Mute and Solo](../manual/step-sequencer.md#mute-and-solo) and
+[Trying other samples](../manual/step-sequencer.md#trying-other-samples).
 
 **Concepts:** [Voice](domain-model.md#voice), [Playback and voice choke](domain-model.md#playback-and-voice-choke).
 
 - **Renderer:** `app/renderer/components/KitStepSequencer.tsx` (`handleVolumeChange`,
-  `handleSampleModeChange`, `handleMuteToggle`), saving through
+  `handleSampleModeChange`), saving through
   `app/renderer/components/hooks/shared/useSettingSave.ts`; `app/renderer/components/StepSequencerGrid.tsx`;
+  `app/renderer/components/RowSound.tsx`;
+  `app/renderer/components/hooks/kit-management/useSequencerSession.ts` (mute, solo and the samples being tried);
   `app/renderer/components/hooks/kit-management/useKitStepSequencerLogic.ts`.
-- **IPC:** `update-voice-volume`, `update-voice-sample-mode`; mute isn't
-  saved.
+- **IPC:** `update-voice-volume`, `update-voice-sample-mode`; the rest isn't
+  saved. Making a sample the first uses the move in
+  [UC-21](#uc-21-move-samples-within-a-kit).
 - **Main:** `electron/main/db/operations/voiceCrudOperations.ts` (`updateVoiceVolume`,
   `updateVoiceSampleMode`).
 

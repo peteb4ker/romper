@@ -140,7 +140,7 @@ Two PRs.
 
 **3a. Edits to a kit's own fields and voices** (done in #777)
 
-- The step pattern, trigger conditions, slices, slice division, voice
+- The step pattern, sequence order, slices, slice division, voice
   level, sample mode, slicer settings, voice name and stereo link return
   the kit as the edit left it, without its samples (`KitEdit`), read back
   right after the write on main's one connection. If it can't be read
@@ -150,7 +150,7 @@ Two PRs.
   kit-level changes saved before it. No `get-kit`.
 - The debounced shows (level drags, slice bursts) show the kit the last
   save of the burst returned.
-- What an edit returns holds the kit's pattern, conditions, slices and
+- What an edit returns holds the kit's patterns, slices and
   voices, so it's a few KB rather than the architecture review's
   sub-KB goal, which would need each edit to return only the fields it
   changed.
@@ -236,7 +236,7 @@ Approved on #452 (2026-10-08):
 
 - **A single-kit reload that fails** (step 1) keeps the kit on screen,
   where any failed reload used to empty the kit list. After every kind of
-  edit (samples, steps, trigger conditions, voice names, stereo, sequencer
+  edit (samples, steps, voice names, stereo, sequencer
   settings, slices) and after an undo, it shows the #605 message, "Couldn't
   load the samples for kit X. Try reopening it." No new wording. The
   message stack drops a repeat of a message already showing (#657), so

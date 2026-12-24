@@ -12,7 +12,7 @@ import {
   extractE2EFixture,
 } from "../utils/e2e-fixture-extractor";
 
-// RE-48: the gain knob had no keyboard support, trigger conditions could
+// RE-48: the gain knob had no keyboard support, a step's options could
 // only be set by right-click, and modals had no dialog role, focus trap or
 // Escape. The fixture has kits A0 (a kick on voice 1) and B1.
 test.describe("[Q-06] Keyboard and assistive technology", () => {
@@ -140,7 +140,7 @@ test.describe("[Q-06] Keyboard and assistive technology", () => {
     expect(await tabTo()).toBe("Delete sample");
   });
 
-  test("[UC-31] C sets a step's trigger condition from the keyboard", async () => {
+  test("[UC-30] C sets a step's strength from the keyboard", async () => {
     await openKit("A0");
     const handle = window.locator('[data-testid="kit-step-sequencer-handle"]');
     if (await handle.isVisible()) await handle.click();
@@ -152,20 +152,25 @@ test.describe("[Q-06] Keyboard and assistive technology", () => {
     // Step 2 of voice 1, then its options
     await window.keyboard.press("ArrowRight");
     await window.keyboard.press("c");
-    const popover = window.getByTestId("condition-popover");
-    await expect(popover).toBeVisible();
-    await expect(window.getByTestId("condition-option-always")).toBeFocused();
+    const options = window.getByTestId("step-options");
+    await expect(options).toBeVisible();
+    await expect(window.getByTestId("strength-soft")).toBeFocused();
 
-    // "Always", then 1:2
-    await window.keyboard.press("ArrowDown");
-    await expect(window.getByTestId("condition-option-1:2")).toBeFocused();
+    // Soft, then normal, then hard
+    await window.keyboard.press("Tab");
+    await window.keyboard.press("Tab");
+    await expect(window.getByTestId("strength-hard")).toBeFocused();
     await window.keyboard.press("Enter");
+    await expect(window.getByTestId("strength-hard")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await window.keyboard.press("Escape");
 
-    await expect(popover).toHaveCount(0);
-    await expect(window.getByTestId("seq-condition-0-1")).toBeVisible();
+    await expect(options).toHaveCount(0);
     await expect(window.getByTestId("seq-step-0-1")).toHaveAttribute(
       "aria-label",
-      /\(1:2\)/,
+      /step 2, hard$/,
     );
     // Focus is back on the grid, so the next key reaches the steps
     await expect(grid).toBeFocused();

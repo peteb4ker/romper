@@ -56,7 +56,7 @@ Your sample files are only copied during an explicit sync operation, and only to
 - Assigning a sample to a voice slot
 - Removing a sample from a voice slot
 - Moving sample layers within the kit
-- Step sequencer edits: steps, trigger conditions, slices and rolls
+- Step sequencer edits: steps, slices and rolls
 
 Sample changes undo only while the kit is editable; sequencer edits undo in read-only kits too. Use the standard keyboard shortcuts (**Cmd+Z** / **Ctrl+Z** to undo, **Cmd+Shift+Z** / **Ctrl+Shift+Z** to redo, or **Ctrl+Y** on Windows and Linux) or the Edit menu. The undo history is cleared when you open another kit or go back to the Kit Browser. If an undo or redo can't be done, a message names the change it couldn't reverse; check the kit, then try again.
 

@@ -36,11 +36,16 @@ Central table for kit configurations and sequencer state.
 | is_favorite | BOOLEAN | NOT NULL, default false | Favorites system flag |
 | locked | BOOLEAN | NOT NULL, default false | Protection against accidental edits. Scan leaves a locked kit alone and delete refuses it, but nothing in the UI sets this yet |
 | modified_since_sync | BOOLEAN | NOT NULL, default false | Tracks changes since last SD card sync |
-| slice_steps | TEXT (JSON) | nullable | Sequencer slicer: 4 voices x 16 steps of `{ start, length, random, locked }` in ticks of 384 per sample (null = sequential default) |
+| sequence_order | TEXT | NOT NULL, default "A" | The order sequences A and B play in, one bar per letter: "A", "B", "ABAB", "AABB" or "AAAB" |
+| sequence_was_approximated | BOOLEAN | NOT NULL, default false | The kit's old trigger conditions didn't fit A and B exactly, and the note saying so hasn't been dismissed |
+| slice_steps | TEXT (JSON) | nullable | Sequencer slicer, sequence A: 4 voices x 16 steps of `{ start, length, random, locked }` in ticks of 384 per sample (null = sequential default) |
+| slice_steps_b | TEXT (JSON) | nullable | The same for sequence B; null plays A's |
 | slicer_division | INTEGER | NOT NULL, default 16 | Kit-wide slice count (8, 12, 16, 24, 32, 48, 64, 128); whether the Rample's SLICER is per kit or per voice is unverified (#617) |
-| step_pattern | TEXT (JSON) | nullable | 4 voices x 16 steps of MIDI velocity: 0 off, 40 soft, 84 normal, 127 hard |
+| step_pattern | TEXT (JSON) | nullable | Sequence A: 4 voices x 16 steps of MIDI velocity: 0 off, 40 soft, 84 normal, 127 hard |
+| step_pattern_b | TEXT (JSON) | nullable | The same for sequence B; null until B is first used |
+| step_pattern_before_ab | TEXT (JSON) | nullable | The steps `trigger_conditions` belong to, kept by migration `0019`; nothing reads it |
 | swing | INTEGER | NOT NULL, default 50 | Step sequencer swing (50 straight, to 75) |
-| trigger_conditions | TEXT (JSON) | nullable | A:B trigger conditions per step |
+| trigger_conditions | TEXT (JSON) | nullable | Loop conditions per step from before sequences A and B; nothing reads them |
 
 ### voices
 

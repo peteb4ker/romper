@@ -11,9 +11,9 @@ context_size: small
 Five changes to the [step sequencer](../manual/step-sequencer.md), agreed
 with the maintainer on 2026-12-24: steadier timing
 ([#900](https://github.com/peteb4ker/romper/issues/900)), step strength,
-swing, faster editing, and carrying a beat from kit to kit. The way the grid
-looks may change later, so playback and pattern logic live outside the
-components that draw it.
+swing, faster editing, and carrying a beat from kit to kit. The look of the
+grid and sequences A and B came later, in [`step-grid.md`](step-grid.md).
+Playback and pattern logic live outside the components that draw the grid.
 
 ## Playback engine
 
@@ -62,8 +62,8 @@ engine delays the even-numbered steps.
 - Drag across pads to paint. The first pad decides: starting on an off pad
   turns steps on, starting on a lit one turns them off. One drag is one undo.
 - The row number opens a menu: copy the row to another voice, or clear it.
-  Copying takes steps, conditions and slices.
-- The Beat menu holds the starter beats and Clear all steps.
+  Copying takes steps and slices.
+- The Beat menu holds the starter beats and Clear all steps, which change the sequence on screen.
 - Edits that change several parts of a sequence go through
   `restore-kit-sequence`, so they save together and undo together.
 
@@ -73,8 +73,7 @@ engine delays the even-numbered steps.
 it only makes sense between kits with the same instruments on the same
 voices.
 
-- On: stepping to another kit keeps playing, with the steps, conditions,
-  tempo and swing on screen. Slices, sample modes, levels and mutes are the
+- On: stepping to another kit keeps the beat: both sequences, their order, tempo and swing. Slices, sample modes, levels and mutes are the
   new kit's own.
 - Nothing is written to the new kit. Its own beat comes back with **Show
   A1's beat**, and **Use in A1** saves the carried one there (undoable, apart
@@ -83,5 +82,5 @@ voices.
   undo stack belongs to saved kits, so an unsaved edit would make Cmd+Z undo
   something else.
 - An empty beat isn't carried.
-- Off: a kit change stops the sequencer and shows the kit's own beat, as
-  before.
+- Off: the new kit plays its own beat. Either way playback goes on, and changes
+  over at a bar line (see [`step-grid.md`](step-grid.md)).

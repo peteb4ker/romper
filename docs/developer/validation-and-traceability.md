@@ -317,8 +317,8 @@ from the first harness PR:
 - **Audition**
   - UC-29 Play a sample
   - UC-30 Step sequencer
-  - UC-31 Trigger conditions
-  - UC-32 Sample mode, level and mute
+  - UC-31 Sequences A and B
+  - UC-32 Sample mode, level, mute and solo
   - UC-33 Slicer
 - **Write to card**
   - UC-34 Write kits to the SD card (summary, conversion, gain, bank names,

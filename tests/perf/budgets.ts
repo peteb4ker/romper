@@ -360,7 +360,7 @@ export const BUDGETS = {
     "store check: full pass": { bytes: SMALL, mainBusyMs: STALL },
     /**
      * #452: each save returns the kit it changed, without its samples (its
-     * pattern, conditions, slices and voices), and nothing reads it again
+     * sequences, slices and voices), and nothing reads it again
      */
     "toggle 4 sequencer steps": {
       bytes: { max: kb(32) },

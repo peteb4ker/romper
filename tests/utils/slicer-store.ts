@@ -1,11 +1,10 @@
 /**
  * A local store for the manual's slicer screenshots (#723), built from the
- * standard e2e fixture plus a long sample given on the command line.
+ * standard e2e fixture plus a long sample: a drum loop beat-store.ts makes,
+ * or one given on the command line.
  *
- * This is a one-time capture from a sample on the capturing machine, not a
- * committed fixture: the sample is copied into the temporary store (the
- * original is only read) and never goes into the repo. Only the resulting
- * PNGs are committed.
+ * The sample is copied into the temporary store (the original is only read)
+ * and never goes into the repo. Only the resulting PNGs are committed.
  *
  * Kit A0 ("Slicer"): voice 1 kick, voice 2 snare, and the long sample on
  * voice 3 in slice mode at /16, with a pattern that shows sequential,
@@ -76,7 +75,7 @@ export async function createSlicerStore(
     );
     voice.run("Kick", SLICER_KIT, 1);
     voice.run("Snare", SLICER_KIT, 2);
-    voice.run("Pad", SLICER_KIT, 3);
+    voice.run("Loop", SLICER_KIT, 3);
   } finally {
     db.close();
   }

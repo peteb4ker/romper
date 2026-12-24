@@ -72,14 +72,14 @@ same pull request.
 | [Local store](#local-store-library) | `localStorePath` setting (or `ROMPER_LOCAL_PATH`) | none | [UC-01](use-cases.md#uc-01-set-up-from-an-sd-card)–[UC-06](use-cases.md#uc-06-change-the-local-store), [Q-03](use-cases.md#q-03-romper-only-touches-what-you-point-it-at) |
 | [Settings](#settings) | `romper-settings.json`, held by main | Settings (none) | [UC-03](use-cases.md#uc-03-set-up-an-empty-library)–[UC-06](use-cases.md#uc-06-change-the-local-store), [UC-23](use-cases.md#uc-23-delete-a-sample), [UC-34](use-cases.md#uc-34-write-kits-to-the-sd-card), [UC-35](use-cases.md#uc-35-preferences), [UC-37](use-cases.md#uc-37-about-help-updates-and-diagnostics), [Q-03](use-cases.md#q-03-romper-only-touches-what-you-point-it-at) |
 | [Bank](#bank) | letter: kit name; name: `banks.artist` | Select a kit; How to make your own sample kits (writes; name files unverified) | [UC-01](use-cases.md#uc-01-set-up-from-an-sd-card), [UC-02](use-cases.md#uc-02-set-up-from-the-factory-archive), [UC-07](use-cases.md#uc-07-browse-kits-by-bank), [UC-09](use-cases.md#uc-09-search-kits), [UC-12](use-cases.md#uc-12-name-banks), [UC-13](use-cases.md#uc-13-scan-a-kit-or-scan-all), [UC-34](use-cases.md#uc-34-write-kits-to-the-sd-card) |
-| [Kit](#kit) | `kits` row | Select a kit; How to make your own sample kits (writes); Advanced parameters, SLICER (mirrors) | [UC-07](use-cases.md#uc-07-browse-kits-by-bank)–[UC-11](use-cases.md#uc-11-filter-to-kits-modified-since-the-last-sync), [UC-14](use-cases.md#uc-14-create-a-kit)–[UC-18](use-cases.md#uc-18-step-to-the-previous-or-next-kit), [UC-30](use-cases.md#uc-30-step-sequencer), [UC-31](use-cases.md#uc-31-trigger-conditions), [UC-33](use-cases.md#uc-33-slicer), [Q-01](use-cases.md#q-01-romper-stays-responsive-as-your-library-grows) |
-| [Voice](#voice) | `voices` row | What's inside a kit? (writes); Layers, Levels/Drive (mirrors) | [UC-08](use-cases.md#uc-08-read-kit-card-details), [UC-09](use-cases.md#uc-09-search-kits), [UC-15](use-cases.md#uc-15-duplicate-a-kit), [UC-27](use-cases.md#uc-27-name-voices), [UC-28](use-cases.md#uc-28-link-a-voice-pair-as-stereo), [UC-32](use-cases.md#uc-32-sample-mode-level-and-mute), [UC-33](use-cases.md#uc-33-slicer) |
+| [Kit](#kit) | `kits` row | Select a kit; How to make your own sample kits (writes); Advanced parameters, SLICER (mirrors) | [UC-07](use-cases.md#uc-07-browse-kits-by-bank)–[UC-11](use-cases.md#uc-11-filter-to-kits-modified-since-the-last-sync), [UC-14](use-cases.md#uc-14-create-a-kit)–[UC-18](use-cases.md#uc-18-step-to-the-previous-or-next-kit), [UC-30](use-cases.md#uc-30-step-sequencer), [UC-31](use-cases.md#uc-31-sequences-a-and-b), [UC-33](use-cases.md#uc-33-slicer), [Q-01](use-cases.md#q-01-romper-stays-responsive-as-your-library-grows) |
+| [Voice](#voice) | `voices` row | What's inside a kit? (writes); Layers, Levels/Drive (mirrors) | [UC-08](use-cases.md#uc-08-read-kit-card-details), [UC-09](use-cases.md#uc-09-search-kits), [UC-15](use-cases.md#uc-15-duplicate-a-kit), [UC-27](use-cases.md#uc-27-name-voices), [UC-28](use-cases.md#uc-28-link-a-voice-pair-as-stereo), [UC-32](use-cases.md#uc-32-sample-mode-level-mute-and-solo), [UC-33](use-cases.md#uc-33-slicer) |
 | [Stereo](#stereo) | `voices.stereo_mode` | How to make your own sample kits (STEREO SUPPORT); Multi–layers kits (writes) | [UC-01](use-cases.md#uc-01-set-up-from-an-sd-card), [UC-13](use-cases.md#uc-13-scan-a-kit-or-scan-all), [UC-19](use-cases.md#uc-19-drop-wavs-onto-a-voice), [UC-28](use-cases.md#uc-28-link-a-voice-pair-as-stereo), [UC-29](use-cases.md#uc-29-play-a-sample), [UC-34](use-cases.md#uc-34-write-kits-to-the-sd-card), [Q-04](use-cases.md#q-04-the-card-ends-up-exactly-matching-your-library) |
 | [Sample](#sample) | `samples` row; format: the file | How to make your own sample kits; Multi–layers kits (writes) | [UC-08](use-cases.md#uc-08-read-kit-card-details), [UC-09](use-cases.md#uc-09-search-kits), [UC-15](use-cases.md#uc-15-duplicate-a-kit), [UC-19](use-cases.md#uc-19-drop-wavs-onto-a-voice)–[UC-25](use-cases.md#uc-25-reveal-a-sample-in-finder-or-explorer), [UC-29](use-cases.md#uc-29-play-a-sample), [UC-33](use-cases.md#uc-33-slicer), [UC-34](use-cases.md#uc-34-write-kits-to-the-sd-card), [Q-01](use-cases.md#q-01-romper-stays-responsive-as-your-library-grows), [Q-04](use-cases.md#q-04-the-card-ends-up-exactly-matching-your-library) |
 | [The card and a write](#the-card-and-a-write) | the database; the card is generated | How to make your own sample kits; microSD; Settings: STORE (writes) | [UC-11](use-cases.md#uc-11-filter-to-kits-modified-since-the-last-sync), [UC-12](use-cases.md#uc-12-name-banks), [UC-16](use-cases.md#uc-16-delete-a-kit), [UC-24](use-cases.md#uc-24-set-a-samples-gain), [UC-34](use-cases.md#uc-34-write-kits-to-the-sd-card), [Q-04](use-cases.md#q-04-the-card-ends-up-exactly-matching-your-library) |
 | [Scan and setup import](#scan-and-setup-import) | the database (merge, never rebuild) | How to make your own sample kits (writes, in reverse) | [UC-01](use-cases.md#uc-01-set-up-from-an-sd-card), [UC-02](use-cases.md#uc-02-set-up-from-the-factory-archive), [UC-13](use-cases.md#uc-13-scan-a-kit-or-scan-all), [UC-27](use-cases.md#uc-27-name-voices), [Q-02](use-cases.md#q-02-your-changes-are-saved-completely-or-not-at-all) |
 | [Undo history](#undo-history) | renderer state (`useUndoRedoState`) | none | [UC-06](use-cases.md#uc-06-change-the-local-store), [UC-26](use-cases.md#uc-26-undo-and-redo), [Q-02](use-cases.md#q-02-your-changes-are-saved-completely-or-not-at-all) |
-| [Playback and voice choke](#playback-and-voice-choke) | audio layer (`claimVoice`, shared `AudioContext`) | Trig a sample; Layers (mirrors; choke unverified) | [UC-29](use-cases.md#uc-29-play-a-sample), [UC-30](use-cases.md#uc-30-step-sequencer), [UC-32](use-cases.md#uc-32-sample-mode-level-and-mute), [UC-33](use-cases.md#uc-33-slicer), [Q-01](use-cases.md#q-01-romper-stays-responsive-as-your-library-grows) |
+| [Playback and voice choke](#playback-and-voice-choke) | audio layer (`claimVoice`, shared `AudioContext`) | Trig a sample; Layers (mirrors; choke unverified) | [UC-29](use-cases.md#uc-29-play-a-sample), [UC-30](use-cases.md#uc-30-step-sequencer), [UC-32](use-cases.md#uc-32-sample-mode-level-mute-and-solo), [UC-33](use-cases.md#uc-33-slicer), [Q-01](use-cases.md#q-01-romper-stays-responsive-as-your-library-grows) |
 | [Use cases, qualities and issues](#use-cases-qualities-and-issues) | `use-cases.md`; GitHub issues | the whole manual (documents, via the [index](rample-manual-index.md)) | [Q-07](use-cases.md#q-07-every-change-is-tested-before-it-reaches-you), [Q-08](use-cases.md#q-08-romper-supports-or-mirrors-the-ramples-features) |
 | [The IPC contract](#the-ipc-contract) | `ElectronAPI` (`shared/electronApi.ts`) | none | [UC-36](use-cases.md#uc-36-messages-and-error-containment), [Q-01](use-cases.md#q-01-romper-stays-responsive-as-your-library-grows)–[Q-03](use-cases.md#q-03-romper-only-touches-what-you-point-it-at), [Q-07](use-cases.md#q-07-every-change-is-tested-before-it-reaches-you) |
 
@@ -319,7 +319,7 @@ A kit is one slot, `A0` to `Z99`, with four voices.
 
 - **Meaning:** a set of up to four voices of samples you load on the Rample
   as one, plus Romper's own settings for it.
-- **Use cases:** [UC-07](use-cases.md#uc-07-browse-kits-by-bank), [UC-08](use-cases.md#uc-08-read-kit-card-details), [UC-09](use-cases.md#uc-09-search-kits), [UC-10](use-cases.md#uc-10-favourite-kits), [UC-11](use-cases.md#uc-11-filter-to-kits-modified-since-the-last-sync), [UC-14](use-cases.md#uc-14-create-a-kit), [UC-15](use-cases.md#uc-15-duplicate-a-kit), [UC-16](use-cases.md#uc-16-delete-a-kit), [UC-17](use-cases.md#uc-17-make-a-kit-editable-and-set-its-alias), [UC-18](use-cases.md#uc-18-step-to-the-previous-or-next-kit), [UC-30](use-cases.md#uc-30-step-sequencer), [UC-31](use-cases.md#uc-31-trigger-conditions), [UC-33](use-cases.md#uc-33-slicer), [Q-01](use-cases.md#q-01-romper-stays-responsive-as-your-library-grows).
+- **Use cases:** [UC-07](use-cases.md#uc-07-browse-kits-by-bank), [UC-08](use-cases.md#uc-08-read-kit-card-details), [UC-09](use-cases.md#uc-09-search-kits), [UC-10](use-cases.md#uc-10-favourite-kits), [UC-11](use-cases.md#uc-11-filter-to-kits-modified-since-the-last-sync), [UC-14](use-cases.md#uc-14-create-a-kit), [UC-15](use-cases.md#uc-15-duplicate-a-kit), [UC-16](use-cases.md#uc-16-delete-a-kit), [UC-17](use-cases.md#uc-17-make-a-kit-editable-and-set-its-alias), [UC-18](use-cases.md#uc-18-step-to-the-previous-or-next-kit), [UC-30](use-cases.md#uc-30-step-sequencer), [UC-31](use-cases.md#uc-31-sequences-a-and-b), [UC-33](use-cases.md#uc-33-slicer), [Q-01](use-cases.md#q-01-romper-stays-responsive-as-your-library-grows).
 - **Rample manual:** [Select a kit](https://squarp.net/rample/manual/#igGTWqk)
   ("A kit is a group of 4 samples", "up to 100 kits: A0 to A99") and
   [How to make your own sample kits](https://squarp.net/rample/manual/#Gssvcjr)
@@ -338,16 +338,17 @@ Kit fields, each owned by a column of `kits`:
 | `modified_since_sync` | The next write will change this kit on the card (#566) | none | see below | `kits[i]`; `markGainSaved` patches it locally after a gain save; the Modified filter and count (`useKitFilters`), card border, header badge |
 | `bpm` | Sequencer tempo, 30 to 180 | none | `updateKit` via `update-kit-bpm`; no reload after, but `KitsView` patches the kit's `bpm` in `kits` once it's saved (`useBpm` `onSaved`) | `KitStepSequencer`'s `useBpm`, which drives playback and resets on the kit name as well as the loaded BPM |
 | `swing` | Where every second step falls in its pair, 50 (straight) to 75 | none | `updateKit` via `update-kit-swing`; patched into `kits` once saved, like `bpm` | `KitStepSequencer`'s `useSwing` |
-| `step_pattern` | Velocity per step, 4 voices × 16 steps: 0 off, 40 soft, 84 normal, 127 hard | none | `updateKit` via `update-step-pattern`, then a full reload; undo and redo write it with the conditions and slices via `restore-kit-sequence` | `useStepPattern` state and `latestRef`; `useSequenceHistory` |
-| `trigger_conditions` | A:B condition per step | none | `updateKit` via `update-trigger-conditions`, then a full reload | `useTriggerConditions` state and ref |
-| `slice_steps` | Slice per step, in ticks of 384 per sample | mirrors | `updateKit` via `update-slice-steps` (debounced reload) | `useSliceSteps` state and ref |
+| `step_pattern`, `step_pattern_b` | Sequences A and B: velocity per step, 4 voices × 16 steps: 0 off, 40 soft, 84 normal, 127 hard. B is null until it's first used | none | `updateKit` via `update-step-pattern`, which says which sequence; undo and redo write it with the slices via `restore-kit-sequence` | `useStepPattern` state and `latestRef`; `useSequenceHistory` |
+| `sequence_order` | The order A and B play in: A, B, ABAB, AABB or AAAB | none | `updateKit` via `update-kit-sequence-order` | `useSequenceOrder` |
+| `trigger_conditions`, `step_pattern_before_ab` | Loop conditions from before A and B, with the steps they belong to | none | nothing | nothing |
+| `slice_steps`, `slice_steps_b` | Slice per step of each sequence, in ticks of 384 per sample. B plays A's while its own is null | mirrors | `updateKit` via `update-slice-steps` (debounced reload) | `useSliceSteps` state and ref |
 | `slicer_division` | Slices per sample (8 to 128) | mirrors the SLICER setting | `updateKit` via `update-kit-slicer-division` | `useSliceSteps` |
 
 - **Rample relationship of the sequencer fields:** the manual describes no
-  step sequencer, tempo, swing or trigger conditions on the module. Romper's
+  step sequencer, tempo or swing on the module. Romper's
   sequencer previews what an external sequencer would trigger
   ([Trig a sample](https://squarp.net/rample/manual/#npDPEfP)): **none** for
-  BPM, swing and conditions, **mirrors** for the slicer. The Rample's SLICER is a
+  BPM, swing and sequences, **mirrors** for the slicer. The Rample's SLICER is a
   device setting ([Settings](https://squarp.net/rample/manual/#VhwOTqd),
   [Advanced parameters](https://squarp.net/rample/manual/#C0ft3/t),
   [Note about start point & sample length](https://squarp.net/rample/manual/#XX9CMqGW9):
@@ -361,7 +362,7 @@ Kit fields, each owned by a column of `kits`:
   `flagBankKitsModified` (bank rename or clear, since the bank's name file
   sits beside its kits); new and duplicated kits start set; a scan sets it
   only when it adds samples. Edits the card never sees don't set it: voice
-  names, the kit alias, `editable`, BPM, swing, steps, trigger conditions, slicer
+  names, the kit alias, `editable`, BPM, swing, steps, sequence order, slicer
   data and settings, level and sample mode. Cleared on every kit by a
   completed, uncancelled write, except kits with a skipped sample
   (`markAllKitsAsSyncedExcept`), and by setup import (`markKitsAsSyncedTx`,
@@ -392,7 +393,7 @@ Kit fields, each owned by a column of `kits`:
   - Main enforces `editable` only for stereo links (RE-71). Sample add,
     delete and move, gain, voice names and kit delete are refused
     only by the renderer (#572).
-  - The step pattern and trigger conditions reload their kit on every
+  - The step pattern reloads its kit on every
     save, undebounced. An older reload can't land over a newer one, but a
     reload that returns while the next toggle is still saving shows the
     pattern without it for a moment (#452).
@@ -408,7 +409,7 @@ Each kit has voices 1 to 4.
 
 - **Meaning:** one of the Rample's four outputs and the up-to-12 layered
   samples it plays.
-- **Use cases:** [UC-08](use-cases.md#uc-08-read-kit-card-details), [UC-09](use-cases.md#uc-09-search-kits), [UC-15](use-cases.md#uc-15-duplicate-a-kit), [UC-27](use-cases.md#uc-27-name-voices), [UC-28](use-cases.md#uc-28-link-a-voice-pair-as-stereo), [UC-32](use-cases.md#uc-32-sample-mode-level-and-mute), [UC-33](use-cases.md#uc-33-slicer).
+- **Use cases:** [UC-08](use-cases.md#uc-08-read-kit-card-details), [UC-09](use-cases.md#uc-09-search-kits), [UC-15](use-cases.md#uc-15-duplicate-a-kit), [UC-27](use-cases.md#uc-27-name-voices), [UC-28](use-cases.md#uc-28-link-a-voice-pair-as-stereo), [UC-32](use-cases.md#uc-32-sample-mode-level-mute-and-solo), [UC-33](use-cases.md#uc-33-slicer).
 - **Rample manual:** [What's inside a kit?](https://squarp.net/rample/manual/#YanSdon)
   ("There are 4 voices: audio outputs SP1, SP2, SP3 and SP4", "up to 12
   layers") and [Multi–layers kits](https://squarp.net/rample/manual/#XX2FJ2ONj).
@@ -770,7 +771,7 @@ voice and slot):
 
 - **Meaning:** previewing samples on the computer, one sound per voice at a
   time.
-- **Use cases:** [UC-29](use-cases.md#uc-29-play-a-sample), [UC-30](use-cases.md#uc-30-step-sequencer), [UC-32](use-cases.md#uc-32-sample-mode-level-and-mute), [UC-33](use-cases.md#uc-33-slicer), [Q-01](use-cases.md#q-01-romper-stays-responsive-as-your-library-grows).
+- **Use cases:** [UC-29](use-cases.md#uc-29-play-a-sample), [UC-30](use-cases.md#uc-30-step-sequencer), [UC-32](use-cases.md#uc-32-sample-mode-level-mute-and-solo), [UC-33](use-cases.md#uc-33-slicer), [Q-01](use-cases.md#q-01-romper-stays-responsive-as-your-library-grows).
 - **Rample manual:** [Trig a sample](https://squarp.net/rample/manual/#npDPEfP)
   ("Each sample is always outputted on its dedicated audio output") and
   [Layers](https://squarp.net/rample/manual/#e+hlH+Q). Relationship:
@@ -880,7 +881,7 @@ device on the firmware that wrote the committed files (#617, still to check on
 hardware).
 
 **Romper concepts with no manual section:** bank name files, the step
-sequencer, BPM, trigger conditions, voice choke, per-sample gain, kit
+sequencer, sequences A and B, BPM, voice choke, per-sample gain, kit
 alias, editable, favourites and the modified flag.
 
 ## Target ownership

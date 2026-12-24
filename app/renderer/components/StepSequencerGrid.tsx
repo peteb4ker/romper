@@ -224,8 +224,8 @@ const StepButton: React.FC<StepButtonProps> = ({
       }}
       type="button"
     >
-      {/* A hard step has a bright bar along its top */}
-      {strength === "hard" && (
+      {/* A hard step has a bright bar along its top, unless it's all lit */}
+      {strength === "hard" && !isFiring && (
         <span
           className="absolute inset-x-1 top-1 h-1 rounded-full bg-white pointer-events-none"
           data-testid={`seq-hard-${voiceIdx}-${stepIdx}`}
@@ -796,7 +796,7 @@ const StepSequencerGrid: React.FC<StepSequencerGridProps> = ({
           return (
             <div
               aria-hidden={isLinkedSecondary || undefined}
-              className="flex flex-row items-center overflow-hidden"
+              className={`flex flex-row items-center${isLinkedSecondary ? " overflow-hidden" : ""}`}
               data-testid={
                 isLinkedSecondary ? undefined : `seq-row-${voiceIdx}`
               }

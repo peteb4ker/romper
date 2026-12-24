@@ -26,9 +26,12 @@
  * the background store check finds problems in (a deleted file, a dropped
  * WAV): the badge, the status bar item and the "Library check" dialog (#824).
  *
- * Targets marked `store: "slicer"` are a one-time capture from a long sample
- * on this machine, given with --slicer-sample <wav>: it's copied into a
- * temporary store (tests/utils/slicer-store.ts), never committed.
+ * Targets marked `store: "beats"` are captured from a generated store with
+ * beats in it (tests/utils/beat-store.ts).
+ *
+ * Targets marked `store: "slicer"` slice a generated drum loop, or a long
+ * sample on this machine given with --slicer-sample <wav>: it's copied into
+ * a temporary store (tests/utils/slicer-store.ts), never committed.
  *
  * Examples:
  *   npm run screenshots -- --all          # capture everything
@@ -56,6 +59,12 @@ import { fileURLToPath } from "node:url";
 import { inflateSync } from "node:zlib";
 import { _electron as electron } from "playwright";
 
+import {
+  BEAT_KITS,
+  breakLoop,
+  createBeatStore,
+  removeBeatStore,
+} from "../tests/utils/beat-store";
 import {
   createBrokenKitStore,
   createLibraryCheckStore,
@@ -99,6 +108,22 @@ interface PngHeader {
   channels: number;
   height: number;
   width: number;
+}
+
+/** Drop the keyboard focus, and with it the focus ring */
+async function blurAll(window: Page) {
+  await window.evaluate(() => (document.activeElement as HTMLElement)?.blur());
+}
+
+/** Right-click a pad and capture its options */
+function captureStepOptions(pad: string) {
+  return async (window: Page, outputPath: string) => {
+    await window.locator(`[data-testid="${pad}"]`).click({ button: "right" });
+    const options = window.locator('[data-testid="step-options"]');
+    await options.waitFor({ state: "visible", timeout: 3000 });
+    await window.waitForTimeout(300);
+    await options.screenshot({ path: outputPath });
+  };
 }
 
 /**
@@ -165,6 +190,17 @@ async function dismissMessages(window: Page) {
   ) {
     await dismiss.first().click();
   }
+}
+
+/** Open the beat store's first kit with its sequencer showing. */
+async function openBeatKit(window: Page) {
+  await window.locator(`[data-testid="kit-item-${BEAT_KITS[0]}"]`).click();
+  await window.waitForSelector('[data-testid="kit-editor"]', {
+    timeout: 10000,
+  });
+  await showSequencer(window);
+  // Let the rows' waveforms decode and draw
+  await window.waitForTimeout(1500);
 }
 
 /** Open a kit in the broken-kit store and wait for its file check. */
@@ -469,88 +505,73 @@ const SCREENSHOT_TARGETS = [
     selector: '[data-testid="voice-panel-1"]',
   },
   {
-    description: "Step sequencer grid with transport controls",
+    description: "Step sequencer: sequences, transport and the grid",
     name: "manual-step-sequencer",
-    navigate: async (window) => {
-      await window.waitForSelector('[data-testid="kit-grid"]', {
-        timeout: 10000,
-      });
-      const firstKit = window.locator('[data-testid^="kit-item-"]').first();
-      await firstKit.waitFor({ state: "visible", timeout: 5000 });
-      await firstKit.click();
-      await window.waitForSelector('[data-testid="kit-editor"]', {
-        timeout: 10000,
-      });
-      await showSequencer(window);
-    },
+    navigate: openBeatKit,
     output: "manual/step-sequencer.png",
     selector: '[data-testid="kit-step-sequencer"]',
+    store: "beats",
   },
   {
-    description:
-      "Step sequencer example pattern: the C0 kit used in the manual's walkthrough",
+    description: "Step sequencer example: sequence B of the walkthrough's beat",
     name: "manual-step-sequencer-example",
     navigate: async (window) => {
-      await window.waitForSelector('[data-testid="kit-grid"]', {
-        timeout: 10000,
-      });
-      // Bank C is below the fold: jump to it with its bank hotkey
-      await window.keyboard.press("c");
-      const kit = window.locator('[data-testid="kit-item-C0"]');
-      await kit.waitFor({ state: "visible", timeout: 5000 });
-      await kit.click();
-      await window.waitForSelector('[data-testid="kit-editor"]', {
-        timeout: 10000,
-      });
-      await showSequencer(window);
+      await openBeatKit(window);
+      await window.locator('[data-testid="show-sequence-B"]').click();
+      // Let the pads finish fading from A's steps to B's
+      await window.waitForTimeout(500);
+      await blurAll(window);
     },
     output: "manual/step-sequencer-example.png",
     selector: '[data-testid="kit-step-sequencer"]',
+    store: "beats",
+  },
+  {
+    description: "Sequences A and B, the play order and Follow",
+    name: "manual-sequences",
+    navigate: openBeatKit,
+    output: "manual/sequences.png",
+    selector: '[data-testid="sequence-bar"]',
+    store: "beats",
   },
   {
     captureOverride: async (window, outputPath) => {
-      // Right-click on the first active step to show the condition popover.
-      // Only step pads (gridcells): other toggles are aria-pressed too.
-      const activeStep = window
-        .locator('[role="gridcell"][aria-pressed="true"]')
-        .first();
-      if (await activeStep.isVisible({ timeout: 3000 }).catch(() => false)) {
-        await activeStep.click({ button: "right" });
-      } else {
-        // Fallback: right-click step 0-0 even if inactive
-        const step = window.locator('[data-testid="seq-step-0-0"]');
-        await step.click({ button: "right" });
-      }
-      await window.waitForTimeout(300);
-
-      // Wait for the condition popover to appear
-      const popover = window.locator('[data-testid="condition-popover"]');
-      await popover.waitFor({ state: "visible", timeout: 3000 });
-      await popover.screenshot({ path: outputPath });
-    },
-    description:
-      "Trigger condition popover showing A:B options (right-click menu)",
-    name: "manual-condition-popover",
-    navigate: async (window) => {
-      await window.waitForSelector('[data-testid="kit-grid"]', {
-        timeout: 10000,
+      // The names, sounds and buttons to the left of the pads, while the
+      // first voice tries another sample
+      await window.locator('[data-testid="try-next-0"]').click();
+      await window.waitForTimeout(600);
+      await blurAll(window);
+      const first = await window
+        .locator('[data-testid="seq-voice-label-0"]')
+        .boundingBox();
+      const solo = await window
+        .locator('[data-testid="voice-solo-3"]')
+        .boundingBox();
+      if (!first || !solo) throw new Error("Rows not visible");
+      const pad = 6;
+      await window.screenshot({
+        clip: {
+          height: solo.y + solo.height - first.y + pad * 2,
+          width: solo.x + solo.width - first.x + pad * 2,
+          x: first.x - pad,
+          y: first.y - pad,
+        },
+        path: outputPath,
       });
-      const firstKit = window.locator('[data-testid^="kit-item-"]').first();
-      await firstKit.waitFor({ state: "visible", timeout: 5000 });
-      await firstKit.click();
-      await window.waitForSelector('[data-testid="kit-editor"]', {
-        timeout: 10000,
-      });
-      // Show the sequencer
-      const showBtn = window.locator(
-        '[data-testid="kit-step-sequencer-handle"]',
-      );
-      if (await showBtn.isVisible()) {
-        await showBtn.click();
-        await window.waitForTimeout(500);
-      }
     },
-    output: "manual/condition-popover.png",
+    description: "Row names, waveforms, next sample, mute and solo",
+    name: "manual-sequencer-rows",
+    navigate: openBeatKit,
+    output: "manual/sequencer-rows.png",
+    store: "beats",
+  },
+  {
+    captureOverride: captureStepOptions("seq-step-0-6"),
+    description: "Right-click menu of a step: its strength",
+    name: "manual-step-options",
+    navigate: openBeatKit,
+    output: "manual/step-options.png",
+    store: "beats",
   },
   {
     captureOverride: async (window, outputPath) => {
@@ -583,30 +604,13 @@ const SCREENSHOT_TARGETS = [
     },
     description: "Voice settings: slice mode, sample mode, level",
     name: "manual-voice-controls",
-    navigate: async (window) => {
-      await window.waitForSelector('[data-testid="kit-grid"]', {
-        timeout: 10000,
-      });
-      const firstKit = window.locator('[data-testid^="kit-item-"]').first();
-      await firstKit.waitFor({ state: "visible", timeout: 5000 });
-      await firstKit.click();
-      await window.waitForSelector('[data-testid="kit-editor"]', {
-        timeout: 10000,
-      });
-      // Show the sequencer
-      const showBtn = window.locator(
-        '[data-testid="kit-step-sequencer-handle"]',
-      );
-      if (await showBtn.isVisible()) {
-        await showBtn.click();
-        await window.waitForTimeout(500);
-      }
-    },
+    navigate: openBeatKit,
     output: "manual/voice-controls.png",
+    store: "beats",
   },
   {
     captureOverride: async (window, outputPath) => {
-      // Capture the transport column (play, BPM, swing, loops, Beat, shortcuts)
+      // Capture the transport line (play, BPM, swing, Beat, shortcuts)
       const controls = window.locator(
         '[data-testid="kit-step-sequencer-controls"]',
       );
@@ -614,28 +618,11 @@ const SCREENSHOT_TARGETS = [
       await controls.screenshot({ path: outputPath });
     },
     description:
-      "Sequencer transport controls: play/stop, BPM, swing, loop indicator, Beat, shortcuts",
+      "Sequencer transport controls: play/stop, BPM, swing, Beat, shortcuts",
     name: "manual-transport-controls",
-    navigate: async (window) => {
-      await window.waitForSelector('[data-testid="kit-grid"]', {
-        timeout: 10000,
-      });
-      const firstKit = window.locator('[data-testid^="kit-item-"]').first();
-      await firstKit.waitFor({ state: "visible", timeout: 5000 });
-      await firstKit.click();
-      await window.waitForSelector('[data-testid="kit-editor"]', {
-        timeout: 10000,
-      });
-      // Show the sequencer
-      const showBtn = window.locator(
-        '[data-testid="kit-step-sequencer-handle"]',
-      );
-      if (await showBtn.isVisible()) {
-        await showBtn.click();
-        await window.waitForTimeout(500);
-      }
-    },
+    navigate: openBeatKit,
     output: "manual/transport-controls.png",
+    store: "beats",
   },
   {
     captureOverride: async (window, outputPath) => {
@@ -647,19 +634,9 @@ const SCREENSHOT_TARGETS = [
     },
     description: "The Beat menu: starter beats, clear, and Keep this beat",
     name: "manual-beat-menu",
-    navigate: async (window) => {
-      await window.waitForSelector('[data-testid="kit-grid"]', {
-        timeout: 10000,
-      });
-      const firstKit = window.locator('[data-testid^="kit-item-"]').first();
-      await firstKit.waitFor({ state: "visible", timeout: 5000 });
-      await firstKit.click();
-      await window.waitForSelector('[data-testid="kit-editor"]', {
-        timeout: 10000,
-      });
-      await showSequencer(window);
-    },
+    navigate: openBeatKit,
     output: "manual/beat-menu.png",
+    store: "beats",
   },
   {
     description: "Status bar at bottom of window",
@@ -899,7 +876,7 @@ const SCREENSHOT_TARGETS = [
     store: "library-check",
   },
 
-  // -- Slicer (#723): one-time capture from --slicer-sample (tests/utils/slicer-store.ts) --
+  // -- Slicer (#723), from a generated drum loop or --slicer-sample (tests/utils/slicer-store.ts) --
   {
     description:
       "Sequencer with a sliced voice: the slice strip above the grid",
@@ -934,16 +911,8 @@ const SCREENSHOT_TARGETS = [
     store: "slicer",
   },
   {
-    captureOverride: async (window, outputPath) => {
-      await window
-        .locator(`[data-testid="seq-step-${SLICE_ROW}-6"]`)
-        .click({ button: "right" });
-      const popover = window.locator('[data-testid="condition-popover"]');
-      await popover.waitFor({ state: "visible", timeout: 3000 });
-      await window.waitForTimeout(300);
-      await popover.screenshot({ path: outputPath });
-    },
-    description: "Right-click menu of a slice step: condition and slice",
+    captureOverride: captureStepOptions(`seq-step-${SLICE_ROW}-6`),
+    description: "Right-click menu of a slice step: slice and strength",
     name: "manual-slice-step-options",
     navigate: openSlicerKit,
     output: "manual/slice-step-options.png",
@@ -1061,7 +1030,8 @@ function resolveStore(): string {
 
 // Targets marked `store: "broken-kits"` use a generated store with broken
 // kits (#537), `store: "library-check"` one the store check finds problems
-// in (#824), and `store: "slicer"` one built around --slicer-sample (#723);
+// in (#824), `store: "beats"` one with beats, and `store: "slicer"` one built
+// around a drum loop or --slicer-sample (#723);
 // the rest use --store or the installed app's
 const storeOf = (t: (typeof SCREENSHOT_TARGETS)[number]) =>
   "store" in t ? t.store : null;
@@ -1070,22 +1040,12 @@ const brokenKitTargets = targets.filter((t) => storeOf(t) === "broken-kits");
 const libraryCheckTargets = targets.filter(
   (t) => storeOf(t) === "library-check",
 );
+const beatTargets = targets.filter((t) => storeOf(t) === "beats");
 const slicerTargets = targets.filter((t) => storeOf(t) === "slicer");
 
 const slicerSampleArg = args.includes("--slicer-sample")
   ? args[args.indexOf("--slicer-sample") + 1]
   : null;
-if (slicerTargets.length > 0 && !slicerSampleArg) {
-  // --all skips them; naming one without a sample is a mistake
-  if (!captureAll) {
-    console.error(
-      "The slicer targets need a long sample: pass --slicer-sample <wav>.",
-    );
-    process.exit(1);
-  }
-  console.warn("Skipping the slicer targets: they need --slicer-sample <wav>.");
-}
-
 const store = userTargets.length > 0 ? resolveStore() : null;
 if (store && !existsSync(path.join(store, ".romperdb"))) {
   console.error(`Not a Romper local store (no .romperdb): ${store}`);
@@ -1213,6 +1173,23 @@ async function capture(
   }
 }
 
+/** Capture the slicer targets from --slicer-sample or a generated loop */
+async function captureSlicer() {
+  const scratch = mkdtempSync(path.join(os.tmpdir(), "romper-slicer-"));
+  let sample = slicerSampleArg && path.resolve(slicerSampleArg);
+  if (!sample) {
+    sample = path.join(scratch, "Dusty break loop.wav");
+    writeFileSync(sample, breakLoop());
+  }
+  const slicer = await createSlicerStore(sample);
+  try {
+    await capture(slicer.localStorePath, slicerTargets);
+  } finally {
+    await removeSlicerStore(slicer);
+    rmSync(scratch, { force: true, recursive: true });
+  }
+}
+
 async function main() {
   console.log(`\nCapturing ${targets.length} screenshot(s)...\n`);
 
@@ -1241,14 +1218,15 @@ async function main() {
       await removeBrokenKitStore(libraryCheck);
     }
   }
-  if (slicerTargets.length > 0 && slicerSampleArg) {
-    const slicer = await createSlicerStore(path.resolve(slicerSampleArg));
+  if (beatTargets.length > 0) {
+    const beats = await createBeatStore();
     try {
-      await capture(slicer.localStorePath, slicerTargets);
+      await capture(beats.localStorePath, beatTargets);
     } finally {
-      await removeSlicerStore(slicer);
+      await removeBeatStore(beats);
     }
   }
+  if (slicerTargets.length > 0) await captureSlicer();
   console.log("\nDone.\n");
 }
 

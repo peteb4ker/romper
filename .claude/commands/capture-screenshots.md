@@ -19,6 +19,7 @@ affects.
 
    Hidden windows don't draw waveforms, so leave out `ROMPER_HEADLESS` for
    `manual-voice-panel` and other views with waveforms.
+
 3. Read every changed image. Unchanged ones keep the committed file.
 4. Update the text in `docs/manual/` and check that each new image is
    referenced: `![Description]({{ site.baseurl }}/images/manual/filename.png)`.
@@ -28,9 +29,9 @@ affects.
 
 - The script uses the installed app's store, or `--store <path>`, with
   temporary settings. Targets only navigate; they must not edit kits.
-- Targets marked `broken-kits` or `library-check` generate their own store.
-- `slicer` targets need `--slicer-sample <wav>`, a long sample from the
-  maintainer's machine. Never commit the sample. `--all` skips them without it.
+- Targets marked `broken-kits`, `library-check`, `beats` or `slicer` generate
+  their own store. `--slicer-sample <wav>` slices a sample of yours instead of
+  the generated loop; never commit it.
 
 ## Writing targets
 

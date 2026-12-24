@@ -1,5 +1,7 @@
 import { useCallback } from "react";
 
+import { usesSpaceItself } from "../../../utils/keyboardShortcuts";
+
 export interface UseKeyboardNavigationOptions {
   isActive: boolean;
   onPlay: (voice: number, slot: number) => void;
@@ -25,7 +27,8 @@ export function useKeyboardNavigation({
     (e: React.KeyboardEvent<HTMLUListElement>) => {
       if (!samples.length) return;
       if (!isActive) return;
-      if (e.key === " ") {
+      // Space on a button in a row presses that button
+      if (e.key === " " && !usesSpaceItself(e.target)) {
         e.preventDefault();
         if (samples[selectedIdx]) onPlay(voice, selectedIdx);
       }

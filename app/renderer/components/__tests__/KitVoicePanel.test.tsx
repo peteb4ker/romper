@@ -57,6 +57,35 @@ describe("KitVoicePanel", () => {
     expect(screen.getByText("snare.wav")).toBeInTheDocument();
   });
 
+  it.each([
+    ["Enter", "{Enter}"],
+    ["Space", " "],
+  ])(
+    "[Q-06] presses a sample's Play and Delete buttons with %s, not its row",
+    async (_name, key) => {
+      const onPlay = vi.fn();
+      // Slot 1 is selected: Space on the list plays it
+      renderKitVoicePanel({
+        isActive: true,
+        onPlay,
+        selectedIdx: 0,
+      });
+      const row = screen.getByLabelText("Sample snare.wav in slot 2");
+
+      within(row).getByRole("button", { name: "Play" }).focus();
+      await userEvent.keyboard(key);
+      expect(onPlay.mock.calls).toEqual([[1, 1]]);
+
+      within(row)
+        .getByRole("button", { name: /delete/i })
+        .focus();
+      await userEvent.keyboard(key);
+      expect(
+        await screen.findByRole("button", { name: /cancel/i }),
+      ).toBeInTheDocument();
+    },
+  );
+
   it("renders drop zone when not full", () => {
     renderKitVoicePanel();
     expect(screen.getByTestId("drop-zone-voice-1")).toBeInTheDocument();

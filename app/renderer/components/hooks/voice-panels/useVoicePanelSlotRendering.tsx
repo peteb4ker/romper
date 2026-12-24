@@ -209,6 +209,8 @@ export function useVoicePanelSlotRendering({
                 sampleActionsHook.handleSampleContextMenu(e, sampleData)
               }
               onKeyDown={(e) => {
+                // Keys pressed on a control in the row are the control's
+                if (e.target !== e.currentTarget) return;
                 if (e.key === "Enter" || e.key === " ") {
                   e.preventDefault();
                   onSampleSelect?.(voice, slotNumber);

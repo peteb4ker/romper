@@ -2,6 +2,7 @@ import type { DbResult } from "@romper/shared/db/schema";
 
 import React from "react";
 
+import { noteKitArrival } from "../../../utils/kitOrder";
 import { createLogger } from "../../../utils/logger";
 
 const log = createLogger("save");
@@ -65,6 +66,8 @@ export async function saveResult<D>(
       log.warn(`Saving ${what} failed:`, result.error);
       return { failed: true };
     }
+    // The caller may show the kit later than this (a burst of saves)
+    noteKitArrival(result.data);
     return { data: result.data, failed: false };
   } catch (error) {
     log.warn(`Saving ${what} failed:`, error);

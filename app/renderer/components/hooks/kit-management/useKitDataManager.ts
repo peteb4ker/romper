@@ -15,6 +15,7 @@ import React, {
 } from "react";
 
 import { samplesFailedMessage } from "../../../utils/kitLoadMessages";
+import { kitArrival, nextKitOrder } from "../../../utils/kitOrder";
 import { groupDbSamplesByVoice } from "../../../utils/sampleGroupingUtils";
 import { useTimeouts } from "../shared/useTimeouts";
 
@@ -123,11 +124,10 @@ export function useKitDataManager({
   // The scroll after a load is cleared if the hook unmounts first
   const timeouts = useTimeouts();
 
-  // Kit reads are numbered as they're sent, so a slower, older response
-  // can't put older data back over newer (#452). kitReads holds the number
-  // of the read each kit on screen came from; listRead, the full load the
-  // list came from.
-  const lastRead = useRef(0);
+  // Kit reads are numbered as they're sent (nextKitOrder), so a slower,
+  // older response can't put older data back over newer (#452). kitReads
+  // holds the number of the read each kit on screen came from; listRead,
+  // the full load the list came from.
   const kitReads = useRef(new Map<string, number>());
   const listRead = useRef(0);
   // Kits deleted, with the number of the delete, until a read sent after
@@ -167,24 +167,34 @@ export function useKitDataManager({
   // Show a change main has saved on the loaded kit, and keep it over any
   // read sent before it. It replaces the earlier changes `replaces`
   // matches by key (by default, its own key). `apply` returns the kit
-  // itself when it changes nothing, so nothing re-renders.
+  // itself when it changes nothing, so nothing re-renders. `read` is when
+  // the change was saved; changes saved after it are shown over it.
   const applySavedChange = useCallback(
     (
       kitName: string,
       key: string,
       apply: (kit: KitWithRelations) => KitWithRelations,
       replaces: (earlier: string) => boolean = (earlier) => earlier === key,
+      read: number = nextKitOrder(),
     ) => {
-      const read = ++lastRead.current;
-      const changes = (savedChanges.current.get(kitName) ?? []).filter(
-        (change) => !replaces(change.key),
+      const changes = savedChanges.current.get(kitName) ?? [];
+      const earlier = changes.filter(
+        (change) => change.read < read && !replaces(change.key),
       );
-      savedChanges.current.set(kitName, [...changes, { apply, key, read }]);
+      const later = changes.filter((change) => change.read > read);
+      savedChanges.current.set(kitName, [
+        ...earlier,
+        { apply, key, read },
+        ...later,
+      ]);
       setDbKits((prevKits) => {
         let changed = false;
         const next = prevKits.map((kit) => {
           if (kit.name !== kitName) return kit;
-          const updated = apply(kit);
+          const updated = later.reduce(
+            (shown, change) => change.apply(shown),
+            apply(kit),
+          );
           changed = updated !== kit;
           return updated;
         });
@@ -277,7 +287,7 @@ export function useKitDataManager({
     }: {
       keepOnFailure: boolean;
     }): Promise<KitWithRelations[] | null> => {
-      const read = ++lastRead.current;
+      const read = nextKitOrder();
       let loadedKits: KitWithRelations[] | null = null;
       try {
         const kitsResult = await globalThis.electronAPI?.getKits?.();
@@ -369,7 +379,7 @@ export function useKitDataManager({
   // is dropped. If the kit can't be read, what's shown stays.
   const readKit = useCallback(
     async (kitName: string) => {
-      const read = ++lastRead.current;
+      const read = nextKitOrder();
       let kit: KitWithRelations | null = null;
       try {
         const kitResult = await globalThis.electronAPI?.getKit?.(kitName);
@@ -393,7 +403,7 @@ export function useKitDataManager({
   const applyReadKit = useCallback(
     (kitName: string, kit: KitWithRelations) => {
       if (kit.name !== kitName || !kit.samples) return;
-      showReadKit(kitName, kit, ++lastRead.current);
+      showReadKit(kitName, kit, nextKitOrder());
     },
     [showReadKit],
   );
@@ -403,7 +413,7 @@ export function useKitDataManager({
   // full load lists it too: the list is in the order kits were added.
   const addKit = useCallback((kit: KitWithRelations) => {
     if (!kit.samples) return;
-    const read = ++lastRead.current;
+    const read = nextKitOrder();
     removedKits.current.delete(kit.name);
     kitReads.current.set(kit.name, read);
     const voices = groupDbSamplesByVoice(kit.samples);
@@ -418,7 +428,7 @@ export function useKitDataManager({
   // Take a deleted kit off the list, in place of reading every kit again
   // (#452). A read sent before the delete doesn't bring it back.
   const removeKit = useCallback((kitName: string) => {
-    removedKits.current.set(kitName, ++lastRead.current);
+    removedKits.current.set(kitName, nextKitOrder());
     kitReads.current.delete(kitName);
     savedChanges.current.delete(kitName);
     setDbKits((prevKits) =>
@@ -566,15 +576,29 @@ export function useKitDataManager({
 
   // Show the kit an edit to its own fields or voices returned, in place of
   // reading it again (#452). It's everything about the kit but its
-  // samples, so it replaces the kit-level changes saved before it.
+  // samples, so it replaces the kit-level changes saved before it. It may
+  // have been held since it arrived: a newer read or edit already shows it,
+  // so it's dropped, or it would take what was saved since off screen.
   const applyKitEdit = useCallback(
     (kitName: string, edited: KitEdit) => {
       if (edited.name !== kitName) return;
+      const arrived = kitArrival(edited) ?? nextKitOrder();
+      const newerEdit = savedChanges.current
+        .get(kitName)
+        ?.some((change) => change.key === "kit" && change.read > arrived);
+      if (
+        newerEdit ||
+        arrived < listRead.current ||
+        arrived < (kitReads.current.get(kitName) ?? 0)
+      ) {
+        return;
+      }
       applySavedChange(
         kitName,
         "kit",
         (kit) => ({ ...kit, ...edited, samples: kit.samples }),
         (earlier) => earlier === "kit" || earlier.startsWith("kit:"),
+        arrived,
       );
     },
     [applySavedChange],

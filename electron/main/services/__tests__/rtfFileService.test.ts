@@ -17,6 +17,10 @@ vi.mock("node:path", async (importOriginal) =>
   vi.mockObject(await importOriginal<typeof import("node:path")>()),
 );
 
+// Flushing has its own tests (cardFileWrite)
+vi.mock("../../cardFileWrite.js", () => ({ flushCardFile: vi.fn() }));
+
+import { flushCardFile } from "../../cardFileWrite.js";
 import {
   CARD_NOT_RESPONDING_MESSAGE,
   CARD_OPERATION_TIMEOUT_MS,
@@ -42,6 +46,7 @@ describe("[UC-12] [UC-34] rtfFileService", () => {
     mockPath.join.mockImplementation((...args: string[]) => args.join("/"));
     mockFs.promises.unlink.mockResolvedValue(undefined);
     mockFs.promises.writeFile.mockResolvedValue(undefined);
+    vi.mocked(flushCardFile).mockResolvedValue(undefined);
   });
 
   afterEach(() => {
@@ -75,6 +80,7 @@ describe("[UC-12] [UC-34] rtfFileService", () => {
         "{\\rtf1}",
         "utf-8",
       );
+      expect(flushCardFile).toHaveBeenCalledWith("/store/B - My Artist.rtf");
     });
   });
 

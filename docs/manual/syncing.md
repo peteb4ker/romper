@@ -39,7 +39,7 @@ You can catch most of these before you write. Romper checks your library in the 
 4. Click **Start Write**. Files are written to the SD card with progress shown in the panel. **Cancel** stops the write after the file in progress; files already written stay on the card, and nothing is removed from it. Once every file is written, the panel shows **Removing old kits…** with a count while sync removes what your library no longer has; **Cancel** then stops after the item in progress, and the next write removes the rest
 5. Format conversions happen during this step -- for example, a stereo sample on a mono voice is mixed down to mono
 6. Bank names are written to the card
-7. The panel shows **Write Complete**, with the number of samples skipped, if any. Click **Close**
+7. Romper makes sure everything has reached the card, not just your computer's memory, then the panel shows **Write Complete**, with the number of samples skipped, if any. Click **Close**, and eject the card before you take it out
 
 If a file can't be written (for example, the card is full), the write stops and the panel shows **Write Failed** with the file and the reason. Nothing is removed from the card. When the error may be temporary, a **Retry** button appears. If the card stops responding for a minute, the write stops and says so: eject and reinsert the card, then write again.
 

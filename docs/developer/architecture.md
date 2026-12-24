@@ -414,7 +414,13 @@ rename replaces the old file on macOS (checked on FAT32 and exFAT
 volumes), Linux and Windows; if Windows refuses because something holds
 the old file, the old file is moved aside, the new one renamed in, and the
 old one removed only then, or put back if the new one can't take its
-name. On macOS the temporary file's `._` AppleDouble file moves with the
+name. The complete file is flushed (`fsync`) before it's renamed, bank name
+files are flushed too, and after the removals the folders that changed are
+flushed, all before the write is recorded and says it's complete (#896).
+A flush that fails fails the write; a file system that doesn't support it
+is accepted. Windows can't flush a folder, so there only the files are.
+Node's `fsync` is `F_FULLFSYNC` on macOS. How much time this adds on a
+real card hasn't been measured. On macOS the temporary file's `._` AppleDouble file moves with the
 rename, and both it and the sample's are removed. The byte-for-byte check
 above compares with the sample's own name, before anything is written.
 

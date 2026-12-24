@@ -786,7 +786,8 @@ between files, and between removals; a card that stops responding fails
 the write with a message saying so (#653). The write removes only what the
 summary listed, and starts over with a new summary if the card has more
 to remove (#884). A folder that doesn't look like a Rample card needs a
-confirmation (#897). See
+confirmation (#897). Everything is flushed to the card before the write
+says it's complete (#896). See
 [Syncing](../manual/syncing.md) and the spec,
 [`sd-card-layout.md`](sd-card-layout.md).
 

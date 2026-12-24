@@ -711,7 +711,33 @@ describe("[UC-34] SyncUpdateDialog", () => {
       );
 
       expect(screen.getByText("Write Complete")).toBeInTheDocument();
+      expect(screen.getByTestId("eject-reminder")).toHaveTextContent(
+        "Eject the card before you take it out.",
+      );
     });
+
+    it.each(["cancelled", "error", "finalizing"] as const)(
+      "[UC-34] has no eject reminder while the write is %s (#896)",
+      (status) => {
+        render(
+          <SyncUpdateDialog
+            isOpen={true}
+            kitName="A0"
+            localChangeSummary={mockChangeSummary}
+            onClose={mockOnClose}
+            onConfirm={mockOnConfirm}
+            sdCardPath="/path/to/sd"
+            syncProgress={{
+              currentFile: "",
+              filesCompleted: 1,
+              status,
+              totalFiles: 15,
+            }}
+          />,
+        );
+        expect(screen.queryByTestId("eject-reminder")).not.toBeInTheDocument();
+      },
+    );
 
     it.each(["completed", "cancelled"] as const)(
       "[UC-34] [Q-04] shows a %s write's notice that the copy of _save failed (#802)",

@@ -20,6 +20,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { setImmediate as yieldToEventLoop } from "node:timers/promises";
 
+import { flushCardFolder } from "../cardFileWrite.js";
 import {
   getSyncPlanData,
   linkVoicesAutomaticallyTx,
@@ -33,7 +34,10 @@ import {
 } from "../rample/rampleSaveBackup.js";
 import { ServicePathManager } from "../utils/fileSystemUtils.js";
 import { logger } from "../utils/logger.js";
-import { CARD_NOT_RESPONDING_MESSAGE } from "./cardWatchdog.js";
+import {
+  CARD_NOT_RESPONDING_MESSAGE,
+  withCardWatchdog,
+} from "./cardWatchdog.js";
 import {
   bankRtfFileName,
   isWritableBankName,
@@ -342,6 +346,23 @@ class SyncService {
     return Math.ceil(
       totalFiles * baseTimePerFile + conversions * timePerConversion,
     );
+  }
+
+  /**
+   * Flush the folders the write changed, so everything it wrote is on the
+   * card before it says it's complete (#896). The files are flushed as
+   * they're written.
+   */
+  private async flushCardFolders(
+    sdCardPath: string,
+    files: readonly SyncFileOperation[],
+  ): Promise<void> {
+    const folders = new Set(
+      files.map((file) => path.dirname(file.destinationPath)),
+    );
+    for (const folder of [...folders, sdCardPath]) {
+      await withCardWatchdog(flushCardFolder(folder)); // NOSONAR: sequential, so the watchdog times each one
+    }
   }
 
   /**
@@ -777,6 +798,8 @@ class SyncService {
         syncProgressManager.finalizeSyncJob();
         return outcome(true, syncedFiles);
       }
+
+      await this.flushCardFolders(options.sdCardPath, allFiles);
 
       // The card now mirrors the store, so every kit is in step with it,
       // except a kit with a skipped sample or a quarantined kit: each keeps

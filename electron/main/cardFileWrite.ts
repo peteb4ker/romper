@@ -12,6 +12,26 @@ export function cardTempPath(finalPath: string, suffix = "tmp"): string {
 }
 
 /**
+ * Flush a file to the card (#896). Until then the system may hold it in
+ * its cache, and a card pulled out loses it.
+ */
+export async function flushCardFile(filePath: string): Promise<void> {
+  // Windows only flushes a file that's open for writing, and copying a
+  // read-only file makes a read-only copy
+  if (process.platform === "win32") await fs.promises.chmod(filePath, 0o666);
+  await flush(filePath, process.platform === "win32" ? "r+" : "r");
+}
+
+/**
+ * Flush a folder's list of files, so that new names and removals are on
+ * the card too (#896). Windows can't flush a folder.
+ */
+export async function flushCardFolder(folderPath: string): Promise<void> {
+  if (process.platform === "win32") return;
+  await flush(folderPath, "r");
+}
+
+/**
  * Write a sample file to the card so it's never left cut off (#882). A
  * write can stop in the middle of a file: the card is pulled, fills up or
  * stops responding. Written straight to its final name, the file was then
@@ -24,6 +44,10 @@ export function cardTempPath(finalPath: string, suffix = "tmp"): string {
  * removed where the card allows. One left behind (a crash, a pulled card)
  * isn't one of the kit's samples, so the next write removes it
  * (`findStaleCardEntries`).
+ *
+ * The complete file is flushed to the card before it's renamed (#896), so
+ * a file under a sample's name is on the card, not only in the system's
+ * cache.
  *
  * The temporary name, `romper-<8 hex digits>.tmp`, is valid on FAT32 and
  * exFAT, well within the card's name limit, can't be a sample's name
@@ -38,6 +62,7 @@ export async function writeCardFileAtomically(
   const tempPath = cardTempPath(finalPath);
   try {
     await write(tempPath);
+    await flushCardFile(tempPath);
     await replaceCardFile(tempPath, finalPath);
   } catch (error) {
     await removeQuietly(tempPath);
@@ -46,6 +71,22 @@ export async function writeCardFileAtomically(
     // macOS keeps a `._` file beside each file on FAT and exFAT; renaming
     // the file moves it to the final name, which the caller cleans up
     await removeAppleDoubleCompanion(tempPath).catch(() => undefined);
+  }
+}
+
+/** Codes a file system gives when it can't flush what it was asked to */
+const FLUSH_UNSUPPORTED = new Set(["EINVAL", "ENOSYS", "ENOTSUP"]);
+
+async function flush(target: string, flags: string): Promise<void> {
+  const handle = await fs.promises.open(target, flags);
+  try {
+    await handle.sync();
+  } catch (error) {
+    if (!FLUSH_UNSUPPORTED.has((error as NodeJS.ErrnoException).code ?? "")) {
+      throw error;
+    }
+  } finally {
+    await handle.close();
   }
 }
 

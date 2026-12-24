@@ -54,7 +54,10 @@ describe("[UC-34] Writing a library with nothing to copy (RE-76)", () => {
   });
 
   it("removes them, and leaves the Rample's _save folder alone", async () => {
-    const result = await syncService.startKitSync(settings, { sdCardPath });
+    const result = await syncService.startKitSync(settings, {
+      reviewedRemovals: ["A - OLD.rtf", "A0"],
+      sdCardPath,
+    });
 
     expect(result.success).toBe(true);
     expect(result.data?.syncedFiles).toBe(0);

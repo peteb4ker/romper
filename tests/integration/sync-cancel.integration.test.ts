@@ -60,6 +60,9 @@ function listCard(card: string): string[] {
     .sort();
 }
 
+/** What an earlier write left, as the write summary lists it (#884) */
+const REMOVALS = [path.join("A0", "4-01 old.wav"), "Z9"];
+
 // UC-34: Cancel stops a write between files. What's on the card then is
 // whole files only, nothing has been removed from it, no kit is marked as
 // written, and the next write finishes the job.
@@ -155,6 +158,7 @@ describe("[UC-34] Cancelling a write to the card", () => {
     cancelAfter(2);
 
     const result = await syncService.startKitSync(settings, {
+      reviewedRemovals: REMOVALS,
       sdCardPath: card,
     });
 
@@ -187,12 +191,14 @@ describe("[UC-34] Cancelling a write to the card", () => {
   it("finishes the job on the next write", async () => {
     cancelAfter(2);
     const cancelled = await syncService.startKitSync(settings, {
+      reviewedRemovals: REMOVALS,
       sdCardPath: card,
     });
     expect(cancelled.data?.cancelled).toBe(true);
     vi.restoreAllMocks();
 
     const result = await syncService.startKitSync(settings, {
+      reviewedRemovals: REMOVALS,
       sdCardPath: card,
     });
 
@@ -219,7 +225,10 @@ describe("[UC-34] Cancelling a write to the card", () => {
   // card's stale entries were removed, so a card read on it still had them.
   it("reports the next write complete only once the card mirrors the store", async () => {
     cancelAfter(2);
-    await syncService.startKitSync(settings, { sdCardPath: card });
+    await syncService.startKitSync(settings, {
+      reviewedRemovals: REMOVALS,
+      sdCardPath: card,
+    });
     vi.restoreAllMocks();
 
     const emit =
@@ -238,6 +247,7 @@ describe("[UC-34] Cancelling a write to the card", () => {
     );
 
     const result = await syncService.startKitSync(settings, {
+      reviewedRemovals: REMOVALS,
       sdCardPath: card,
     });
 
@@ -287,6 +297,7 @@ describe("[UC-34] Cancelling a write to the card", () => {
       });
 
       const result = await syncService.startKitSync(settings, {
+        reviewedRemovals: REMOVALS,
         sdCardPath: card,
       });
 
@@ -300,6 +311,7 @@ describe("[UC-34] Cancelling a write to the card", () => {
       duringSaveBackup.hook = () => syncService.cancelSync();
 
       const result = await syncService.startKitSync(settings, {
+        reviewedRemovals: REMOVALS,
         sdCardPath: card,
       });
 
@@ -319,12 +331,14 @@ describe("[UC-34] Cancelling a write to the card", () => {
     it("doesn't carry a cancel over to the next write", async () => {
       duringSaveBackup.hook = () => syncService.cancelSync();
       const cancelled = await syncService.startKitSync(settings, {
+        reviewedRemovals: REMOVALS,
         sdCardPath: card,
       });
       expect(cancelled.data?.cancelled).toBe(true);
       duringSaveBackup.hook = undefined;
 
       const result = await syncService.startKitSync(settings, {
+        reviewedRemovals: REMOVALS,
         sdCardPath: card,
       });
 
@@ -338,6 +352,7 @@ describe("[UC-34] Cancelling a write to the card", () => {
       syncService.cancelSync();
 
       const result = await syncService.startKitSync(settings, {
+        reviewedRemovals: REMOVALS,
         sdCardPath: card,
       });
 

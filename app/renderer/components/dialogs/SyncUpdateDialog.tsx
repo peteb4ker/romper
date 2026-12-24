@@ -10,6 +10,7 @@ import {
   WarningIcon,
   XIcon,
 } from "@phosphor-icons/react";
+import { CARD_CHANGED_MESSAGE } from "@romper/shared/cardMessages";
 import { describeConversionCount } from "@romper/shared/rampleFormat";
 import {
   describeQuarantinedKit,
@@ -80,6 +81,131 @@ const DismissButton: React.FC<DismissButtonProps> = ({
   );
 };
 
+interface ConfirmCheckboxProps {
+  checked: boolean;
+  children: React.ReactNode;
+  disabled: boolean;
+  id: string;
+  onChange: (checked: boolean) => void;
+  testId: string;
+}
+
+/** Start Write waits for this when the summary found something to agree to */
+const ConfirmCheckbox: React.FC<ConfirmCheckboxProps> = ({
+  checked,
+  children,
+  disabled,
+  id,
+  onChange,
+  testId,
+}) => (
+  <label className="flex items-center gap-2 pt-1 cursor-pointer" htmlFor={id}>
+    <input
+      checked={checked}
+      className="sr-only peer"
+      data-testid={testId}
+      disabled={disabled}
+      id={id}
+      onChange={(e) => onChange(e.target.checked)}
+      type="checkbox"
+    />
+    <div className="w-3.5 h-3.5 rounded-sm border border-border-default bg-surface-3 shrink-0 flex items-center justify-center peer-checked:bg-accent-danger peer-checked:border-accent-danger transition-colors">
+      {checked && <CheckIcon className="text-white" size={10} weight="bold" />}
+    </div>
+    <span className="text-text-secondary">{children}</span>
+  </label>
+);
+
+interface TargetCheckProps {
+  /** A new summary is being made, so the last one's answer is out of date */
+  checking: boolean;
+  confirmed: boolean;
+  disabled: boolean;
+  needsConfirmation: boolean;
+  onConfirm: (confirmed: boolean) => void;
+  problem?: string;
+}
+
+/** Says why the folder can't be the card, or asks before using it (#897) */
+const TargetCheck: React.FC<TargetCheckProps> = ({
+  checking,
+  confirmed,
+  disabled,
+  needsConfirmation,
+  onConfirm,
+  problem,
+}) => {
+  if (checking) return null;
+  if (problem) {
+    return (
+      <p
+        className="p-2.5 rounded border border-accent-danger/30 bg-accent-danger/10 text-xs text-accent-danger break-words"
+        data-testid="target-problem"
+        role="alert"
+      >
+        {problem}
+      </p>
+    );
+  }
+  if (!needsConfirmation) return null;
+  return (
+    <div
+      className="p-2.5 rounded border border-accent-warning/30 bg-accent-warning/10 text-xs text-text-secondary space-y-1"
+      data-testid="target-confirmation"
+    >
+      <p>
+        This folder doesn&apos;t look like a Rample card: it has other things in
+        it, and no Rample kits. Writing adds a folder for each of your kits, and
+        removes anything listed above.
+      </p>
+      <ConfirmCheckbox
+        checked={confirmed}
+        disabled={disabled}
+        id="confirmTarget"
+        onChange={onConfirm}
+        testId="confirm-target-checkbox"
+      >
+        Write to this folder anyway
+      </ConfirmCheckbox>
+    </div>
+  );
+};
+
+/** True when the write would refuse the folder, or nobody confirmed it (#897) */
+function targetBlocksWrite(
+  summary: null | SyncChangeSummary,
+  confirmed: boolean,
+): boolean {
+  return (
+    Boolean(summary?.targetProblem) ||
+    (summary?.targetNeedsConfirmation === true && !confirmed)
+  );
+}
+
+/**
+ * True when main found another card than the one in the summary (#884), so
+ * nothing was written. Makes a new summary, so the user sees what's on this
+ * card before writing again.
+ */
+function useCardChanged(
+  syncProgress: null | SyncProgressState | undefined,
+  cardPath: null | string,
+  showGenerating: () => void,
+  requestSummary: (cardPath: string) => void,
+): boolean {
+  const cardChanged =
+    syncProgress?.status === "error" &&
+    syncProgress.error === CARD_CHANGED_MESSAGE;
+  useOnChange(cardChanged, (changed) => {
+    if (changed) showGenerating();
+  });
+  const changedCardPath = cardChanged ? cardPath : null;
+  useEffect(() => {
+    if (changedCardPath) requestSummary(changedCardPath);
+  }, [changedCardPath, requestSummary]);
+  return cardChanged;
+}
+
 /**
  * Calls `onChange` while rendering, in the render where `value` changes, so
  * state that follows it is updated before anything shows.
@@ -131,6 +257,7 @@ const SyncUpdateDialog: React.FC<SyncUpdateDialogProps> = ({
   syncProgress,
 }) => /* NOSONAR - S3776 accepted: the dialog renders a branch for each sync state */ {
   const [skipInvalidFiles, setSkipInvalidFiles] = useState(false);
+  const [confirmedTarget, setConfirmedTarget] = useState(false);
   const [localSdCardPath, setLocalSdCardPath] = useState<null | string>(
     sdCardPath || null,
   );
@@ -153,7 +280,7 @@ const SyncUpdateDialog: React.FC<SyncUpdateDialogProps> = ({
   // regenerated whenever the card changes. Only the latest request counts:
   // an earlier one (say, before the saved card path loaded) can finish last.
   // requestSummary sends the request; whoever calls it shows the summary as
-  // generating first (loadSummary, or the dialog opening).
+  // generating first (showGenerating, or the dialog opening).
   const latestSummaryRequest = useRef(0);
   const requestSummary = useCallback(
     (cardPath: string) => {
@@ -190,14 +317,19 @@ const SyncUpdateDialog: React.FC<SyncUpdateDialogProps> = ({
     },
     [onGenerateChangeSummary],
   );
-  const loadSummary = useCallback(
-    (cardPath: string) => {
-      if (!onGenerateChangeSummary) return;
-      setIsGeneratingSummary(true);
-      setSummaryError(null);
-      requestSummary(cardPath);
-    },
-    [onGenerateChangeSummary, requestSummary],
+  // A new summary is agreed to afresh: it can list other things
+  const showGenerating = () => {
+    setIsGeneratingSummary(Boolean(onGenerateChangeSummary));
+    setSummaryError(null);
+    setSkipInvalidFiles(false);
+    setConfirmedTarget(false);
+  };
+
+  const cardChanged = useCardChanged(
+    syncProgress,
+    localSdCardPath,
+    showGenerating,
+    requestSummary,
   );
 
   // Opening the dialog, or a new card or summary while it's open, starts it
@@ -209,6 +341,7 @@ const SyncUpdateDialog: React.FC<SyncUpdateDialogProps> = ({
       setIsClosing(false);
       setSummaryError(null);
       setSkipInvalidFiles(false);
+      setConfirmedTarget(false);
       setLocalSdCardPath(sdCardPath || null);
       if (localChangeSummary) {
         setChangeSummary(localChangeSummary);
@@ -231,11 +364,18 @@ const SyncUpdateDialog: React.FC<SyncUpdateDialogProps> = ({
 
     setLocalSdCardPath(selectedPath);
     onSdCardPathChange?.(selectedPath);
-    loadSummary(selectedPath);
+    showGenerating();
+    requestSummary(selectedPath);
   };
 
+  const removals = changeSummary?.removals || [];
   const handleConfirm = () => {
-    onConfirm({ sdCardPath: localSdCardPath, skipInvalidFiles });
+    onConfirm({
+      confirmedTarget,
+      reviewedRemovals: removals,
+      sdCardPath: localSdCardPath,
+      skipInvalidFiles,
+    });
   };
 
   const handleCancelWrite = () => {
@@ -264,7 +404,6 @@ const SyncUpdateDialog: React.FC<SyncUpdateDialogProps> = ({
   );
   const invalidFiles = changeSummary?.validationErrors || [];
   const warnings = changeSummary?.warnings || [];
-  const removals = changeSummary?.removals || [];
   // What the write does about stereo (#537)
   const quarantined = changeSummary?.stereo?.quarantined ?? [];
   const stereoLines = [
@@ -277,9 +416,23 @@ const SyncUpdateDialog: React.FC<SyncUpdateDialogProps> = ({
   ];
   // Samples that can't be written are skipped only once the user says so.
   const needsSkipConfirmation = invalidFiles.length > 0 && !skipInvalidFiles;
+  // The folder itself: one the write refuses, or one to ask about (#897)
+  const targetProblem = changeSummary?.targetProblem;
+  const needsTargetConfirmation =
+    changeSummary?.targetNeedsConfirmation === true;
   // A write with nothing to copy still removes what the library no longer
   // has, such as every kit after they've all been deleted (RE-76)
   const nothingToDo = fileCount === 0 && removals.length === 0;
+  const startBlocked = [
+    isLoading,
+    isGeneratingSummary,
+    !changeSummary,
+    nothingToDo,
+    needsSkipConfirmation,
+    targetBlocksWrite(changeSummary, confirmedTarget),
+    !localSdCardPath,
+    syncProgress?.status === "error" && !cardChanged,
+  ].some(Boolean);
 
   return (
     // A side panel without a backdrop, but modal all the same: the write
@@ -625,29 +778,16 @@ const SyncUpdateDialog: React.FC<SyncUpdateDialogProps> = ({
                   </li>
                 ))}
               </ul>
-              <label
-                className="flex items-center gap-2 pt-1 cursor-pointer"
-                htmlFor="skipInvalidFiles"
+              <ConfirmCheckbox
+                checked={skipInvalidFiles}
+                disabled={isLoading}
+                id="skipInvalidFiles"
+                onChange={setSkipInvalidFiles}
+                testId="skip-invalid-files-checkbox"
               >
-                <input
-                  checked={skipInvalidFiles}
-                  className="sr-only peer"
-                  data-testid="skip-invalid-files-checkbox"
-                  disabled={isLoading}
-                  id="skipInvalidFiles"
-                  onChange={(e) => setSkipInvalidFiles(e.target.checked)}
-                  type="checkbox"
-                />
-                <div className="w-3.5 h-3.5 rounded-sm border border-border-default bg-surface-3 shrink-0 flex items-center justify-center peer-checked:bg-accent-danger peer-checked:border-accent-danger transition-colors">
-                  {skipInvalidFiles && (
-                    <CheckIcon className="text-white" size={10} weight="bold" />
-                  )}
-                </div>
-                <span className="text-text-secondary">
-                  Write the other samples and skip{" "}
-                  {invalidFiles.length === 1 ? "this one" : "these"}
-                </span>
-              </label>
+                Write the other samples and skip{" "}
+                {invalidFiles.length === 1 ? "this one" : "these"}
+              </ConfirmCheckbox>
             </div>
           </div>
         )}
@@ -723,6 +863,14 @@ const SyncUpdateDialog: React.FC<SyncUpdateDialogProps> = ({
               {localSdCardPath ? "Change" : "Select"}
             </button>
           </div>
+          <TargetCheck
+            checking={isGeneratingSummary}
+            confirmed={confirmedTarget}
+            disabled={isLoading}
+            needsConfirmation={needsTargetConfirmation}
+            onConfirm={setConfirmedTarget}
+            problem={targetProblem}
+          />
         </div>
       </div>
 
@@ -762,16 +910,7 @@ const SyncUpdateDialog: React.FC<SyncUpdateDialogProps> = ({
             <button
               className="px-3 py-1.5 text-xs bg-accent-primary text-white rounded font-semibold hover:bg-accent-primary/80 transition-colors disabled:opacity-50 flex items-center gap-1.5"
               data-testid="confirm-sync"
-              disabled={
-                isLoading ||
-                isGeneratingSummary ||
-                !changeSummary ||
-                nothingToDo ||
-                needsSkipConfirmation ||
-                !localSdCardPath ||
-                (syncProgress?.status === "error" &&
-                  !syncProgress?.errorDetails?.canRetry)
-              }
+              disabled={startBlocked}
               onClick={handleConfirm}
             >
               {isLoading ? (

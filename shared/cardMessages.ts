@@ -22,3 +22,21 @@ export const CARD_NOT_RESPONDING_SETUP_MESSAGE =
  */
 export const WRITE_IN_PROGRESS_MESSAGE =
   "A write to the card is already in progress.";
+
+/**
+ * The card has things to remove that the write summary didn't show, or
+ * needs a confirmation it didn't ask for: probably another card (#884).
+ * Main refuses the write; the write panel recognizes this and makes a new
+ * summary.
+ */
+export const CARD_CHANGED_MESSAGE =
+  "The card has changed since this summary was made, so nothing was written. Check the updated summary, then write again.";
+
+/** A sample whose file is on the card being written to (#885) */
+export const SAMPLE_ON_CARD_MESSAGE =
+  "This file is on the SD card itself, so writing could delete or replace it. Copy it to your computer, then add that copy to the kit.";
+
+/** A sample whose card file is another sample's own file (#885) */
+export function describeReplacesCardSample(kitName: string): string {
+  return `Writing this would replace a file on the SD card that a sample in kit ${kitName} uses. Copy that file to your computer, then add that copy to kit ${kitName}.`;
+}

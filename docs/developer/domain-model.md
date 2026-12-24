@@ -649,13 +649,15 @@ voice and slot):
      annotation, and a warning for samples shorter than the manual's 50 ms
      minimum;
   2. **refuse** when samples can't be written, unless you chose to skip
-     them;
+     them, or when the card isn't the one the summary showed
+     (`differsFromReview`, #884, #897);
   3. **write** every sample (`syncFileOperations.processAllFiles`): copy, or
      convert to 16-bit 44.1 kHz with gain and any mono mix
      (`formatConverter`), yielding after each file;
   4. **bank files** (`writeBankRtfFiles`) and **removal** of what the store
-     no longer has (`findStaleCardEntries`, `removeCardEntries`), only
-     after a complete, uncancelled write;
+     no longer has and the summary listed (`findStaleCardEntries`,
+     `unreviewedCardEntries`, `removeCardEntries`), only after a complete,
+     uncancelled write;
   5. **record** the write in one transaction (`completeWrite`): the links
      made automatically (`linkVoicesAutomaticallyTx`) and the cleared
      modified flags (`markAllKitsAsSyncedExceptTx`). A cancelled or failed

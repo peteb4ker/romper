@@ -43,6 +43,10 @@ export interface SyncUpdateDialogProps {
   onCancelSync?: () => void;
   onClose: () => void;
   onConfirm: (options: {
+    /** The user chose to write to a folder that doesn't look like a card */
+    confirmedTarget: boolean;
+    /** What the summary showed would be removed from the card (#884) */
+    reviewedRemovals: string[];
     sdCardPath: null | string;
     skipInvalidFiles: boolean;
   }) => void;

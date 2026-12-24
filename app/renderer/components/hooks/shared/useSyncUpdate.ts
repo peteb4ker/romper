@@ -102,6 +102,8 @@ export function useSyncUpdate(
         });
 
         const result = await electronAPI.startKitSync({
+          confirmedTarget: options.confirmedTarget,
+          reviewedRemovals: options.reviewedRemovals,
           sdCardPath: options.sdCardPath,
           skipInvalidFiles: options.skipInvalidFiles,
         });

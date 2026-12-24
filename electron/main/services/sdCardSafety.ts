@@ -4,6 +4,7 @@ import {
   DEVICE_SAVE_FOLDER,
   isDeviceSaveFolderName,
   kitNameOfCardFolder,
+  voiceOfCardFile,
 } from "@romper/shared/rampleCardLayout.js";
 import * as fs from "node:fs";
 import * as os from "node:os";
@@ -24,6 +25,12 @@ export interface CardContents {
    */
   keepKits?: Iterable<string>;
   kits: ReadonlyMap<string, Iterable<string>>;
+  /**
+   * Files on the card that the store's samples play from, as
+   * {@link cardPathKey}s (#885). They're never stale, and neither is a
+   * folder that holds one.
+   */
+  sourceFiles?: Iterable<string>;
 }
 
 export interface RemoveCardEntriesOptions {
@@ -61,12 +68,52 @@ interface KeptNames {
 }
 
 /**
+ * A temporary file a write that stopped partway left in a kit folder
+ * (`cardTempPath`): Romper's own, so it's removed without being reviewed
+ */
+const LEFTOVER_TEMP_FILE = /^romper-[0-9a-f]{8}\.tmp$/;
+
+/** Folders and files an OS puts at the root of a volume */
+const SYSTEM_ENTRIES = new Set([
+  "$recycle.bin",
+  "lost+found",
+  "system volume information",
+]);
+
+/**
+ * Finds which files are on the card: resolves to a file's
+ * {@link cardPathKey}, or null when it's somewhere else. Symlinks are
+ * followed, so a file reached by another path is still found.
+ */
+export async function cardFileFinder(
+  sdCardPath: string,
+): Promise<(filePath: string) => Promise<null | string>> {
+  const card = await canonicalize(sdCardPath, withCardWatchdog);
+  return async (filePath) => {
+    const file = await canonicalize(filePath);
+    return file !== card && isSameOrInside(file, card)
+      ? cardPathKey(path.relative(card, file))
+      : null;
+  };
+}
+
+/**
+ * How a path on the card is compared with another: relative to the card,
+ * ignoring case and how accented letters are composed, as the card does
+ * (see {@link cardNameKey})
+ */
+export function cardPathKey(relativePath: string): string {
+  return cardNameKey(relativePath.split(path.sep).join("/"));
+}
+
+/**
  * The Rample content on the card that `contents` doesn't account for, as
  * paths relative to the card: kit folders for kits that aren't in the
  * store (or have no samples), anything else inside a kit folder, and bank
  * name files for banks without a name. Everything else on the card (any
  * other file or folder) is left out, and so is a kept kit's folder
- * (`keepKits`) with everything in it. The Rample's own `_save` folder is
+ * (`keepKits`) with everything in it, and a file a sample plays from
+ * (`sourceFiles`) with the folder it's in. The Rample's own `_save` folder is
  * skipped by name, whatever the kit and bank patterns match (#787).
  *
  * Names are compared as the card compares them ({@link isKeptName}):
@@ -132,7 +179,10 @@ export async function findStaleCardEntries(
       }
     }
   });
-  return stale.sort((a, b) => a.localeCompare(b));
+  const sources = [...(contents.sourceFiles ?? [])];
+  return stale
+    .filter((entry) => !holdsSource(entry, sources))
+    .sort((a, b) => a.localeCompare(b));
 }
 
 /**
@@ -141,17 +191,53 @@ export async function findStaleCardEntries(
  * instead of inside their home folder.
  */
 export function getSdCardDialogDefaultPath(): string {
-  const candidates: string[] = [];
-  if (process.platform === "darwin") {
-    candidates.push("/Volumes");
-  } else if (process.platform === "linux") {
-    const user = os.userInfo().username;
-    candidates.push(`/media/${user}`, `/run/media/${user}`, "/media");
-  }
-  for (const candidate of candidates) {
+  for (const candidate of volumeFolders()) {
     if (fs.existsSync(candidate)) return candidate;
   }
   return os.homedir();
+}
+
+/**
+ * True when the write should ask before using a folder as the card (#897):
+ * there are other things in it, and nothing that says it's a Rample card (a
+ * `_save` folder, a bank name file, or a kit folder with a sample named for
+ * its voice). An empty folder or a freshly formatted card has nothing to
+ * lose, so it doesn't ask. Nor does it ask again after a write, whose kits
+ * make the folder one it recognizes.
+ */
+export async function needsTargetConfirmation(
+  sdCardPath: string,
+): Promise<boolean> {
+  const entries = await withCardWatchdog(
+    fs.promises.readdir(sdCardPath, { withFileTypes: true }),
+  ).catch((error) => {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
+    throw error;
+  });
+  const found = entries.filter(
+    ({ name }) =>
+      !name.startsWith(".") && !SYSTEM_ENTRIES.has(name.toLowerCase()),
+  );
+  if (found.length === 0) return false;
+  if (
+    found.some(
+      (entry) =>
+        isDeviceSaveFolderName(entry.name) ||
+        (entry.isFile() && BANK_NAME_FILE_PATTERN.test(entry.name)),
+    )
+  ) {
+    return false;
+  }
+  for (const folder of found.filter(kitOfFolder)) {
+    // The first kit with a sample is enough, so a card's others aren't read
+    const files = await withCardWatchdog(
+      fs.promises.readdir(path.join(sdCardPath, folder.name)),
+    ); // NOSONAR: sequential on purpose
+    if (files.some((f) => /\.wav$/i.test(f) && voiceOfCardFile(f) !== null)) {
+      return false;
+    }
+  }
+  return true;
 }
 
 /**
@@ -248,9 +334,40 @@ export async function removeCardEntries(
 }
 
 /**
+ * The entries of `stale` (from {@link findStaleCardEntries}) that weren't
+ * in the removals the user reviewed (#884). Two kinds need no review: a
+ * temporary file an earlier write left, and a kit or bank name file listed
+ * under another spelling of a name the write writes, which that file
+ * replaces (#881).
+ */
+export function unreviewedCardEntries(
+  stale: readonly string[],
+  reviewed: readonly string[],
+  contents: CardContents,
+): string[] {
+  const seen = new Set(reviewed);
+  const written = new Set([...contents.bankFiles].map(cardPathKey));
+  for (const [kitName, fileNames] of contents.kits) {
+    for (const fileName of fileNames) {
+      written.add(cardPathKey(path.join(kitName, fileName)));
+    }
+  }
+  return stale.filter(
+    (entry) =>
+      !seen.has(entry) &&
+      !written.has(cardPathKey(entry)) &&
+      !(
+        path.dirname(entry) !== "." &&
+        LEFTOVER_TEMP_FILE.test(path.basename(entry))
+      ),
+  );
+}
+
+/**
  * Check that a sync target is safe to write to (and, if asked, to clear).
- * Refuses the system root, the home folder and anything above it, and any
- * folder that is, contains or sits inside a local store.
+ * Refuses the system root, the home folder and anything above it, the
+ * folder removable volumes are mounted in (#897), and any folder that is,
+ * contains or sits inside a local store.
  *
  * The write runs this first, so resolving the card's path is asynchronous
  * and under the card watchdog: a card that stopped responding fails the
@@ -279,6 +396,15 @@ export async function validateSdCardTarget(
       ok: false,
       reason: `Refusing to use your home folder, or a folder above it (${sdCardPath}), as the SD card`,
     };
+  }
+
+  for (const folder of volumeFolders()) {
+    if (target === (await canonicalize(folder))) {
+      return {
+        ok: false,
+        reason: `${sdCardPath} is the folder your cards and drives appear in, not an SD card. Choose the card inside it.`,
+      };
+    }
   }
 
   for (const storePath of protectedStorePaths) {
@@ -315,6 +441,14 @@ async function canonicalize(
   return process.platform === "darwin" || process.platform === "win32"
     ? resolved.toLowerCase()
     : resolved;
+}
+
+/** True when a card entry is one of `sources` or a folder that holds one */
+function holdsSource(entry: string, sources: readonly string[]): boolean {
+  const key = cardPathKey(entry);
+  return sources.some(
+    (source) => source === key || source.startsWith(`${key}/`),
+  );
 }
 
 /**
@@ -392,4 +526,12 @@ async function systemRoot(): Promise<string> {
     return canonicalize(`${systemDrive}\\`);
   }
   return "/";
+}
+
+/** The folders this platform mounts removable volumes in */
+function volumeFolders(): string[] {
+  if (process.platform === "darwin") return ["/Volumes"];
+  if (process.platform !== "linux") return [];
+  const user = os.userInfo().username;
+  return [`/media/${user}`, `/run/media/${user}`, "/media", "/run/media"];
 }

@@ -58,13 +58,15 @@ test.describe("[UC-12] Bank names", () => {
       .filter((file) => file.endsWith(".rtf"));
 
   const writeToCard = async () => {
-    const result = await window.evaluate(
-      (sdCardPath) =>
-        (globalThis as unknown as ApiWindow).electronAPI.startKitSync({
-          sdCardPath,
-        }),
-      testEnv.tempSdcardPath,
-    );
+    // As the write panel does: the write sends back the summary's removals
+    const result = await window.evaluate(async (sdCardPath) => {
+      const { electronAPI } = globalThis as unknown as ApiWindow;
+      const summary = await electronAPI.generateSyncChangeSummary(sdCardPath);
+      return electronAPI.startKitSync({
+        reviewedRemovals: summary.data?.removals,
+        sdCardPath,
+      });
+    }, testEnv.tempSdcardPath);
     expect(result.success).toBe(true);
   };
 

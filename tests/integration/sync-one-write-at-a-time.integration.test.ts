@@ -157,7 +157,10 @@ describe("[UC-34] [Q-04] One write to the card at a time (#886)", () => {
   async function requestWrite(sdCardPath = card): Promise<WriteResult> {
     const handler = probe.handlers.get("startKitSync");
     if (!handler) throw new Error("no startKitSync handler");
-    return (await handler({}, { sdCardPath })) as WriteResult;
+    return (await handler(
+      {},
+      { reviewedRemovals: ["Z9"], sdCardPath },
+    )) as WriteResult;
   }
 
   /** Every file on the card with its bytes */
@@ -222,7 +225,10 @@ describe("[UC-34] [Q-04] One write to the card at a time (#886)", () => {
     // Through the write's IPC handler, and by a caller that skips it
     expect(await requestWrite()).toEqual(REFUSED);
     expect(
-      await syncService.startKitSync(settings, { sdCardPath: card }),
+      await syncService.startKitSync(settings, {
+        reviewedRemovals: ["Z9"],
+        sdCardPath: card,
+      }),
     ).toEqual(REFUSED);
 
     // The refusals changed nothing and left the running write's job alone

@@ -68,19 +68,33 @@ export function useKitBankNavigation({
   }, [localStorePath, loadBankNames]);
 
   // When the kits or the selected bank change, focus the first kit in that
-  // bank, or the first kit when the kits changed and that bank has none
+  // bank, or the first kit when the kits changed and that bank has none.
+  // The focused kit keeps its focus while it's still in the list, and, when
+  // the bank changed, in that bank: an edit to a kit (a star, say) changes
+  // the kits, and scrolling to a kit changes the bank.
   const [focusFor, setFocusFor] = useState<{
     kits: KitWithRelations[];
     selectedBank: string;
   } | null>(null);
   if (focusFor?.kits !== kits || focusFor.selectedBank !== selectedBank) {
     setFocusFor({ kits, selectedBank });
-    const firstInBank = bankHasKits(kits, selectedBank)
-      ? getFirstKitInBank(kits, selectedBank)
-      : null;
+    const sameBank = focusFor?.selectedBank === selectedBank;
+    const keepsFocus =
+      focusedKit !== null &&
+      (sameBank || focusedKit.startsWith(selectedBank)) &&
+      kits?.some((kit) => kit?.name === focusedKit);
+    const firstInBank =
+      !keepsFocus && bankHasKits(kits, selectedBank)
+        ? getFirstKitInBank(kits, selectedBank)
+        : null;
     if (firstInBank) {
       setFocusedKit(firstInBank);
-    } else if (focusFor?.kits !== kits && kits && kits.length > 0) {
+    } else if (
+      !keepsFocus &&
+      focusFor?.kits !== kits &&
+      kits &&
+      kits.length > 0
+    ) {
       setFocusedKit(kits[0].name);
     }
   }

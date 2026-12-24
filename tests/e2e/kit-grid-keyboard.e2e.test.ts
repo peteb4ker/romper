@@ -4,6 +4,8 @@ import {
   type Page,
 } from "playwright";
 
+import type { ElectronAPI } from "../../shared/electronApi";
+
 import { appEnv } from "../utils/e2e-app-env";
 import { expect, test } from "../utils/e2e-error-guard";
 import {
@@ -95,6 +97,41 @@ test.describe("[UC-07] Kit grid keyboard navigation", () => {
     await window.keyboard.press("Enter");
     await expect(window.locator('[data-testid="kit-editor"]')).toBeVisible();
     await expect(openKit()).toHaveText("A0");
+  });
+
+  test("[UC-10] focus stays on the kit through a scroll to another bank and a star", async () => {
+    // Enough kits in each bank that the grid scrolls from one to the next
+    await window.evaluate(async () => {
+      const { electronAPI } = globalThis as unknown as {
+        electronAPI: ElectronAPI;
+      };
+      for (const bank of ["A", "B", "C"]) {
+        for (let n = 2; n < 24; n++) await electronAPI.createKit(bank + n);
+      }
+    });
+    await window.reload();
+    await expect(card("A2")).toBeVisible();
+    await window.keyboard.press("c");
+    await expectFocused("C2");
+
+    // Up through the banks: each press leaves the row it was on. Focus used
+    // to jump back to a bank's first kit when the grid scrolled into it.
+    const seen = ["C2"];
+    while (seen.at(-1) !== "A0" && seen.length < 60) {
+      await window.keyboard.press("ArrowUp");
+      const kit = await window.evaluate(() =>
+        document.activeElement?.getAttribute("data-kit"),
+      );
+      expect(seen).not.toContain(kit);
+      seen.push(kit ?? "");
+    }
+    await expectFocused("A0");
+
+    await window.keyboard.press("ArrowRight");
+    await expectFocused("A2");
+    await window.keyboard.press(";");
+    await expect(card("A2").getByTitle("Remove from favorites")).toBeVisible();
+    await expectFocused("A2");
   });
 
   test("[Q-06][UC-10] Space on a card's bookmark button bookmarks the kit and leaves the browser showing (#889)", async () => {

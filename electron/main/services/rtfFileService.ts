@@ -7,6 +7,7 @@ import {
 import * as fs from "node:fs";
 import * as path from "node:path";
 
+import { flushCardFile } from "../cardFileWrite.js";
 import { withCardWatchdog } from "./cardWatchdog.js";
 
 // The bank letter rule lives with the card layout (#573); update-bank checks
@@ -168,6 +169,7 @@ class RtfFileService {
     await withCardWatchdog(
       fs.promises.writeFile(filePath, String.raw`{\rtf1}`, "utf-8"),
     );
+    await withCardWatchdog(flushCardFile(filePath));
   }
 }
 

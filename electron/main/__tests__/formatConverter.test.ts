@@ -39,6 +39,11 @@ describe("formatConverter", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockCardFileHolds.mockResolvedValue(false);
+    // The write flushes the file it wrote (cardFileWrite)
+    mockFs.promises.open.mockResolvedValue({
+      close: vi.fn(),
+      sync: vi.fn(),
+    } as unknown as fs.promises.FileHandle);
 
     // Mock RAMPLE_FORMAT_REQUIREMENTS
     Object.assign(vi.mocked(RAMPLE_FORMAT_REQUIREMENTS), {

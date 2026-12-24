@@ -7,7 +7,12 @@ import {
   createTempStore,
   removeTempStore,
 } from "../../../tests/integration/support/tempStore.js";
-import { cardTempPath, writeCardFileAtomically } from "../cardFileWrite.js";
+import {
+  cardTempPath,
+  flushCardFile,
+  flushCardFolder,
+  writeCardFileAtomically,
+} from "../cardFileWrite.js";
 
 // #882: a sample reaches the card under its own name only once it's
 // complete; until then the card keeps the copy it had.
@@ -62,6 +67,60 @@ describe("[UC-34] [Q-04] writeCardFileAtomically", () => {
     ).rejects.toThrow("EIO");
     expect(fs.readFileSync(sample, "utf8")).toBe("old");
     expect(fs.readdirSync(kit)).toEqual(["1-01 KICK.wav"]);
+  });
+
+  /** Replace the flush of every file opened from now on */
+  const mockSync = (sync: () => Promise<void>) => {
+    const open = fs.promises.open.bind(fs.promises);
+    return vi
+      .spyOn(fs.promises, "open")
+      .mockImplementation(async (...args: Parameters<typeof open>) => {
+        const handle = await open(...args);
+        handle.sync = sync;
+        return handle;
+      });
+  };
+
+  it("flushes the complete file before it takes the sample's name (#896)", async () => {
+    fs.writeFileSync(sample, "old");
+    const atFlush: string[] = [];
+    const open = mockSync(async () => {
+      atFlush.push(fs.readFileSync(sample, "utf8"));
+    });
+    let written = "";
+    await writeCardFileAtomically(sample, async (tempPath) => {
+      written = tempPath;
+      await fs.promises.writeFile(tempPath, "new");
+    });
+    expect(open.mock.calls.map(([target]) => target)).toContain(written);
+    expect(atFlush).toEqual(["old"]);
+    expect(fs.readFileSync(sample, "utf8")).toBe("new");
+  });
+
+  it("keeps the earlier copy when the file can't be flushed (#896)", async () => {
+    fs.writeFileSync(sample, "old");
+    mockSync(() => Promise.reject(errno("EIO")));
+    await expect(
+      writeCardFileAtomically(sample, (tempPath) =>
+        fs.promises.writeFile(tempPath, "new"),
+      ),
+    ).rejects.toThrow("EIO");
+    expect(fs.readFileSync(sample, "utf8")).toBe("old");
+    expect(fs.readdirSync(kit)).toEqual(["1-01 KICK.wav"]);
+  });
+
+  it("carries on where the file system can't flush (#896)", async () => {
+    fs.writeFileSync(sample, "new");
+    mockSync(() => Promise.reject(errno("EINVAL")));
+    await expect(flushCardFile(sample)).resolves.toBeUndefined();
+    await expect(flushCardFolder(kit)).resolves.toBeUndefined();
+  });
+
+  it("flushes a read-only file and a folder (#896)", async () => {
+    fs.writeFileSync(sample, "new");
+    fs.chmodSync(sample, 0o444);
+    await expect(flushCardFile(sample)).resolves.toBeUndefined();
+    await expect(flushCardFolder(kit)).resolves.toBeUndefined();
   });
 
   it("moves the old copy aside when Windows won't rename over it, and removes it after", async () => {

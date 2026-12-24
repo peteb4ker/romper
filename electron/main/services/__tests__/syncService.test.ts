@@ -50,6 +50,11 @@ vi.mock("../../formatConverter.js", () => ({
   convertToRampleDefault: vi.fn(),
 }));
 
+// Flushing has its own tests (cardFileWrite)
+vi.mock("../../cardFileWrite.js", () => ({
+  flushCardFolder: vi.fn(async () => undefined),
+}));
+
 vi.mock("../syncMonoAnnotation.js", () => ({
   annotateMonoConversion: vi.fn(),
 }));
@@ -74,6 +79,7 @@ vi.mock("../sdCardSafety.js", async (importOriginal) => ({
 import type { SyncPlanData } from "../../db/operations/kitSyncOperations.js";
 
 import { validateSampleFormatAsync } from "../../audioUtils.js";
+import { flushCardFolder } from "../../cardFileWrite.js";
 import {
   getSyncPlanData,
   markAllKitsAsSyncedExceptTx,
@@ -466,6 +472,43 @@ describe("[UC-34] SyncService", () => {
         ["B3", "A0/1-02 old.wav"],
         { onRemoved: expect.any(Function), shouldStop: expect.any(Function) },
       );
+    });
+
+    it("[UC-34] [Q-04] flushes the card's folder after removing, before it records the write (#896)", async () => {
+      const order: string[] = [];
+      mockRemoveCardEntries.mockImplementationOnce(async () => {
+        order.push("remove");
+        return { refused: [], removed: 1 };
+      });
+      vi.mocked(flushCardFolder).mockImplementationOnce(async (folder) => {
+        order.push(`flush ${folder}`);
+      });
+      mockMarkKitsAsSynced.mockImplementationOnce(() => {
+        order.push("record");
+        return 0;
+      });
+      mockFindStaleCardEntries
+        .mockResolvedValueOnce(["B7"])
+        .mockResolvedValueOnce(["B7"]);
+
+      const result = await syncService.startKitSync(mockSettings, {
+        reviewedRemovals: ["B7"],
+        sdCardPath: "/sd/card",
+      });
+
+      expect(result.success).toBe(true);
+      expect(order).toEqual(["remove", "flush /sd/card", "record"]);
+    });
+
+    it("[UC-34] [Q-04] fails, and records nothing, when the card can't be flushed (#896)", async () => {
+      vi.mocked(flushCardFolder).mockRejectedValueOnce(
+        Object.assign(new Error("EIO: i/o error"), { code: "EIO" }),
+      );
+      const result = await syncService.startKitSync(mockSettings, {
+        sdCardPath: "/sd/card",
+      });
+      expect(result.success).toBe(false);
+      expect(mockMarkKitsAsSynced).not.toHaveBeenCalled();
     });
 
     it("[UC-34] stops removing when the write is cancelled, and records nothing (#653)", async () => {

@@ -558,6 +558,15 @@ const SyncUpdateDialog: React.FC<SyncUpdateDialogProps> = ({
         </div>
       )}
 
+      {syncProgress?.status === "completed" && (
+        <p
+          className="px-4 py-2 border-b border-border-subtle text-xs text-text-secondary"
+          data-testid="eject-reminder"
+        >
+          Eject the card before you take it out.
+        </p>
+      )}
+
       {/* The copy of the card's _save folder failed; the write went ahead (#802) */}
       {syncProgress?.notice &&
         (syncProgress.status === "completed" ||

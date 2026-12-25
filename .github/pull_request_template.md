@@ -6,7 +6,7 @@
 
 ## Siblings
 
-<!-- Other callers or code paths with the same bug, and what happened to each: fixed here, or filed as an issue (link it). "None found" is an answer. If this PR deletes an API, IPC channel or exported function, re-check its callers on current main when rebasing to merge (`git grep <name> origin/main`). -->
+<!-- Other callers or code paths with the same bug, and what happened to each: fixed here, or filed as an issue (link it). "None found" is an answer. If this PR deletes an API, IPC channel or exported function, re-check its callers on current main before merging (`git grep <name> origin/main`). -->
 
 ## Decisions
 
@@ -20,7 +20,7 @@
 
 <!-- The author ticks these before handing the PR to the shepherd. How to check each: the ship-pr skill, "Before handover" (.claude/skills/ship-pr/SKILL.md). -->
 
-- [ ] Rebased on current `origin/main`
+- [ ] No conflict with current `origin/main`
 - [ ] `npm run typecheck` passes (both configs)
 - [ ] `npm run test:e2e` passes, or the PR doesn't touch `electron/main`, app startup or the write path
 - [ ] SonarCloud shows 0 new issues on this PR, not just a passing quality gate (`npm run sonar:pr -- <N>`)

@@ -1,0 +1,65 @@
+name: Retry Lost Runners
+
+# GitHub sometimes has no macOS runner for 15 minutes and then cancels the
+# job without starting it, which leaves main red although nothing failed.
+# When that happens to a Test or End-to-End Tests run on main, rerun its
+# failed jobs, once. ship-pr.mjs does the same for a pull request's checks.
+#
+# Only while the run's commit is still main's latest: a newer push has its
+# own runs, and a rerun of the older commit would replace SonarCloud's and
+# Codecov's results for main with older ones. And only when every job that
+# didn't pass was lost this way (or is the `*-check` job that adds the
+# others up), so a real failure stays red.
+#
+# GitHub reads a workflow_run workflow from main, so a change here takes
+# effect only once it's merged.
+
+on:
+  workflow_run:
+    workflows: [Test, End-to-End Tests]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  retry-lost-runners:
+    if: >-
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.run_attempt == 1 &&
+      github.event.workflow_run.conclusion != 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Rerun the jobs that never got a runner
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          latest=$(gh api "repos/$REPO/commits/main" --jq .sha)
+          if [ "$latest" != "$HEAD_SHA" ]; then
+            echo "main has moved on to $latest, which has its own runs."
+            exit 0
+          fi
+          # A lost job is cancelled with no steps and no runner's name
+          gh api "repos/$REPO/actions/runs/$RUN_ID/jobs?per_page=100" --jq '
+            def lost: .conclusion == "cancelled"
+              and (.steps | length) == 0
+              and (.runner_name // "") == "";
+            [.jobs[] | select(.conclusion != "success" and .conclusion != "skipped")]
+            | (map(select(lost)) | map("lost \(.name)")),
+              (map(select((lost or (.name | endswith("-check"))) | not)) | map("failed \(.name)"))
+            | .[]' > jobs.txt
+          cat jobs.txt
+          if grep -q '^failed ' jobs.txt || ! grep -q '^lost ' jobs.txt; then
+            echo "Nothing to rerun."
+            exit 0
+          fi
+          gh api -X POST "repos/$REPO/actions/runs/$RUN_ID/rerun-failed-jobs"
+          echo "::notice::Rerunning the jobs that never got a runner"
+        shell: bash

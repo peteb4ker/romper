@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Ship one PR: rebase it onto main, check it, push, arm auto-merge and
- * watch it merge. The PR shepherd runs it once per PR, in queue order; any
+ * Ship one PR: check it against the latest main, wait until it's green and
+ * merge it. The PR shepherd runs it once per PR, in queue order; any
  * result but "merged" means stop and escalate, never fix (ship-pr skill).
  *
  *   npm run ship -- <pr-number> [--dry-run] [--poll-seconds N] [--max-polls N]
@@ -16,20 +16,21 @@
  *   3. Refuse new SonarCloud issues (sonar:pr) in the head's own analysis
  *      (an early exit). Issues only in an older commit's analysis don't
  *      stop it: the head may fix them, and step 5 waits for its analysis.
- *   4. Rebase onto origin/main (any conflict: abort, stop), run
- *      `npm run typecheck` on the rebased tree (a clean rebase can still
- *      break the build), and push with --force-with-lease pinned to the
- *      head it started from. The typecheck borrows this checkout's
- *      node_modules by link; if this checkout has none, that's an
- *      environment problem ("env"), not the PR's.
- *   5. Poll. Auto-merge is armed (rebase) only once SonarCloud has
- *      analyzed the pushed head and reports 0 new issues, so a rebase that
- *      brings in new issues can't merge before they're seen. A check that
- *      fails because no runner ever picked it up is rerun once; any other
- *      failure stops it. BEHIND turns auto-merge off and rebases again
- *      (same rules), and the new head waits for its own analysis. CLEAN
- *      for two polls without merging (auto-merge stalls) merges directly
- *      with --rebase.
+ *   4. Rebase onto origin/main in the scratch tree (any conflict: abort,
+ *      stop) and run `npm run typecheck` there: two PRs that pass alone can
+ *      still break the build together. The rebase is only a trial and isn't
+ *      pushed, so a green PR keeps its checks and doesn't wait for another
+ *      CI round. The full suites run on main after the merge. The typecheck
+ *      borrows this checkout's node_modules by link; if this checkout has
+ *      none, that's an environment problem ("env"), not the PR's.
+ *   5. Poll. The PR is merged (rebase) once GitHub says it can be and
+ *      SonarCloud has analyzed its head and reports 0 new issues. If main
+ *      moved since step 4, step 4 runs again first. Auto-merge is never
+ *      used, since it would skip that. A check that fails because no runner
+ *      ever picked it up is rerun once; any other failure stops it. BEHIND
+ *      only comes up if branch protection requires up-to-date branches: the
+ *      rebase is then pushed with --force-with-lease, pinned to the head it
+ *      started from, and the new head waits for its own checks.
  *   6. A Dependabot PR's own pushes run CI without the SonarCloud secret,
  *      so its head can be green with no analysis (#846). When the author
  *      is Dependabot, `analysis` has finished (or is missing) for two polls
@@ -297,8 +298,6 @@ export function runnerNeverAcquired(job, annotations) {
 
 /**
  * @typedef {object} Memory
- * @property {boolean} armed auto-merge is on
- * @property {number} cleanPolls polls in a row that saw CLEAN
  * @property {number} gapPolls polls in a row that saw a Dependabot head
  *   with a finished `analysis` job and no analysis (noAnalysisExpected)
  * @property {boolean} headPushed the script pushed the head it is watching
@@ -313,7 +312,6 @@ export function runnerNeverAcquired(job, annotations) {
  *   | { action: "rerun", runIds: string[], jobIds: string[], workflows: string[] }
  *   | { action: "rebase" }
  *   | { action: "recreate" }
- *   | { action: "arm" }
  *   | { action: "merge" }
  *   | { action: "wait", reason: string }} Decision
  */
@@ -354,12 +352,12 @@ export function splitFailures(failed, rerunWorkflows) {
 }
 
 /**
- * How many polls in a row have seen CLEAN, counting this one.
+ * Does GitHub allow the merge? UNSTABLE means every required check passed
+ * and one that isn't required hasn't; decide() stops on a failed one first.
  * @param {string} mergeStateStatus
- * @param {number} previous
  */
-export function nextCleanPolls(mergeStateStatus, previous) {
-  return ["CLEAN", "HAS_HOOKS"].includes(mergeStateStatus) ? previous + 1 : 0;
+export function mergeable(mergeStateStatus) {
+  return ["CLEAN", "HAS_HOOKS", "UNSTABLE"].includes(mergeStateStatus);
 }
 
 /**
@@ -394,10 +392,9 @@ export function noAnalysisExpected({ checks, dependabot, sonar }) {
 }
 
 /**
- * Whether SonarCloud's answer stops the script before it rebases and
- * pushes: only issues in the head's own analysis do. An older commit's
+ * Whether SonarCloud's answer stops the script before it starts: only issues in the head's own analysis do. An older commit's
  * issues may be fixed by the head, whose analysis the poll waits for
- * before arming (#878).
+ * before merging (#878).
  * @param {Pick<Snapshot["sonar"], "code" | "head">} sonar
  */
 export function stopsBeforePushing(sonar) {
@@ -488,11 +485,10 @@ export function decide(snapshot, memory) {
   if (!headClean) {
     return {
       action: "wait",
-      reason: "waiting for SonarCloud to analyze the head before arming",
+      reason: "waiting for SonarCloud to analyze the head before merging",
     };
   }
-  if (memory.cleanPolls >= 2) return { action: "merge" };
-  if (!memory.armed) return { action: "arm" };
+  if (mergeable(mergeStateStatus)) return { action: "merge" };
   return {
     action: "wait",
     reason: `merge state ${mergeStateStatus || "UNKNOWN"}`,
@@ -868,19 +864,23 @@ function provideNodeModules(repo, scratch) {
 }
 
 /**
- * Rebase the scratch tree onto origin/main, typecheck it and push it, with
- * the lease pinned to the head it started from. Returns the new head.
- * With `force`, the rebase re-creates the commits even when the branch is
- * already on top of origin/main (same tree, new commit IDs), so that the
- * push triggers a CI run of its own.
- * @param {{ repo: string, scratch: string, branch: string, expectedHead: string, force?: boolean }} context
+ * Rebase the PR's head onto origin/main in the scratch tree and typecheck
+ * the result, without pushing it. Stops on a conflict or a type error.
+ * Returns the main commit it was checked against and the rebased head,
+ * which is the PR's own head when that is already on top of main.
+ * With `force`, the rebase re-creates the commits even then (same tree, new
+ * commit IDs), so that pushing them triggers a CI run of its own.
+ * @param {{ repo: string, scratch: string, head: string, force?: boolean }} context
+ * @returns {{ main: string, rebased: string }}
  */
-function rebaseAndPush({ branch, expectedHead, force = false, repo, scratch }) {
-  if (branch === "main") throw new Stop("error", "refusing to push to main");
+function checkOnMain({ force = false, head, repo, scratch }) {
   must("git", ["fetch", "-q", "origin", "main"], { cwd: scratch });
+  const main = must("git", ["rev-parse", "origin/main"], { cwd: scratch });
+  // An earlier check left the scratch tree on its own rebase
+  must("git", ["checkout", "-q", "--detach", head], { cwd: scratch });
   const rebase = run(
     "git",
-    ["rebase", ...(force ? ["--force-rebase"] : []), "origin/main"],
+    ["rebase", ...(force ? ["--force-rebase"] : []), main],
     { cwd: scratch },
   );
   if (!rebase.ok) {
@@ -890,18 +890,12 @@ function rebaseAndPush({ branch, expectedHead, force = false, repo, scratch }) {
       `rebase onto origin/main conflicts: ${lastLines(rebase.output, 2)}`,
     );
   }
-  const head = must("git", ["rev-parse", "HEAD"], { cwd: scratch });
-  if (head === expectedHead) {
-    if (force) {
-      throw new Stop(
-        "error",
-        "git rebase --force-rebase left the head unchanged; push the branch yourself so CI runs with secrets",
-      );
-    }
-    log("Already on top of origin/main: nothing to push");
-    return head;
+  const rebased = must("git", ["rev-parse", "HEAD"], { cwd: scratch });
+  if (rebased === head) {
+    log("Already on top of origin/main");
+    return { main, rebased };
   }
-  log("Rebased; running npm run typecheck on the rebased tree");
+  log("Rebases cleanly; running npm run typecheck on the rebased tree");
   provideNodeModules(repo, scratch);
   const typecheck = run("npm", ["run", "typecheck"], {
     cwd: scratch,
@@ -911,12 +905,33 @@ function rebaseAndPush({ branch, expectedHead, force = false, repo, scratch }) {
     console.error(lastLines(typecheck.output, 20).split(" | ").join("\n"));
     throw new Stop("typecheck", "npm run typecheck fails on the rebased tree");
   }
+  return { main, rebased };
+}
+
+/**
+ * Check the PR on origin/main, then push the rebased commits, with the
+ * lease pinned to the head they started from. `force` as in checkOnMain.
+ * @param {{ repo: string, scratch: string, branch: string, head: string, force?: boolean }} context
+ * @returns {{ main: string, rebased: string }}
+ */
+function rebaseAndPush({ branch, force = false, head, repo, scratch }) {
+  if (branch === "main") throw new Stop("error", "refusing to push to main");
+  const checked = checkOnMain({ force, head, repo, scratch });
+  if (checked.rebased === head) {
+    if (force) {
+      throw new Stop(
+        "error",
+        "git rebase --force-rebase left the head unchanged; push the branch yourself so CI runs with secrets",
+      );
+    }
+    return checked;
+  }
   const push = run(
     "git",
     [
       "push",
       "-q",
-      `--force-with-lease=refs/heads/${branch}:${expectedHead}`,
+      `--force-with-lease=refs/heads/${branch}:${head}`,
       "origin",
       `HEAD:refs/heads/${branch}`,
     ],
@@ -928,8 +943,8 @@ function rebaseAndPush({ branch, expectedHead, force = false, repo, scratch }) {
       `push rejected (someone else pushed ${branch}?): ${lastLines(push.output, 2)}`,
     );
   }
-  log(`Pushed ${head.slice(0, 8)} to ${branch}`);
-  return head;
+  log(`Pushed ${checked.rebased.slice(0, 8)} to ${branch}`);
+  return checked;
 }
 
 /** @param {number} seconds */
@@ -1003,10 +1018,9 @@ async function ship(options) {
       );
     const steps = [
       `create a scratch worktree at ${head.slice(0, 8)}`,
-      "rebase onto origin/main (merge-tree predicts no conflict), npm run typecheck",
-      `push with --force-with-lease=refs/heads/${branch}:${head.slice(0, 8)}`,
-      "arm gh pr merge --auto --rebase once SonarCloud reports 0 new issues on the pushed head",
-      `poll every ${options.pollSeconds}s, up to ${options.maxPolls} times, until merged`,
+      "rebase it onto origin/main there without pushing (merge-tree predicts no conflict), npm run typecheck",
+      `poll every ${options.pollSeconds}s, up to ${options.maxPolls} times, until the checks pass and SonarCloud reports 0 new issues on the head`,
+      "repeat the rebase and typecheck if main moved meanwhile, then gh pr merge --rebase",
     ];
     if (isDependabot(view.author)) {
       steps.push(
@@ -1040,43 +1054,36 @@ async function ship(options) {
 
   /** @type {Memory} */
   const memory = {
-    armed: false,
-    cleanPolls: 0,
     gapPolls: 0,
     headPushed: false,
     rerunJobs: [],
     rerunWorkflows: [],
   };
   const dependabot = isDependabot(view.author);
-  const disarm = () => {
-    quietly(() => {
-      if (run("gh", ["pr", "merge", pr, "--disable-auto"]).ok) {
-        log("Auto-merge off until SonarCloud analyzes the head");
-      }
-    });
-    memory.armed = false;
-  };
-  const arm = () => {
-    const armed = run("gh", ["pr", "merge", pr, "--auto", "--rebase"]);
-    memory.armed = armed.ok;
-    log(
-      armed.ok
-        ? "Auto-merge armed (rebase)"
-        : `Couldn't arm auto-merge: ${lastLines(armed.output, 1)}`,
-    );
-  };
 
   try {
-    // Auto-merge armed earlier (by the author, or a previous run) could
-    // merge the rebased head before SonarCloud has looked at it
-    if (view.autoMergeRequest) disarm();
-    const before = head;
-    head = rebaseAndPush({ branch, expectedHead: head, repo, scratch });
-    memory.headPushed = head !== before;
+    // Auto-merge armed earlier (by the author, say) could merge the PR
+    // before it has been checked against the latest main
+    if (
+      view.autoMergeRequest &&
+      run("gh", ["pr", "merge", pr, "--disable-auto"]).ok
+    ) {
+      log("Auto-merge off: this script merges the PR itself");
+    }
+    // The main commit the head was last checked against
+    let checkedMain = checkOnMain({ head, repo, scratch }).main;
+    const push = (force = false) => {
+      const pushed = rebaseAndPush({ branch, force, head, repo, scratch });
+      head = pushed.rebased;
+      checkedMain = pushed.main;
+      memory.gapPolls = 0;
+      memory.headPushed = true;
+    };
 
     let errorsInARow = 0;
     for (let poll = 1; poll <= options.maxPolls; poll++) {
-      await sleep(options.pollSeconds);
+      // A PR that is already green doesn't wait for the first poll
+      if (poll > 1) await sleep(options.pollSeconds);
       try {
         const now = viewPullRequest(pr);
         if (now.state === "OPEN" && now.headRefOid !== head) {
@@ -1086,10 +1093,6 @@ async function ship(options) {
           );
         }
         sonar = await readSonar(pr, head);
-        memory.cleanPolls = nextCleanPolls(
-          now.mergeStateStatus,
-          memory.cleanPolls,
-        );
         const polled = {
           checks: readChecks(pr),
           dependabot,
@@ -1130,37 +1133,44 @@ async function ship(options) {
             memory.rerunWorkflows.push(...decision.workflows);
             break;
           case "rebase":
-            log("Behind main: rebasing again");
-            if (memory.armed) disarm();
-            head = rebaseAndPush({ branch, expectedHead: head, repo, scratch });
-            memory.cleanPolls = 0;
-            memory.gapPolls = 0;
-            memory.headPushed = true;
+            log("Branch protection wants the branch up to date: rebasing it");
+            push();
             break;
           case "recreate":
             log(
               "Dependabot head has no SonarCloud analysis: re-creating it (git rebase --force-rebase) so CI runs with secrets",
             );
-            if (memory.armed) disarm();
-            head = rebaseAndPush({
-              branch,
-              expectedHead: head,
-              force: true,
-              repo,
-              scratch,
-            });
-            memory.cleanPolls = 0;
-            memory.gapPolls = 0;
-            memory.headPushed = true;
-            break;
-          case "arm":
-            arm();
+            push(true);
             break;
           case "merge": {
-            log("Green but auto-merge hasn't fired: merging directly (rebase)");
-            const merge = run("gh", ["pr", "merge", pr, "--rebase"]);
-            if (!merge.ok)
-              log(`Direct merge refused: ${lastLines(merge.output, 1)}`);
+            must("git", ["fetch", "-q", "origin", "main"], { cwd: scratch });
+            const main = must("git", ["rev-parse", "origin/main"], {
+              cwd: scratch,
+            });
+            if (main !== checkedMain) {
+              log("main moved: checking the PR against it again");
+              checkedMain = checkOnMain({ head, repo, scratch }).main;
+            }
+            log("Green: merging (rebase)");
+            const merge = run("gh", [
+              "pr",
+              "merge",
+              pr,
+              "--rebase",
+              "--match-head-commit",
+              head,
+            ]);
+            if (!merge.ok) {
+              log(`Merge refused: ${lastLines(merge.output, 1)}`);
+              break;
+            }
+            const merged = viewPullRequest(pr);
+            if (merged.state === "MERGED") {
+              return {
+                detail: `merged at ${merged.mergedAt}`,
+                outcome: "merged",
+              };
+            }
             break;
           }
           case "wait":
@@ -1186,12 +1196,6 @@ async function ship(options) {
       }
     }
     throw new Stop("timeout", `not merged after ${options.maxPolls} polls`);
-  } catch (error) {
-    if (memory.armed) {
-      // Nothing merges unattended after the shepherd has stopped
-      quietly(() => run("gh", ["pr", "merge", pr, "--disable-auto"]));
-    }
-    throw error;
   } finally {
     cleanup();
   }

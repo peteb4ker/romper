@@ -31,8 +31,9 @@ Environment variables are listed under Configuration in the [README](README.md).
    rather than bypassing it. CI runs the full suites and the build.
 3. Open a PR against `main`. CI runs build, lint, typecheck, unit,
    integration, e2e, and SonarCloud analysis.
-4. PRs are rebased onto `main` and merged with the rebase method, one
-   at a time, by `npm run ship -- <N>` (the `ship-pr` skill).
+4. `npm run ship -- <N>` (the `ship-pr` skill) checks that the PR rebases
+   onto `main` and typechecks there, then merges it with the rebase method
+   once it's green. The branch doesn't have to be up to date with `main`.
 
 Direct commits and pushes to `main` are blocked.
 

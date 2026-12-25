@@ -1,5 +1,6 @@
 import { KeyboardIcon, QuestionIcon, XIcon } from "@phosphor-icons/react";
 import React from "react";
+import ReactDOM from "react-dom";
 
 import { usePopoverDismiss } from "./hooks/shared/usePopoverDismiss";
 
@@ -75,7 +76,11 @@ export const SequencerKeysButton: React.FC<{
   </button>
 );
 
-/** The full shortcut list, over the sequencer. */
+/**
+ * The full shortcut list, over the sequencer. A portal, since the drawer
+ * clips what overflows it and the list can be taller than the drawer. In a
+ * window too short for it, it scrolls.
+ */
 export const SequencerKeysOverlay: React.FC<{ onClose: () => void }> = ({
   onClose,
 }) => {
@@ -85,10 +90,10 @@ export const SequencerKeysOverlay: React.FC<{ onClose: () => void }> = ({
     ref.current?.focus();
   }, []);
 
-  return (
+  return ReactDOM.createPortal(
     <div
       aria-label="Sequencer shortcuts"
-      className="absolute right-4 bottom-4 z-40 w-[420px] max-w-[calc(100%-2rem)] dialog-frame p-4 text-xs text-text-primary focus:outline-none"
+      className="fixed right-4 bottom-4 z-50 w-[420px] max-w-[calc(100vw-2rem)] max-h-[calc(100vh-2rem)] overflow-y-auto dialog-frame p-4 text-xs text-text-primary focus:outline-none"
       data-testid="sequencer-keys-overlay"
       // Keys pressed here are for the overlay, not the grid or the kit;
       // Escape still reaches the dismiss hook
@@ -137,6 +142,7 @@ export const SequencerKeysOverlay: React.FC<{ onClose: () => void }> = ({
           </div>
         ))}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 };

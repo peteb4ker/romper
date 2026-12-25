@@ -41,4 +41,15 @@ describe("SequencerKeysOverlay", () => {
     });
     expect(behind).not.toHaveBeenCalled();
   });
+
+  it("sits outside the drawer, which would clip it", () => {
+    render(
+      <div data-testid="drawer">
+        <SequencerKeysOverlay onClose={vi.fn()} />
+      </div>,
+    );
+    expect(screen.getByTestId("drawer")).not.toContainElement(
+      screen.getByTestId("sequencer-keys-overlay"),
+    );
+  });
 });

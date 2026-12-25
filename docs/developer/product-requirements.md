@@ -45,6 +45,10 @@ you can do. Problems and ideas are
 
 ## What Romper won't do
 
+- **Share your information with anyone.** Everything runs locally. Romper goes
+  online to check for updates on macOS and to download factory samples if you
+  choose them, and sends nothing about your kits, samples or settings; see the
+  [privacy policy](../../PRIVACY.md).
 - **Browse your other sample folders.** You drag samples in from Finder,
   Explorer or another app.
 - **Sync to a cloud, have accounts or share a library** between people.

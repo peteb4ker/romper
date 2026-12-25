@@ -55,10 +55,13 @@ export function useLedBeat({
 }
 
 function firstSample(samples: Sample[], voice: number): LedSample | null {
-  const inVoice = samples.filter((sample) => sample.voice_number === voice);
-  if (inVoice.length === 0) return null;
-  const { gain_db, slot_number, source_path } = inVoice.reduce((first, next) =>
-    next.slot_number < first.slot_number ? next : first,
-  );
-  return { gainDb: gain_db, slot: slot_number, source: source_path };
+  const [first] = samples
+    .filter((sample) => sample.voice_number === voice)
+    .sort((a, b) => a.slot_number - b.slot_number);
+  if (!first) return null;
+  return {
+    gainDb: first.gain_db,
+    slot: first.slot_number,
+    source: first.source_path,
+  };
 }

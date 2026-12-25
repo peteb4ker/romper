@@ -52,6 +52,7 @@ import { useSliceSteps } from "./hooks/shared/useSliceSteps";
 import { useSwing } from "./hooks/shared/useSwing";
 import { useSwingHint } from "./hooks/shared/useSwingHint";
 import { useTimeouts } from "./hooks/shared/useTimeouts";
+import { useLedBeat } from "./led-matrix/useLedBeat";
 import SequenceBar from "./SequenceBar";
 import { SequencerKeysOverlay } from "./SequencerHelp";
 import {
@@ -748,6 +749,17 @@ const KitStepSequencer: React.FC<KitStepSequencerProps> = (props) => {
   // The kit on screen's bar, once it's the one that plays
   const shownKitsBar = isSeqPlaying && !logic.heldKit ? playingBar : undefined;
   followPlaying(shownKitsBar?.sequence);
+  useLedBeat({
+    bpm: beat.bpm,
+    kitName,
+    playing: isSeqPlaying,
+    samples: props.kitSamples,
+    silentVoices,
+    step: logic.currentSeqStep,
+    stepPattern: sequences[shownKitsBar?.sequence ?? shown].stepPattern,
+    stop: () => logic.setIsSeqPlaying(false),
+    volumes: voiceVolumes,
+  });
   const shownSliceSteps = sequences[shown].sliceSteps;
 
   /** Play a row's sample as a click on its slot does */

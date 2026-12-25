@@ -17,6 +17,7 @@ Click any kit card in the Kit Browser to open it. The header shows:
 
 ![Kit Details header]({{ site.baseurl }}/images/manual/kit-editor-header.png)
 
+- **LED matrix** -- Scrolls the kit's name as it opens, then shows the kit's ID and its beat: a column for each step, a row for each voice, with the playhead running through it. A sample you play on its own lights its voice's row, and a new tempo shows for two seconds. Click it for the About dialog
 - **Back button** -- Returns to the Kit Browser (or press `Escape`)
 - **Kit ID and name** -- The bank/slot and editable name field
 - **Favorite** -- Click the favorite icon to add the kit to your favorites or remove it (or press `;`, the same key as in the Kit Browser)

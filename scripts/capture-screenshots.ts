@@ -1095,6 +1095,8 @@ async function capture(
 
     // Set a consistent viewport size for reproducible screenshots
     await window.setViewportSize({ height: 800, width: 1280 });
+    // The LED matrix shows a kit at once, instead of scrolling its name
+    await window.emulateMedia({ reducedMotion: "reduce" });
     await window.waitForTimeout(500);
 
     for (const target of targets) {

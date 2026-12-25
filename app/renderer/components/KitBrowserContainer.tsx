@@ -19,7 +19,6 @@ type KitBrowserContainerProps = Readonly<{
   kits: KitWithRelations[];
   localStorePath: null | string;
   modifiedCount?: number;
-  onAboutClick?: () => void;
   /** Clears a Scan All result that stays because kits failed (#586) */
   onDismissBulkScan?: () => void;
   /** Adds a kit just created or copied, as main returned it (#452) */
@@ -56,7 +55,6 @@ const KitBrowserContainer: React.FC<KitBrowserContainerProps> = (props) => {
     kits,
     localStorePath,
     modifiedCount,
-    onAboutClick,
     onDismissBulkScan,
     onKitAdded,
     onKitDeleted,
@@ -105,7 +103,6 @@ const KitBrowserContainer: React.FC<KitBrowserContainerProps> = (props) => {
       kits={kits}
       localStorePath={localStorePath}
       modifiedCount={modifiedCount}
-      onAboutClick={onAboutClick}
       onDismissBulkScan={onDismissBulkScan}
       onKitAdded={onKitAdded}
       onKitDeleted={onKitDeleted}

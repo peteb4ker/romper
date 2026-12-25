@@ -19,7 +19,7 @@ import {
 import { getSharedAudioContext } from "../utils/sharedAudioContext";
 import { toContextTime } from "./audioClock";
 import { useLatestRef } from "./hooks/shared/useLatestRef";
-import { clearVoiceLevel, setVoiceLevel } from "./led-icon/audioLevels";
+import { clearVoiceLevel, setVoiceLevel } from "./led-matrix/audioLevels";
 import { bufferForVoice } from "./monoMixdown";
 import { playWithoutSlot, type SlotSound, startSlotSound } from "./slotSound";
 import { useWaveformPainter } from "./waveformDrawing";

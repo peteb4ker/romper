@@ -13,14 +13,9 @@ Object.defineProperty(import.meta, "env", {
   writable: true,
 });
 
-// Mock useLedAnimation to avoid RAF in dialog-level tests
-vi.mock("../led-grid/useLedAnimation", () => ({
-  useLedAnimation: () => ({
-    addRipple: vi.fn(),
-    clearMousePosition: vi.fn(),
-    ledRefs: { current: [] },
-    setMousePosition: vi.fn(),
-  }),
+// The lights have their own tests
+vi.mock("../AboutPads", () => ({
+  default: () => <div data-testid="about-pads" />,
 }));
 
 // Mock RAF
@@ -119,10 +114,10 @@ describe("[UC-37] AboutDialog", () => {
       expect(screen.getByText("Feedback, bug reports")).toBeInTheDocument();
     });
 
-    it("renders the LED pixel grid", () => {
+    it("renders the lights", () => {
       render(<AboutDialog {...defaultProps} />);
 
-      expect(screen.getByTestId("led-pixel-grid")).toBeInTheDocument();
+      expect(screen.getByTestId("about-pads")).toBeInTheDocument();
     });
   });
 

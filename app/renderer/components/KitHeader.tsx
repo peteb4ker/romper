@@ -15,7 +15,9 @@ import {
 } from "@romper/shared/stereoLinkRules";
 import React, { useCallback, useEffect } from "react";
 
-import LedIconGrid from "./led-icon/LedIconGrid";
+import { useLatestRef } from "./hooks/shared/useLatestRef";
+import { showKit } from "./led-matrix/ledDisplay";
+import LedMatrix from "./led-matrix/LedMatrix";
 
 interface KitHeaderProps {
   editingKitAlias: boolean;
@@ -168,6 +170,10 @@ const KitHeader: React.FC<KitHeaderProps> = ({
     if (editingKitAlias) kitAliasInputRef.current?.focus();
   }, [editingKitAlias, kitAliasInputRef]);
 
+  // The matrix shows the kit's name as it opens
+  const titleRef = useLatestRef(kit?.alias ?? "");
+  useEffect(() => showKit(kitName, titleRef.current), [kitName, titleRef]);
+
   // Simple back handler without artificial guards
   const handleBack = useCallback(() => {
     if (!onBack) return;
@@ -190,7 +196,7 @@ const KitHeader: React.FC<KitHeaderProps> = ({
       data-testid="kit-header"
     >
       {/* App Icon */}
-      <LedIconGrid />
+      <LedMatrix />
 
       {/* Left side: Navigation buttons */}
       <div className="flex items-center gap-2">

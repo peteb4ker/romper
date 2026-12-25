@@ -893,7 +893,16 @@ and [Installation](../manual/getting-started.md#installation).
 
 **Concepts:** [Settings](domain-model.md#settings).
 
-- **Renderer:** `app/renderer/components/dialogs/AboutDialog.tsx`;
+The LED matrix in the header opens the About dialog. It shows the open kit
+and its beat, the tempo and the write to the card. Extras: the About
+dialog's lights play as a 16-step grid on the last open kit's samples,
+"snake" in the kit search starts a game, the beat evolves as Conway's Life
+after a minute without input, and there are fireworks at New Year. With
+reduced motion set, nothing drifts, scrolls or evolves.
+
+- **Renderer:** `app/renderer/components/led-matrix/` (`ledDisplay.ts` holds
+  what it shows, `ledScenes.ts` draws it);
+  `app/renderer/components/dialogs/AboutDialog.tsx`; `AboutPads.tsx` beside it;
   `app/renderer/components/StatusBar.tsx` (manual links); `app/renderer/main.tsx`
   (`menu-about`).
 - **IPC:** `open-external`; push `menu-about`.

@@ -121,6 +121,7 @@ vi.mock("../services/localStoreSetupService.js", () => ({
     isSetupRunning: vi.fn(() => false),
   },
 }));
+vi.mock("../setupQuitGuard.js", () => ({ guardSetupOnClose: vi.fn() }));
 vi.mock("../services/storeCheckService.js", () => ({
   storeCheckService: { cancel: vi.fn(), refreshIfStale: vi.fn() },
 }));

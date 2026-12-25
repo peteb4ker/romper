@@ -78,10 +78,13 @@ vi.mock("electron", () => {
       { workArea: { height: 1080, width: 1920, x: 0, y: 0 } },
     ]),
   };
+  const session = {
+    defaultSession: { setSpellCheckerLanguages: vi.fn() },
+  };
   const shell = {
     openExternal: vi.fn(() => Promise.resolve()),
   };
-  return { app, BrowserWindow, ipcMain, Menu, screen, shell };
+  return { app, BrowserWindow, ipcMain, Menu, screen, session, shell };
 });
 vi.mock("node:path", () => {
   const mock = {
@@ -211,6 +214,22 @@ describe("main/index.ts", () => {
       expect(win.maximize).toHaveBeenCalled();
       expect(savedWindowState).toBe(true);
     });
+  });
+
+  it("[Q-03] turns the spellchecker off before the window opens, so no dictionary is downloaded", async () => {
+    const { BrowserWindow, session } = await import("electron");
+    await import("../index");
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    const setLanguages = vi.mocked(
+      session.defaultSession.setSpellCheckerLanguages,
+    );
+    expect(setLanguages).toHaveBeenCalledWith([]);
+    expect(setLanguages.mock.invocationCallOrder[0]).toBeLessThan(
+      vi.mocked(BrowserWindow).mock.invocationCallOrder[0],
+    );
+    const options = vi.mocked(BrowserWindow).mock.calls[0][0];
+    expect(options?.webPreferences?.spellcheck).toBe(false);
   });
 
   it("calls app.whenReady on import", async () => {

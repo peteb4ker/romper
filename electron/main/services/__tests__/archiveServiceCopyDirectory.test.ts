@@ -113,8 +113,12 @@ describe("ArchiveService.copyDirectory symlink handling", () => {
       const src = cardKit();
       const copyFile = vi
         .spyOn(fs.promises, "copyFile")
-        .mockReturnValue(new Promise<never>(() => undefined));
-      cardWatchdogSettings.timeoutMs = 20;
+        .mockImplementation(() => {
+          // Shortened only now: on a busy machine, listing the folder for
+          // real can take longer than this
+          cardWatchdogSettings.timeoutMs = 20;
+          return new Promise<never>(() => undefined);
+        });
 
       const result = await service.copyDirectory(src, path.join(tmpRoot, "A0"));
 

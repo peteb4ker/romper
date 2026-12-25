@@ -1738,7 +1738,7 @@ describe("KitsView", () => {
       );
 
       await waitFor(() => {
-        expect(screen.getByText("Invalid Local Store")).toBeInTheDocument();
+        expect(screen.getByText("Can't open your library")).toBeInTheDocument();
       });
     });
   });

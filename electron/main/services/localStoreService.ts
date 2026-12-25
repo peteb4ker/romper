@@ -15,6 +15,7 @@ import {
   CardNotRespondingError,
   withCardWatchdog,
 } from "./cardWatchdog.js";
+import { findLibrary } from "./findLibrary.js";
 import { hasSetupRecord } from "./setupRecord.js";
 
 export const UNFINISHED_SETUP_MESSAGE =
@@ -69,7 +70,7 @@ export class LocalStoreService {
     }
 
     // Validate database structure only - file sync issues are warnings, not blocking
-    const validationResult = validateLocalStoreAndDb(resolvedPath);
+    const validationResult = this.validateLocalStoreOpens(resolvedPath);
 
     // If environment variable is set but invalid, this is a critical error
     // Exception: In test environment, treat as regular invalid local store instead of critical error
@@ -114,7 +115,8 @@ export class LocalStoreService {
   }
 
   /**
-   * Validate that a selected path contains a valid Romper database
+   * Find and check the library meant by a folder the user picked. `path` is
+   * the library's folder, which may be the one around or inside the pick.
    */
   validateExistingLocalStore(selectedPath: string): {
     error: null | string;
@@ -126,13 +128,19 @@ export class LocalStoreService {
       selectedPath,
     );
 
-    if (hasSetupRecord(selectedPath)) {
+    const found = findLibrary(selectedPath);
+    if ("error" in found) {
+      return { error: found.error, path: null, success: false };
+    }
+    const { folder } = found;
+
+    if (hasSetupRecord(folder)) {
       return { error: UNFINISHED_SETUP_MESSAGE, path: null, success: false };
     }
 
     // Validate that the selected path contains a .romperdb directory and database schema
     // but don't validate all kits and their files - that's done separately
-    const validation = validateLocalStoreAndDb(selectedPath);
+    const validation = validateLocalStoreAndDb(folder);
 
     logger.log("[LocalStoreService] Validation result:", {
       error: validation.error,
@@ -143,7 +151,7 @@ export class LocalStoreService {
 
     if (validation.isValid) {
       logger.log("[LocalStoreService] ✓ Validation passed");
-      return { error: null, path: selectedPath, success: true };
+      return { error: null, path: folder, success: true };
     } else {
       const errorMsg =
         validation.error ||
@@ -170,13 +178,17 @@ export class LocalStoreService {
   /**
    * Check that a store opens: its folder, its database file and the
    * database's schema. Sample files aren't read (#813); missing and extra
-   * ones are for the store check to find (#769). The Invalid Local Store
-   * dialog asks this, as get-local-store-status does, so every refusal
+   * ones are for the store check to find (#769). Try Again asks this when
+   * a library can't be opened, as get-local-store-status does, so every refusal
    * carries a reason in `error`.
    */
   validateLocalStoreOpens(
     localStorePath: string,
   ): LocalStoreValidationDetailedResult {
+    // Setup can be killed while building where a lost library was
+    if (hasSetupRecord(localStorePath)) {
+      return { error: UNFINISHED_SETUP_MESSAGE, isValid: false };
+    }
     return validateLocalStoreAndDb(localStorePath);
   }
 }

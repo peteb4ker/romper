@@ -74,11 +74,11 @@ If you close the window while setup runs, Romper asks first. **Stop and Quit** r
 
 ### Recovering an Existing Store
 
-If you've used Romper before and your settings were lost (reinstall, new machine), you can point Romper at your existing library to pick up where you left off. Click **Open an Existing Library…** on the setup screen and choose the folder that contains the `.romperdb` folder (not the `.romperdb` folder itself).
+If you've used Romper before and your settings were lost (reinstall, new machine), you can point Romper at your existing library to pick up where you left off. Click **Open an Existing Library…** on the setup screen and choose your library's folder. The folder it's in works too, as long as that holds only one library.
 
 ### Switching to Another Local Store
 
-To use a different local store later, choose **File > Change Local Store...**, or open Preferences (`Cmd+,` / `Ctrl+,`), go to **Advanced** and click **Change...**. Choose the folder that contains the `.romperdb` folder, and the Kit Browser reloads from that store. If the folder isn't a local store, Romper says why and keeps using the current one.
+To use a different local store later, choose **File > Change Local Store...**, or open Preferences (`Cmd+,` / `Ctrl+,`), go to **Advanced** and click **Change...**. Choose the library's folder, or the folder it's in, and the Kit Browser reloads from that library. If there's no library there, Romper says so and keeps using the current one.
 
 ## The Main Interface
 
@@ -132,7 +132,7 @@ For full details on the sync process, see [Syncing]({{ site.baseurl }}/manual/sy
 
 **Stereo voices** -- After setup, Romper also lists each stereo pair it linked automatically, for example "Kit A0: voices 1 and 2 linked automatically as a stereo pair." Any other voice holding stereo samples stays a mono voice, and its stereo samples are mixed down to mono when you write to the card; the kit editor notes it on the voice. What the Rample does with stereo samples on a voice it can't pair is unverified on hardware.
 
-**Local store becomes invalid** -- If you move or delete your local store folder, or it's on a drive that isn't connected when Romper starts, Romper shows the **Invalid Local Store** dialog and keeps the store's location. Connect the drive (or put the folder back) and click **Try Again**, choose another store, or set up a new one. See [Troubleshooting]({{ site.baseurl }}/troubleshooting/#local-store-became-invalid).
+**"Can't open your library"** -- You moved, renamed or deleted your library's folder, or it's on a drive that isn't connected. Connect the drive (or put the folder back) and click **Try Again**, click **Find Library…** and choose the folder in its new place, or set up a new one. See [Troubleshooting]({{ site.baseurl }}/troubleshooting/#local-store-became-invalid).
 
 ## What's Next
 

@@ -472,7 +472,7 @@ describe("[UC-35] PreferencesDialog", () => {
           globalThis.electronAPI.selectExistingLocalStore,
         ).mockResolvedValue({
           error:
-            "This directory does not contain a valid Romper database (.romperdb folder).",
+            "There's no Romper library in this folder. Choose the folder that holds your kits.",
           path: null,
           success: false,
         });
@@ -481,7 +481,7 @@ describe("[UC-35] PreferencesDialog", () => {
         await clickChange(ui);
 
         expect(await ui.findByRole("alert")).toHaveTextContent(
-          "does not contain a valid Romper database",
+          "There's no Romper library in this folder",
         );
         expect(mockSetLocalStorePath).not.toHaveBeenCalled();
       });

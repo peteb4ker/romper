@@ -171,8 +171,9 @@ describe("[UC-01] [UC-02] [UC-03] LocalStoreSetupService", () => {
       expect(fs.existsSync(path.join(dbDir, "romper.sqlite"))).toBe(true);
     });
 
-    it("refuses the configured local store", () => {
+    it("refuses the configured local store once it's finished", () => {
       service.createSetupDatabase(dbDir);
+      fs.rmSync(path.join(target, SETUP_RECORD_FILE));
 
       const result = service.cleanupFailedSetup(target, `${target}/`);
 
@@ -265,13 +266,18 @@ describe("[UC-01] [UC-02] [UC-03] LocalStoreSetupService", () => {
       expect(fs.existsSync(dbDir)).toBe(true);
     });
 
-    it("never removes the configured library", async () => {
+    it("[UC-05] starts again where the saved library was lost", async () => {
       await killedSetup();
-      expect(service.removeInterruptedSetup(target, target).error).toMatch(
-        /configured local store/,
-      );
+      expect(service.removeInterruptedSetup(target, target)).toEqual({});
+      expect(fs.existsSync(path.join(target, "A0"))).toBe(false);
+    });
+
+    it("never removes a finished library", () => {
+      makeExistingStore();
+      fs.mkdirSync(path.join(target, "A0"));
+      expect(service.removeInterruptedSetup(target, target)).toEqual({});
       expect(fs.existsSync(path.join(target, "A0"))).toBe(true);
-      expect(service.isSetupRunning()).toBe(false);
+      expect(fs.existsSync(dbDir)).toBe(true);
     });
 
     it("can't be made to remove anything outside the folder", async () => {
@@ -392,8 +398,16 @@ describe("[UC-01] [UC-02] [UC-03] LocalStoreSetupService", () => {
       expect(service.hasExistingLocalStore(target).exists).toBe(false);
     });
 
-    it("skips the configured local store", () => {
+    it("[UC-05] cleans up a new library half built where the lost one was", () => {
       service.createSetupDatabase(dbDir);
+
+      expect(service.cleanupUnfinishedSetups(target)).toHaveLength(1);
+      expect(fs.existsSync(dbDir)).toBe(false);
+    });
+
+    it("skips the configured local store once it's finished", () => {
+      service.createSetupDatabase(dbDir);
+      fs.rmSync(path.join(target, SETUP_RECORD_FILE));
 
       expect(service.cleanupUnfinishedSetups(target)).toEqual([]);
       expect(fs.existsSync(path.join(dbDir, "romper.sqlite"))).toBe(true);
@@ -415,6 +429,7 @@ describe("[UC-01] [UC-02] [UC-03] LocalStoreSetupService", () => {
       fs.mkdirSync(other);
       service.createSetupDatabase(dbDir);
       service.createSetupDatabase(path.join(other, ".romperdb"));
+      service.markSetupComplete(target);
 
       const results = service.cleanupUnfinishedSetups(target);
 

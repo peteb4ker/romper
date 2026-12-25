@@ -17,6 +17,9 @@ vi.mock("node:path", () => ({
   join: vi.fn((...args) => args.join("/")),
 }));
 
+vi.mock("../findLibrary.js", () => ({
+  findLibrary: vi.fn((folder: string) => ({ folder })),
+}));
 vi.mock("../setupRecord.js", () => ({ hasSetupRecord: vi.fn(() => false) }));
 
 // Mock local store validator
@@ -34,6 +37,7 @@ import {
   CARD_OPERATION_TIMEOUT_MS,
   cardWatchdogSettings,
 } from "../cardWatchdog.js";
+import { findLibrary } from "../findLibrary.js";
 import {
   LocalStoreService,
   UNFINISHED_SETUP_MESSAGE,
@@ -93,6 +97,18 @@ describe("LocalStoreService", () => {
         localStorePath: "/local/path",
       });
       expect(mockValidateAndDb).toHaveBeenCalledWith("/local/path");
+    });
+
+    it("doesn't open a library whose setup never finished", () => {
+      vi.mocked(hasSetupRecord).mockReturnValueOnce(true);
+
+      expect(
+        localStoreService.getLocalStoreStatus("/half/built"),
+      ).toMatchObject({
+        error: UNFINISHED_SETUP_MESSAGE,
+        hasLocalStore: true,
+        isValid: false,
+      });
     });
 
     it("prioritizes environment path over local store path", () => {
@@ -227,12 +243,12 @@ describe("LocalStoreService", () => {
 
     it("says why a store is refused", () => {
       mockValidateAndDb.mockReturnValue({
-        error: "Romper DB file not found",
+        error: "The library's database file is missing.",
         isValid: false,
       });
 
       expect(localStoreService.validateLocalStoreOpens("/test/path")).toEqual({
-        error: "Romper DB file not found",
+        error: "The library's database file is missing.",
         isValid: false,
       });
     });
@@ -278,6 +294,26 @@ describe("LocalStoreService", () => {
         error: null,
         path: "/valid/path",
         success: true,
+      });
+    });
+
+    it("answers with the library's folder, not the one picked", () => {
+      vi.mocked(findLibrary).mockReturnValueOnce({ folder: "/docs/romper" });
+      mockValidateAndDb.mockReturnValue({ isValid: true });
+
+      expect(localStoreService.validateExistingLocalStore("/docs").path).toBe(
+        "/docs/romper",
+      );
+      expect(mockValidateAndDb).toHaveBeenCalledWith("/docs/romper");
+    });
+
+    it("says why no library was found", () => {
+      vi.mocked(findLibrary).mockReturnValueOnce({ error: "No library" });
+
+      expect(localStoreService.validateExistingLocalStore("/docs")).toEqual({
+        error: "No library",
+        path: null,
+        success: false,
       });
     });
 

@@ -20,7 +20,7 @@ const VALID: LocalStoreValidationDetailedResult = {
 };
 // What main reports for a store whose romper.sqlite is gone
 const DB_GONE: LocalStoreValidationDetailedResult = {
-  error: "Romper DB file not found",
+  error: "The library's database file is missing.",
   hasLocalStore: true,
   isValid: false,
   localStorePath: STORE,
@@ -101,7 +101,9 @@ describe("[Q-02] [UC-05] The library's database file goes missing while Romper r
 
   it("shows the Invalid Local Store dialog when main reports it", async () => {
     await renderKitsView();
-    expect(screen.queryByText("Invalid Local Store")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("Can't open your library"),
+    ).not.toBeInTheDocument();
 
     vi.mocked(globalThis.electronAPI.getLocalStoreStatus).mockResolvedValue(
       DB_GONE,
@@ -109,9 +111,11 @@ describe("[Q-02] [UC-05] The library's database file goes missing while Romper r
     await settle(() => databaseMissingEvent()());
 
     const dialog = screen.getByRole("dialog");
-    expect(within(dialog).getByText("Invalid Local Store")).toBeInTheDocument();
     expect(
-      within(dialog).getByText("Romper DB file not found"),
+      within(dialog).getByText("Can't open your library"),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByText("The library's database file is missing."),
     ).toBeInTheDocument();
   });
 
@@ -134,7 +138,7 @@ describe("[Q-02] [UC-05] The library's database file goes missing while Romper r
 
     await settle(() => fireEvent.click(screen.getByTitle("Add to favorites")));
 
-    expect(screen.getByText("Invalid Local Store")).toBeInTheDocument();
+    expect(screen.getByText("Can't open your library")).toBeInTheDocument();
     expect(screen.getByTestId("messages")).toHaveTextContent(
       `error: ${favoriteFailedMessage("A0", false)}`,
     );

@@ -95,7 +95,7 @@ export function registerIpcHandlers(inMemorySettings: InMemorySettings) {
 
   // The store's database file went missing while Romper ran (deleted or
   // moved outside it). Tell the renderer, which checks the store again and
-  // shows the Invalid Local Store dialog (#535).
+  // shows the "Can't open your library" dialog (#535).
   setDatabaseMissingListener(() => {
     for (const win of BrowserWindow.getAllWindows()) {
       if (!win.isDestroyed()) {
@@ -251,8 +251,12 @@ export function registerIpcHandlers(inMemorySettings: InMemorySettings) {
       return { error: "Selection cancelled", path: null, success: false };
     }
 
-    pathAccess.grantRoot(result.filePaths[0]);
-    return localStoreService.validateExistingLocalStore(result.filePaths[0]);
+    const library = localStoreService.validateExistingLocalStore(
+      result.filePaths[0],
+    );
+    // The library's own folder, which may be around or inside the one picked
+    if (library.path) pathAccess.grantRoot(library.path);
+    return library;
   });
 
   // A folder the user typed into the setup wizard: main asks the user to

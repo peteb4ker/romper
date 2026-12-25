@@ -171,35 +171,4 @@ test.describe("Saving the local store setting fails (#528)", () => {
     expect(await fs.pathExists(db)).toBe(true);
     expect(await fs.readdir(target)).toEqual([".romperdb"]);
   });
-
-  test("[UC-05] Set Up a New Local Store says so when it can't forget the saved store", async () => {
-    const missing = path.join(await tempDir("romper-e2e-gone-"), "romper");
-    await launch({ localStorePath: missing });
-    await expect(window.getByText("Invalid Local Store")).toBeVisible({
-      timeout: 15000,
-    });
-    await refuseSettingsSave();
-
-    await window.locator('[data-testid="rerun-wizard-btn"]').click();
-
-    expect(await settledOn("rerun-wizard-error", "local-store-wizard")).toBe(
-      "rerun-wizard-error",
-    );
-    await expect(
-      window.locator('[data-testid="rerun-wizard-error"]'),
-    ).toHaveText(NOT_SAVED);
-    await expect(window.getByText("Invalid Local Store")).toBeVisible();
-    await expect(
-      window.locator('[data-testid="local-store-wizard"]'),
-    ).toHaveCount(0);
-
-    // Once it can be saved, the same button opens the setup wizard
-    await allowSettingsSave();
-    await window.locator('[data-testid="rerun-wizard-btn"]').click();
-
-    await expect(
-      window.locator('[data-testid="local-store-wizard"]'),
-    ).toBeVisible({ timeout: SETUP_TIMEOUT });
-    expect(await savedStore()).toBeNull();
-  });
 });

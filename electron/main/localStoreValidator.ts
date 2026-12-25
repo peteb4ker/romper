@@ -65,8 +65,8 @@ export function validateLocalStoreBasic(
         absLocalStorePath === tempDir ||
         absLocalStorePath.startsWith(tempDir + path.sep);
       const errorMsg = isTempDir
-        ? `Local store path does not exist (temporary directory "${localStorePath}" was cleaned up)`
-        : "Local store path does not exist";
+        ? "Romper can't find your library's folder. It was in a temporary folder, which your computer may have cleared."
+        : "Romper can't find your library's folder.";
       return { error: errorMsg, isValid: false };
     }
 
@@ -93,8 +93,7 @@ export function validateLocalStoreBasic(
     const romperDbDir = path.join(localStorePath, ".romperdb");
     if (!fs.existsSync(romperDbDir)) {
       return {
-        error:
-          "This directory does not contain a valid Romper database (.romperdb folder).",
+        error: "The folder is there, but there's no Romper library in it.",
         isValid: false,
       };
     }
@@ -102,7 +101,10 @@ export function validateLocalStoreBasic(
     // Check for romper.sqlite file
     const romperDbPath = path.join(romperDbDir, "romper.sqlite");
     if (!fs.existsSync(romperDbPath)) {
-      return { error: "Romper DB file not found", isValid: false };
+      return {
+        error: "The library's database file is missing.",
+        isValid: false,
+      };
     }
 
     return { isValid: true, romperDbPath };

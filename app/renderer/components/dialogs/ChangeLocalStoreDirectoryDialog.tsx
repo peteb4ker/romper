@@ -21,7 +21,6 @@ const ChangeLocalStoreDirectoryDialog: React.FC<
   ChangeLocalStoreDirectoryDialogProps
 > = ({ isOpen, onClose, onMessage }) => {
   const { localStorePath, setLocalStorePath } = useSettings();
-  const [isValidating, setIsValidating] = useState(false);
   const [isSelecting, setIsSelecting] = useState(false);
   const [selectedPath, setSelectedPath] = useState<null | string>(null);
   const [validationResult, setValidationResult] = useState<{
@@ -43,17 +42,17 @@ const ChangeLocalStoreDirectoryDialog: React.FC<
   const handleSelectDirectory = async () => {
     setIsSelecting(true);
     try {
-      if (!globalThis.electronAPI?.selectLocalStorePath) {
-        throw new Error("Directory selection not available");
+      const result = await globalThis.electronAPI.selectExistingLocalStore();
+      if (result.error === "Selection cancelled" || !isMountedRef.current) {
+        return;
       }
-
-      const path = await globalThis.electronAPI.selectLocalStorePath();
-      if (path && isMountedRef.current) {
-        setSelectedPath(path);
-        setValidationResult(null);
-        // Auto-validate the selected directory
-        await handleValidateDirectory(path);
-      }
+      // Main answers with the library's folder, which may be around or
+      // inside the one picked
+      setSelectedPath(result.path);
+      setValidationResult({
+        error: result.error ?? undefined,
+        isValid: result.success && result.path !== localStorePath,
+      });
     } catch (error) {
       onMessage?.(
         `Failed to select directory: ${error instanceof Error ? error.message : String(error)}`,
@@ -62,47 +61,6 @@ const ChangeLocalStoreDirectoryDialog: React.FC<
     } finally {
       if (isMountedRef.current) {
         setIsSelecting(false);
-      }
-    }
-  };
-
-  const handleValidateDirectory = async (pathToValidate?: string) => {
-    const pathToUse = pathToValidate || selectedPath;
-    if (!pathToUse) return;
-
-    setIsValidating(true);
-    try {
-      // Check if it's the same directory first
-      if (pathToUse === localStorePath) {
-        setValidationResult({
-          error: "Same directory selected",
-          isValid: false, // Set to false to disable the Update button
-        });
-        return;
-      }
-
-      if (!globalThis.electronAPI?.validateLocalStoreBasic) {
-        throw new Error("Directory validation not available");
-      }
-
-      const result =
-        await globalThis.electronAPI.validateLocalStoreBasic(pathToUse);
-      if (isMountedRef.current) {
-        setValidationResult({
-          error: result.error,
-          isValid: result.isValid,
-        });
-      }
-    } catch (error) {
-      if (isMountedRef.current) {
-        setValidationResult({
-          error: error instanceof Error ? error.message : String(error),
-          isValid: false,
-        });
-      }
-    } finally {
-      if (isMountedRef.current) {
-        setIsValidating(false);
       }
     }
   };
@@ -224,7 +182,7 @@ const ChangeLocalStoreDirectoryDialog: React.FC<
 
             <FilePickerButton
               className="btn-secondary h-8 px-3 text-[13px]"
-              disabled={isValidating || isUpdating}
+              disabled={isUpdating}
               icon={<FolderIcon size={14} />}
               isSelecting={isSelecting}
               onClick={handleSelectDirectory}
@@ -257,7 +215,7 @@ const ChangeLocalStoreDirectoryDialog: React.FC<
                 />
                 <p className="text-[13px] text-accent-danger">
                   {validationResult.error ||
-                    "This directory does not contain a valid Romper database."}
+                    "There's no Romper library in this folder."}
                 </p>
               </div>
             )}

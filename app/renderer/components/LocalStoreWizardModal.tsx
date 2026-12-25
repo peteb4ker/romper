@@ -9,8 +9,8 @@ const TITLE_ID = "local-store-setup-title";
 interface LocalStoreWizardModalProps {
   isOpen: boolean;
   onClose: () => void;
+  /** Leaves Romper; without it, leaving setup goes back to what opened it */
   onCloseApp?: () => void;
-  onInitializationChange?: (isInitializing: boolean) => void;
   onSuccess: () => void;
   /** Saves the store path; resolves false if it couldn't */
   setLocalStorePath: (path: string) => Promise<boolean>;
@@ -24,7 +24,6 @@ const LocalStoreWizardModal: React.FC<LocalStoreWizardModalProps> = ({
   isOpen,
   onClose,
   onCloseApp,
-  onInitializationChange,
   onSuccess,
   setLocalStorePath,
 }) => {
@@ -34,15 +33,15 @@ const LocalStoreWizardModal: React.FC<LocalStoreWizardModalProps> = ({
   const handleClose = onCloseApp || onClose;
 
   return (
-    // Setup must finish (or the app close) first: Escape doesn't dismiss it
+    // Setup ends by its own buttons: Escape doesn't dismiss it
     <ModalDialog
       aria-labelledby={TITLE_ID}
       className="dialog-frame p-6 max-w-2xl w-full mx-4"
       data-testid="local-store-wizard-modal"
     >
       <LocalStoreWizardUI
+        canGoBack={!onCloseApp}
         onClose={handleClose}
-        onInitializationChange={onInitializationChange}
         onSuccess={onSuccess}
         setLocalStorePath={setLocalStorePath}
         titleId={TITLE_ID}

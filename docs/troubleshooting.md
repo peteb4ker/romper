@@ -70,14 +70,16 @@ If samples do not produce sound when you click play or use the step sequencer:
 - **Restart Romper** -- If audio worked previously but stopped, restarting the application can resolve transient audio system issues.
 - **Check file paths** -- If you moved or deleted the original sample file after assigning it to a kit, Romper cannot play it. Reassign the sample from its new location.
 
-## Local store became invalid
+<a id="local-store-became-invalid"></a>
 
-If Romper can't open your local store (for example, you moved or deleted the folder or the database inside it, or it's on a drive that isn't connected), it shows the **Invalid Local Store** dialog, at launch or while it's running. Romper keeps the store's location, so nothing is lost. An edit made after the database went missing isn't saved; make it again once the store is back:
+## Can't open your library
 
-- **Try Again** -- If the store is on a drive that isn't connected, connect it (or put the folder back where it was) and click **Try Again**. Romper opens the store as usual.
-- **Choose another directory** -- Click **Choose Another Local Store Directory**, pick a folder that holds a local store, and click **Use This Directory**. If you moved or renamed your store, pick it in its new place: Romper finds the samples in its kit folders there. Samples you added from other folders stay where they are.
-- **Set up a new store** -- Click **Set Up a New Local Store** to forget the old location and open the setup screen, for example to reimport your kits from your SD card if the store is lost. Setup won't use a folder that already holds a library; use **Open an Existing Library…** for that.
-- **Exit App** -- Quit without changing anything.
+If Romper can't open your library (for example, you moved or deleted the folder or the database inside it, or it's on a drive that isn't connected), it says **Can't open your library**, at launch or while it's running. Romper remembers where the library was, so nothing is lost. An edit made after the database went missing isn't saved; make it again once the library is back:
+
+- **Try Again** -- If the library is on a drive that isn't connected, connect it (or put the folder back where it was) and click **Try Again**.
+- **Find it** -- If you moved or renamed the folder, click **Find Library…** and choose it in its new place. The folder it's in works too, as long as that holds only one library. Romper finds the samples in the library's kit folders there. Samples you added from other folders stay where they are.
+- **Set up a new one** -- If the library is lost, click **Set Up a New Library…**, for example to copy your kits from your SD card again. Romper remembers the old place until the new library is ready, so **Back** returns you here.
+- **Quit Romper** -- Quit without changing anything.
 - **Check disk health** -- Corrupted stores can indicate disk issues. Run your operating system's disk checking utility.
 - **Backup consideration** -- The local store is the master copy of your library; the SD card is a copy Romper writes from it. Include the local store folder in your own backups. Without it, importing your SD card brings the kits and audio back, but not Romper's own data: kit and voice names, sequencer patterns, and where each sample came from.
 

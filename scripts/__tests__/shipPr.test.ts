@@ -19,7 +19,6 @@ import {
   type Check,
   decide,
   formatResult,
-  frozenFiles,
   historyStartLine,
   idsFromLink,
   isDependabot,
@@ -149,17 +148,7 @@ describe("[Q-07] ship-pr, the shepherd's merge script", () => {
     });
   });
 
-  describe("frozen paths", () => {
-    it("flags files under aidlc-docs/", () => {
-      expect(
-        frozenFiles([
-          "aidlc-docs/inception/x.md",
-          "docs/aidlc-docs.md",
-          "scripts/a.mjs",
-        ]),
-      ).toEqual(["aidlc-docs/inception/x.md"]);
-    });
-
+  describe("frozen backlog history", () => {
     const backlog = [
       "# Backlog",
       "",

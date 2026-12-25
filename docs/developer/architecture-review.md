@@ -1,8 +1,8 @@
 # Architecture review: performance and non-functional qualities
 
-October 2026. Reviewed at `a37229af`. Findings cite the register
-([`code-quality-assessment.md`](../../aidlc-docs/inception/reverse-engineering/code-quality-assessment.md));
-this review adds RE-81 to RE-89.
+October 2026. Reviewed at `a37229af`. `RE-` IDs cite a findings
+register that has since been deleted (it's in git history); this review added
+RE-81 to RE-89.
 
 ## Summary
 

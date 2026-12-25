@@ -5,8 +5,8 @@
 // bundle reads its migrations and menu icons from beside itself
 // (dist/electron/main), and the window loads dist/electron/preload and
 // dist/renderer. Forge's `packagerConfig.ignore` used to list what to leave
-// out, so every new file in the repo shipped (aidlc-docs/, BACKLOG.md, a
-// local .env.local, the TypeScript sources). This lists what to keep.
+// out, so every new file in the repo shipped (docs/, BACKLOG.md, a local
+// .env.local, the TypeScript sources). This lists what to keep.
 //
 // Icons, entitlements and the DMG background are read from the repo at
 // package and sign time, so they don't need to be in the app folder.

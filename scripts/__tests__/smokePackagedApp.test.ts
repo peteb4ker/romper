@@ -100,12 +100,12 @@ describe("[Q-05] packaged-app smoke test app folder check", () => {
 
   it("reports repo files that shouldn't ship", () => {
     const dir = makeAppFolder([...REQUIRED, ".env.local", "BACKLOG.md"]);
-    fs.mkdirSync(path.join(dir, "aidlc-docs"));
+    fs.mkdirSync(path.join(dir, "docs"));
 
     expect(checkAppFolder(dir)).toEqual([
       "unexpected .env.local",
       "unexpected BACKLOG.md",
-      "unexpected aidlc-docs",
+      "unexpected docs",
     ]);
   });
 

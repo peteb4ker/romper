@@ -7,7 +7,7 @@ const { ignorePackagedPath, SHIPPED_ENTRIES } =
   require("../packaged-files.cjs") as typeof import("../packaged-files.cjs");
 
 // #464: packaging listed what to leave out, so repo files nobody listed
-// (aidlc-docs/, BACKLOG.md, a local .env.local, TypeScript sources) shipped
+// (docs/, BACKLOG.md, a local .env.local, TypeScript sources) shipped
 // in the installed app. It now lists what to keep.
 describe("[Q-05] packaged app folder allowlist", () => {
   it.each([
@@ -39,8 +39,8 @@ describe("[Q-05] packaged app folder allowlist", () => {
     "/.claude",
     "/.claude/settings.local.json",
     "/.git",
-    "/aidlc-docs",
-    "/aidlc-docs/inception/reverse-engineering/code-quality-assessment.md",
+    "/docs",
+    "/docs/developer/architecture.md",
     "/BACKLOG.md",
     "/CLAUDE.md",
     "/app/renderer/main.tsx",

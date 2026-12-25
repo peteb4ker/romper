@@ -42,7 +42,7 @@ export interface Expectation {
   reason: string;
   /**
    * The issue (`#NNN`) when the message comes from a known bug. Older
-   * entries name a finding from the frozen findings register (`RE-NN`).
+   * entries name a finding from the retired findings register (`RE-NN`).
    */
   ref?: string;
   /** Limit to these sources; any source when omitted */

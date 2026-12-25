@@ -32,7 +32,7 @@ on. If you are the author, fix it and run the script again.
 | `conflict` | The rebase conflicts; nothing was pushed |
 | `typecheck` | Rebased cleanly, but the typecheck fails |
 | `sonar` | New SonarCloud issues, or a Dependabot head got no analysis (push the branch yourself so CI has secrets, then rerun) |
-| `frozen` | Touches `aidlc-docs/` or `BACKLOG.md`'s history table |
+| `frozen` | Edits `BACKLOG.md`'s history table |
 | `check-failed` | A CI check failed |
 | `not-open`, `held` | Closed, draft, wrong base, a fork, or labelled |
 | `branch-moved` | Someone pushed while it was shipping |

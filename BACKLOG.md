@@ -2,9 +2,8 @@
 
 The backlog is [GitHub issues](https://github.com/peteb4ker/romper/issues),
 the only record of open work and new findings. `RE-` IDs in older commits,
-code and docs refer to a
-[frozen findings register](aidlc-docs/inception/reverse-engineering/code-quality-assessment.md);
-leave them, and don't add to it.
+code and docs come from a findings register that has been deleted (it's in
+git history); leave them, and don't add new ones.
 
 ## Labels
 

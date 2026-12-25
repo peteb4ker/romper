@@ -25,8 +25,8 @@ Two rules for every PR here:
   `[UC-NN]` tag in the test title (use case IDs are listed in the
   validation plan).
 
-Severity and details for each ID are in the findings register
-(`aidlc-docs/inception/reverse-engineering/code-quality-assessment.md`).
+The `RE-` IDs come from a findings register that has since been deleted (it's
+in git history).
 
 ## Status
 

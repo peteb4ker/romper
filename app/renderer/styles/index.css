@@ -35,6 +35,9 @@
    ─────────────────────────────────────────────────────────── */
 
 :root {
+  /* What Chromium draws itself: checkboxes, list popups, scrollbars */
+  color-scheme: light;
+
   /* Surfaces */
   --surface-0: #f5f5f4;
   --surface-1: #fafaf9;
@@ -96,6 +99,8 @@
 }
 
 .dark {
+  color-scheme: dark;
+
   /* Surfaces */
   --surface-0: #121212;
   --surface-1: #161616;

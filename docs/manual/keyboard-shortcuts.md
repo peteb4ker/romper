@@ -52,7 +52,7 @@ The move keys do what dragging a sample does (see [Moving Samples]({{ site.baseu
 - `Left` and `Right` move it to the same slot of the voice on that side, or after that voice's last sample if it has fewer. The right-hand voice of a stereo pair is skipped, since nothing can be added to it. Voice 1 doesn't move left, and voice 4 doesn't move right.
 - A sample can't move into a full voice; a message says so, as it does for a drag.
 
-`Shift+F10` and the context-menu key do what right-clicking the selected sample does.
+`Shift+F10` and the context-menu key do what right-clicking the selected sample does. In a text field, they open its **Cut**, **Copy**, **Paste** and **Select All** menu, as right-clicking the field does.
 
 ### Kit Navigation
 

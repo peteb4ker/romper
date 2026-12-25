@@ -91,7 +91,7 @@ describe("[UC-37] AboutDialog", () => {
       expect(screen.getByText(/Romper is an/)).toBeInTheDocument();
       expect(screen.getByText("open-source")).toBeInTheDocument();
       expect(
-        screen.getByText(/Electron app for managing Squarp Rample SD cards/),
+        screen.getByText(/app for managing Squarp Rample SD cards/),
       ).toBeInTheDocument();
     });
 

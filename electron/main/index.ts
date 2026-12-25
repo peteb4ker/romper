@@ -41,6 +41,7 @@ import { localStoreSetupService } from "./services/localStoreSetupService.js";
 import { storeCheckService } from "./services/storeCheckService.js";
 import { createSettings } from "./settingsFile.js";
 import { guardSetupOnClose } from "./setupQuitGuard.js";
+import { addTextFieldMenu } from "./textFieldMenu.js";
 import { ServicePathManager } from "./utils/fileSystemUtils.js";
 import { logger } from "./utils/logger.js";
 
@@ -131,6 +132,7 @@ function createWindow() {
 
   hardenNavigation(win, appTarget);
   refusePermissions(win.webContents.session);
+  addTextFieldMenu(win);
 
   // A headless run (the e2e suite) shouldn't be heard either. Muting the
   // page silences output only: the audio graph and timing run as normal.

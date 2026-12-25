@@ -28,6 +28,13 @@ afterEach(cleanup);
 // with none, so a test's mocks decide what a slot holds
 afterEach(clearSampleAudioCache);
 
+// Mock object URLs for Web Worker blob creation. Replace them even where they
+// exist: Vitest's own version reads a jsdom Blob through jsdom's internal
+// files, and throws when a jsdom release moves them (31.3 did). Not in
+// beforeAll, which would replace a mock that a test file sets on import.
+globalThis.URL.createObjectURL = vi.fn(() => "blob:mock-url");
+globalThis.URL.revokeObjectURL = vi.fn();
+
 // Setup global DOM mocks (IntersectionObserver, Document, Worker, Canvas)
 setupDOMMocks();
 
@@ -39,21 +46,6 @@ beforeAll(() => {
   // Setup Electron APIs
   window.electronAPI = defaultElectronAPIMock;
   window.electronFileAPI = defaultElectronFileAPIMock;
-
-  // Mock URL.createObjectURL for Web Worker blob creation
-  if (typeof globalThis.URL === "undefined") {
-    globalThis.URL = {
-      createObjectURL: vi.fn(() => "blob:mock-url"),
-      revokeObjectURL: vi.fn(),
-    } as unknown as typeof URL;
-  } else {
-    if (!globalThis.URL.createObjectURL) {
-      globalThis.URL.createObjectURL = vi.fn(() => "blob:mock-url");
-    }
-    if (!globalThis.URL.revokeObjectURL) {
-      globalThis.URL.revokeObjectURL = vi.fn();
-    }
-  }
 
   // Setup window-specific DOM mocks
   setupWindowDOMMocks();

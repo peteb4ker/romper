@@ -155,6 +155,32 @@ describe("[UC-30] Kit preview", () => {
     expect(playWithoutSlot).toHaveBeenCalledTimes(2);
   });
 
+  it("plays a stereo sample in stereo only on a linked voice (#569)", async () => {
+    vi.mocked(loadSampleAudio).mockResolvedValue({
+      numberOfChannels: 2,
+    } as AudioBuffer);
+    const samples = [{ ...sample(1, 0), wav_channels: 2 }];
+    const voices = (linked: boolean) =>
+      [1, 2, 3, 4].map((voice_number) =>
+        createMockVoice({
+          stereo_choice: linked ? "stereo" : "mono",
+          stereo_mode: linked && voice_number === 1,
+          voice_number,
+        }),
+      );
+
+    for (const isStereo of [true, false]) {
+      await preview(kitWith({ samples, voices: voices(isStereo) }));
+      expect(playWithoutSlot).toHaveBeenLastCalledWith(
+        expect.objectContaining({ isStereo }),
+        1,
+        expect.any(Number),
+        expect.anything(),
+      );
+      stop();
+    }
+  });
+
   it("loads only the samples the beat can play", async () => {
     await preview(kitWith());
     expect(loadSampleAudio).toHaveBeenCalledTimes(1);

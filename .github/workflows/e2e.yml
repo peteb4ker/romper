@@ -36,8 +36,10 @@ jobs:
   # of this workflow.
   #
   # Shards: on one runner (workers: 1) the suite takes about 8 minutes on
-  # macOS, 6 on Windows and 4 on Linux. A pull request splits it into two
-  # Linux shards, so each runs about 2 minutes of tests. Other runs don't
+  # macOS, 6 on Windows and 6 on Linux. A pull request splits it into three
+  # Linux shards, so each runs about 2 minutes of tests. More would finish
+  # little sooner (each spends a minute setting up) and use up GitHub's 20
+  # jobs at once when several pull requests are open. Other runs don't
   # shard: nobody waits on a main push, and GitHub runs at most 5 macOS
   # jobs at once across the repo.
   plan:
@@ -70,7 +72,7 @@ jobs:
 
           if [ "$EVENT" = "pull_request" ]; then
             echo "Pull request: e2e runs on Linux only"
-            plan ubuntu-latest:2
+            plan ubuntu-latest:3
           else
             echo "$EVENT: e2e runs on Linux, macOS and Windows"
             plan ubuntu-latest:1 macos-latest:1 windows-latest:1

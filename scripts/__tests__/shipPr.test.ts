@@ -254,8 +254,26 @@ describe("[Q-07] ship-pr, the shepherd's merge script", () => {
 
     it("doesn't rerun a run with a real failure in it", () => {
       const lost = check({ bucket: "cancel", jobId: "1", runnerLost: true });
-      const real = check({ bucket: "fail", jobId: "2", name: "unit-tests" });
-      expect(splitFailures([lost, real], []).rerunnable).toEqual([]);
+      const real = check({
+        bucket: "fail",
+        jobId: "2",
+        name: "unit-tests (1/2)",
+      });
+      const merged = check({ bucket: "fail", jobId: "3", name: "unit-tests" });
+      expect(splitFailures([lost, real, merged], []).rerunnable).toEqual([]);
+    });
+
+    it("counts unit-tests as adding up its two halves", () => {
+      const lost = check({
+        bucket: "cancel",
+        jobId: "1",
+        name: "unit-tests (1/2)",
+        runnerLost: true,
+      });
+      const merged = check({ bucket: "fail", jobId: "2", name: "unit-tests" });
+      expect(splitFailures([lost, merged], []).real).toEqual([]);
+      // On its own, it failed for itself: coverage below the thresholds
+      expect(splitFailures([merged], []).real).toEqual([merged]);
     });
   });
 

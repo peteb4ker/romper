@@ -179,7 +179,9 @@ test.describe("[UC-01] setup that is interrupted", () => {
     const exited = new Promise((resolve) =>
       app.process().once("exit", resolve),
     );
-    app.process().kill("SIGKILL");
+    // By main's own process ID: on Windows, Playwright starts Electron
+    // through a shell, and killing that leaves Romper running
+    process.kill(await app.evaluate(() => process.pid), "SIGKILL");
     await exited;
     expect((await kitsIn(store)).length).toBeGreaterThan(0);
     await fs.writeFile(path.join(store, "notes.txt"), "mine");

@@ -129,6 +129,9 @@ in `electron/main/security/`, `navigationPolicy.ts` and `appProtocol.ts`.
 - **Permissions** (`permissions.ts`). The page gets none: every request for
   the microphone, camera, location, notifications and the like is refused
   (#907). A feature that needs one allows just that one there.
+- **Spellchecker** (`spellchecker.ts`). Off, and with no languages set before
+  the window opens: on Windows and Linux Chromium would otherwise download a
+  dictionary from Google at startup, which `PRIVACY.md` rules out.
 - **Path authorization** (`pathAccess.ts`). A channel that takes a filesystem
   path checks it with `checkPathAccess(p, { write })` (or
   `pathAccess.assertAllowed`) before touching the disk. The path is resolved

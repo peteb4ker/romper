@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, screen, shell } from "electron";
+import { app, BrowserWindow, ipcMain, screen, session, shell } from "electron";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -36,6 +36,7 @@ import {
 } from "./navigationPolicy.js";
 import { enforceTrustedIpcSenders } from "./security/ipcSender.js";
 import { refusePermissions } from "./security/permissions.js";
+import { preventDictionaryDownload } from "./security/spellchecker.js";
 import { localStoreSetupService } from "./services/localStoreSetupService.js";
 import { storeCheckService } from "./services/storeCheckService.js";
 import { createSettings } from "./settingsFile.js";
@@ -119,6 +120,8 @@ function createWindow() {
       offscreen: isHeadless,
       preload: preloadPath,
       sandbox: true,
+      // Kit, voice and bank names aren't prose, on any system
+      spellcheck: false,
     },
     width: windowState.width,
     x: windowState.x,
@@ -275,6 +278,7 @@ function onAppReady(): void {
   try {
     logger.log("[Startup] App is ready. Configuring...");
     if (appTarget.kind === "app") registerAppProtocol(rendererDir);
+    preventDictionaryDownload(session.defaultSession);
     createWindow();
     createApplicationMenu();
     registerMenuIpcHandlers();

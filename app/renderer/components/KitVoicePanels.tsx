@@ -807,7 +807,7 @@ const KitVoicePanels: React.FC<KitVoicePanelsProps> = (props) => {
         </FindMissingFiles>
       )}
       <div
-        className="flex w-full relative rounded-lg border border-border-subtle bg-surface-2 overflow-hidden"
+        className="flex w-full min-w-[760px] relative rounded-lg border border-border-subtle bg-surface-2 overflow-hidden"
         data-testid="voice-panels-row"
       >
         {/* Global slot numbers column. Its top padding is what sits above a

@@ -24,7 +24,7 @@ The sequencer is a **4-row, 16-step grid** representing one bar of 16th notes:
 - Click any step to toggle it on or off, or drag across steps to change several at once. Starting on an off step turns steps on; starting on a lit one turns them off
 - Active steps light up in the voice's color
 - Off steps alternate shade every 4 steps (one beat), like the step groups on a TR-808, and the ruler above the grid numbers the steps with each beat's first step in bold
-- The pads grow with the window
+- The pads grow with the window. In a narrow window, scroll sideways to reach the controls on the right
 - Press `?`, or click the keyboard button above the grid, for every sequencer shortcut
 
 During playback the current step's whole column lights up, a light runs along the ruler, and each step flashes as it plays. If the grid is showing the sequence that isn't playing, none of this shows; look at the [A and B buttons](#sequences-a-and-b) instead.

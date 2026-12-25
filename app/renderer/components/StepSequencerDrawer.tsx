@@ -19,6 +19,13 @@ const StepSequencerDrawer: React.FC<StepSequencerDrawerProps> = ({
       className="relative w-full flex flex-col items-center"
       style={{ zIndex: 19 }}
     >
+      {/* Behind the Hide button, so controls scrolled sideways end cleanly */}
+      {sequencerOpen && (
+        <div
+          aria-hidden="true"
+          className="absolute right-0 top-px z-10 w-[52px] h-12 bg-surface-1 pointer-events-none"
+        />
+      )}
       {/* Drawer handle/edge */}
       <button
         aria-label={
@@ -55,11 +62,15 @@ const StepSequencerDrawer: React.FC<StepSequencerDrawerProps> = ({
           position: "relative",
         }}
       >
-        <div
-          className="mt-3.5 mb-3.5 w-full flex flex-col items-center"
-          data-testid="kit-step-sequencer"
-        >
-          {children}
+        {/* The steps keep their size: in a narrow window, or zoomed in, this
+            scrolls sideways rather than cutting them off */}
+        <div className="w-full overflow-x-auto overflow-y-hidden">
+          <div
+            className="py-3.5 px-2.5 w-max min-w-full flex flex-col items-center"
+            data-testid="kit-step-sequencer"
+          >
+            {children}
+          </div>
         </div>
       </div>
     </div>

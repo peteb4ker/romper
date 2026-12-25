@@ -56,7 +56,11 @@ export function useVoicePanelUI({
   // Render voice name section
   const renderVoiceName = React.useCallback(
     (dataTestIdVoiceName?: string) => (
-      <div className="h-9 flex flex-col justify-center pl-2.5 pr-3">
+      <div
+        // An editable voice's link button is on the right (KitVoicePanels):
+        // leave it its place, so it never covers the rename button
+        className={`h-9 flex flex-col justify-center pl-2.5 ${isEditable && !isLinkedPrimary ? "pr-9" : "pr-3"}`}
+      >
         {/* One line of a fixed height in every voice, so the sample rows
             below stay level across the voices and with the slot numbers */}
         <div className="h-6 text-[13px] text-text-primary flex items-center gap-2">
@@ -72,7 +76,7 @@ export function useVoicePanelUI({
             <>
               <input
                 aria-label={`Name of voice ${voice}`}
-                className="ml-1 h-6 px-2 rounded border border-accent-primary text-sm font-semibold bg-surface-2 text-text-primary w-32"
+                className="ml-1 h-6 px-2 rounded border border-accent-primary text-sm font-semibold bg-surface-2 text-text-primary w-32 min-w-0"
                 onChange={(e) =>
                   voiceNameEditorHook.setEditValue(e.target.value)
                 }
@@ -81,14 +85,14 @@ export function useVoicePanelUI({
                 value={voiceNameEditorHook.editValue}
               />
               <button
-                className="ml-1 text-accent-success"
+                className="ml-1 shrink-0 text-accent-success"
                 onClick={voiceNameEditorHook.handleSave}
                 title="Save"
               >
                 <CheckIcon size={16} />
               </button>
               <button
-                className="ml-1 text-accent-danger"
+                className="ml-1 shrink-0 text-accent-danger"
                 onClick={voiceNameEditorHook.handleCancel}
                 title="Cancel"
               >
@@ -101,7 +105,7 @@ export function useVoicePanelUI({
                 className={
                   voiceName
                     ? "text-[13px] text-text-primary font-medium truncate"
-                    : "text-[13px] text-text-tertiary"
+                    : "text-[13px] text-text-tertiary truncate"
                 }
                 data-testid={dataTestIdVoiceName || `voice-name-${voice}`}
               >
@@ -109,7 +113,7 @@ export function useVoicePanelUI({
               </span>
               {isEditable && (
                 <button
-                  className="btn-quiet w-6 h-6 -ml-1 !text-text-tertiary hover:!text-text-primary opacity-0 group-hover/panel:opacity-100 focus-visible:opacity-100"
+                  className="btn-quiet w-6 h-6 -ml-1 shrink-0 !text-text-tertiary hover:!text-text-primary opacity-0 group-hover/panel:opacity-100 focus-visible:opacity-100"
                   onClick={voiceNameEditorHook.startEditing}
                   title="Edit voice name"
                 >

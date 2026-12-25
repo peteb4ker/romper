@@ -134,7 +134,7 @@ const KitEditor: React.FC<KitEditorAllProps> = (props) => {
           tagsEditable={false} // Remove tag editing
         />
       </div>
-      <div className="flex-1 min-h-0 overflow-y-auto px-3 pt-3">
+      <div className="flex-1 min-h-0 overflow-auto px-3 pt-3">
         <KitVoicePanels
           flashVoices={logic.flashVoices}
           isEditable={logic.kit?.editable ?? false}

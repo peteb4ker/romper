@@ -11,7 +11,11 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { setImmediate as yieldToEventLoop } from "node:timers/promises";
 
-import { CardNotRespondingError, withCardWatchdog } from "./cardWatchdog.js";
+import {
+  CardNotRespondingError,
+  CardRemovedError,
+  withCardWatchdog,
+} from "./cardWatchdog.js";
 
 /**
  * What a sync leaves on the card: for each kit folder the file names it
@@ -79,6 +83,33 @@ const SYSTEM_ENTRIES = new Set([
   "lost+found",
   "system volume information",
 ]);
+
+/**
+ * What made a card operation fail: {@link CardRemovedError} when the card
+ * is gone, otherwise `error` itself. A card taken out fails the operation
+ * in progress with whatever the system makes of it: an I/O error on an open
+ * file, or "permission denied" for the missing folder in macOS's /Volumes,
+ * neither of which tells the user what to do.
+ */
+export async function cardFailureCause(
+  error: unknown,
+  sdCardPath: string,
+): Promise<unknown> {
+  if (
+    error instanceof CardNotRespondingError ||
+    error instanceof CardRemovedError
+  ) {
+    return error;
+  }
+  try {
+    await withCardWatchdog(fs.promises.stat(sdCardPath));
+    return error;
+  } catch (statError) {
+    return (statError as NodeJS.ErrnoException).code === "ENOENT"
+      ? new CardRemovedError()
+      : error;
+  }
+}
 
 /**
  * Finds which files are on the card: resolves to a file's

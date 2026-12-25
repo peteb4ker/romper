@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   CARD_NOT_RESPONDING_MESSAGE,
   CardNotRespondingError,
+  CardRemovedError,
 } from "../cardWatchdog";
 
 vi.mock("node:fs", async (importOriginal) => {
@@ -104,6 +105,16 @@ describe("SyncValidationService", () => {
         canRetry: true,
         type: "card_not_responding",
         userMessage: CARD_NOT_RESPONDING_MESSAGE,
+      });
+    });
+
+    it("[UC-34] says the card was taken out, and offers a retry", () => {
+      const error = new CardRemovedError();
+
+      expect(syncValidationService.categorizeError(error, "/a.wav")).toEqual({
+        canRetry: true,
+        type: "card_removed",
+        userMessage: error.message,
       });
     });
 

@@ -51,6 +51,7 @@ import {
 } from "./rtfFileService.js";
 import {
   type CardContents,
+  cardFailureCause,
   cardFileFinder,
   cardPathKey,
   findStaleCardEntries,
@@ -949,7 +950,7 @@ class SyncService {
     } catch (error) {
       await this.handleSyncFailure(inMemorySettings, error);
       return {
-        error: `Failed to sync kit: ${error instanceof Error ? error.message : String(error)}`,
+        error: await describeWriteFailure(error, options.sdCardPath),
         success: false,
       };
     } finally {
@@ -981,6 +982,22 @@ class SyncService {
       logger.log(`Wrote ${written} bank RTF files to SD card`);
     }
   }
+}
+
+/**
+ * Why the write failed, for its result. The panel shows this when the
+ * failed file's own error event reaches it later, so a card that's full or
+ * gone is described the same way in both.
+ */
+async function describeWriteFailure(
+  error: unknown,
+  sdCardPath: string,
+): Promise<string> {
+  const { type, userMessage } = syncValidationService.categorizeError(
+    await cardFailureCause(error, sdCardPath),
+  );
+  if (type === "card_removed" || type === "disk_space") return userMessage;
+  return `Failed to sync kit: ${error instanceof Error ? error.message : String(error)}`;
 }
 
 export const syncService = new SyncService();

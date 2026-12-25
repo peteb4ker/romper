@@ -11,7 +11,10 @@
  * thread blocked in the kernel only returns when the driver does.
  */
 
-import { CARD_NOT_RESPONDING_MESSAGE } from "@romper/shared/cardMessages.js";
+import {
+  CARD_NOT_RESPONDING_MESSAGE,
+  CARD_REMOVED_MESSAGE,
+} from "@romper/shared/cardMessages.js";
 
 /**
  * How long one card operation (writing a file, removing a kit folder) may
@@ -35,6 +38,14 @@ export class CardNotRespondingError extends Error {
   constructor() {
     super(CARD_NOT_RESPONDING_MESSAGE);
     this.name = "CardNotRespondingError";
+  }
+}
+
+/** The card isn't there any more: it was taken out during the write */
+export class CardRemovedError extends Error {
+  constructor() {
+    super(CARD_REMOVED_MESSAGE);
+    this.name = "CardRemovedError";
   }
 }
 

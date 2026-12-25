@@ -107,7 +107,7 @@ export function useKitSync({ onMessage, onRefreshKits }: UseKitSyncOptions) {
         }
       } else {
         // Not syncError: this render's value is from before the write, so
-        // it's never the reason (RE-40). The write panel shows the reason.
+        // it's never the reason. The write panel shows the reason.
         onMessage?.(
           "The write to the SD card didn't finish. The write panel says why; fix that, then write again.",
           "error",

@@ -129,7 +129,7 @@ export function useVoicePanelSlotRendering({
       const shownName = sampleName.replace(/\.wav$/i, "");
       const nameTail = shownName.slice(-5);
       const nameHead = shownName.slice(0, -5);
-      // Playback and metadata are keyed by slot, not file name (RE-45)
+      // Playback and metadata are keyed by slot, not file name
       const sampleKey = slotKey(voice, slotNumber);
       const uiSlotNumber = slotNumber + 1;
       const sampleData = sampleMetadata?.[sampleKey];
@@ -264,7 +264,7 @@ export function useVoicePanelSlotRendering({
                       onGainChange?.(voice, slotNumber, sampleName, db)
                     }
                     onCommit={(db, fromDb) =>
-                      // The parent saves it and reports a failure (RE-91)
+                      // The parent saves it and reports a failure
                       onGainCommit?.(voice, slotNumber, sampleName, db, fromDb)
                     }
                     value={gainsUnknown ? null : (sampleData?.gain_db ?? 0)}

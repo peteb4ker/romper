@@ -1,5 +1,5 @@
 /**
- * The e2e error guard (RE-67): fails any e2e test in which the app reports
+ * The e2e error guard: fails any e2e test in which the app reports
  * an error nobody expected.
  *
  * Specs import `test` and `expect` from here instead of `@playwright/test`.

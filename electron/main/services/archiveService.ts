@@ -18,7 +18,7 @@ import {
 
 /**
  * The Squarp factory sample pack. Main owns this URL: the renderer only names
- * the destination folder, never what is downloaded (RE-03).
+ * the destination folder, never what is downloaded.
  */
 export const SQUARP_FACTORY_SAMPLES_URL =
   "https://data.squarp.net/RampleSamplesV1-2.zip";
@@ -39,7 +39,7 @@ export interface ArchiveInstallResult {
    * The download failed in a way another attempt can fix: the connection
    * dropped or stalled, or the server had a temporary problem. A checksum
    * mismatch, a damaged archive or a full disk would fail the same way
-   * again, so they aren't retryable (RE-77).
+   * again, so they aren't retryable.
    */
   retryable?: boolean;
   success: boolean;
@@ -230,7 +230,7 @@ export class ArchiveService {
 
   /**
    * Say why the install failed, in words the setup wizard can show as they
-   * are: it no longer replaces them with a generic network error (RE-77).
+   * are: it no longer replaces them with a generic network error.
    */
   private formatErrorMessage(
     e: unknown,

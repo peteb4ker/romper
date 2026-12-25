@@ -11,7 +11,7 @@ import {
 } from "../utils/e2e-fixture-extractor";
 
 /**
- * The guard itself (RE-67): each kind of error the app can report fails the
+ * The guard itself: each kind of error the app can report fails the
  * test unless the spec expects it. The failing cases are marked
  * `test.fail()`, so they pass only if the guard fails them.
  */
@@ -56,7 +56,7 @@ test.describe("E2E error guard", () => {
     await window.waitForTimeout(250);
   });
 
-  // RE-92: the renderer reports these itself (a toast and a console
+  // The renderer reports these itself (a toast and a console
   // error) rather than leaving them to Chromium, so they fail a test too
   test("fails a test on a promise nobody caught", async () => {
     test.fail();

@@ -1,5 +1,5 @@
 /**
- * Full-pipeline validation (RE-67; plan: docs/developer/validation-and-traceability.md).
+ * Full-pipeline validation (plan: docs/developer/validation-and-traceability.md).
  *
  * Drives the built app through its UI, from nothing: download the factory
  * archive in the setup wizard into a new local store, check the import
@@ -227,7 +227,7 @@ test("[UC-02] [UC-14] [UC-19] [UC-24] [UC-28] [UC-34] [Q-04] factory download to
       app = await electron.launch({
         args: [
           "dist/electron/main/index.js",
-          // Never the installed app's settings (RE-68)
+          // Never the installed app's settings
           `--user-data-dir=${dirs.userData}`,
           ...(process.env.CI
             ? ["--no-sandbox", "--disable-setuid-sandbox"]
@@ -286,7 +286,7 @@ test("[UC-02] [UC-14] [UC-19] [UC-24] [UC-28] [UC-34] [Q-04] factory download to
         }
         // The factory set has 7 files over the 12-per-voice limit (S62
         // voice 2: 6 of 18; S67 voice 4: 1 of 13), so setup should end on
-        // guidance that names them (RE-42)
+        // guidance that names them
         const notice = p.locator('[data-testid="truncation-warnings"]');
         const noticeText =
           outcome === "guidance" && (await notice.isVisible())
@@ -534,7 +534,7 @@ test("[UC-02] [UC-14] [UC-19] [UC-24] [UC-28] [UC-34] [Q-04] factory download to
               : true,
           10_000,
         ).catch(() => false);
-        // RE-69: unlinking a voice that held a 2-channel file did nothing
+        // Unlinking a voice that held a 2-channel file did nothing
         report.check(
           "unlinking voice 1 clears its stereo setting, though it holds 2-channel files",
           unlinked === true && stereoFiles.length > 0,

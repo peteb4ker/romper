@@ -64,7 +64,7 @@ describe("SampleValidator", () => {
     });
 
     it.each([Number.NaN, 1.5, Infinity])(
-      "[Q-02] rejects voice %s, which isn't a whole number (RE-25)",
+      "[Q-02] rejects voice %s, which isn't a whole number",
       (voice) => {
         expect(validator.validateVoiceAndSlot(voice, 0)).toEqual({
           error: "Voice number must be between 1 and 4",
@@ -74,7 +74,7 @@ describe("SampleValidator", () => {
     );
 
     it.each([Number.NaN, 0.5, Infinity])(
-      "[Q-02] rejects slot %s, which isn't a whole number (RE-25)",
+      "[Q-02] rejects slot %s, which isn't a whole number",
       (slot) => {
         expect(validator.validateVoiceAndSlot(1, slot)).toEqual({
           error: "Slot index must be between 0 and 11 (12 slots per voice)",
@@ -103,7 +103,7 @@ describe("SampleValidator", () => {
       expect(result.error).toBe("Only WAV files are supported");
     });
 
-    it("rejects a file it can't read as an uncompressed WAV (RE-08)", () => {
+    it("rejects a file it can't read as an uncompressed WAV", () => {
       mockFs.existsSync.mockReturnValue(true);
       vi.mocked(getAudioMetadata).mockReturnValue({
         error:
@@ -164,7 +164,7 @@ describe("SampleValidator", () => {
         success: true,
       }) as ReturnType<typeof romperDbCoreORM.getKit>;
 
-    it("[UC-28] refuses the right channel of a linked pair (RE-69)", () => {
+    it("[UC-28] refuses the right channel of a linked pair", () => {
       mockORM.getKit.mockReturnValue(kitWithVoice1Linked(true));
 
       const result = validator.validateVoiceNotLinkedPartner("/db", "A0", 2);

@@ -97,7 +97,7 @@ export function useStereoHandling() {
   /**
    * Unlink voices (convert stereo voice back to mono)
    * Only clears the voice's stereo_mode: the voice's stereo files stay, and
-   * the next write to the card mixes them down to mono (RE-29, RE-69).
+   * the next write to the card mixes them down to mono.
    * Returns { success, error? } instead of showing toasts
    */
   const unlinkVoices = useCallback(

@@ -28,7 +28,7 @@ import {
   ensureDatabaseMigrations,
 } from "../dbUtilities.js";
 
-// RE-33: upgrading an older library ran the 0008/0009 history repair's
+// Upgrading an older library ran the 0008/0009 history repair's
 // ALTER statements outside a transaction, then Drizzle's migrations in a
 // transaction of their own, so an interruption could leave a library half
 // upgraded. These tests build a library at every schema version a user could
@@ -247,7 +247,7 @@ const LEGACY = historicalVersions().find((v) =>
   v.tags.includes(LEGACY_0008.entry.tag),
 )!.tags;
 
-describe("[Q-02] Upgrading a library is all or nothing (RE-33)", () => {
+describe("[Q-02] Upgrading a library is all or nothing", () => {
   let currentSchema: ReturnType<typeof schemaOf>;
 
   beforeAll(() => {

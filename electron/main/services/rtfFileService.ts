@@ -177,7 +177,7 @@ class RtfFileService {
  * Why `name` can't be a bank name, or null when it can. The name becomes
  * the file name `{Letter} - {Name}.rtf`, so anything that would change the
  * folder it lands in (`/`, `..` after a separator) or that a card can't
- * store is refused (RE-23).
+ * store is refused.
  */
 export function bankNameError(name: string): null | string {
   if (name.trim() === "") return "A bank name can't be blank";

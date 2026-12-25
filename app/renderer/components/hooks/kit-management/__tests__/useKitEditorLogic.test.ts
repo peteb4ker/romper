@@ -668,7 +668,7 @@ describe("useKitEditorLogic", () => {
     );
   });
 
-  describe("[UC-17] [UC-36] reporting a failed toggle or rename (RE-41)", () => {
+  describe("[UC-17] [UC-36] reporting a failed toggle or rename", () => {
     it("reports a failed editable toggle instead of rejecting into the click", async () => {
       const onMessage = vi.fn();
       const onToggleEditableMode = vi

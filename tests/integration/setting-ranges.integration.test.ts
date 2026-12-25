@@ -29,10 +29,10 @@ import { createStoreDb } from "./support/storeDb.js";
 
 type Result = { error?: string; success: boolean };
 
-// RE-25: main had no range or enum checks, so a glitch in the renderer could
+// Main had no range or enum checks, so a glitch in the renderer could
 // save a volume, gain, tempo or sample mode the Rample can't use, and a
 // voice number like 7 or NaN created a stray voice row.
-describe("[Q-02] Out-of-range settings are refused and change nothing (RE-25)", () => {
+describe("[Q-02] Out-of-range settings are refused and change nothing", () => {
   let tempDir: string;
   let localStorePath: string;
   let dbDir: string;

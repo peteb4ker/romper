@@ -14,7 +14,7 @@ import { BrowserWindow, dialog } from "electron";
 import { requestLocalStoreAccess } from "../localStoreAccessPrompt";
 import { pathAccess } from "../pathAccess";
 
-describe("requestLocalStoreAccess (RE-03)", () => {
+describe("requestLocalStoreAccess", () => {
   let tmp: string;
   const sender = { id: 7 } as never;
 

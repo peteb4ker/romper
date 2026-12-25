@@ -24,7 +24,7 @@ const savedFavourite = (window: Page, kitName: string) =>
     return res.data?.is_favorite;
   }, kitName);
 
-// RE-37: the browser kept its own map of favourites that overrode the
+// The browser kept its own map of favourites that overrode the
 // database value, while the editor toggled the kit list. A star set in the
 // grid didn't show in the editor, starring it there again unstarred it in
 // the database, and the grid kept showing the stale star.

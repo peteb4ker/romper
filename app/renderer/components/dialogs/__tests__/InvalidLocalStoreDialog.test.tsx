@@ -162,7 +162,7 @@ describe("[UC-05] InvalidLocalStoreDialog", () => {
     );
   });
 
-  it("reports a save that failed (RE-78)", async () => {
+  it("reports a save that failed", async () => {
     mockSetLocalStorePath.mockResolvedValue(false);
     mockElectronAPI.selectLocalStorePath.mockResolvedValue("/valid/path");
     mockElectronAPI.validateLocalStoreOpens.mockResolvedValue({
@@ -184,7 +184,7 @@ describe("[UC-05] InvalidLocalStoreDialog", () => {
     );
   });
 
-  // RE-80: a store on a drive that wasn't connected at launch
+  // A store on a drive that wasn't connected at launch
   describe("Try Again", () => {
     it("reopens the store once it can be opened", async () => {
       mockElectronAPI.validateLocalStoreOpens.mockResolvedValue({

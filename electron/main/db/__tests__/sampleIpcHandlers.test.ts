@@ -138,7 +138,7 @@ describe("registerSampleIpcHandlers - Unit Tests", () => {
 // should be tested in integration tests, not unit tests.
 // Unit tests should only verify that handlers are registered correctly.
 
-describe("registerSampleIpcHandlers - undo source grants (RE-03)", () => {
+describe("registerSampleIpcHandlers - undo source grants", () => {
   const settings = { localStorePath: "/store" };
 
   function handlerFor(channel: string) {
@@ -174,7 +174,7 @@ describe("registerSampleIpcHandlers - undo source grants (RE-03)", () => {
     expect(rememberKitSampleSources).toHaveBeenCalledWith(settings, "A0", "B1");
   });
 
-  describe("[UC-26] [Q-02] restore-kit-voices (RE-86)", () => {
+  describe("[UC-26] [Q-02] restore-kit-voices", () => {
     const voices = [
       {
         samples: [
@@ -215,7 +215,7 @@ describe("registerSampleIpcHandlers - undo source grants (RE-03)", () => {
       );
     });
 
-    it("refuses a file Romper may not read, and restores nothing (RE-03)", async () => {
+    it("refuses a file Romper may not read, and restores nothing", async () => {
       vi.mocked(checkSampleSourceAccess).mockResolvedValueOnce({
         error: "Access denied",
         ok: false,

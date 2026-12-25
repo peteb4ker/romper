@@ -54,7 +54,7 @@ function sourceOf(cardPath: string) {
 }
 
 /**
- * RE-67: Romper's main promise as one flow, through the UI of the built
+ * Romper's main promise as one flow, through the UI of the built
  * app. Set up a library from the factory archive, then write it to an
  * empty card, and compare every file on the card with what it should be.
  * The archive is generated (tests/utils/generated-library.ts): real WAV
@@ -106,7 +106,7 @@ test.describe("[UC-02] [UC-28] [UC-34] [Q-07] From the factory archive to the ca
       }),
       timeout: 30000,
     });
-    // The typed target path makes main ask the user to approve it (RE-03)
+    // The typed target path makes main ask the user to approve it
     await approveLocalStorePrompts(electronApp);
     const window = await electronApp.firstWindow();
 

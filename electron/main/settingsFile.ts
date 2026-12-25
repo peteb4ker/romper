@@ -7,7 +7,7 @@ type KnownSettingKey = keyof KnownSettings;
 const isOptionalPath = (value: unknown): boolean =>
   value === null || value === undefined || typeof value === "string";
 
-/** What each known setting may hold. Anything else is refused (RE-21). */
+/** What each known setting may hold. Anything else is refused. */
 const KNOWN_SETTING_CHECKS: Record<KnownSettingKey, (v: unknown) => boolean> = {
   confirmDestructiveActions: (v) => typeof v === "boolean",
   keepBeat: (v) => typeof v === "boolean",
@@ -77,7 +77,7 @@ export function normalizeSettings(
 /**
  * Write the settings file through a temporary file and a rename, so a crash
  * or a full disk mid-write leaves the old file whole instead of a truncated
- * one (RE-21).
+ * one.
  */
 export function writeSettingsFile(
   settingsPath: string,

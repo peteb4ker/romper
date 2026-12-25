@@ -73,7 +73,7 @@ describe("KitBankNav", () => {
     expect(onBankClick).not.toHaveBeenCalled();
   });
 
-  describe("[UC-14] empty banks with onEmptyBankClick (RE-64)", () => {
+  describe("[UC-14] empty banks with onEmptyBankClick", () => {
     const kits = [createMockKitWithRelations({ bank_letter: "A", name: "A1" })];
 
     it("keeps empty banks clickable and reports them separately", () => {

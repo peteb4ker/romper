@@ -107,7 +107,7 @@ describe("useKitBankNavigation", () => {
   // #567: bank names have one owner, the banks table. The browser reads
   // them only from get-all-banks, never from the kits' copies, and reads
   // them again after anything that changes them.
-  describe("[UC-12] bank names come only from the banks (RE-90, #567)", () => {
+  describe("[UC-12] bank names come only from the banks (#567)", () => {
     let storedNames: Record<string, null | string>;
 
     const bankRow = (letter: string, artist: null | string) => ({
@@ -378,7 +378,7 @@ describe("useKitBankNavigation", () => {
       expect(mockEvent.preventDefault).toHaveBeenCalled();
     });
 
-    // RE-38: Cmd/Ctrl/Alt combinations belong to the menu and the system
+    // Cmd/Ctrl/Alt combinations belong to the menu and the system
     it.each(["metaKey", "ctrlKey", "altKey"])(
       "[UC-07] ignores a letter with %s held",
       (modifier) => {
@@ -634,7 +634,7 @@ describe("useKitBankNavigation", () => {
     });
   });
 
-  describe("[UC-14] showing an empty bank (RE-64)", () => {
+  describe("[UC-14] showing an empty bank", () => {
     it("shows and selects a bank with no kits", () => {
       const { result } = renderHook(() => useKitBankNavigation(defaultProps));
       expect(result.current.shownEmptyBank).toBeNull();
@@ -894,7 +894,7 @@ describe("useKitBankNavigation", () => {
       expect(result.current.bankNames.A).toBe("New Artist");
     });
 
-    it("clears the name with null (RE-23)", async () => {
+    it("clears the name with null", async () => {
       vi.mocked(globalThis.electronAPI.getAllBanks)
         .mockReset()
         .mockResolvedValueOnce({

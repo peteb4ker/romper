@@ -12,7 +12,7 @@ import {
   extractE2EFixture,
 } from "../utils/e2e-fixture-extractor";
 
-// RE-35: a gain change or a bank rename used to leave the kit out of the
+// A gain change or a bank rename used to leave the kit out of the
 // Modified filter, though the next write changes it on the card
 test.describe("[UC-11] Modified filter", () => {
   let electronApp: ElectronApplication;

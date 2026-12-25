@@ -5,7 +5,7 @@ import path from "node:path";
 import { expect, test } from "../utils/e2e-error-guard";
 
 /**
- * The built main process is Node code (RE-16). Built as a browser library,
+ * The built main process is Node code. Built as a browser library,
  * it got empty stubs for Node built-ins and a require() shim that throws in
  * an ES module, so update-electron-app never ran in a packaged build. The
  * e2e run builds the app first, so this checks the real output.

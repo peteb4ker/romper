@@ -74,7 +74,7 @@ export function createSampleOperationHandler(
               success: false,
             };
           }
-          // RE-03: a new sample source must be a file the user gave Romper.
+          // A new sample source must be a file the user gave Romper.
           const access = await checkSampleSourceAccess(
             inMemorySettings,
             filePath,

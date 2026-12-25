@@ -45,7 +45,7 @@ export class SampleBatchOperationsService {
 
     try {
       // The delete, the reindex that closes its gap and the kit's modified
-      // flag commit together (RE-28), and only on an editable kit (#572)
+      // flag commit together, and only on an editable kit (#572)
       return withDbTransaction(dbPath, (db) => {
         requireEditableKitTx(db, kitName);
         const result = deleteSamplesTx(db, kitName, {
@@ -130,7 +130,7 @@ export class SampleBatchOperationsService {
         return { error: linkValidation.error, success: false };
       }
 
-      // The move and the kit's modified flag commit together (RE-28), and
+      // The move and the kit's modified flag commit together, and
       // only on an editable kit (#572)
       return withDbTransaction(dbPath, (db) => {
         requireEditableKitTx(db, kitName);

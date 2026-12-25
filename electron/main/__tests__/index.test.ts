@@ -266,7 +266,7 @@ describe("main/index.ts", () => {
     });
   });
 
-  it("cleans up unfinished setups on quit, sparing the configured store (RE-66)", async () => {
+  it("cleans up unfinished setups on quit, sparing the configured store", async () => {
     process.env.ROMPER_LOCAL_PATH = "/mock/local";
     const { app } = await import("electron");
     const { localStoreSetupService } =
@@ -540,7 +540,7 @@ describe("main/index.ts", () => {
     });
   });
 
-  describe("navigation hardening (RE-02)", () => {
+  describe("navigation hardening", () => {
     type Handler = (...args: unknown[]) => unknown;
 
     async function loadWithCapturedWindow(nodeEnv: string) {

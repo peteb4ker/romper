@@ -1,14 +1,14 @@
 import { parseWavHeader, type WavHeader } from "./wavHeader.js";
 
 /**
- * Decoding and encoding WAV sample data (RE-62). parseWavHeader finds the
+ * Decoding and encoding WAV sample data. parseWavHeader finds the
  * format and where the samples are; this converts them to and from
  * per-channel floats in [-1, 1].
  *
  * Integers map to floats asymmetrically, as node-wav (which this replaced)
  * did: negative values over 2^(n-1), positive over 2^(n-1) - 1, so both
  * full-scale values are exactly -1 and 1. Encoding clamps to [-1, 1] and
- * rounds to the nearest step with the same scale (RE-63), so decoding then
+ * rounds to the nearest step with the same scale, so decoding then
  * encoding gives back the same 8-, 16- or 24-bit samples. 8-bit WAV is
  * unsigned with 128 as silence.
  *

@@ -13,7 +13,7 @@ import { LocalStoreSetupService } from "../../electron/main/services/localStoreS
 import { encodeTestWav, sine } from "../validation/support/wav.js";
 import { createTempStore, removeTempStore } from "./support/tempStore.js";
 
-// RE-34: setup imports each kit in main: samples (12 per voice, in card
+// Setup imports each kit in main: samples (12 per voice, in card
 // order), WAV metadata and voice names, in one transaction per kit. Only
 // into the store this setup created, and only folders named like kits.
 
@@ -29,7 +29,7 @@ function writeWav(file: string, channels: 1 | 2, sampleRate = 44100) {
   );
 }
 
-describe("[UC-01] [UC-02] Setup imports kits in main (RE-34)", () => {
+describe("[UC-01] [UC-02] Setup imports kits in main", () => {
   let store: string;
   let dbDir: string;
   let setup: LocalStoreSetupService;

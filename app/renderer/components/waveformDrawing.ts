@@ -99,7 +99,7 @@ export function resolveWaveformColor(voiceColor?: string): string {
  * playhead. The envelope is drawn once per sample, color and size into an
  * offscreen canvas of the same size, and each frame copies it and draws the
  * playhead line over it, so a playing frame neither rebuilds the envelope
- * nor reads computed styles (RE-46).
+ * nor reads computed styles.
  *
  * `paint(buffer, null)` (stopped) resolves the voice color first, and
  * `paint(buffer, position)` (playing, 0..1) uses the last one resolved,

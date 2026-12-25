@@ -117,8 +117,8 @@ export function registerSampleIpcHandlers(
     },
   );
 
-  // Undo puts voices back as they were, in one transaction (RE-86). Every
-  // file it restores must be one Romper may read (RE-03): the edit being
+  // Undo puts voices back as they were, in one transaction. Every
+  // file it restores must be one Romper may read: the edit being
   // undone remembered the kit's files before it removed them.
   handle(
     "restore-kit-voices",
@@ -144,7 +144,7 @@ export function registerSampleIpcHandlers(
   // "Remove missing samples" (#822, stage 5 of docs/developer/store-check.md)
   // and its undo, on read-only kits too (D5). Main checks each file again
   // before removing its row. Undo puts back only what the removal took,
-  // and its files must be ones Romper may read (RE-03), as for
+  // and its files must be ones Romper may read, as for
   // restore-kit-voices. Either way the store check looks at the kit again
   // once this call is over, so its badge, the status bar and the Library
   // check follow at once.

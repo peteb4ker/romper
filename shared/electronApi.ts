@@ -61,7 +61,7 @@ export interface ElectronAPI {
     slotNumber: number,
     filePath: string,
   ) => Promise<DbResult<{ sampleId: number } & SampleEditKit>>;
-  /** Stop the setup download or extraction in progress (RE-66) */
+  /** Stop the setup download or extraction in progress */
   /**
    * Stop the search `findMissingFiles` is running, if any (#823). The
    * search then resolves with `cancelled`.
@@ -79,7 +79,7 @@ export interface ElectronAPI {
     requiredBytes: number;
     sufficient: boolean;
   }>;
-  // Whether the folder already holds a local store; setup refuses it (RE-10)
+  // Whether the folder already holds a local store; setup refuses it
   checkExistingLocalStore: (
     targetPath: string,
   ) => Promise<{ error?: string; exists: boolean }>;
@@ -115,7 +115,7 @@ export interface ElectronAPI {
    * Setup-wizard channels (createRomperDb, setupImportKit,
    * setupImportBankNames) name the
    * new store's `.romperdb` folder because it isn't configured yet; main
-   * rejects any folder outside the roots it has granted (RE-03).
+   * rejects any folder outside the roots it has granted.
    */
   createRomperDb: (dbDir: string) => Promise<RomperDbResult>;
   deleteKit: (kitName: string) => Promise<DbResult>;
@@ -132,7 +132,7 @@ export interface ElectronAPI {
   dismissSequenceNote: (kitName: string) => Promise<DbResult<KitEdit>>;
   /**
    * Installs the Squarp factory samples; main owns the archive URL.
-   * `retryable` is set only when downloading again could succeed (RE-77).
+   * `retryable` is set only when downloading again could succeed.
    */
   downloadAndExtractArchive: (
     destDir: string,
@@ -292,7 +292,7 @@ export interface ElectronAPI {
   ) => Promise<DbResult<void>>;
   /**
    * Put a kit's voices back as an undo snapshot had them: rows, slots,
-   * gain and WAV details, in one transaction (RE-86).
+   * gain and WAV details, in one transaction.
    */
   /**
    * Put a found file back for a missing sample (#823, D2), or undo that.
@@ -336,7 +336,7 @@ export interface ElectronAPI {
   /**
    * Import one kit folder into the store setup is creating, in main: the
    * kit, its samples (12 per voice), WAV metadata and voice names. Files
-   * over the limit come back in `skippedFiles` (RE-34).
+   * over the limit come back in `skippedFiles`.
    */
   setupImportKit: (
     dbDir: string,
@@ -421,7 +421,7 @@ export interface ElectronAPI {
 
 /**
  * The preload's second bridge (window.electronFileAPI): the path of a file
- * the user dropped, which main then allows reading (RE-03).
+ * the user dropped, which main then allows reading.
  */
 export interface ElectronFileAPI {
   getDroppedFilePath: (file: File) => Promise<string>;
@@ -460,8 +460,8 @@ export interface FoundFile {
 }
 
 /**
- * The kit details `updateKit` may change. Main refuses any other field
- * (RE-22): the rest of a kit has its own channel or belongs to main.
+ * The kit details `updateKit` may change. Main refuses any other field:
+ * the rest of a kit has its own channel or belongs to main.
  */
 export interface KitMetadataUpdates {
   alias?: null | string;

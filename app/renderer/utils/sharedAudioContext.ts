@@ -1,5 +1,5 @@
 /**
- * The one AudioContext every sample slot plays through (RE-14). Each slot
+ * The one AudioContext every sample slot plays through. Each slot
  * used to open its own, up to 48 per kit, each with its own audio thread
  * and output stream, and reopened it whenever its sample changed.
  *

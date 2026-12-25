@@ -18,7 +18,7 @@ const log = createLogger("UNDO");
 type MessageFn = (text: string, type?: string, duration?: number) => void;
 
 /**
- * What the user sees when an undo or redo fails (RE-40): the change, from
+ * What the user sees when an undo or redo fails: the change, from
  * its description, and what to do. The reason stays in the log.
  */
 export function undoFailureMessage(

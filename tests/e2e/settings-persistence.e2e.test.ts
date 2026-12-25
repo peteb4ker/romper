@@ -16,7 +16,7 @@ import {
 } from "../utils/e2e-fixture-extractor";
 
 /**
- * RE-21: only the store and card paths were loaded at startup, so the theme
+ * Only the store and card paths were loaded at startup, so the theme
  * and "Confirm destructive actions" reset on every launch (and the next
  * write erased them from the file). Change both in Preferences, quit, and
  * launch again with the same profile.

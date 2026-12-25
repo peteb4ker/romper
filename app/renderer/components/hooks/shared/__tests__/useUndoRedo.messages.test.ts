@@ -26,7 +26,7 @@ function setup() {
   return { onMessage, result: hook.result };
 }
 
-describe("[UC-26] [UC-36] telling the user when undo or redo fails (RE-40)", () => {
+describe("[UC-26] [UC-36] telling the user when undo or redo fails", () => {
   beforeEach(() => {
     vi.mocked(globalThis.electronAPI.deleteSampleFromSlot).mockResolvedValue({
       success: true,

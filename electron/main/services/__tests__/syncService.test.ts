@@ -110,7 +110,7 @@ const mockValidateSdCardTarget = vi.mocked(validateSdCardTarget);
 const mockFindStaleCardEntries = vi.mocked(findStaleCardEntries);
 const mockRemoveCardEntries = vi.mocked(removeCardEntries);
 
-/** What planning loads from the store, in its one query (RE-82) */
+/** What planning loads from the store, in its one query */
 function planData(data: Partial<SyncPlanData> = {}) {
   return {
     data: { banks: [], kitCount: 0, samples: [], voices: [], ...data },
@@ -220,7 +220,7 @@ describe("[UC-34] SyncService", () => {
       ]);
     });
 
-    it("[Q-01] plans from one load and counts the kits from it (RE-82)", async () => {
+    it("[Q-01] plans from one load and counts the kits from it", async () => {
       const result = await syncService.generateChangeSummary({
         localStorePath: "/local/store",
       });
@@ -234,7 +234,7 @@ describe("[UC-34] SyncService", () => {
       );
     });
 
-    it("[Q-01] checks each source file once (RE-82)", async () => {
+    it("[Q-01] checks each source file once", async () => {
       const validate = vi.spyOn(
         syncValidationService,
         "validateSyncSourceFile",
@@ -443,7 +443,7 @@ describe("[UC-34] SyncService", () => {
       ]);
     });
 
-    it("removes what the store no longer has, after every file is written (RE-05)", async () => {
+    it("removes what the store no longer has, after every file is written", async () => {
       const order: string[] = [];
       vi.mocked(
         syncFileOperationsService.processAllFiles,
@@ -608,7 +608,7 @@ describe("[UC-34] SyncService", () => {
       expect(backupRampleSaveFolder).not.toHaveBeenCalled();
     });
 
-    it("reports a cancelled sync, and removes and marks nothing (RE-07)", async () => {
+    it("reports a cancelled sync, and removes and marks nothing", async () => {
       vi.mocked(
         syncFileOperationsService.processAllFiles,
       ).mockImplementationOnce(async () => {
@@ -690,7 +690,7 @@ describe("[UC-34] SyncService", () => {
       }
     });
 
-    it("[UC-12] fails the write when a bank name file can't be written (RE-23)", async () => {
+    it("[UC-12] fails the write when a bank name file can't be written", async () => {
       const write = vi
         .spyOn(rtfFileService, "writeAllBankRtfFiles")
         .mockRejectedValue(new Error("EIO: card removed"));
@@ -709,7 +709,7 @@ describe("[UC-34] SyncService", () => {
       }
     });
 
-    it("[UC-12] warns about a stored bank name that can't be a file name (RE-23)", async () => {
+    it("[UC-12] warns about a stored bank name that can't be a file name", async () => {
       mockGetSyncPlanData.mockReturnValue(
         planData({
           banks: [
@@ -735,7 +735,7 @@ describe("[UC-34] SyncService", () => {
     });
   });
 
-  describe("samples that can't be written (RE-09)", () => {
+  describe("samples that can't be written", () => {
     const mockSettings = { localStorePath: "/local/store" };
     const sample = (kitName: string, filename: string, slotNumber = 0) =>
       ({
@@ -792,7 +792,7 @@ describe("[UC-34] SyncService", () => {
       vi.restoreAllMocks();
     });
 
-    it("lists what sync will remove from the card (RE-05)", async () => {
+    it("lists what sync will remove from the card", async () => {
       mockFindStaleCardEntries.mockResolvedValueOnce(["B3"]);
 
       const withCard = await syncService.generateChangeSummary(
@@ -894,14 +894,14 @@ describe("[UC-34] SyncService", () => {
       });
 
       // Every other kit is in step with the card, including C3 and kits
-      // with no files to write (RE-35)
+      // with no files to write
       expect(mockMarkKitsAsSynced).toHaveBeenCalledWith(expect.anything(), [
         "A1",
         "B2",
       ]);
     });
 
-    it("[UC-11] clears the flag after a write with no files to write (RE-35)", async () => {
+    it("[UC-11] clears the flag after a write with no files to write", async () => {
       mockGetSyncPlanData.mockReturnValue(planData());
 
       const result = await syncService.startKitSync(mockSettings, {

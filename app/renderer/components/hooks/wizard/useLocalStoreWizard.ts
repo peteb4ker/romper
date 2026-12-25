@@ -64,7 +64,7 @@ export function useLocalStoreWizard(
     onProgress,
   );
 
-  // Cancel (RE-66): main aborts its download or extraction, and the wizard
+  // Cancel: main aborts its download or extraction, and the wizard
   // stops before its next step or kit
   const cancelRequested = useRef(false);
   const throwIfCancelled = useCallback(() => {
@@ -135,7 +135,7 @@ export function useLocalStoreWizard(
         unsavedStore.current = null;
         log.debug("initialize completed successfully");
         // Returned, not stored: the caller decides what to show from this
-        // run's result, never from state captured before it ran (RE-42)
+        // run's result, never from state captured before it ran
         return { ...summary, success: true as const };
       }
       unsavedStore.current = { summary, targetPath: state.targetPath };
@@ -181,7 +181,7 @@ export function useLocalStoreWizard(
   // Setup failed or was cancelled: say why (unless cancelled) and remove
   // what this run wrote (kit folders it extracted or copied), moving its
   // database aside, so a retry starts fresh. Main only acts on what this
-  // setup created (RE-10, RE-66).
+  // setup created.
   const handleSetupFailure = useCallback(
     async (e: unknown, writingStarted: boolean) => {
       const cancelled =

@@ -11,7 +11,7 @@ on:
     # ("Fixes #N" in its description) as closed, so rerun it when the
     # description changes.
     types: [opened, synchronize, reopened, edited]
-  # The release workflow runs this on the tagged commit (RE-17)
+  # The release workflow runs this on the tagged commit
   workflow_call:
 
 concurrency:
@@ -53,7 +53,7 @@ jobs:
 
       - name: Check use case traceability
         # Fails on unknown [UC-NN] tags, closed test gaps and hand-set
-        # supported or partial statuses (RE-67). Generates each use case's
+        # supported or partial statuses. Generates each use case's
         # status from the open issues and writes it, with the use case x
         # test layer matrix, to the job summary. Warns (annotations and the
         # job summary) on what a release can't ship with: an issue or use

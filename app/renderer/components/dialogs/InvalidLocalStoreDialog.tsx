@@ -54,7 +54,7 @@ const PathDisplay: React.FC<PathDisplayProps> = ({ label, path, variant }) => {
 
 /**
  * Modal blocking dialog for a configured local store that can't be opened
- * (C1-C6), including one on a drive that isn't connected (RE-80). The user
+ * (C1-C6), including one on a drive that isn't connected. The user
  * can try again, choose another directory, set up a new store, or exit.
  */
 const InvalidLocalStoreDialog: React.FC<InvalidLocalStoreDialogProps> = ({
@@ -157,7 +157,7 @@ const InvalidLocalStoreDialog: React.FC<InvalidLocalStoreDialogProps> = ({
     }
   };
 
-  // The store may be on a drive that wasn't connected (RE-80): check it
+  // The store may be on a drive that wasn't connected: check it
   // again, and reopen the app on it if it's there now
   const handleTryAgain = async () => {
     if (!localStorePath) return;

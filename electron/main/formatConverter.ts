@@ -54,7 +54,7 @@ export async function convertSampleToRampleFormat(
       };
     }
 
-    // Get input file metadata, without blocking the main process (RE-07)
+    // Get input file metadata, without blocking the main process
     const metadataResult = await getAudioMetadataAsync(inputPath);
     if (!metadataResult.success || !metadataResult.data) {
       return {

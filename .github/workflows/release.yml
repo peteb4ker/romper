@@ -11,13 +11,13 @@ on:
         required: false
         default: "manual test run"
 
-# Least privilege (RE-19): each job asks for what it needs below.
+# Least privilege: each job asks for what it needs below.
 permissions:
   contents: read
 
 jobs:
-  # Nothing is built until the tag and the code are known to be releasable
-  # (RE-17): the tag is on main and matches package.json, SonarCloud's gate
+  # Nothing is built until the tag and the code are known to be releasable:
+  # the tag is on main and matches package.json, SonarCloud's gate
   # passes, and the test suites below pass on the tagged commit.
   preflight:
     runs-on: ubuntu-latest
@@ -50,7 +50,7 @@ jobs:
           fi
           echo "$GITHUB_REF_NAME is on main and matches package.json"
 
-      # Signing used to be silently optional (RE-18): Windows v1.3.1 shipped
+      # Signing used to be silently optional: Windows v1.3.1 shipped
       # unsigned because its secrets were empty, and missing Apple secrets
       # would have skipped macOS signing too. A tag build now needs the
       # macOS secrets. Windows may ship unsigned only while the repo
@@ -58,7 +58,7 @@ jobs:
       # then say so.
       #
       # The build job gates its signing steps on these outputs, so no
-      # signing secret has to sit in a job-level environment (RE-19).
+      # signing secret has to sit in a job-level environment.
       # Manual runs sign when the secrets exist and skip signing otherwise.
       - name: Check signing is configured
         id: signing
@@ -259,7 +259,7 @@ jobs:
       contents: read
     # Signing steps gate on preflight's outputs. Secrets appear only in the
     # steps that use them, never in the job's environment, so `npm ci` and
-    # the build don't run with them (RE-19).
+    # the build don't run with them.
 
     steps:
       - name: Checkout code
@@ -395,7 +395,7 @@ jobs:
             out/Romper-darwin-arm64/Romper.app
 
       # The packaged app's smoke test and Forge's makers run third-party
-      # code; the signing inputs aren't on disk while they do (RE-19). They
+      # code; the signing inputs aren't on disk while they do. They
       # are written again for the DMG below.
       - name: Remove signing inputs — macOS
         if: always() && matrix.os == 'macos-latest'
@@ -404,7 +404,7 @@ jobs:
           rm -P "$RUNNER_TEMP/asc-api-key.json" 2>/dev/null || true
 
       # Unit and e2e tests run the unpackaged app, which skips the updater;
-      # only a packaged run shows it loads (RE-16).
+      # only a packaged run shows it loads.
       - name: Smoke-test the packaged app — macOS
         if: matrix.os == 'macos-latest'
         run: node scripts/smoke-packaged-app.mjs out/Romper-darwin-arm64/Romper.app/Contents/MacOS/romper
@@ -590,7 +590,7 @@ jobs:
           # Generate release notes using the Node.js script
           RELEASE_NOTES=$(node scripts/generate-github-release-notes.js "$TAG_NAME")
 
-          # An unsigned Windows build is only ever shipped knowingly (RE-18)
+          # An unsigned Windows build is only ever shipped knowingly
           if [ "${{ needs.preflight.outputs.windows-signed }}" = "false" ]; then
             RELEASE_NOTES="$RELEASE_NOTES
 

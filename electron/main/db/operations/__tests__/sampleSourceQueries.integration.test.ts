@@ -8,7 +8,7 @@ import { addKit } from "../kitCrudOperations.js";
 import { addSample } from "../sampleCrudOperations.js";
 import { isSourcePathReferenced } from "../sampleSourceQueries.js";
 
-describe("[Q-01] [Q-03] isSourcePathReferenced (RE-85)", () => {
+describe("[Q-01] [Q-03] isSourcePathReferenced", () => {
   let tempDir: string;
   let dbDir: string;
 

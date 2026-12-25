@@ -105,7 +105,7 @@ describe("IPC Handlers Integration Tests", () => {
       expect(result).toEqual({ success: true });
     });
 
-    test("[Q-02] refuses fields other than alias and editable (RE-22)", async () => {
+    test("[Q-02] refuses fields other than alias and editable", async () => {
       registerDbIpcHandlers(mockInMemorySettings);
       const handler = mockIpcHandlers.get("update-kit-metadata");
 

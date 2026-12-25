@@ -37,7 +37,7 @@ export const EXISTING_LOCAL_STORE_MESSAGE =
   'This folder already holds a Romper library. To use it, click "Open an Existing Library". To set up a new one, choose another folder.';
 
 /**
- * Guards the first-run setup wizard's database lifecycle (RE-10).
+ * Guards the first-run setup wizard's database lifecycle.
  *
  * Setup must never touch a local store it did not create:
  * - a target folder that already holds a store is refused before anything
@@ -52,13 +52,13 @@ export const EXISTING_LOCAL_STORE_MESSAGE =
  * retry still starts fresh because `.romperdb` is gone.
  *
  * A setup that never finished (the app quit mid-import, for example after
- * Cancel on first run) is cleaned up on quit (RE-66), so the next launch can
+ * Cancel on first run) is cleaned up on quit, so the next launch can
  * set up the same folder. The wizard marks a setup finished as soon as the
  * store is fully built, before it saves the store as the local store, so a
  * quit after that save fails keeps the store (#616). Saving the store as
  * the local store marks it finished too.
  *
- * Setup can be cancelled (RE-66): `cancelSetup` aborts the download or
+ * Setup can be cancelled: `cancelSetup` aborts the download or
  * extraction in progress, and the wizard stops between steps. Cleanup also
  * removes the kit folders this setup extracted or copied into the target
  * (only entries that weren't there before), so a retry starts clean.
@@ -115,7 +115,7 @@ export class LocalStoreSetupService {
     return { data: result, success: true };
   }
 
-  /** Stop the setup download or extraction in progress (RE-66). */
+  /** Stop the setup download or extraction in progress. */
   cancelSetup(): void {
     this.setupAbort.abort(new SetupCancelledError());
     this.setupAbort = new AbortController();
@@ -332,7 +332,7 @@ export class LocalStoreSetupService {
   }
 
   /**
-   * Import one kit folder into the store this setup is creating (RE-34).
+   * Import one kit folder into the store this setup is creating.
    *
    * The kit is added, then its folder is merged the way a rescan merges it
    * (`mergeKitScan`), all in one transaction: up to 12 samples per voice in card
@@ -372,7 +372,7 @@ export class LocalStoreSetupService {
       };
     }
 
-    // The kit, its voices and samples go in together, or not at all (RE-28)
+    // The kit, its voices and samples go in together, or not at all
     return withDbTransaction(resolved, (db) => {
       addKitTx(db, {
         bank_letter: kitName.charAt(0),
@@ -428,7 +428,7 @@ export class LocalStoreSetupService {
   }
 }
 
-/** Setup was cancelled by the user (RE-66). */
+/** Setup was cancelled by the user. */
 export class SetupCancelledError extends Error {
   constructor() {
     super("Setup cancelled");

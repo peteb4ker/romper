@@ -69,7 +69,7 @@ export function loadSettings(settingsPath: string): InMemorySettings {
     if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
       // Every saved setting, not only the paths: theme and "confirm
       // destructive actions" reset on each launch and were erased by the
-      // next write when only the paths were loaded (RE-21)
+      // next write when only the paths were loaded
       settings = normalizeSettings(parsed);
       logger.log(
         "[Settings] Loaded settings:",
@@ -129,7 +129,7 @@ export function saveWindowState(
 /**
  * Check the saved local store at startup. An invalid store is reported
  * (the renderer shows the Invalid Local Store dialog) but never forgotten:
- * it may be on a drive that isn't connected yet (RE-80).
+ * it may be on a drive that isn't connected yet.
  */
 export function validateSavedLocalStore(
   settings: InMemorySettings,
@@ -176,7 +176,7 @@ export function validateSavedLocalStore(
     if (validation.isValid) {
       logger.log("[Validation] ✓ Local store path is valid");
     } else {
-      // Keep the saved path (RE-80). The store may be on a drive that isn't
+      // Keep the saved path. The store may be on a drive that isn't
       // connected yet; forgetting it would send the user to the first-run
       // wizard. The renderer shows the Invalid Local Store dialog instead,
       // where they can try again, choose another folder or set up a new one.

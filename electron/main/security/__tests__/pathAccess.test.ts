@@ -25,7 +25,7 @@ import {
 } from "../pathAccess";
 
 // Real filesystem: traversal and symlink handling is the point of the module.
-describe("pathAccess (RE-03)", () => {
+describe("pathAccess", () => {
   let tmp: string;
   let store: string;
   let sdCard: string;
@@ -228,7 +228,7 @@ describe("pathAccess (RE-03)", () => {
       expect(await allowed(path.join(loop, "x"))).toBe(false);
     });
 
-    // RE-85: roots are canonicalised once per change, so these pin that a
+    // Roots are canonicalised once per change, so these pin that a
     // cached root never widens access, and that the target is still
     // resolved on every check
     it("[Q-03] denies a path through a store symlink re-pointed outside after a check", async () => {
@@ -329,7 +329,7 @@ describe("pathAccess (RE-03)", () => {
     });
   });
 
-  // RE-85: a check used to resolve every root and every granted file, and
+  // A check used to resolve every root and every granted file, and
   // grants pile up as kits are edited. Now a check resolves the target only.
   describe("[Q-01] cost of a check", () => {
     const GRANTS = 500;

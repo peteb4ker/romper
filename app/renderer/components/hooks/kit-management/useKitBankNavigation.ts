@@ -34,7 +34,7 @@ export function useKitBankNavigation({
   const [focusedKit, setFocusedKit] = useState<null | string>(null);
   const [bankNames, setBankNames] = useState<BankNames>({});
   // A bank with no kits the user picked in the bank index, shown in the
-  // grid so a kit can be added to it (RE-64)
+  // grid so a kit can be added to it
   const [shownEmptyBank, setShownEmptyBank] = useState<null | string>(null);
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const isProgrammaticScrollRef = useRef(false);
@@ -45,7 +45,7 @@ export function useKitBankNavigation({
 
   // Bank names come only from the banks (`get-all-banks`), never from the
   // kits: a bank with no kits, or whose kits a filter hides, has no kit to
-  // carry its name (RE-90), and one source can't disagree with itself
+  // carry its name, and one source can't disagree with itself
   // (#567). Loaded when the store opens, which is also when setup has just
   // imported its names, and again after a rename.
   const loadBankNames = useCallback(async () => {
@@ -235,8 +235,8 @@ export function useKitBankNavigation({
     setSelectedBank(bank);
   }, []);
 
-  // Handler for bank name editing. An empty name clears the bank's name
-  // (RE-23); main reports a name it can't save. No answer at all (the
+  // Handler for bank name editing. An empty name clears the bank's name;
+  // main reports a name it can't save. No answer at all (the
   // preload method is missing) isn't a save either (#543). A saved name is
   // read back from the banks, as main stored it (#567).
   const handleBankNameChange = useCallback(

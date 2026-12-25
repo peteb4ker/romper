@@ -82,7 +82,7 @@ export class KitService {
       bank_letter: kitSlot.charAt(0), // Extract bank letter from kit name
       editable: true, // User-created kits are editable by default
       locked: false,
-      modified_since_sync: true, // New since the last write (RE-35)
+      modified_since_sync: true, // New since the last write
       name: kitSlot,
       step_pattern: null,
     };

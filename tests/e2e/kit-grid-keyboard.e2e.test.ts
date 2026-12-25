@@ -14,7 +14,7 @@ import {
   extractE2EFixture,
 } from "../utils/e2e-fixture-extractor";
 
-// RE-39: the grid treated index 0 as "nothing focused", so the arrow keys
+// The grid treated index 0 as "nothing focused", so the arrow keys
 // and Enter did nothing from the first kit, where focus starts; and Up and
 // Down used a flat index while the rows are grouped by bank. The fixture
 // has A0 and B1, each in its own bank, so they sit in rows one above the

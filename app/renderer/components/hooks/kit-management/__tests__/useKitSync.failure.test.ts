@@ -5,8 +5,8 @@ import { useKitSync } from "../useKitSync";
 
 // With the real useSyncUpdate: the failure toast used to read the error
 // from the render before the write, which was always null, so a failed
-// write never showed one (RE-40)
-describe("[UC-34] [UC-36] a failed write tells the user (RE-40)", () => {
+// write never showed one
+describe("[UC-34] [UC-36] a failed write tells the user", () => {
   beforeEach(() => {
     vi.mocked(globalThis.electronAPI.readSettings).mockResolvedValue({});
   });

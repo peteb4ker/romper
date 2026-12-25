@@ -8,7 +8,7 @@ import { createSlotPlaybackStore } from "./slotPlaybackStore";
 /**
  * Playback state for the kit editor's samples, keyed by slot ("voice:slot",
  * see `slotKey`). Not by file name: two samples with the same name, in one
- * voice or two, are separate sounds (RE-45). A slot nothing has played reads
+ * voice or two, are separate sounds. A slot nothing has played reads
  * as 0 triggers, not playing.
  *
  * The state is in a per-slot store (`slotPlaybackStore`), not React state:
@@ -18,7 +18,7 @@ import { createSlotPlaybackStore } from "./slotPlaybackStore";
  * Nothing here resets when the kit's samples are reloaded. It used to: every
  * step, condition, mode, volume or alias edit reloads the kit, and the reset
  * cleared "playing" while samples still sounded, so the next trigger on that
- * voice didn't choke them (RE-13).
+ * voice didn't choke them.
  */
 export function useKitPlayback() {
   // Nothing reports a playback error yet. A trigger used to clear it, which

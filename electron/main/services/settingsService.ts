@@ -33,7 +33,7 @@ export class SettingsService {
   /**
    * Write a setting value to both memory and persistent storage. The whole
    * file is rewritten, keeping every other setting, through a temporary file
-   * and a rename (RE-21). Memory changes only once the file is saved.
+   * and a rename. Memory changes only once the file is saved.
    */
   writeSetting(
     inMemorySettings: InMemorySettings,

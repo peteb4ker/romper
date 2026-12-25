@@ -59,7 +59,7 @@ describe("KitGrid", () => {
     expect(screen.getByTestId("kit-item-BKit3")).toBeInTheDocument();
   });
 
-  // RE-48: the grid held listbox options, which can't contain buttons
+  // The grid held listbox options, which can't contain buttons
   it("[Q-06] is a grid of rows and cells", () => {
     render(<KitGrid {...baseProps} />);
 
@@ -72,7 +72,7 @@ describe("KitGrid", () => {
     expect(header.closest('[role="row"]')).not.toBeNull();
   });
 
-  describe("[UC-14] creating a kit where there are none (RE-64)", () => {
+  describe("[UC-14] creating a kit where there are none", () => {
     it("shows the hint and an add-kit card for bank A in an empty library", () => {
       const onCreateKitInBank = vi.fn();
       render(

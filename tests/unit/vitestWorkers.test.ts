@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { testWorkerCount } from "../../vitest.workers";
 
-// RE-58: a fixed 10 workers timed out whenever the machine was busy
+// A fixed 10 workers timed out whenever the machine was busy
 describe("testWorkerCount", () => {
   // `override` defaults to ROMPER_TEST_WORKERS, so an undefined argument
   // reads the shell's value. Clear it, or the no-override cases fail for

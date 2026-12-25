@@ -26,7 +26,7 @@ interface RemoveMissingSamplesButtonProps {
  * docs/developer/store-check.md), in the Library check and the kit
  * editor's missing-files notice. It asks first in a popover that names the
  * kit and the count, as a sample delete does, unless "Confirm destructive
- * actions" is off (RE-44).
+ * actions" is off.
  *
  * The popover isn't portalled, unlike `ActionPopover`: inside the Library
  * check it must stay in the dialog, so Tab stays in the dialog and Escape

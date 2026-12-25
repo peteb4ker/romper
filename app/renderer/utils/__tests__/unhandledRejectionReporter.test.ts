@@ -12,7 +12,7 @@ function rejection(reason: unknown) {
   return event;
 }
 
-describe("[UC-36] reporting a promise nobody caught (RE-92)", () => {
+describe("[UC-36] reporting a promise nobody caught", () => {
   let consoleError: ReturnType<typeof vi.spyOn>;
   let remove: (() => void) | undefined;
 

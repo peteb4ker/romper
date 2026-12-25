@@ -60,7 +60,7 @@ interface KitVoicePanelsProps {
   isEditable?: boolean; // Used directly in KitVoicePanel
   kit: KitWithRelations | null; // Used by useKitVoicePanels hook
   kitName: string; // Used by useKitVoicePanels hook
-  /** Shows a gain main saved, and the kit as modified, without a reload (RE-35, #452) */
+  /** Shows a gain main saved, and the kit as modified, without a reload (#452) */
   onGainSaved?: (
     kitName: string,
     voiceNumber: number,
@@ -72,7 +72,7 @@ interface KitVoicePanelsProps {
    * it, or else read again (#452)
    */
   onKitUpdated?: (edited?: KitEdit) => Promise<void>;
-  onMessage?: (text: string, type?: string, duration?: number) => void; // Refused links and drops (RE-40)
+  onMessage?: (text: string, type?: string, duration?: number) => void; // Refused links and drops
   onPlay: (voice: number, slot: number) => void; // Used by useKitVoicePanels hook
   /**
    * Rescans the kit: the missing-files notice offers it (#821), so a file
@@ -114,13 +114,13 @@ interface KitVoicePanelsProps {
   slotPlayback: SlotPlaybackStore;
 }
 
-/** Main refused a link or unlink; its message says why (#541, RE-71) */
+/** Main refused a link or unlink; its message says why (#541) */
 class StereoRefusal extends Error {}
 
 /**
  * A kit's sample details (gain, WAV header) per slot, keyed by slotKey(voice,
  * slot), from the kit's sample rows. Not by file name: two slots can hold
- * files with the same name, and each has its own gain (RE-45).
+ * files with the same name, and each has its own gain.
  */
 function sampleMetadataOf(rows: Sample[]): { [slotKey: string]: SampleData } {
   const metadata: { [slotKey: string]: SampleData } = {};
@@ -202,7 +202,7 @@ const KitVoicePanels: React.FC<KitVoicePanelsProps> = (props) => {
   }, [loadedMetadata, kitGainEdits]);
   const gainsUnknown = !loadedMetadata;
   const gainsUnreadable = !loadedMetadata;
-  // Gain saves; reset when the kit's rows are reloaded from main (RE-91)
+  // Gain saves; reset when the kit's rows are reloaded from main
   const { reset: resetGainSaves, save: saveGain } = useSettingSave<
     string,
     number
@@ -287,7 +287,7 @@ const KitVoicePanels: React.FC<KitVoicePanelsProps> = (props) => {
   }, [sampleMetadata, hookProps.kitName]);
 
   // Writes a voice's stereo setting; a refusal from main fails the link or
-  // unlink, so the user hears about it (RE-40). So does no answer at all,
+  // unlink, so the user hears about it. So does no answer at all,
   // when the preload method or electronAPI is missing (#543); that isn't a
   // refusal, so it gets the general message.
   // Resolves to the kit as the change left it, when main returns it (#452)
@@ -593,11 +593,11 @@ const KitVoicePanels: React.FC<KitVoicePanelsProps> = (props) => {
   }, [kitRows, checkSampleFilesOnce]);
 
   // Each step of a knob's turn goes on screen at once, so SampleWaveform
-  // plays it from the next trigger; the turn is saved once it ends (RE-88).
-  // Main marks the kit modified with the gain (RE-35); the saved gain and
+  // plays it from the next trigger; the turn is saved once it ends.
+  // Main marks the kit modified with the gain; the saved gain and
   // the flag go into the loaded kit, so its card and its rows show them
   // without a reload (#452). If main doesn't save it, the knob goes back
-  // and a message says so (RE-91).
+  // and a message says so.
   const { onGainSaved, onMessage } = props;
   // The kit on screen, so a gain that fails after you step to another kit
   // isn't put back on the new kit's slot (#565)
@@ -844,7 +844,7 @@ const KitVoicePanels: React.FC<KitVoicePanelsProps> = (props) => {
               voice < 4 &&
               stereoHandling.getVoiceLinkingStatus(voice + 1, voiceData)
                 .isLinked;
-            // Linking is an edit (RE-71): no link control on a read-only kit
+            // Linking is an edit: no link control on a read-only kit
             const showChainIcon =
               Boolean(props.isEditable) &&
               voice < 4 &&

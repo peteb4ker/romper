@@ -216,7 +216,7 @@ describe("KitHeader", () => {
       />,
     );
     const input = screen.getByDisplayValue("Edit Alias");
-    // [Q-06] RE-48: the field had no label
+    // [Q-06] The field had no label
     expect(screen.getByRole("textbox", { name: "Kit name" })).toBe(input);
     fireEvent.change(input, { target: { value: "New Alias" } });
     expect(setKitAliasInput).toHaveBeenCalledWith("New Alias");

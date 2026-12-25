@@ -2,7 +2,7 @@
  * True when Cmd, Ctrl or Alt is held. Single-key shortcuts (bank letters,
  * the favorite key, kit navigation, the sequencer toggle) ignore these
  * presses, so menu accelerators such as Cmd+, and system combinations such
- * as Ctrl+A don't also trigger them (RE-38).
+ * as Ctrl+A don't also trigger them.
  */
 export function hasCommandModifier(
   e: Pick<KeyboardEvent, "altKey" | "ctrlKey" | "metaKey">,

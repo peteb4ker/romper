@@ -305,7 +305,7 @@ export async function extractZipEntries(
     });
 
     // Cancelling setup stops the extraction and tears down open writes; the
-    // promise still waits for them to close before it rejects (RE-66)
+    // promise still waits for them to close before it rejects
     function onAbort() {
       fail(signal?.reason ?? new Error("Extraction cancelled"));
     }

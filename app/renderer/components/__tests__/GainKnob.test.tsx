@@ -251,7 +251,7 @@ describe("[UC-24] GainKnob", () => {
     });
   });
 
-  // RE-48: the knob had no keyboard support
+  // The knob had no keyboard support
   describe("[Q-06] keyboard", () => {
     it("is in the tab order unless disabled", () => {
       const { rerender } = render(<GainKnob {...defaultProps} />);
@@ -335,8 +335,8 @@ describe("[UC-24] GainKnob", () => {
     });
   });
 
-  // RE-88: every wheel notch and mouse move used to be saved
-  describe("[Q-01] saves once per turn (RE-88)", () => {
+  // Every wheel notch and mouse move used to be saved
+  describe("[Q-01] saves once per turn", () => {
     /** A knob whose parent shows each step, as KitVoicePanels does */
     function Knob({
       onCommit,

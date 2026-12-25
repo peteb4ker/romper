@@ -33,8 +33,8 @@ import { createTempStore, removeTempStore } from "./support/tempStore.js";
 
 // "Modified since sync" means the next write will change this kit on the
 // card (#566). Every edit that changes what the write puts there sets it,
-// edits the card never sees don't, and a completed write clears it again
-// (RE-35). One test per writer.
+// edits the card never sees don't, and a completed write clears it again.
+// One test per writer.
 
 /** A short 16-bit mono WAV */
 function wav(): Buffer {
@@ -301,7 +301,7 @@ describe("[UC-11] Edits the next write puts on the card mark a kit modified (#56
     expect(updateBank(dbDir, "A", { artist: "Autechre" }).success).toBe(true);
     expect([modified("A0"), modified("A1")]).toEqual([false, false]);
 
-    // Clearing the name takes its file off the card (RE-23)
+    // Clearing the name takes its file off the card
     expect(updateBank(dbDir, "A", { artist: null }).success).toBe(true);
     expect([modified("A0"), modified("A1")]).toEqual([true, true]);
   });

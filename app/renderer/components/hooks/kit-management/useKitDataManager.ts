@@ -59,7 +59,7 @@ interface UseKitDataManagerReturn {
   loadKitsData: (scrollToKit?: string) => Promise<void>;
   /**
    * Shows a sample gain main has saved, and the kit as modified since the
-   * last write (main flags it with the gain, RE-35), on the loaded kit
+   * last write (main flags it with the gain), on the loaded kit
    */
   markGainSaved: (
     kitName: string,
@@ -527,7 +527,7 @@ export function useKitDataManager({
   );
 
   // Show a gain main has saved in the kit's sample row, and the kit as
-  // modified since the last write, which main flagged with it (RE-35). The
+  // modified since the last write, which main flagged with it. The
   // kit's rows then stay what main holds, so the voice panels read the
   // gains from them instead of asking main again (#452). Leaves state alone
   // when both already show, so nothing re-renders.

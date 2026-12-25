@@ -144,7 +144,7 @@ describe("[UC-07] useKitGridKeyboard", () => {
     });
   });
 
-  // RE-39: index 0 was treated as "nothing focused", so the keys did
+  // Index 0 was treated as "nothing focused", so the keys did
   // nothing from the first kit, which is where focus starts
   describe("from the first kit", () => {
     it("Right moves to the second kit", () => {
@@ -275,7 +275,7 @@ describe("[UC-07] useKitGridKeyboard", () => {
       expect(mockOnBankFocus).toHaveBeenCalledWith("C");
     });
 
-    // RE-38: Cmd+A and the like belong to the system, not the bank jump
+    // Cmd+A and the like belong to the system, not the bank jump
     it.each(["metaKey", "ctrlKey", "altKey"])(
       "ignores a letter with %s held",
       (modifier) => {

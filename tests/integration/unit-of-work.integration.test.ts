@@ -1,6 +1,6 @@
 /**
- * One connection per store (RE-81) and multi-step writes as one unit of
- * work (RE-28).
+ * One connection per store and multi-step writes as one unit of
+ * work.
  *
  * The connection tests count better-sqlite3 constructions with a counting
  * subclass of the real driver. The fault-injection tests make one step of
@@ -135,7 +135,7 @@ afterEach(() => {
   removeTempStore(work);
 });
 
-describe("[Q-01] [Q-02] one connection per store (RE-81)", () => {
+describe("[Q-01] [Q-02] one connection per store", () => {
   it("opens the store once for a run of reads and edits", () => {
     closeAllDbConnections();
 
@@ -192,7 +192,7 @@ describe("[Q-01] [Q-02] one connection per store (RE-81)", () => {
   });
 });
 
-describe("[Q-02] a failure partway through a change saves none of it (RE-28)", () => {
+describe("[Q-02] a failure partway through a change saves none of it", () => {
   it("creating a kit: no kit without its voices", () => {
     injectFault(dbDir, "no_voices", "BEFORE INSERT ON voices");
 

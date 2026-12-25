@@ -464,7 +464,7 @@ describe("[Q-01] performance budgets: main-process operations", () => {
     SLOW_RUNNER_MS,
   );
   it(
-    "[UC-34] planning a sync lets other work run while it reads the files (RE-82)",
+    "[UC-34] planning a sync lets other work run while it reads the files",
     async () => {
       // Load anything planning imports lazily, outside the measured call
       await invoke("generateSyncChangeSummary", card);

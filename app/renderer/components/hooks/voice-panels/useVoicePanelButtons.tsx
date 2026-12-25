@@ -61,7 +61,7 @@ export function useVoicePanelButtons({
   );
 
   // Helper function to render delete button. It asks first when "Confirm
-  // destructive actions" is on (RE-44).
+  // destructive actions" is on.
   const renderDeleteButton = React.useCallback(
     (slotNumber: number, sampleName?: string) => (
       <SampleDeleteButton

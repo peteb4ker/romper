@@ -217,7 +217,7 @@ describe("registerIpcHandlers", () => {
     },
   );
 
-  it("[Q-02] closes the old store's database when the local store changes (RE-81)", async () => {
+  it("[Q-02] closes the old store's database when the local store changes", async () => {
     const { settingsService } = await import("../services/settingsService.js");
     const { closeAllDbConnections } =
       await import("../db/utils/dbConnections.js");
@@ -730,7 +730,7 @@ describe("registerIpcHandlers", () => {
     });
   });
 
-  it("cleanup-partial-init goes through the setup guard with the configured store (RE-10)", async () => {
+  it("cleanup-partial-init goes through the setup guard with the configured store", async () => {
     const { localStoreSetupService } =
       await import("../services/localStoreSetupService.js");
     const { registerIpcHandlers } = await import("../ipcHandlers");
@@ -766,7 +766,7 @@ describe("registerIpcHandlers", () => {
   });
 });
 
-describe("registerIpcHandlers - path authorization (RE-03)", () => {
+describe("registerIpcHandlers - path authorization", () => {
   async function setup(settings: Record<string, unknown> = {}) {
     const { registerIpcHandlers } = await import("../ipcHandlers");
     registerIpcHandlers(settings as never);
@@ -1033,7 +1033,7 @@ describe("registerIpcHandlers - path authorization (RE-03)", () => {
     expect(settingsService.writeSetting).toHaveBeenCalledTimes(5);
   });
 
-  it("saving the local store marks its setup finished (RE-66)", async () => {
+  it("saving the local store marks its setup finished", async () => {
     const { localStoreSetupService } =
       await import("../services/localStoreSetupService.js");
     await setup();

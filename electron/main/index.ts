@@ -46,8 +46,8 @@ logger.log("[Romper Electron] Main process entrypoint loaded");
 let inMemorySettings: InMemorySettings = createSettings();
 
 const rendererDir = path.resolve(__dirname, "../../renderer");
-// The app's own page: the only place the window may navigate to (RE-02) and
-// the only page IPC is accepted from (RE-03). A packaged build always gets
+// The app's own page: the only place the window may navigate to and
+// the only page IPC is accepted from. A packaged build always gets
 // its bundled page, whatever NODE_ENV or VITE_DEV_SERVER_PORT say, served
 // from its own scheme rather than file:// (GHSA-378q-8jmr-34x8).
 // `app.isPackaged` is readable before `ready`, so this is computed once here.
@@ -188,7 +188,7 @@ function getWindowStatePath(): string {
 }
 
 /**
- * Apply Electron navigation hardening to a window's web contents (RE-02):
+ * Apply Electron navigation hardening to a window's web contents:
  * - Deny all `window.open` / target=_blank popups, sending links Romper makes
  *   (`isAllowedExternalUrl`) to the user's browser instead of opening an
  *   in-app window. Any other URL is logged and dropped (GHSA-378q-8jmr-34x8).
@@ -252,7 +252,7 @@ app.setName("Romper");
 
 // ROMPER_USER_DATA_DIR moves settings, window state and Chromium's profile
 // to another folder. The e2e suite sets it so test runs never touch the
-// installed app's settings, which share the "Romper" folder (RE-68). It has
+// installed app's settings, which share the "Romper" folder. It has
 // to be set before the app is ready.
 const userDataOverride = process.env.ROMPER_USER_DATA_DIR;
 if (userDataOverride) {
@@ -340,8 +340,8 @@ function showExistingWindow(): void {
 }
 
 // A setup that never finished (Cancel on first run quits mid-import) must not
-// leave a half-built store that makes the next launch refuse the folder
-// (RE-66). Synchronous, so it completes before the process exits.
+// leave a half-built store that makes the next launch refuse the folder.
+// Synchronous, so it completes before the process exits.
 app.on("will-quit", () => {
   // A second copy opened nothing, and the first is still using the store
   if (!isOnlyInstance) return;
@@ -357,7 +357,7 @@ app.on("will-quit", () => {
   }
   // No store check step may touch the database as it closes (#812)
   storeCheckService.cancel();
-  // Closing checkpoints the write-ahead log into the database file (RE-81)
+  // Closing checkpoints the write-ahead log into the database file
   closeAllDbConnections();
 });
 

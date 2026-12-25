@@ -139,7 +139,7 @@ describe("useKitBrowser", () => {
     expect(result.current.kits).toEqual([]);
   });
 
-  it("[UC-11] reloads the kits after a bank rename, so the kits main marked show as modified (RE-35)", async () => {
+  it("[UC-11] reloads the kits after a bank rename, so the kits main marked show as modified", async () => {
     const onRefreshKits = vi.fn();
     const { result } = renderHook(() =>
       useKitBrowser({ ...defaultProps, onRefreshKits }),

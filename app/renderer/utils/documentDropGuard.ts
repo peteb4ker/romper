@@ -1,6 +1,6 @@
 /**
  * Stop the browser's default drag-and-drop behavior for drops that no app
- * drop zone handled (RE-02).
+ * drop zone handled.
  *
  * Chromium's default for a file dropped outside a drop target is to navigate
  * the window to that file. The main process blocks the navigation too, but

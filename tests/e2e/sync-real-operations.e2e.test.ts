@@ -32,7 +32,7 @@ test.describe("[UC-34] Sync Real Operations E2E Tests", () => {
             /\[RampleSave\] Before the write: Couldn't read the card's _save folder/,
           sources: ["main-stderr"],
         },
-      "the RE-09 test deletes a sample's source file before writing": {
+      "the missing-source test deletes a sample's source file before writing": {
         pattern: /Source file not found: .*1_kick\.wav/,
         sources: ["main-stdout", "ui"],
       },
@@ -170,7 +170,7 @@ test.describe("[UC-34] Sync Real Operations E2E Tests", () => {
       await writeComplete.waitFor({ state: "visible", timeout: 15000 });
       console.log("[E2E Sync Test] Sync completed successfully");
 
-      // The card uses the layout the Rample reads (RE-06): kit folders at
+      // The card uses the layout the Rample reads: kit folders at
       // the root, samples directly inside, named <voice>-<slot> <name>.wav
       const sdCardContents = await fs.readdir(tempSdCardDir);
       expect(sdCardContents.sort()).toEqual(["A0", "B1"]);
@@ -220,7 +220,7 @@ test.describe("[UC-34] Sync Real Operations E2E Tests", () => {
       );
     });
 
-    test("removes what the store no longer has from the card, and keeps the Rample's own files (RE-05)", async () => {
+    test("removes what the store no longer has from the card, and keeps the Rample's own files", async () => {
       // A previously-written card: a sample and a kit the store no longer
       // has, and the settings the Rample saved itself
       await createExistingFilesOnSdCard();
@@ -313,7 +313,7 @@ test.describe("[UC-34] Sync Real Operations E2E Tests", () => {
       await expect(window.locator('[data-testid="kit-grid"]')).toBeVisible();
     });
 
-    test("lists a missing sample and writes the rest only after the user agrees to skip it (RE-09)", async () => {
+    test("lists a missing sample and writes the rest only after the user agrees to skip it", async () => {
       await fs.remove(path.join(testEnv.localStorePath, "A0", "1_kick.wav"));
 
       await window.waitForSelector('[data-testid="kit-grid"]', {

@@ -8,11 +8,11 @@ type VoiceStereoModes = SyncPlanData["voices"];
 /**
  * Mark files for mono conversion: a file with more than one channel on a
  * voice that isn't linked as stereo is mixed down to mono when it's written
- * (RE-29, #537 rule 1). Stereo is a voice setting (`voices.stereo_mode`,
+ * (#537 rule 1). Stereo is a voice setting (`voices.stereo_mode`,
  * with the links the write makes automatically); the file's own channel
  * count only says whether there is anything to mix. The decision is the
  * shared rule's (`planConversion`, #576), the one the format badge shows.
- * The voices come from the plan's one load, not a query per kit (RE-82).
+ * The voices come from the plan's one load, not a query per kit.
  */
 export function annotateMonoConversion(
   allFiles: SyncFileOperation[],

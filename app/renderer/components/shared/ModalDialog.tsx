@@ -3,7 +3,7 @@ import React, { useEffect, useId, useRef } from "react";
 import { useLatestRef } from "../hooks/shared/useLatestRef";
 
 /**
- * Every modal in Romper renders through this wrapper (Q-06, RE-48). It
+ * Every modal in Romper renders through this wrapper (Q-06). It
  * gives the panel `role="dialog"` and `aria-modal="true"` with a label, keeps
  * Tab and Shift+Tab inside it, closes on Escape when the dialog can be
  * dismissed, and returns focus to where it was when the dialog closes.

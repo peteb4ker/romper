@@ -35,7 +35,7 @@ interface KitVoicePanelProps {
   linkedWith?: number;
   onGainChange?: SlotGainChange;
   onGainCommit?: SlotGainCommit;
-  // Tells the user about files a drop didn't add (RE-40)
+  // Tells the user about files a drop didn't add
   onMessage?: (text: string, type?: string, duration?: number) => void;
   onPlay: (voice: number, slot: number) => void;
   // New props for drag-and-drop sample assignment (Task 5.2.2)

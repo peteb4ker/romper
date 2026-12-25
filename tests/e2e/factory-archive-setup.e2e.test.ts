@@ -95,7 +95,7 @@ test.describe("[UC-02] [UC-12] Set up from the factory archive", () => {
       }),
       timeout: 30000,
     });
-    // The typed target path makes main ask the user to approve it (RE-03)
+    // The typed target path makes main ask the user to approve it
     await approveLocalStorePrompts(electronApp);
     const window = await electronApp.firstWindow();
 

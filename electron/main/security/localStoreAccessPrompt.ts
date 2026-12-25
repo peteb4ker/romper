@@ -19,8 +19,8 @@ export interface LocalStoreAccessResult {
 }
 
 /**
- * Let the setup wizard use a folder the user typed rather than picked
- * (RE-03). Folders already inside an allowed root pass straight through.
+ * Let the setup wizard use a folder the user typed rather than picked.
+ * Folders already inside an allowed root pass straight through.
  * Anything else needs the user's OK in a native prompt owned by main, which
  * shows the full canonical path; the renderer can ask for the prompt but can't answer
  * it. The filesystem root, the home folder and the folders above it are

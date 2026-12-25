@@ -1,6 +1,6 @@
 /**
  * Where the app's own renderer page lives, which decides which navigations
- * the main window may make (RE-02) and which page IPC is accepted from.
+ * the main window may make and which page IPC is accepted from.
  *
  * - `dev`: the renderer is served by the Vite dev server, so any URL on that
  *   exact origin (scheme + host + port) is the app.

@@ -121,7 +121,7 @@ async function runWizardTest(
     return win;
   });
 
-  // The typed target path below makes main ask the user to approve it (RE-03)
+  // The typed target path below makes main ask the user to approve it
   await approveLocalStorePrompts(electronApp);
 
   // Restore renderer log listener
@@ -261,7 +261,7 @@ test.describe("Local Store Wizard E2E", () => {
     await fs.remove(tempDir).catch(() => {});
   });
 
-  // RE-67: setup is checked by what it imported, not by the database
+  // Setup is checked by what it imported, not by the database
   // existing: every kit, every sample in its voice and slot, each file
   // byte for byte, the stereo pair linked and the bank named.
 

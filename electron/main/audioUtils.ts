@@ -63,7 +63,7 @@ export function getAudioMetadata(filePath: string): DbResult<AudioMetadata> {
 /**
  * {@link getAudioMetadata} without blocking the main thread: the file is
  * opened, sized and read with fs.promises. Sync planning reads every
- * sample's header with it (RE-82).
+ * sample's header with it.
  */
 export async function getAudioMetadataAsync(
   filePath: string,
@@ -156,7 +156,7 @@ export function validateSampleFormat(
 
 /**
  * {@link validateSampleFormat}, reading the header without blocking the
- * main thread (RE-82)
+ * main thread
  */
 export async function validateSampleFormatAsync(
   filePath: string,

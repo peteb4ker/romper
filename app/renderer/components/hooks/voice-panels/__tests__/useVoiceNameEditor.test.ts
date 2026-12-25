@@ -185,7 +185,7 @@ describe("[UC-27] useVoiceNameEditor", () => {
     expect(result.current.editValue).toBe("Updated Voice");
   });
 
-  describe("[UC-36] a name that isn't saved (RE-91)", () => {
+  describe("[UC-36] a name that isn't saved", () => {
     it("drops the unsaved name from the next edit", async () => {
       const onSaveVoiceName = vi.fn().mockResolvedValue(false);
       const { result } = renderHook(() =>

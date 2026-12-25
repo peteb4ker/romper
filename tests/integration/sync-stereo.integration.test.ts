@@ -18,7 +18,7 @@ import { syncService } from "../../electron/main/services/syncService.js";
 import { createStoreDb } from "./support/storeDb.js";
 import { createTempStore, removeTempStore } from "./support/tempStore.js";
 
-// RE-29: stereo is a voice setting. A stereo file on a voice linked as stereo
+// Stereo is a voice setting. A stereo file on a voice linked as stereo
 // is written as it is; on a voice that isn't linked, it's mixed to mono.
 // Samples carry no stereo flag of their own.
 
@@ -57,7 +57,7 @@ function constantWav(values: number[]): Buffer {
   return Buffer.concat([header, data]);
 }
 
-describe("[UC-28] [UC-34] Writing stereo files to the card (RE-29)", () => {
+describe("[UC-28] [UC-34] Writing stereo files to the card", () => {
   let tempDir: string;
   let dbDir: string;
   let sdCardPath: string;

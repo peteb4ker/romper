@@ -6,8 +6,8 @@
  * every sample each time, so writing an unchanged store to a full card
  * took minutes. Now a file the card already holds byte for byte is left
  * alone. These budgets pin how many files a write puts on the card, and
- * the synchronous fs calls that would hold the main thread while it runs
- * (RE-07). Counts are deterministic, so they're checked on every PR;
+ * the synchronous fs calls that would hold the main thread while it runs.
+ * Counts are deterministic, so they're checked on every PR;
  * timings aren't.
  *
  * The store mixes what a real one holds: factory-style 16-bit 44.1 kHz

@@ -18,7 +18,7 @@ import {
   rememberKitSampleSources,
 } from "../sampleSourceAccess";
 
-describe("sampleSourceAccess (RE-03)", () => {
+describe("sampleSourceAccess", () => {
   let tmp: string;
   let store: string;
   let library: string;

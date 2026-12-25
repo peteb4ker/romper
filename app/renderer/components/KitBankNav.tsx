@@ -7,7 +7,7 @@ interface KitBankNavProps {
   kits: KitWithRelations[];
   onBankClick: (bank: string) => void;
   // When set, banks with no kits stay clickable so a kit can be added to
-  // them (RE-64); otherwise they're disabled
+  // them; otherwise they're disabled
   onEmptyBankClick?: (bank: string) => void;
   selectedBank?: string;
 }

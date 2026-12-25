@@ -16,7 +16,7 @@ import {
 } from "../utils/e2e-fixture-extractor";
 
 /**
- * RE-80: a local store on a drive that isn't connected at launch is kept,
+ * A local store on a drive that isn't connected at launch is kept,
  * not forgotten. Romper shows the Invalid Local Store dialog (not the
  * first-run wizard), and Try Again opens the store once the drive is back.
  * The test stands in for the drive by moving the fixture store away and

@@ -1,5 +1,5 @@
 /**
- * Move between kits (RE-27) as a single unit of work.
+ * Move between kits as a single unit of work.
  *
  * It runs through the real services on a real store. Fault injection uses
  * a SQLite trigger (RAISE(ABORT)) on the kit's modified flag, which the
@@ -132,7 +132,7 @@ afterEach(() => {
   removeTempStore(work);
 });
 
-describe("[UC-22] [Q-02] moving a sample to another kit is one transaction (RE-27)", () => {
+describe("[UC-22] [Q-02] moving a sample to another kit is one transaction", () => {
   const move = (toSlot: number, toVoice = 1, fromSlot = 1) =>
     sampleService.moveSampleBetweenKits(settings, {
       fromKit: "A0",

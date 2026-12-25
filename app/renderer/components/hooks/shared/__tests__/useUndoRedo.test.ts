@@ -251,7 +251,7 @@ describe("[UC-26] useUndoRedo - Basic Tests", () => {
 
   describe("[Q-02] Move undo restores the voice exactly", () => {
     it("move 1.12→1.9 then undo puts all twelve rows back, gain included, in one call", async () => {
-      // Voice 1 before the move: full rows, as undo keeps them (RE-86)
+      // Voice 1 before the move: full rows, as undo keeps them
       const voicesBefore: VoiceSnapshot[] = [
         {
           samples: Array.from({ length: 12 }, (_, slot) => ({

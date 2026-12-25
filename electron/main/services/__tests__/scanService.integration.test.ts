@@ -170,7 +170,7 @@ describe("ScanService Integration Tests", () => {
       expect(samplesResult.data).toHaveLength(4);
     });
 
-    it("keeps existing samples and their user data, adding only new files (RE-04)", async () => {
+    it("keeps existing samples and their user data, adding only new files", async () => {
       addKit(TEST_DB_PATH, {
         alias: "Factory Kit",
         bank_letter: "A",

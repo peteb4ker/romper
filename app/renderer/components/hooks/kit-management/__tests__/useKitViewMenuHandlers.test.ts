@@ -26,7 +26,7 @@ describe("useKitViewMenuHandlers", () => {
     expect(handlers.onPreferences).toBeInstanceOf(Function);
   });
 
-  describe("[UC-26] Edit > Undo and Redo (RE-65)", () => {
+  describe("[UC-26] Edit > Undo and Redo", () => {
     const onUndo = vi.fn();
     const onRedo = vi.fn();
     const execCommand = vi.fn();

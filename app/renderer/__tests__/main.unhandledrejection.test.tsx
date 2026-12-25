@@ -19,8 +19,8 @@ vi.mock("react-dom/client", () => {
   return { createRoot, default: { createRoot } };
 });
 
-// The window-level handler is wired to the app's toast stack (RE-92)
-describe("[UC-36] a promise nobody caught reaches the message stack (RE-92)", () => {
+// The window-level handler is wired to the app's toast stack
+describe("[UC-36] a promise nobody caught reaches the message stack", () => {
   it("shows an error message", async () => {
     const consoleError = vi
       .spyOn(console, "error")

@@ -172,7 +172,7 @@ describe("useStereoHandling", () => {
       expect(mockOnVoiceUpdate).not.toHaveBeenCalled();
     });
 
-    it("[UC-28] unlinks a voice that holds 2-channel files (RE-69)", async () => {
+    it("[UC-28] unlinks a voice that holds 2-channel files", async () => {
       const { result } = renderHook(() => useStereoHandling());
       const stereoVoices = [
         { ...mockVoices[0], stereo_mode: true },
@@ -181,7 +181,7 @@ describe("useStereoHandling", () => {
       const mockOnVoiceUpdate = vi.fn().mockResolvedValue(undefined);
 
       // Stereo is a voice setting: the voice's 2-channel files don't block
-      // the unlink; the next write mixes them to mono (RE-29)
+      // the unlink; the next write mixes them to mono
       const opResult = await result.current.unlinkVoices(
         1,
         stereoVoices,

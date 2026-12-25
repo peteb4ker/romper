@@ -33,7 +33,7 @@ export class SampleValidator {
     }
 
     // A file Romper can't read as an uncompressed PCM or float WAV can't be
-    // written to the card, so it's refused here rather than at sync (RE-08).
+    // written to the card, so it's refused here rather than at sync.
     // Bit depth, rate and channel mismatches are fine: sync converts them.
     // The stat comes first, so a file changing meanwhile reads as changed
     // at the next check (#793)
@@ -59,7 +59,7 @@ export class SampleValidator {
     voiceNumber: number,
     slotNumber: number,
   ): { error?: string; isValid: boolean } {
-    // Validate voice number (1-4). NaN and fractions fail too (RE-25).
+    // Validate voice number (1-4). NaN and fractions fail too.
     if (!Number.isInteger(voiceNumber) || voiceNumber < 1 || voiceNumber > 4) {
       return { error: "Voice number must be between 1 and 4", isValid: false };
     }
@@ -78,7 +78,7 @@ export class SampleValidator {
   /**
    * Refuse samples on the right channel of a linked stereo pair. Stereo is a
    * voice setting (`voices.stereo_mode`): while voice N is linked, voice N+1
-   * is hidden and holds no samples of its own, as linking requires (RE-69).
+   * is hidden and holds no samples of its own, as linking requires.
    */
   validateVoiceNotLinkedPartner(
     dbPath: string,

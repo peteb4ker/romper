@@ -31,7 +31,7 @@ export interface UseLocalStoreWizardFileOpsOptions {
   }) => Promise<void>;
   setError: (error: null | string) => void;
   setWizardState: (patch: Partial<LocalStoreWizardState>) => void;
-  /** Throws once the user has cancelled setup (RE-66) */
+  /** Throws once the user has cancelled setup */
   throwIfCancelled?: () => void;
 }
 
@@ -178,7 +178,7 @@ export function useLocalStoreWizardFileOps({
         // Main says why it failed. Only a network failure is worth another
         // 313 MiB download: a checksum mismatch, a damaged archive or a full
         // disk would fail the same way again, so show main's reason now
-        // instead of retrying behind a generic network error (RE-77).
+        // instead of retrying behind a generic network error.
         const reason =
           result?.error ?? "The factory samples couldn't be installed.";
         if (!result?.retryable) throw new Error(reason);

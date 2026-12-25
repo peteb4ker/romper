@@ -1,8 +1,8 @@
 import type { KitMetadataUpdates } from "@romper/shared/electronApi.js";
 
 /**
- * The kit fields the renderer may change through `update-kit-metadata`
- * (RE-22). Everything else on a kit has its own channel (BPM, patterns,
+ * The kit fields the renderer may change through `update-kit-metadata`.
+ * Everything else on a kit has its own channel (BPM, patterns,
  * slicer) or belongs to main (name, bank, lock, sync state), so an object
  * naming any other field is refused rather than written.
  */

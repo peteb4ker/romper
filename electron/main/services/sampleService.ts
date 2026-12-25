@@ -116,7 +116,7 @@ export class SampleService {
   }
 
   /**
-   * Put a kit's voices back as an undo snapshot had them (RE-86)
+   * Put a kit's voices back as an undo snapshot had them
    */
   restoreVoices(
     inMemorySettings: Record<string, unknown>,

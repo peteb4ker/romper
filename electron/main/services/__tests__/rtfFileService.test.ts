@@ -213,7 +213,7 @@ describe("[UC-12] [UC-34] rtfFileService", () => {
     });
   });
 
-  describe("validation (RE-23)", () => {
+  describe("validation", () => {
     it.each([
       "AC/DC",
       "..\\up",

@@ -1,6 +1,6 @@
 /**
  * The values Romper accepts for kit and voice settings. Main refuses
- * anything outside them (RE-25), so a glitch in the renderer can't save a
+ * anything outside them, so a glitch in the renderer can't save a
  * setting outside them.
  *
  * The BPM, swing, voice volume, sample gain and sample mode ranges are Romper's

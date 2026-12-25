@@ -12,10 +12,10 @@ import { syncService } from "../../electron/main/services/syncService.js";
 import { createStoreDb } from "./support/storeDb.js";
 import { createTempStore, removeTempStore } from "./support/tempStore.js";
 
-// RE-76: a library with nothing left to copy can still be written, so the
+// A library with nothing left to copy can still be written, so the
 // card is cleared of the kits and bank names the library no longer has.
 
-describe("[UC-34] Writing a library with nothing to copy (RE-76)", () => {
+describe("[UC-34] Writing a library with nothing to copy", () => {
   let tempDir: string;
   let sdCardPath: string;
   let settings: { localStorePath: string };

@@ -13,7 +13,7 @@ import { syncService } from "../../electron/main/services/syncService.js";
 import { createStoreDb } from "./support/storeDb.js";
 import { createTempStore, removeTempStore } from "./support/tempStore.js";
 
-// RE-08: WAV files whose fmt chunk isn't the first 16 bytes after the RIFF
+// WAV files whose fmt chunk isn't the first 16 bytes after the RIFF
 // header are written correctly; files Romper can't read are listed in the
 // summary instead of aborting the sync.
 
@@ -68,7 +68,7 @@ function cardFormat(file: string) {
   };
 }
 
-describe("[UC-34] Syncing WAV files with unusual headers (RE-08)", () => {
+describe("[UC-34] Syncing WAV files with unusual headers", () => {
   let tempDir: string;
   let dbDir: string;
   let sdCardPath: string;

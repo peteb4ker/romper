@@ -95,7 +95,7 @@ test.describe("[Q-01] Performance budgets: IPC calls per action", () => {
     });
 
     // Back to A0, whose audio was loaded when it opened: the renderer
-    // already holds it, so main sends none of it again (RE-83)
+    // already holds it, so main sends none of it again
     await action(
       "e2e/previous kit",
       async () => {
@@ -143,7 +143,7 @@ test.describe("[Q-01] Performance budgets: IPC calls per action", () => {
     });
 
     // "Confirm destructive actions" is on by default, so the trash button
-    // asks first (RE-44)
+    // asks first
     await action("e2e/delete a sample", async () => {
       await page.getByTitle("Delete sample").first().click();
       await page
@@ -188,7 +188,7 @@ test.describe("[Q-01] Performance budgets: IPC calls per action", () => {
 
 /**
  * The fixture's kits A0 and B1 hold same-named samples in the same slots,
- * which hides the double fetch on kit navigation (RE-83): a waveform is
+ * which hides the double fetch on kit navigation: a waveform is
  * keyed by kit, slot and sample name, and remounts when the name changes a
  * render after the kit does. Real kits differ, so give B1's samples their
  * own names.

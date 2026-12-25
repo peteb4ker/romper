@@ -18,7 +18,7 @@ import {
 
 type ApiWindow = { electronAPI: ElectronAPI } & typeof globalThis;
 
-// RE-23: clearing a bank name deleted its RTF file but kept the name in the
+// Clearing a bank name deleted its RTF file but kept the name in the
 // database, so it came back after a relaunch and was written to the card.
 test.describe("[UC-12] Bank names", () => {
   let electronApp: ElectronApplication;
@@ -107,7 +107,7 @@ test.describe("[UC-12] Bank names", () => {
     expect(cardRtfFiles()).toEqual([]);
   });
 
-  // RE-90: the browser read bank names from the kits, so a bank with no
+  // The browser read bank names from the kits, so a bank with no
   // kits lost its name on reload. #567: the name shows without a relaunch
   // too, read back from the banks, and the store's name files are never
   // read.

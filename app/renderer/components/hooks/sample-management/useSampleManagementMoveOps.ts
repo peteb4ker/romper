@@ -110,7 +110,7 @@ export function useSampleManagementMoveOps({
 
           // Main returns the voices as they were, read right before the
           // move: full rows, so undo brings back gain and WAV details too
-          // (RE-86, #452)
+          // (#452)
           const voicesBefore = result?.data?.voicesBefore;
           if (
             result?.success &&

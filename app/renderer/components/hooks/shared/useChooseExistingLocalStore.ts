@@ -12,7 +12,7 @@ export const LOCAL_STORE_SETTING_NOT_SAVED =
  * Opens an existing library, for the setup wizard and Preferences: main
  * shows a folder picker and checks the folder holds a local store, then the
  * path is saved. A folder that isn't a store, or a save that fails, leaves
- * `error` saying why, and nothing changes (RE-78).
+ * `error` saying why, and nothing changes.
  */
 export function useChooseExistingLocalStore(
   saveLocalStorePath: (path: string) => Promise<boolean>,

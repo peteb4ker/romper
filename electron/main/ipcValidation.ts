@@ -17,7 +17,7 @@ import {
 } from "@romper/shared/sequenceTypes.js";
 
 /**
- * Runtime checks for values the renderer sends over IPC (RE-25). Each
+ * Runtime checks for values the renderer sends over IPC. Each
  * returns an error message, or null when the value is fine. TypeScript
  * types don't reach across the bridge, so a NaN, a fraction, a string or an
  * out-of-range number would otherwise be written as is.

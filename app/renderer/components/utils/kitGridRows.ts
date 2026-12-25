@@ -16,7 +16,7 @@ export type GridRow = AddRow | HeaderRow | HintRow | KitsRow;
 export interface GridRowOptions {
   columnCount: number;
   // A bank with no kits to show as a header and an add-kit card, so a kit
-  // can be created in it (RE-64). Ignored if the bank has kits.
+  // can be created in it. Ignored if the bank has kits.
   emptyBank?: null | string;
   showAddCards: boolean;
 }

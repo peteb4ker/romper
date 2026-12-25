@@ -7,7 +7,7 @@ import type { BulkScanProgress } from "./hooks/kit-management/useKitScan";
 import KitBrowser from "./KitBrowser";
 
 type KitBrowserContainerProps = Readonly<{
-  /** Scan All's progress; the scan itself runs in KitsView (RE-43) */
+  /** Scan All's progress; the scan itself runs in KitsView */
   bulkScanProgress?: BulkScanProgress;
   // Favorites filter functionality
   favoritesCount?: number;

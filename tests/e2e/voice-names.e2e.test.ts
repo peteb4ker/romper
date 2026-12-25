@@ -16,7 +16,7 @@ import {
 
 type ApiWindow = { electronAPI: ElectronAPI } & typeof globalThis;
 
-// RE-75: in an editable kit, Scan Kit (`/`) used to rename every voice from
+// In an editable kit, Scan Kit (`/`) used to rename every voice from
 // its first sample, overwriting names typed by hand
 test.describe("[UC-27] Voice names", () => {
   let electronApp: ElectronApplication;

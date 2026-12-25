@@ -72,7 +72,7 @@ export function buildDeleteConditions(
 
 /**
  * Delete samples and close the gaps they leave in their voices, in one
- * transaction (RE-28)
+ * transaction
  */
 export function deleteSamples(
   dbDir: string,
@@ -162,7 +162,7 @@ export function requireNoSamplesOnLinkedPartnerTx(
 
 /**
  * Put voices back exactly as a snapshot had them, on the caller's
- * transaction (RE-86): each voice's current rows are deleted and the
+ * transaction: each voice's current rows are deleted and the
  * snapshot's rows inserted with their slots, gain and WAV details, and the
  * kit is flagged modified. Undo uses it, so a restore is one unit of work
  * instead of a delete and an add per sample. A sample that is still on one
@@ -225,7 +225,7 @@ export function restoreVoicesTx(
 
 /**
  * Update per-sample gain (dB trim). Gain is applied when the sample is
- * written, so the kit is marked modified in the same transaction (RE-35),
+ * written, so the kit is marked modified in the same transaction,
  * and only an editable kit's gain changes (#572).
  */
 export function updateSampleGain(

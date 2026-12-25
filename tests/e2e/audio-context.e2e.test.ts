@@ -15,7 +15,7 @@ import {
 type CountingWindow = { __audioContexts: number } & typeof globalThis;
 
 /**
- * Every sample slot plays through one shared AudioContext (RE-14). Each slot
+ * Every sample slot plays through one shared AudioContext. Each slot
  * used to open its own, up to 48 per kit, and open a new one whenever its
  * sample changed.
  */

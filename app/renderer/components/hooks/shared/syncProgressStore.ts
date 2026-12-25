@@ -17,8 +17,7 @@ export interface SyncProgressStore {
  * Holds write progress outside React state, so a progress update re-renders
  * only the components that read it (the write panel, via useSyncProgress)
  * and not the kit browser that owns the sync hooks. Re-rendering the whole
- * kit grid on every update made the panel fall behind on large stores
- * (RE-61).
+ * kit grid on every update made the panel fall behind on large stores.
  */
 export function createSyncProgressStore(): SyncProgressStore {
   let progress: null | SyncProgressState = null;

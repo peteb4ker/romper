@@ -13,7 +13,7 @@ function escapeRegExp(text: string) {
 process.env.ROMPER_HEADLESS ??= "true";
 
 // The app is named "Romper", so without this every spec would read and write
-// the installed app's settings (RE-68). One temp folder per run; workers
+// the installed app's settings. One temp folder per run; workers
 // inherit it from the runner's environment.
 process.env.ROMPER_USER_DATA_DIR ??= fs.mkdtempSync(
   path.join(os.tmpdir(), "romper-e2e-userdata-"),

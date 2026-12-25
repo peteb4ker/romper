@@ -160,7 +160,7 @@ export interface RestoreMissingFileAction extends UndoAction {
 
 /**
  * A sample row as undo keeps it: everything the user can see or set, so
- * restoring it brings back its gain and WAV details too (RE-86). The id,
+ * restoring it brings back its gain and WAV details too. The id,
  * kit and voice come from where it's restored.
  */
 export type SampleSnapshot = Pick<

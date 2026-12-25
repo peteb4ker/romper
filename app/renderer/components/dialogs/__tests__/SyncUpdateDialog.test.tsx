@@ -533,7 +533,7 @@ describe("[UC-34] SyncUpdateDialog", () => {
       expect(screen.queryByTestId("bank-summary")).not.toBeInTheDocument();
     });
 
-    // RE-76: an empty library can still clear what's left on the card
+    // An empty library can still clear what's left on the card
     it("[UC-34] allows a write that only removes from the card", () => {
       const removalsOnly: SyncChangeSummary = {
         banks: [],
@@ -561,7 +561,7 @@ describe("[UC-34] SyncUpdateDialog", () => {
       expect(screen.getByText("Start Write")).not.toBeDisabled();
     });
 
-    it("lets the user cancel a write in progress (RE-07)", async () => {
+    it("lets the user cancel a write in progress", async () => {
       const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
       const onCancelSync = vi.fn();
 

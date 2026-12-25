@@ -37,7 +37,7 @@ import {
   pathAccess,
 } from "../../electron/main/security/pathAccess.js";
 
-// The renderer is untrusted (RE-03): a settings write must not reach the
+// The renderer is untrusted: a settings write must not reach the
 // settings object's prototype, where an inherited path setting would make
 // any folder an allowed root, in memory or after the next launch loads the
 // file (GHSA-rv34-4qp3-mg9p).

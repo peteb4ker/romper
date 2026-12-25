@@ -212,7 +212,7 @@ describe("[UC-34] SyncFileOperationsService", () => {
       expect(mockConvertToRampleDefault).toHaveBeenCalled();
     });
 
-    it("never copies a file it failed to convert (RE-08)", async () => {
+    it("never copies a file it failed to convert", async () => {
       mockConvertToRampleDefault.mockResolvedValue({
         error: "Unsupported WAV encoding (format 0x0002)",
         success: false,
@@ -373,7 +373,7 @@ describe("[UC-34] SyncFileOperationsService", () => {
       expect(result).toBe(0);
     });
 
-    it("yields between files, so a Cancel sent mid-sync stops it (RE-07)", async () => {
+    it("yields between files, so a Cancel sent mid-sync stops it", async () => {
       mockPath.dirname.mockReturnValue("/dest");
       const job = { cancelled: false };
       vi.mocked(syncProgressManager.getCurrentSyncJob).mockReturnValue(
@@ -404,7 +404,7 @@ describe("[UC-34] SyncFileOperationsService", () => {
   });
 
   describe("categorizeSyncFileOperation", () => {
-    it("lists an unusable file as a sample that can't be written (RE-08)", async () => {
+    it("lists an unusable file as a sample that can't be written", async () => {
       vi.mocked(
         syncValidationService.validateSampleFormat,
       ).mockResolvedValueOnce({

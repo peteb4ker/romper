@@ -9,7 +9,7 @@ import {
 } from "../utils/e2e-fixture-extractor";
 
 /**
- * Messages from the kit views reach the toast stack (RE-11). They used to go
+ * Messages from the kit views reach the toast stack. They used to go
  * into a second message store that nothing rendered, so no success or error
  * message from the kit browser or editor was ever shown.
  */
@@ -63,7 +63,7 @@ test.describe("[UC-36] Messages", () => {
     ).toContainText("kits scanned", { timeout: 10000 });
   });
 
-  // RE-92: a promise that rejects outside a render, such as an IPC call
+  // A promise that rejects outside a render, such as an IPC call
   // nobody awaited, used to reach only the console
   test.describe("a promise nobody caught", () => {
     test.use({

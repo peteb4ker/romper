@@ -17,7 +17,7 @@ export interface UseKitFiltersOptions {
   /**
    * The one favourite toggle (`useKitDataManager.toggleKitFavorite`). It
    * writes the database and updates the kit list, so the browser and the
-   * editor read the same `is_favorite` (RE-37).
+   * editor read the same `is_favorite`.
    */
   onToggleFavorite?: (
     kitName: string,

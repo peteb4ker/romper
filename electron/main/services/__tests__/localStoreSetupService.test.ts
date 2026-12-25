@@ -34,7 +34,7 @@ vi.mock("../../utils/logger.js", () => ({
 }));
 
 // Real filesystem in a temp dir; only database creation is stubbed
-describe("[UC-01] [UC-02] [UC-03] LocalStoreSetupService (RE-10)", () => {
+describe("[UC-01] [UC-02] [UC-03] LocalStoreSetupService", () => {
   let tmpRoot: string;
   let target: string;
   let dbDir: string;
@@ -114,7 +114,7 @@ describe("[UC-01] [UC-02] [UC-03] LocalStoreSetupService (RE-10)", () => {
       const result = service.cleanupFailedSetup(target);
 
       expect(result.removed).toBe(true);
-      // Closed first: Windows can't rename an open database (RE-81)
+      // Closed first: Windows can't rename an open database
       expect(closeDbConnection).toHaveBeenCalledWith(dbDir);
       expect(
         vi.mocked(closeDbConnection).mock.invocationCallOrder[0],
@@ -201,7 +201,7 @@ describe("[UC-01] [UC-02] [UC-03] LocalStoreSetupService (RE-10)", () => {
     });
   });
 
-  describe("cleanupUnfinishedSetups (RE-66: quit mid-setup)", () => {
+  describe("cleanupUnfinishedSetups (quit mid-setup)", () => {
     const failedCopies = (dir: string) =>
       fs.readdirSync(dir).filter((n) => n.startsWith(".romperdb.failed-"));
 

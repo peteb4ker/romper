@@ -656,8 +656,8 @@ menuEventForwarder.initialize();
 
 // Expose a function to get the file path from a dropped File object (Electron only).
 // webUtils only yields a path for a File the user actually dropped or picked,
-// so the path is reported to main, which then allows reading that file
-// (RE-03). The renderer can't reach this channel with a path of its choosing.
+// so the path is reported to main, which then allows reading that file.
+// The renderer can't reach this channel with a path of its choosing.
 contextBridge.exposeInMainWorld("electronFileAPI", {
   getDroppedFilePath: async (file: File) => {
     if (webUtils?.getPathForFile) {

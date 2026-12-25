@@ -258,7 +258,7 @@ describe("[UC-08] KitGridCard", () => {
   });
 
   describe("Favorite state computation", () => {
-    // RE-37: the kit list is the only source of favourite state
+    // The kit list is the only source of favourite state
     it("[UC-10] reads is_favorite from kitData", () => {
       const kitData = [{ ...kitA0, is_favorite: true }];
 

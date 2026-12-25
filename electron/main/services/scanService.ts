@@ -89,7 +89,7 @@ export class ScanService {
   }
 
   /**
-   * Scan a kit folder and merge its WAV files into the database (RE-04).
+   * Scan a kit folder and merge its WAV files into the database.
    *
    * The kit directory must exist. Unreferenced WAV files are added, existing
    * sample rows and their user data are kept, missing files are reported,

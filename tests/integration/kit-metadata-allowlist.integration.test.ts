@@ -24,10 +24,10 @@ import { createStoreDb } from "./support/storeDb.js";
 
 type Result = { error?: string; success: boolean };
 
-// RE-22: update-kit-metadata spread the renderer's object into the update,
+// `update-kit-metadata` spread the renderer's object into the update,
 // so it could rename the kit (orphaning its voices and samples), move it to
 // another bank or clear its lock.
-describe("[Q-02] Editing a kit's details changes only its alias and editable flag (RE-22)", () => {
+describe("[Q-02] Editing a kit's details changes only its alias and editable flag", () => {
   let tempDir: string;
   let localStorePath: string;
   let dbDir: string;

@@ -33,7 +33,7 @@ export interface SyncPlanData {
 /**
  * Flag every kit in a bank as modified, on an open connection. A bank's
  * name file sits on the card beside its kits, so renaming the bank changes
- * what the next write puts on the card for each of them (RE-35, #566).
+ * what the next write puts on the card for each of them (#566).
  */
 export function flagBankKitsModified(db: RomperDb, bankLetter: string): void {
   db.update(kits)
@@ -45,7 +45,7 @@ export function flagBankKitsModified(db: RomperDb, bankLetter: string): void {
 /**
  * Flag kits as modified, on a connection the caller already has open, so
  * an edit and its flag cost one connection. It's a single update by primary
- * key, cheap enough for every gain step (RE-35); a move between kits flags
+ * key, cheap enough for every gain step; a move between kits flags
  * both in that one update.
  *
  * "Modified" means the next write will change this kit on the card (#566).
@@ -75,8 +75,7 @@ export function flagKitModified(
 /**
  * Load what sync planning needs in one connection: banks, the kit count,
  * every sample and every voice's stereo setting. Planning used to load each
- * kit's samples and voices separately, about two connections per kit
- * (RE-82).
+ * kit's samples and voices separately, about two connections per kit.
  */
 export function getSyncPlanData(dbDir: string): DbResult<SyncPlanData> {
   return withDb(dbDir, (db) => ({
@@ -103,7 +102,7 @@ export function getSyncPlanData(dbDir: string): DbResult<SyncPlanData> {
  * After a completed write, clear the flag on every kit except the ones
  * the write left behind. The card then mirrors the store, so a kit with
  * no samples (a renamed voice, a renamed bank, a new kit) is in step with
- * it too, not only the kits that had files to write (RE-35).
+ * it too, not only the kits that had files to write.
  */
 export function markAllKitsAsSyncedExcept(
   dbDir: string,

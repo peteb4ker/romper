@@ -118,7 +118,6 @@ export function createApplicationMenu() {
       submenu: [
         // Not the native undo/redo roles: those only reach text fields, so
         // the renderer decides between a text field's undo and Romper's
-        // (RE-65)
         {
           accelerator: "CmdOrCtrl+Z",
           click: (_item, window) => sendToWindow(window, "menu-undo"),

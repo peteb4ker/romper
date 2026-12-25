@@ -6,7 +6,7 @@
  * same is unverified on hardware.
  *
  * The kit editor's playback state also chokes (useKitPlayback's handlePlay,
- * keyed by slot and not reset by a kit refresh since RE-13 and RE-45, in a
+ * keyed by slot and not reset by a kit refresh, in a
  * per-slot store since #482), but only the samples it started. This
  * registry holds the live sounds themselves, whatever started them, so
  * every sound on the voice is choked.

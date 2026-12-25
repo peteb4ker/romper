@@ -365,7 +365,7 @@ describe("useLocalStoreWizardFileOps", () => {
         }),
       );
 
-    it("shows main's reason at once for a failure another download can't fix (RE-77)", async () => {
+    it("shows main's reason at once for a failure another download can't fix", async () => {
       const reason =
         "The downloaded factory sample archive didn't match the expected checksum, so Romper didn't install it.";
       vi.mocked(mockApi.downloadAndExtractArchive).mockResolvedValue({
@@ -593,7 +593,7 @@ describe("useLocalStoreWizardFileOps", () => {
 
       expect(dbResult.validKits).toEqual(["A0", "B12"]);
     });
-    // RE-34: main imports each kit; its "voice full" skips become the
+    // Main imports each kit; its "voice full" skips become the
     // wizard's notice, one line per voice
     it("[UC-01] [UC-02] turns main's voice-full skips into one warning per voice, naming the files (#518)", async () => {
       vi.mocked(mockApi.listFilesInRoot).mockResolvedValue(listed(["S62"]));

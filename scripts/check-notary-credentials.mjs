@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Check the App Store Connect API key the macOS notarize step uses, before
- * a release builds anything (RE-18). v1.3.0 was lost to an expired Apple
+ * a release builds anything. v1.3.0 was lost to an expired Apple
  * agreement that only showed up as a 403 at notarize time, after every
  * platform had built.
  *

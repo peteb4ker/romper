@@ -1,5 +1,5 @@
 // Regression guard for the shared integration teardown. Each store keeps
-// its database connection open (RE-81), and Windows can't delete an open
+// its database connection open, and Windows can't delete an open
 // database file, so a temp store deleted with its connection still open
 // fails there with EPERM. These tests delete stores without closing first
 // and rely on the shared teardown to do it. On Windows CI

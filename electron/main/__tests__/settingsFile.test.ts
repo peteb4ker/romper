@@ -51,7 +51,7 @@ describe("[UC-35] settings file", () => {
   });
 
   describe("normalizeSettings", () => {
-    it("keeps every known setting (RE-21)", () => {
+    it("keeps every known setting", () => {
       expect(
         normalizeSettings({
           confirmDestructiveActions: false,

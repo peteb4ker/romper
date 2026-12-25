@@ -195,7 +195,7 @@ describe("dbIpcHandlers - Routing Tests", () => {
       );
     });
 
-    it("setup-import-kit routes to the setup service (RE-34)", async () => {
+    it("setup-import-kit routes to the setup service", async () => {
       const { localStoreSetupService } =
         await import("../services/localStoreSetupService.js");
       const importSetupKit = vi
@@ -211,7 +211,7 @@ describe("dbIpcHandlers - Routing Tests", () => {
       importSetupKit.mockRestore();
     });
 
-    // RE-71: linking is an edit, so a read-only kit keeps its stereo setting
+    // Linking is an edit, so a read-only kit keeps its stereo setting
     it("update-voice-stereo-mode refuses a kit that isn't editable", async () => {
       vi.mocked(romperDbCore.getKit).mockReturnValueOnce({
         data: { editable: false, name: "A0" },
@@ -525,7 +525,7 @@ describe("dbIpcHandlers - Routing Tests", () => {
     });
   });
 
-  describe("Path authorization (RE-03)", () => {
+  describe("Path authorization", () => {
     it("create-romper-db refuses a database folder outside the roots", async () => {
       const { localStoreSetupService } =
         await import("../services/localStoreSetupService.js");

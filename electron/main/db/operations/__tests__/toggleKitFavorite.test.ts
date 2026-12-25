@@ -7,7 +7,7 @@ vi.mock("../../utils/dbUtilities.js", () => ({
   withDbTransaction: vi.fn(),
 }));
 
-// The read and the write are one transaction (RE-28)
+// The read and the write are one transaction
 import { type RomperDb, withDbTransaction } from "../../utils/dbUtilities.js";
 import { toggleKitFavorite } from "../kitCrudOperations.js";
 

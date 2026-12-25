@@ -76,11 +76,11 @@ export class SampleCrudService {
         slot_number: slotNumber, // ZERO-BASED: 0-11 (UI shows 1-12, DB stores 0-11)
         source_path: filePath,
         voice_number: voiceNumber,
-        // The header validation just read, as a scan would store it (RE-89)
+        // The header validation just read, as a scan would store it
         ...fileValidation.metadata,
       };
 
-      // The row and the kit's modified flag commit together (RE-28), and
+      // The row and the kit's modified flag commit together, and
       // only to an editable kit (#572)
       return withDbTransaction(dbPath, (db) => {
         requireEditableKitTx(db, kitName);
@@ -168,7 +168,7 @@ export class SampleCrudService {
     }
 
     // The row moves with its gain and WAV metadata, and both voices are
-    // renumbered, in one transaction (RE-27), between editable kits (#572)
+    // renumbered, in one transaction, between editable kits (#572)
     const moved = withDbTransaction(dbPath, (db) => {
       requireEditableKitTx(db, fromKit, toKit);
       return moveSampleBetweenKitsTx(db, {
@@ -218,7 +218,7 @@ export class SampleCrudService {
 
   /**
    * Put a kit's voices back as an undo snapshot had them, in one
-   * transaction (RE-86). Undo changes the kit's samples, so a kit made
+   * transaction. Undo changes the kit's samples, so a kit made
    * read-only since the edit keeps them (#572). A voice that has become the
    * right-hand side of a linked stereo pair gets no samples back (#888).
    */

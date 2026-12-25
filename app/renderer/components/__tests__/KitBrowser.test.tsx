@@ -206,8 +206,8 @@ describe("KitBrowser", () => {
   });
 
   describe("keyboard navigation", () => {
-    // Unfiltered, an empty bank's button stays clickable to add a kit
-    // (RE-64); with a filter on it's disabled
+    // Unfiltered, an empty bank's button stays clickable to add a kit;
+    // with a filter on it's disabled
     it("does not highlight/select a bank button when pressing a key for a bank with no kits while filtered", async () => {
       render(
         <MockMessageDisplayProvider>
@@ -435,7 +435,7 @@ describe("KitBrowser", () => {
   });
 
   describe("[UC-13] Scan All progress", () => {
-    it("shows the progress KitsView passes in (RE-43)", () => {
+    it("shows the progress KitsView passes in", () => {
       render(
         <MockMessageDisplayProvider>
           <KitBrowser

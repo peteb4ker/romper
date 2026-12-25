@@ -12,7 +12,7 @@ import {
   extractE2EFixture,
 } from "../utils/e2e-fixture-extractor";
 
-// RE-48: the gain knob had no keyboard support, a step's options could
+// The gain knob had no keyboard support, a step's options could
 // only be set by right-click, and modals had no dialog role, focus trap or
 // Escape. The fixture has kits A0 (a kick on voice 1) and B1.
 test.describe("[Q-06] Keyboard and assistive technology", () => {

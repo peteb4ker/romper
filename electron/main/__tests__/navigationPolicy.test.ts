@@ -23,7 +23,7 @@ const BUILT_INDEX_FILE = pathToFileURL(
   "/Applications/Romper.app/Contents/Resources/app/dist/renderer/index.html",
 ).href;
 
-describe("isAllowedAppNavigation (RE-02)", () => {
+describe("isAllowedAppNavigation", () => {
   describe("built app (app: target)", () => {
     it("allows the app's own index.html", () => {
       expect(isAllowedAppNavigation(INDEX_URL, appTarget)).toBe(true);

@@ -29,7 +29,7 @@ export const RENDER_FAULT_EVENT = "romper:e2e-render-fault";
 
 /**
  * Catches an exception thrown while rendering its children, logs it, and
- * shows a way to recover instead of a blank window (RE-12). The rest of the
+ * shows a way to recover instead of a blank window. The rest of the
  * window keeps working.
  */
 export class ErrorBoundary extends React.Component<

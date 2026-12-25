@@ -38,7 +38,7 @@ describe("useKeyboardNavigation", () => {
     expect(mockOnPlay).toHaveBeenCalledWith(1, 0);
   });
 
-  it("[UC-29] plays the selected slot, not the first slot with that file name (RE-45)", () => {
+  it("[UC-29] plays the selected slot, not the first slot with that file name", () => {
     const { result } = renderHook(() =>
       useKeyboardNavigation({
         ...defaultProps,

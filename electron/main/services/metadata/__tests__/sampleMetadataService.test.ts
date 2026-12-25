@@ -100,7 +100,7 @@ describe("[Q-01] SampleMetadataService", () => {
       expect(fs.promises.open).not.toHaveBeenCalled();
     });
 
-    it("looks up only the one slot (RE-83)", async () => {
+    it("looks up only the one slot", async () => {
       vi.mocked(getSlotSourcePath).mockReturnValue({
         data: null,
         success: true,

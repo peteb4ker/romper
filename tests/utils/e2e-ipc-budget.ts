@@ -20,7 +20,7 @@ export const IPC_PROBE_ARGS = [
  * Channels left out of the counts, because how often they're called
  * depends on timing, not on the action. None are now: the one that was,
  * `get-favorite-kits-count`, ran from an effect on every change to the
- * renderer's `kits` array, and the renderer no longer calls it (RE-37).
+ * renderer's `kits` array, and the renderer no longer calls it.
  */
 export const UNCOUNTED_CHANNELS: readonly string[] = [];
 

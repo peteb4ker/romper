@@ -16,7 +16,7 @@ type SampleWithOriginalPosition = {
 
 /**
  * Move a sample to another kit as one unit of work, on the caller's
- * transaction (RE-27). The row itself moves, so it keeps its id, gain and
+ * transaction. The row itself moves, so it keeps its id, gain and
  * WAV metadata. The source voice closes its gap; the destination voice
  * makes room at the target slot (insert, never overwrite), and the sample
  * lands no further than the end of that voice. Both kits are flagged

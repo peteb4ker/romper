@@ -39,7 +39,7 @@ export function useKitBrowser({
     onMessage,
   });
 
-  // Main marks every kit in a renamed bank modified (RE-35); reload the
+  // Main marks every kit in a renamed bank modified; reload the
   // kits so their cards and the Modified filter show it
   const renameBank = bankNavigation.handleBankNameChange;
   const handleBankNameChange = useCallback(

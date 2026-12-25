@@ -18,7 +18,7 @@ import {
 import { openSequencer } from "../utils/e2e-sequencer";
 
 /**
- * RE-78: Preferences > Advanced > Change... ignored a folder that isn't a
+ * Preferences > Advanced > Change... ignored a folder that isn't a
  * local store without a word. It now says why and keeps the current store;
  * a folder that is one becomes the store. Playwright can't click the native
  * folder picker, so main's `dialog.showOpenDialog` answers with the folder.

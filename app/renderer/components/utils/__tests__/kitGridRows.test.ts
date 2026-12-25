@@ -44,7 +44,7 @@ describe("[UC-07] buildGridRows", () => {
     expect(summarize(rows)).toEqual(["header:A", "kits:A0"]);
   });
 
-  describe("[UC-14] creating a kit where there are none (RE-64)", () => {
+  describe("[UC-14] creating a kit where there are none", () => {
     it("shows the hint and an empty bank with an add-kit card in an empty library", () => {
       const { rows } = buildGridRows([], {
         columnCount: 3,

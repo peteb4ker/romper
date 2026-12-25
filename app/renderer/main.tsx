@@ -27,7 +27,7 @@ const AppContent = () => {
   const [showAboutModal, setShowAboutModal] = useState(false);
 
   // A promise that rejects outside a render (an IPC call nobody awaited)
-  // gets a message and a log entry, not just the console (RE-92)
+  // gets a message and a log entry, not just the console
   const { showMessage } = messageDisplay;
   useEffect(
     () => installUnhandledRejectionReporter(showMessage),
@@ -76,7 +76,7 @@ const App = () => {
   );
 };
 
-// Keep a file dropped outside a sample slot from navigating the window (RE-02).
+// Keep a file dropped outside a sample slot from navigating the window.
 installDocumentDropGuard();
 
 const root = ReactDOM.createRoot(document.getElementById("app")!);

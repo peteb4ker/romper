@@ -26,7 +26,6 @@ the pieces fit.
   a separate message store that nothing renders (RE-11).
 - Memoize where profiling or list size calls for it. `KitGrid` virtualizes
   with react-window; follow that pattern for any other long list.
-
 - Cursors come from the shared rules in `app/renderer/styles/index.css`, by
   the kind of control and its state. Add a `cursor-*` class only for a control
   that works differently, such as a number you drag.

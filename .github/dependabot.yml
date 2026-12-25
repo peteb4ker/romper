@@ -1,5 +1,8 @@
-# Dependabot version updates (#468). Security updates are separate: they
-# ignore the grouping and the PR limit below.
+# Dependabot updates (#468). Security updates don't wait for the weekly
+# schedule and ignore the PR limit below. npm's have a group of their own.
+#
+# These PRs feed one weekly rollup PR, which a scheduled Claude task opens on
+# Mondays after this runs. Merging the rollup closes the PRs it covers.
 #
 # npm: minor and patch updates arrive as one grouped PR each week; major
 # updates arrive as individual PRs. Upgrading the major versions the app
@@ -14,6 +17,7 @@ updates:
     schedule:
       interval: weekly
       day: monday
+      time: "04:00"
     open-pull-requests-limit: 5
     commit-message:
       prefix: "chore(deps)"
@@ -44,14 +48,11 @@ updates:
       - dependency-name: "@types/react-window"
         update-types:
           - version-update:semver-major
-      # package.json's override gives both copies of node-gyp (ours and
-      # @electron/rebuild's) this tar. They need tar 7: with tar 8 node-gyp
-      # can't unpack the Node headers, so npm ci fails wherever CI has no
-      # cached headers. Remove this rule once both depend on tar 8.
-      - dependency-name: tar
-        update-types:
-          - version-update:semver-major
     groups:
+      npm-security:
+        applies-to: security-updates
+        patterns:
+          - "*"
       npm-minor-and-patch:
         update-types:
           - minor
@@ -65,6 +66,7 @@ updates:
     schedule:
       interval: weekly
       day: monday
+      time: "04:00"
     open-pull-requests-limit: 5
     commit-message:
       prefix: "ci"

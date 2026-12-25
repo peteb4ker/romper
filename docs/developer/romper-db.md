@@ -86,7 +86,7 @@ Individual sample file assignments to voice slots.
 | voice_number | INTEGER | NOT NULL | Voice (1-4) |
 | slot_number | INTEGER | NOT NULL | Slot position (0-11, zero-based) |
 | filename | TEXT | NOT NULL | Filename for SD card |
-| source_path | TEXT | NOT NULL | Absolute path to original file |
+| source_path | TEXT | NOT NULL | Absolute path to original file. When a library opens from a new place, paths into its own kit folders are pointed there (`movedStoreService.ts`) |
 | gain_db | REAL | NOT NULL, default 0.0 | Per-sample gain trim (-24 to +12 dB) |
 | wav_bit_depth | INTEGER | nullable | WAV metadata: 8, 16, 24, or 32 bits |
 | wav_channels | INTEGER | nullable | WAV metadata: 1 (mono) or 2 (stereo) |

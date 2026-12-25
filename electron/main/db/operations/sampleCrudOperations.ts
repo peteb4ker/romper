@@ -163,8 +163,10 @@ export function requireNoSamplesOnLinkedPartnerTx(
  * transaction (RE-86): each voice's current rows are deleted and the
  * snapshot's rows inserted with their slots, gain and WAV details, and the
  * kit is flagged modified. Undo uses it, so a restore is one unit of work
- * instead of a delete and an add per sample. Throws on a missing kit, a
- * voice outside 1-4, a slot outside 0-11 or a slot used twice.
+ * instead of a delete and an add per sample. A sample that is still on one
+ * of the voices keeps the gain it has now: setting a gain isn't an undo
+ * entry, so undoing an older edit mustn't take it back. Throws on a missing
+ * kit, a voice outside 1-4, a slot outside 0-11 or a slot used twice.
  */
 export function restoreVoicesTx(
   db: RomperDb,
@@ -178,6 +180,7 @@ export function restoreVoicesTx(
     .get();
   if (!kit) throw new Error(`Kit '${kitName}' not found`);
 
+  const currentGain = readCurrentGains(db, kitName, voices);
   for (const { samples: rows, voice } of voices) {
     if (!Number.isInteger(voice) || voice < 1 || voice > 4) {
       throw new Error(`Invalid voice ${voice}`);
@@ -197,7 +200,7 @@ export function restoreVoicesTx(
         .values(
           rows.map((row) => ({
             filename: row.filename,
-            gain_db: row.gain_db,
+            gain_db: currentGain(voice, row.source_path) ?? row.gain_db,
             kit_name: kitName,
             slot_number: row.slot_number,
             source_mtime_ms: row.source_mtime_ms ?? null,
@@ -353,4 +356,29 @@ function isRestorableRow(row: VoiceSnapshot["samples"][number]): boolean {
     (row.wav_format_tag === undefined || optionalInt(row.wav_format_tag)) &&
     optionalInt(row.wav_sample_rate)
   );
+}
+
+/**
+ * Looks up the gain a sample has now on the voices about to be restored: on
+ * the same voice, or else on the other one a move took it to.
+ */
+function readCurrentGains(
+  db: RomperDb,
+  kitName: string,
+  restored: VoiceSnapshot[],
+): (voice: number, sourcePath: string) => number | undefined {
+  const current = db
+    .select({
+      gain_db: samples.gain_db,
+      source_path: samples.source_path,
+      voice_number: samples.voice_number,
+    })
+    .from(samples)
+    .where(eq(samples.kit_name, kitName))
+    .all()
+    .filter((row) => restored.some(({ voice }) => voice === row.voice_number));
+  return (voice, sourcePath) => {
+    const same = current.filter((row) => row.source_path === sourcePath);
+    return (same.find((row) => row.voice_number === voice) ?? same[0])?.gain_db;
+  };
 }

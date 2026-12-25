@@ -16,6 +16,7 @@ import {
   isSlicerDivision,
   normalizeSliceSteps,
 } from "@romper/shared/sliceTypes.js";
+import * as path from "node:path";
 // IMPORTANT: Drizzle ORM with better-sqlite3 is SYNCHRONOUS - do not use await with database operations
 
 import type { InMemorySettings } from "./types/settings.js";
@@ -64,6 +65,7 @@ import {
 import { checkSampleSourceAccess } from "./security/sampleSourceAccess.js";
 import { localStoreService } from "./services/localStoreService.js";
 import { localStoreSetupService } from "./services/localStoreSetupService.js";
+import { movedStoreService } from "./services/movedStoreService.js";
 import {
   bankNameError,
   bankRtfFileName,
@@ -169,7 +171,10 @@ export function registerDbIpcHandlers(inMemorySettings: InMemorySettings) {
 
   handle(
     "get-all-kits",
-    createDbHandler(inMemorySettings, (dbDir: string) => {
+    createDbHandler(inMemorySettings, async (dbDir: string) => {
+      // The first thing read from a library as it opens: if its folder has
+      // moved, follow its files before anything uses their paths
+      await movedStoreService.follow(path.dirname(dbDir), dbDir);
       return getKits(dbDir);
     }),
   );

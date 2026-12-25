@@ -171,4 +171,46 @@ test.describe("[UC-30] Making and keeping a beat", () => {
     expect(third - second).toBeCloseTo(STEP * 0.5, 2);
     expect(fourth - third).toBeCloseTo(STEP * 1.5, 2);
   });
+
+  test("BPM and swing change by dragging, and a click still types", async () => {
+    const bpm = window.getByTestId("bpm-input");
+    const swing = window.getByTestId("swing-input");
+    const dragBy = async (field: typeof bpm, dy: number) => {
+      const box = (await field.boundingBox())!;
+      const x = box.x + box.width / 2;
+      const y = box.y + box.height / 2;
+      await window.mouse.move(x, y);
+      await window.mouse.down();
+      await window.mouse.move(x, y + dy, { steps: 8 });
+      await window.mouse.up();
+    };
+
+    await bpm.fill("120");
+    await dragBy(bpm, -40);
+    await expect(bpm).toHaveValue("140");
+    await swing.fill("50");
+    await dragBy(swing, -20);
+    await expect(swing).toHaveValue("60");
+
+    // Neither field keeps the keyboard, so Space plays
+    await window.keyboard.press("Space");
+    await expect(window.getByTestId("stop-step-sequencer")).toBeVisible();
+    await window.keyboard.press("Space");
+
+    await bpm.click();
+    await window.keyboard.type("95");
+    await expect(bpm).toHaveValue("95");
+
+    const saved = () => {
+      const db = openStoreDb(testEnv.localStorePath, { readOnly: true });
+      try {
+        return db
+          .prepare("SELECT bpm, swing FROM kits WHERE name = 'A0'")
+          .get();
+      } finally {
+        db.close();
+      }
+    };
+    await expect.poll(saved).toEqual({ bpm: 95, swing: 60 });
+  });
 });

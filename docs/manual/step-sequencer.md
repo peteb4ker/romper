@@ -52,8 +52,8 @@ To keep the sample, click the row's number and choose **Make it the first sample
 Above the grid:
 
 - **Play/Stop button** -- Start or stop playback (or press `Space`). The button glows orange while playing. Stopping silences every voice at once, including long samples that are still ringing
-- **BPM control** -- Set the tempo (30--180 BPM). Type a value, scroll over the field, or use the up/down arrow keys; hold Shift to change it by 10
-- **Swing** -- How late the even steps (2, 4, 6 and so on) play, from 50 (straight) to 75. Around 54 to 58 is a light shuffle, and 66 is close to triplets. The pads that play late move to the right with it. A beat with hits only on odd steps sounds the same at any swing, and a message says so when you turn it up. It's saved with the kit
+- **BPM control** -- Set the tempo (30--180 BPM). Drag the number up or down, scroll over it, or click it to type a value or use the up/down arrow keys. Hold Shift with scroll or the arrow keys to change it by 10
+- **Swing** -- How late the even steps (2, 4, 6 and so on) play, from 50 (straight) to 75. Change it the same ways as the BPM. Around 54 to 58 is a light shuffle, and 66 is close to triplets. The pads that play late move to the right with it. A beat with hits only on odd steps sounds the same at any swing, and a message says so when you turn it up. It's saved with the kit
 - **Beat** -- [Starter beats, clear, and keeping a beat](#starter-beats) from kit to kit
 
 ## Sequences A and B

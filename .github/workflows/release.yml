@@ -241,9 +241,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        # Not ubuntu-latest: from Ubuntu 26.04 rpmbuild uses a build folder of
+        # its own, where electron-installer-redhat 4.0.0 doesn't put its files,
+        # so the .rpm fails ("cp: cannot stat 'usr/*'").
+        os: [ubuntu-24.04, macos-latest, windows-latest]
         include:
-          - os: ubuntu-latest
+          - os: ubuntu-24.04
             platform: linux
             artifact-name: linux-artifacts
           - os: macos-latest
@@ -287,7 +290,7 @@ jobs:
           key: node-gyp-headers-${{ runner.os }}-${{ runner.arch }}-${{ steps.node.outputs.node-version }}
 
       - name: Install system dependencies (Linux)
-        if: matrix.os == 'ubuntu-latest'
+        if: matrix.os == 'ubuntu-24.04'
         timeout-minutes: 5
         run: |
           scripts/ci/apt-install.sh \

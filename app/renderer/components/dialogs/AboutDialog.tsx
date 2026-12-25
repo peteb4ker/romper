@@ -2,7 +2,7 @@ import { XIcon } from "@phosphor-icons/react";
 import React from "react";
 
 import ModalDialog from "../shared/ModalDialog";
-import LedPixelGrid from "./led-grid/LedPixelGrid";
+import AboutPads from "./AboutPads";
 
 const openExternal = (url: string) => {
   if (globalThis.electronAPI?.openExternal)
@@ -30,11 +30,10 @@ const AboutDialog: React.FC<AboutDialogProps> = ({ isOpen, onClose }) => {
       data-testid="about-dialog"
       onClose={onClose}
     >
-      {/* LED Grid Background */}
-      <LedPixelGrid />
-
-      {/* Dark gradient overlay for text readability */}
-      <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-black/70 to-black/40 pointer-events-none" />
+      {/* Room at the sides, so the close button covers no light */}
+      <div className="px-10 pt-4">
+        <AboutPads />
+      </div>
 
       {/* Close button */}
       <button
@@ -47,7 +46,7 @@ const AboutDialog: React.FC<AboutDialogProps> = ({ isOpen, onClose }) => {
       </button>
 
       {/* Content overlay */}
-      <div className="relative z-10 px-8 py-10 text-center pointer-events-none">
+      <div className="px-8 pt-6 pb-8 text-center">
         {/* Title */}
         <h2 id="about-title">
           <span className="sr-only">About Romper</span>
@@ -63,7 +62,7 @@ const AboutDialog: React.FC<AboutDialogProps> = ({ isOpen, onClose }) => {
         <p className="mt-2 text-sm text-white/70">Rample SD Card Manager</p>
 
         {/* Info section */}
-        <div className="mt-6 space-y-2 text-xs text-white/60">
+        <div className="mt-4 space-y-2 text-xs text-white/60">
           <p>&copy; Pete Baker {currentYear}</p>
           <p>
             This application is{" "}
@@ -74,7 +73,7 @@ const AboutDialog: React.FC<AboutDialogProps> = ({ isOpen, onClose }) => {
           <p>
             Licensed under the{" "}
             <button
-              className="underline text-white/80 hover:text-white transition-colors pointer-events-auto"
+              className="underline text-white/80 hover:text-white transition-colors"
               onClick={() =>
                 openExternal("https://opensource.org/licenses/MIT")
               }
@@ -86,9 +85,9 @@ const AboutDialog: React.FC<AboutDialogProps> = ({ isOpen, onClose }) => {
         </div>
 
         {/* GitHub button */}
-        <div className="mt-6">
+        <div className="mt-4">
           <button
-            className="pointer-events-auto inline-flex items-center gap-2 px-4 py-2 bg-white/10 hover:bg-white/20 text-white font-medium text-sm rounded-md border border-white/20 shadow-sm transition-colors focus:outline-none focus:ring-2 focus:ring-white/40"
+            className="inline-flex items-center gap-2 px-4 py-2 bg-white/10 hover:bg-white/20 text-white font-medium text-sm rounded-md border border-white/20 shadow-sm transition-colors focus:outline-none focus:ring-2 focus:ring-white/40"
             onClick={() => openExternal("https://github.com/peteb4ker/romper/")}
             type="button"
           >
@@ -106,14 +105,14 @@ const AboutDialog: React.FC<AboutDialogProps> = ({ isOpen, onClose }) => {
         </div>
 
         {/* Footer */}
-        <div className="mt-8 text-[10px] text-white/30 space-y-1">
+        <div className="mt-5 text-[10px] text-white/30 space-y-1">
           <p>
             Romper is an <span className="font-semibold">open-source</span>{" "}
             Electron app for managing Squarp Rample SD cards.
           </p>
           <p>
             <button
-              className="underline text-white/50 hover:text-white/80 transition-colors pointer-events-auto"
+              className="underline text-white/50 hover:text-white/80 transition-colors"
               onClick={() =>
                 openExternal("https://github.com/peteb4ker/romper/issues")
               }

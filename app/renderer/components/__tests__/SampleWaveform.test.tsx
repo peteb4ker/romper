@@ -16,7 +16,7 @@ import type { SlotPlayer } from "../hooks/kit-management/slotPlaybackStore";
 import { setupElectronAPIMock } from "../../../../tests/mocks/electron/electronAPI";
 import { applyTheme } from "../../utils/appliedTheme";
 import { SettingsProvider, useSettings } from "../../utils/SettingsContext";
-import { clearAllLevels, getVoiceLevel } from "../led-icon/audioLevels";
+import { clearAllLevels, getVoiceLevel } from "../led-matrix/audioLevels";
 import SampleWaveform from "../SampleWaveform";
 
 // Each test installs its own AudioContext mock; build the "shared" context

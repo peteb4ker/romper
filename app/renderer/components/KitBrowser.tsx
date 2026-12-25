@@ -27,7 +27,6 @@ interface KitBrowserProps {
   kits?: KitWithRelations[];
   localStorePath: null | string;
   modifiedCount?: number;
-  onAboutClick?: () => void;
   // Core actions
   /** Clears a Scan All result that stays because kits failed (#586) */
   onDismissBulkScan?: () => void;
@@ -197,7 +196,6 @@ const KitBrowser: React.FC<KitBrowserProps> = (props) => {
         favoritesCount={favoritesCount}
         isSearching={props.isSearching}
         modifiedCount={modifiedCount}
-        onAboutClick={props.onAboutClick}
         onDismissBulkScan={props.onDismissBulkScan}
         onSearchChange={props.onSearchChange}
         onSearchClear={props.onSearchClear}

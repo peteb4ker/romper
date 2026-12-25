@@ -84,7 +84,7 @@ Once setup is complete, you'll see the Kit Browser -- Romper's main view.
 
 The interface has three main areas:
 
-**Header Bar** -- Contains the Romper icon (click it for the About dialog), search, filter toggles (Favorites, Modified), the **Write** button for syncing to an SD card, and the Settings gear.
+**Header Bar** -- Contains the LED matrix (click it for the About dialog), search, filter toggles (Favorites, Modified), the **Write** button for syncing to an SD card, and the Settings gear.
 
 **Kit Grid** -- The central area showing all your kits as cards, organized by bank. Each card shows the kit ID, alias, voice sample counts, and status indicators.
 

@@ -4,22 +4,20 @@ import {
   GearSixIcon,
   XIcon,
 } from "@phosphor-icons/react";
-import React from "react";
+import React, { useEffect } from "react";
 
 import type { BulkScanProgress } from "./hooks/kit-management/useKitScan";
 
 import { isScanFailure } from "./hooks/kit-management/useKitScan";
-import LedIconGrid from "./led-icon/LedIconGrid";
+import { showSearch } from "./led-matrix/ledDisplay";
+import LedMatrix from "./led-matrix/LedMatrix";
 import SearchInput from "./SearchInput";
 
-// onAboutClick is a passthrough to <LedIconGrid> that SonarTS
-// misclassifies as unused; NOSONAR suppresses S6767 on that line.
 interface KitBrowserHeaderProps {
   bulkScanProgress?: BulkScanProgress;
   favoritesCount?: number;
   isSearching?: boolean;
   modifiedCount?: number;
-  onAboutClick?: () => void; // NOSONAR
   /** Clears a Scan All result that stays because it failed (#586, #620) */
   onDismissBulkScan?: () => void;
   onSearchChange?: (query: string) => void;
@@ -96,6 +94,13 @@ function BulkScanStatus({
 }
 
 const KitBrowserHeader: React.FC<KitBrowserHeaderProps> = (props) => {
+  // The matrix looks out for one word
+  const query = props.searchQuery ?? "";
+  useEffect(() => {
+    showSearch(query);
+    return () => showSearch("");
+  }, [query]);
+
   return (
     <div
       className="sticky top-0 z-10 bg-surface-1 px-3 h-12 justify-center flex flex-col border-b border-border-subtle"
@@ -103,7 +108,7 @@ const KitBrowserHeader: React.FC<KitBrowserHeaderProps> = (props) => {
     >
       <div className="flex items-center gap-1.5">
         {/* App Icon */}
-        <LedIconGrid onClick={props.onAboutClick} />
+        <LedMatrix />
 
         {/* Search — fills available space */}
         {props.onSearchChange && (

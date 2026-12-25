@@ -47,4 +47,19 @@ test.describe("[UC-37] About", () => {
       `Version: ${version}`,
     );
   });
+
+  test("opens from a kit, and its lights stop the kit's beat", async () => {
+    await window.locator('[data-testid="kit-item-A0"]').click();
+    await window.locator('[data-testid="kit-step-sequencer-handle"]').click();
+    await window.getByRole("button", { name: "Play sequencer" }).click();
+    const stop = window.getByRole("button", { name: "Stop sequencer" });
+    await expect(stop).toBeVisible();
+
+    await window.getByRole("button", { name: "About Romper" }).click();
+    await window.locator('[data-testid="about-pads"]').click();
+    await window.keyboard.press("Escape");
+
+    await expect(window.getByTestId("about-dialog")).toBeHidden();
+    await expect(stop).toBeHidden();
+  });
 });

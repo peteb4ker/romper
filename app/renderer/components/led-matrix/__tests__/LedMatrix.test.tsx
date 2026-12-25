@@ -1,0 +1,55 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { resetLedDisplay, showSearch } from "../ledDisplay";
+import LedMatrix from "../LedMatrix";
+import { loadPadSounds, playPad } from "../padSounds";
+
+vi.mock("../padSounds", () => ({
+  loadPadSounds: vi.fn(async () => []),
+  playPad: vi.fn(),
+}));
+
+describe("[UC-37] LedMatrix", () => {
+  let frames: FrameRequestCallback[];
+  const nextFrame = () => frames.splice(0).forEach((draw) => draw(0));
+
+  beforeEach(() => {
+    resetLedDisplay();
+    vi.clearAllMocks();
+    frames = [];
+    vi.stubGlobal("requestAnimationFrame", (draw: FrameRequestCallback) =>
+      frames.push(draw),
+    );
+    vi.stubGlobal("cancelAnimationFrame", vi.fn());
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("opens About, from the pointer or the keyboard", () => {
+    const onAbout = vi.fn();
+    globalThis.addEventListener("menu-about", onAbout);
+    render(<LedMatrix />);
+    const button = screen.getByRole("button", { name: "About Romper" });
+    fireEvent.click(button, { clientX: 5, clientY: 5, detail: 1 });
+    fireEvent.click(button, { detail: 0 });
+    nextFrame();
+    globalThis.removeEventListener("menu-about", onAbout);
+    expect(onAbout).toHaveBeenCalledTimes(2);
+  });
+
+  it("takes the arrow keys only while the snake runs", () => {
+    render(<LedMatrix />);
+    nextFrame();
+    // fireEvent returns false when the key's default was prevented
+    expect(fireEvent.keyDown(document.body, { key: "ArrowUp" })).toBe(true);
+
+    showSearch("snake");
+    nextFrame();
+    expect(loadPadSounds).toHaveBeenCalledOnce();
+    expect(fireEvent.keyDown(document.body, { key: "ArrowUp" })).toBe(false);
+    expect(fireEvent.keyDown(document.body, { key: "a" })).toBe(true);
+    nextFrame();
+    expect(loadPadSounds).toHaveBeenCalledOnce();
+    expect(playPad).not.toHaveBeenCalled();
+  });
+});

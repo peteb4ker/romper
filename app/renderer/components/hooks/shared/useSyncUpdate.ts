@@ -2,9 +2,10 @@ import type { SyncChangeSummary } from "@romper/app/renderer/components/dialogs/
 import type { SyncOptions } from "@romper/shared/electronApi.js";
 
 import { RAMPLE_SAVE_WRITE_BACKUP_FAILED_MESSAGE } from "@romper/shared/rampleSaveMessages.js";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { createLogger } from "../../../utils/logger";
+import { showWrite } from "../../led-matrix/ledDisplay";
 import {
   createSyncProgressStore,
   type SyncProgressStore,
@@ -36,6 +37,11 @@ export function useSyncUpdate(
 
   const [syncProgressStore] = useState(createSyncProgressStore);
   const setSyncProgress = syncProgressStore.set;
+  // The LED matrix fills as the write goes on
+  useEffect(
+    () => syncProgressStore.subscribe(() => showWrite(syncProgressStore.get())),
+    [syncProgressStore],
+  );
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<null | string>(null);
 

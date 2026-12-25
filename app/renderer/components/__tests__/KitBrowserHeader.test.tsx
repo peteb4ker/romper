@@ -3,17 +3,9 @@ import { fireEvent, screen } from "@testing-library/react";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-// Mock LedIconGrid to avoid RAF/animation complexity in tests
-vi.mock("../led-icon/LedIconGrid", () => ({
-  default: ({ onClick }: { onClick?: () => void }) => (
-    <button data-testid="led-icon-grid" onClick={onClick}>
-      LED Icon
-    </button>
-  ),
-}));
-
 import { render } from "../../../../tests/utils/renderWithProviders";
 import KitBrowserHeader from "../KitBrowserHeader";
+import { getLedDisplay } from "../led-matrix/ledDisplay";
 
 describe("KitBrowserHeader", () => {
   const defaultProps = {
@@ -71,19 +63,24 @@ describe("KitBrowserHeader", () => {
     ).toHaveAttribute("title", "Show kits with changes not yet on the SD card");
   });
 
-  it("renders LedIconGrid instead of static image", () => {
+  it("[UC-37] opens About from the LED matrix", () => {
+    const onAbout = vi.fn();
+    globalThis.addEventListener("menu-about", onAbout);
     render(<KitBrowserHeader {...defaultProps} />);
-    expect(screen.getByTestId("led-icon-grid")).toBeInTheDocument();
-    expect(
-      screen.queryByRole("img", { name: "Romper" }),
-    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "About Romper" }));
+    globalThis.removeEventListener("menu-about", onAbout);
+    expect(onAbout).toHaveBeenCalledOnce();
   });
 
-  it("calls onAboutClick when LED icon is clicked", () => {
-    const onAboutClick = vi.fn();
-    render(<KitBrowserHeader {...defaultProps} onAboutClick={onAboutClick} />);
-    fireEvent.click(screen.getByTestId("led-icon-grid"));
-    expect(onAboutClick).toHaveBeenCalled();
+  it("[UC-37] starts the matrix's game when the search says snake", () => {
+    const { rerender } = render(
+      <KitBrowserHeader {...defaultProps} searchQuery="snak" />,
+    );
+    expect(getLedDisplay().snakeSince).toBeNull();
+    rerender(<KitBrowserHeader {...defaultProps} searchQuery="Snake" />);
+    expect(getLedDisplay().snakeSince).not.toBeNull();
+    rerender(<KitBrowserHeader {...defaultProps} searchQuery="" />);
+    expect(getLedDisplay().snakeSince).toBeNull();
   });
 
   describe("[UC-13] Scan All result", () => {

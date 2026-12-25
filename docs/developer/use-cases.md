@@ -816,8 +816,9 @@ where stereo rule 2 says, and leaves a quarantined kit off the card with
 its card folder untouched (#537); the summary lists both. A file the card
 already holds byte for byte isn't written again (#650). Cancel stops
 between files, and between removals; a card that stops responding fails
-the write with a message saying so (#653). The write removes only what the
-summary listed, and starts over with a new summary if the card has more
+the write with a message saying so (#653). A card that fills up has the
+listed removals made early, to make room, and closing the window during a
+write asks first. The write removes only what the summary listed, and starts over with a new summary if the card has more
 to remove (#884). A folder that doesn't look like a Rample card needs a
 confirmation (#897). Everything is flushed to the card before the write
 says it's complete (#896). See
@@ -839,7 +840,7 @@ says it's complete (#896). See
   `electron/main/services/syncValidationService.ts`, `electron/main/services/syncMonoAnnotation.ts`,
   `electron/main/services/syncStereoPlan.ts` (`planWriteStereo`),
   `electron/main/services/syncProgressManager.ts`, `electron/main/services/sdCardSafety.ts`, `electron/main/services/cardWatchdog.ts`, `electron/main/services/rtfFileService.ts`,
-  `electron/main/rample/rampleSaveBackup.ts` (`backupRampleSaveFolder`);
+  `electron/main/rample/rampleSaveBackup.ts` (`backupRampleSaveFolder`), `electron/main/closeDuringWrite.ts`;
   `electron/main/formatConverter.ts`, `electron/main/cardFileMatch.ts`; `shared/rampleCardLayout.ts`,
   `shared/rampleFormat.ts` (`planConversion`, the rule the format badge
   shows too).

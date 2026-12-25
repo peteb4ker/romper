@@ -155,11 +155,15 @@ export class SyncFileOperationsService {
    * Writing to a card, it refuses the whole list, before writing anything,
    * if a file would land in the device's `_save` folder (#787): sample
    * files only ever go in kit folders.
+   *
+   * When a file fails, `makeRoom` gets the error and says whether it freed
+   * space on the card; the file is then tried once more.
    */
   async processAllFiles(
     allFiles: SyncFileOperation[],
     inMemorySettings: Record<string, unknown>,
     sdCardPath?: string,
+    makeRoom?: (error: unknown) => Promise<boolean>,
   ): Promise<number> {
     const intoSaveFolder = sdCardPath
       ? allFiles.find((fileOp) =>
@@ -182,12 +186,11 @@ export class SyncFileOperationsService {
 
       try {
         // prettier-ignore
-        await this.processSingleFile( // NOSONAR - one file at a time so progress and Cancel stay accurate
-          fileOp,
-          syncedFiles,
-          totalFiles,
-          inMemorySettings,
+        const written = await this.processMakingRoom( // NOSONAR - one file at a time so progress and Cancel stay accurate
+          () => this.processSingleFile(fileOp, syncedFiles, totalFiles, inMemorySettings),
+          makeRoom,
         );
+        if (!written) break;
         syncedFiles++;
         await yieldToEventLoop(); // NOSONAR - yields to the event loop between files on purpose
       } catch (error) {
@@ -333,6 +336,24 @@ export class SyncFileOperationsService {
         `Failed to convert ${fileOp.filename}: ${conversionResult.error}`,
       );
     }
+  }
+
+  /**
+   * Write a file and, if it fails and `makeRoom` frees space on the card,
+   * write it once more. False when Cancel stopped the write in between.
+   */
+  private async processMakingRoom(
+    write: () => Promise<void>,
+    makeRoom?: (error: unknown) => Promise<boolean>,
+  ): Promise<boolean> {
+    try {
+      await write();
+    } catch (error) {
+      if (!(await makeRoom?.(error))) throw error;
+      if (syncProgressManager.getCurrentSyncJob()?.cancelled) return false;
+      await write();
+    }
+    return true;
   }
 }
 

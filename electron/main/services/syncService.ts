@@ -62,6 +62,7 @@ import { annotateMonoConversion } from "./syncMonoAnnotation.js";
 import { syncProgressManager } from "./syncProgressManager.js";
 import { syncSampleProcessingService } from "./syncSampleProcessing.js";
 import { type PlannedSampleFile, planWriteStereo } from "./syncStereoPlan.js";
+import { syncValidationService } from "./syncValidationService.js";
 
 interface SampleFileStatus {
   id: number;
@@ -135,6 +136,8 @@ export interface KitSyncWrite {
 class SyncService {
   /** The write in progress, or null when none is (#886) */
   private activeWrite: KitSyncWrite | null = null;
+  /** Who to tell when the write in progress ends */
+  private readonly idleWaiters: (() => void)[] = [];
   /** How many writes have begun */
   private writesBegun = 0;
 
@@ -172,6 +175,7 @@ class SyncService {
     if (this.activeWrite !== write) return;
     this.activeWrite = null;
     syncProgressManager.finalizeSyncJob();
+    for (const resolve of this.idleWaiters.splice(0)) resolve();
   }
 
   /**
@@ -252,6 +256,11 @@ class SyncService {
     }
   }
 
+  /** Whether a write is in progress */
+  isWriting(): boolean {
+    return this.activeWrite !== null;
+  }
+
   /**
    * Write every kit to the SD card. `write` is the write the caller began
    * with `beginKitSync`; without one, this begins and ends its own. A
@@ -273,6 +282,12 @@ class SyncService {
       // A write begun here ends here, however it returns
       if (!write) this.endKitSync(accepted);
     }
+  }
+
+  /** Resolves once no write is in progress, however the last one ended */
+  whenIdle(): Promise<void> {
+    if (!this.activeWrite) return Promise.resolve();
+    return new Promise((resolve) => this.idleWaiters.push(resolve));
   }
 
   /**
@@ -393,6 +408,29 @@ class SyncService {
     }
 
     // Cleanup handled by progress manager
+  }
+
+  /**
+   * When the card is full, remove what the user reviewed for removal now
+   * instead of at the end, so the new files fit where the old ones were: a
+   * reordered kit's files have new names, and a nearly full card had no
+   * room for both. Any other failure, or nothing to remove, frees nothing.
+   */
+  private async makeRoomOnCard(
+    error: unknown,
+    options: SyncOptions,
+    cardContents: CardContents,
+  ): Promise<boolean> {
+    if (syncValidationService.categorizeError(error).type !== "disk_space") {
+      return false;
+    }
+    logger.log("The card is full; removing old files before the rest");
+    const removed = await this.removeReviewedEntries(
+      options.sdCardPath,
+      cardContents,
+      options.reviewedRemovals ?? [],
+    );
+    return removed > 0;
   }
 
   /**
@@ -628,38 +666,59 @@ class SyncService {
 
   /**
    * Delete the Rample content on the card that the store no longer has,
-   * reporting each removal and stopping between entries if the write is
-   * cancelled. Only what the user reviewed goes (#884): anything else that
-   * turned up during the write stays, and the next summary lists it.
+   * stopping between entries if the write is cancelled. Only what the user
+   * reviewed goes (#884): anything else that turned up during the write
+   * stays, and the next summary lists it. Returns how many went.
+   */
+  private async removeReviewedEntries(
+    sdCardPath: string,
+    cardContents: CardContents,
+    reviewedRemovals: readonly string[],
+    onProgress?: (removed: number, total: number) => void,
+  ): Promise<number> {
+    const found = await findStaleCardEntries(sdCardPath, cardContents);
+    const unreviewed = new Set(
+      unreviewedCardEntries(found, reviewedRemovals, cardContents),
+    );
+    const stale = found.filter((entry) => !unreviewed.has(entry));
+    if (stale.length === 0) return 0;
+    onProgress?.(0, stale.length);
+    const { removed } = await removeCardEntries(sdCardPath, stale, {
+      onRemoved: onProgress,
+      shouldStop: () =>
+        Boolean(syncProgressManager.getCurrentSyncJob()?.cancelled),
+    });
+    if (removed > 0) {
+      logger.log(
+        `Removed ${removed} of ${stale.length} stale entries from the SD card:`,
+        stale.slice(0, removed),
+      );
+    }
+    return removed;
+  }
+
+  /**
+   * Remove stale entries once every file is written, reporting each one.
+   * The panel counts them: "Removing old kits… 3/40" (#653)
    */
   private async removeStaleEntries(
     sdCardPath: string,
     cardContents: CardContents,
     reviewedRemovals: readonly string[],
   ): Promise<void> {
-    const found = await findStaleCardEntries(sdCardPath, cardContents);
-    const unreviewed = new Set(
-      unreviewedCardEntries(found, reviewedRemovals, cardContents),
+    let reported = false;
+    await this.removeReviewedEntries(
+      sdCardPath,
+      cardContents,
+      reviewedRemovals,
+      (count, total) => {
+        reported = true;
+        syncProgressManager.emitRemovalProgress(count, total);
+      },
     );
-    const stale = found.filter((entry) => !unreviewed.has(entry));
-    if (stale.length === 0) return;
-    // The panel counts the removals: "Removing old kits… 3/40" (#653)
-    syncProgressManager.emitRemovalProgress(0, stale.length);
-    const { removed } = await removeCardEntries(sdCardPath, stale, {
-      onRemoved: (count, total) =>
-        syncProgressManager.emitRemovalProgress(count, total),
-      shouldStop: () =>
-        Boolean(syncProgressManager.getCurrentSyncJob()?.cancelled),
-    });
     // What's left (recording the write) is finishing work again
-    if (!syncProgressManager.getCurrentSyncJob()?.cancelled) {
+    if (reported && !syncProgressManager.getCurrentSyncJob()?.cancelled) {
       syncProgressManager.emitFinalizingProgress();
-    }
-    if (removed > 0) {
-      logger.log(
-        `Removed ${removed} of ${stale.length} stale entries from the SD card:`,
-        stale.slice(0, removed),
-      );
     }
   }
 
@@ -768,10 +827,13 @@ class SyncService {
       // The file phase's job keeps a cancel that came before it
       syncProgressManager.initializeSyncJob(allFiles);
 
+      const makeRoom = (error: unknown) =>
+        this.makeRoomOnCard(error, options, cardContents);
       const syncedFiles = await syncFileOperationsService.processAllFiles(
         allFiles,
         inMemorySettings,
         options.sdCardPath,
+        makeRoom,
       );
 
       if (syncProgressManager.getCurrentSyncJob()?.cancelled) {
@@ -782,11 +844,12 @@ class SyncService {
 
       // Write bank RTF files to SD card root, from the banks the plan used,
       // so the stale-entry check below keeps exactly these
-      await this.writeBankRtfFiles(banks, options.sdCardPath);
+      await this.writeBankRtfFiles(banks, options.sdCardPath, makeRoom);
 
       // The card mirrors the store: delete what the store no longer has.
       // Only after every file is written, so a cancelled or failed sync
-      // never leaves a kit with less than it had. Cancel stops between
+      // never leaves a kit with less than it had, unless the card filled up
+      // and had to make room (makeRoomOnCard). Cancel stops between
       // removals (#653); the next write removes the rest.
       await this.removeStaleEntries(
         options.sdCardPath,
@@ -837,16 +900,19 @@ class SyncService {
    * A failure fails the write, like any other file the card can't take,
    * so it isn't only logged. The files are written asynchronously
    * under the card watchdog, so a card that stops responding fails the
-   * write instead of freezing the window (#656).
+   * write instead of freezing the window (#656). When `makeRoom` frees
+   * space on a full card, they're written once more.
    */
   private async writeBankRtfFiles(
     banks: Bank[],
     sdCardPath: string,
+    makeRoom: (error: unknown) => Promise<boolean>,
   ): Promise<void> {
-    const written = await rtfFileService.writeAllBankRtfFiles(
-      sdCardPath,
-      banks,
-    );
+    const write = () => rtfFileService.writeAllBankRtfFiles(sdCardPath, banks);
+    const written = await write().catch(async (error: unknown) => {
+      if (!(await makeRoom(error))) throw error;
+      return write();
+    });
     if (written > 0) {
       logger.log(`Wrote ${written} bank RTF files to SD card`);
     }

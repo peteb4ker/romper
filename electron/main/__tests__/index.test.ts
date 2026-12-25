@@ -106,6 +106,9 @@ vi.mock("../appProtocol.js", () => ({
   registerAppProtocol: vi.fn(),
   registerAppSchemePrivileges: vi.fn(),
 }));
+vi.mock("../closeDuringWrite.js", () => ({
+  askBeforeStoppingWrite: vi.fn(() => false),
+}));
 vi.mock("../security/ipcSender.js", () => ({
   enforceTrustedIpcSenders: vi.fn(),
 }));
@@ -217,6 +220,27 @@ describe("main/index.ts", () => {
     const { app } = await import("electron");
     await import("../index");
     expect(app.whenReady).toHaveBeenCalled();
+  });
+
+  it("[UC-34] asks before closing the window, and saves nothing if it stays open", async () => {
+    const { BrowserWindow } = await import("electron");
+    const { askBeforeStoppingWrite } = await import("../closeDuringWrite.js");
+    vi.mocked(askBeforeStoppingWrite).mockReturnValueOnce(true);
+    const writeSpy = vi.spyOn(fs, "writeFileSync").mockImplementation(() => {});
+    await import("../index");
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const win = vi.mocked(BrowserWindow).mock.results[0].value;
+    const close = vi
+      .mocked(win.on)
+      .mock.calls.find(([event]: unknown[]) => event === "close")?.[1];
+    writeSpy.mockClear();
+    const event = { preventDefault: vi.fn() };
+
+    close?.(event);
+
+    expect(askBeforeStoppingWrite).toHaveBeenCalledWith(win, event);
+    expect(writeSpy).not.toHaveBeenCalled();
+    writeSpy.mockRestore();
   });
 
   describe("[Q-02] one copy at a time (#898)", () => {

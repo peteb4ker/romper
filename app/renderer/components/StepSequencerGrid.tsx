@@ -113,6 +113,14 @@ function offPadClass(stepIdx: number): string {
     : "bg-pad-off-alt hover:bg-border-default";
 }
 
+/** A lit pad's color: its voice's, or for a soft step a paler one */
+function padColor(voiceNumber: number, isSoft: boolean): string {
+  const voice = `var(--voice-${voiceNumber})`;
+  return isSoft
+    ? `color-mix(in srgb, ${voice} 32%, var(--surface-2))`
+    : `color-mix(in oklab, ${voice} 88%, var(--surface-2))`;
+}
+
 function sliceAriaSuffix(slice?: StepSliceDisplay): string {
   if (!slice) return "";
   const parts: string[] = [];
@@ -211,11 +219,7 @@ const StepButton: React.FC<StepButtonProps> = ({
       onMouseEnter={onMouseEnter}
       role="gridcell"
       style={{
-        backgroundColor: isSoft
-          ? `color-mix(in srgb, var(--voice-${voiceNumber}) 32%, var(--surface-2))`
-          : isOn
-            ? `color-mix(in oklab, var(--voice-${voiceNumber}) 88%, var(--surface-2))`
-            : undefined,
+        backgroundColor: isOn ? padColor(voiceNumber, isSoft) : undefined,
         color: isOn && !isSoft ? `var(--voice-${voiceNumber}-ink)` : undefined,
         height: "var(--seq-pad-h)",
         left: shift || undefined,

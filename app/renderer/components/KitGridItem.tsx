@@ -157,20 +157,18 @@ const KitGridItem = React.memo(
                   {kit}
                 </span>
                 {kitData?.alias && (
-                  <>
-                    <span
-                      className="text-[15px] text-text-secondary truncate"
-                      title={`Kit alias: ${kitData.alias}`}
-                    >
-                      {kitData.searchMatch?.matchedAlias &&
-                      kitData.searchMatch.searchTerm
-                        ? highlightMatch(
-                            kitData.alias,
-                            kitData.searchMatch.searchTerm,
-                          )
-                        : kitData.alias}
-                    </span>
-                  </>
+                  <span
+                    className="text-[15px] text-text-secondary truncate"
+                    title={`Kit alias: ${kitData.alias}`}
+                  >
+                    {kitData.searchMatch?.matchedAlias &&
+                    kitData.searchMatch.searchTerm
+                      ? highlightMatch(
+                          kitData.alias,
+                          kitData.searchMatch.searchTerm,
+                        )
+                      : kitData.alias}
+                  </span>
                 )}
                 {kitData?.modified_since_sync && (
                   <span
@@ -352,18 +350,16 @@ const KitGridItem = React.memo(
             (!sampleCounts || totalSamples === 0) &&
             voiceNames &&
             Object.keys(voiceNames).length > 0 && (
-              <>
-                <div className="flex items-center gap-1 flex-wrap">
-                  {Object.entries(voiceNames).map(([voiceNum, name]) => (
-                    <span
-                      className="text-xs text-text-secondary truncate"
-                      key={`voice-name-${voiceNum}`}
-                    >
-                      {typeof name === "string" ? toCapitalCase(name) : name}
-                    </span>
-                  ))}
-                </div>
-              </>
+              <div className="flex items-center gap-1 flex-wrap">
+                {Object.entries(voiceNames).map(([voiceNum, name]) => (
+                  <span
+                    className="text-xs text-text-secondary truncate"
+                    key={`voice-name-${voiceNum}`}
+                  >
+                    {typeof name === "string" ? toCapitalCase(name) : name}
+                  </span>
+                ))}
+              </div>
             )}
         </div>
       );

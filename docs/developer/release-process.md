@@ -33,7 +33,7 @@ condensed checklist for these steps.
    ```
 
 4. **Watch the workflow** at https://github.com/peteb4ker/romper/actions.
-   Nothing is built until the first two steps pass (RE-17):
+   Nothing is built until the first two steps pass:
    1. Preflight. The tag must be on `main` and match `package.json`'s
       version. Signing must be configured, and Apple must accept the App
       Store Connect key (see [code-signing.md](code-signing.md)). The open
@@ -60,7 +60,7 @@ condensed checklist for these steps.
       Signing, or unsigned while `ALLOW_UNSIGNED_WINDOWS` is `true`), and
       Linux x64. The macOS job launches the packaged app
       (`scripts/smoke-packaged-app.mjs`) and fails unless it starts its
-      auto-updater, which no unpackaged test can check (RE-16). It first
+      auto-updater, which no unpackaged test can check. It first
       checks the app's folder holds the files the app loads and nothing
       the packaging allowlist leaves out (#464).
    4. GitHub Release with notes from
@@ -112,7 +112,7 @@ repeating the process with the final version; semver orders
 | macOS (arm64) | `Romper.dmg`, `Romper-darwin-arm64-X.Y.Z.zip` |
 | Linux (x64) | `romper_X.Y.Z_amd64.deb`, `romper-X.Y.Z-1.x86_64.rpm`, `Romper-linux-x64-X.Y.Z.zip` |
 
-There is no Intel Mac, ARM Windows or ARM Linux build (RE-55), and no
+There is no Intel Mac, ARM Windows or ARM Linux build, and no
 AppImage. Only macOS updates itself (`electron/main/autoUpdater.ts`); Windows
 and Linux users download each release.
 

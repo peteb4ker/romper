@@ -82,7 +82,7 @@ into the `error` text.
 
 ### The renderer is untrusted
 
-Main treats every IPC argument as hostile (RE-02, RE-03). Code for this lives
+Main treats every IPC argument as hostile. Code for this lives
 in `electron/main/security/`, `navigationPolicy.ts` and `appProtocol.ts`.
 
 - **Its own origin** (`appProtocol.ts`, GHSA-378q-8jmr-34x8). The built
@@ -105,7 +105,7 @@ in `electron/main/security/`, `navigationPolicy.ts` and `appProtocol.ts`.
   local file from the page, and the release's packaged-app smoke test
   (`scripts/smoke-packaged-app.mjs`) checks the packaged window is on
   `app://romper`, drawn, and can't read one.
-- **Navigation** (`navigationPolicy.ts`, RE-02). The window may navigate
+- **Navigation** (`navigationPolicy.ts`). The window may navigate
   only to its own page (`isAllowedAppNavigation`): the Vite origin in dev,
   otherwise exactly `app://romper/index.html`, with any hash route or query.
   A `file:` URL never qualifies. Popups are always denied and `<webview>` is
@@ -181,12 +181,12 @@ in `electron/main/security/`, `navigationPolicy.ts` and `appProtocol.ts`.
   `.romperdb` folder inside a writable root, and imports kits only into a
   store this setup created, from folders named like kits (A0-Z99). Other
   database channels derive the path from the configured store.
-- Setup imports each kit in main (`LocalStoreSetupService.importSetupKit`,
-  RE-34) with the same merge a rescan uses (`mergeKitScan`): up to 12
+- Setup imports each kit in main (`LocalStoreSetupService.importSetupKit`)
+  with the same merge a rescan uses (`mergeKitScan`): up to 12
   samples per voice in card order, WAV metadata, and voice names inferred
   from file names, in one transaction per kit. The renderer only drives the
   steps and shows progress and the "samples left out" notice.
-- Setup can be cancelled (RE-66). `cancel-setup` aborts main's setup signal,
+- Setup can be cancelled. `cancel-setup` aborts main's setup signal,
   which stops the archive download or extraction in progress, and the wizard
   stops before its next step or kit. Main records the top-level entries
   setup writes into the target (`trackCreatedEntries`, around extraction and
@@ -204,9 +204,9 @@ in `electron/main/security/`, `navigationPolicy.ts` and `appProtocol.ts`.
   other tables use as the foreign key. Slots are 0-based in the database.
   Details: [romper-db.md](romper-db.md).
 - Migrations live in `electron/main/db/migrations/` (drizzle-kit). An
-  upgrade runs in one transaction after saving a copy of the database
-  (RE-33); see [romper-db.md](romper-db.md#migrations-and-upgrades).
-- **One connection per store** (RE-81). The first operation on a store opens
+  upgrade runs in one transaction after saving a copy of the database;
+  see [romper-db.md](romper-db.md#migrations-and-upgrades).
+- **One connection per store**. The first operation on a store opens
   it in WAL mode, applies pending migrations and keeps the connection
   (`db/utils/dbConnections.ts` holds them). It's closed when the local store
   setting changes, before setup cleanup moves a failed store aside, before
@@ -219,7 +219,7 @@ in `electron/main/security/`, `navigationPolicy.ts` and `appProtocol.ts`.
   Only one Romper runs per user-data folder (`requestSingleInstanceLock` in
   `index.ts`, #898), but `busy_timeout` stays: `npm run dev` beside the
   installed app, or a tool, can hold the write lock.
-- **A unit of work per change** (RE-28). `withDb(dbDir, fn)` runs reads and
+- **A unit of work per change**. `withDb(dbDir, fn)` runs reads and
   single statements; `withDbTransaction(dbDir, fn)` runs `fn` as one
   transaction (`BEGIN IMMEDIATE`) and is reentrant: called inside another,
   it becomes a savepoint. Multi-step writes are `fooTx(db, …)` cores that
@@ -227,10 +227,10 @@ in `electron/main/security/`, `navigationPolicy.ts` and `appProtocol.ts`.
   composes them in one `withDbTransaction`: a kit with its voices, a delete
   with its reindex, every sample edit with the kit's modified flag, a setup
   import with its scan merge. A move between kits moves the row itself, so
-  gain and WAV metadata go with it (RE-27). Undo keeps the full rows of
+  gain and WAV metadata go with it. Undo keeps the full rows of
   the voices an edit touches (`VoiceSnapshot` in `shared/undoTypes.ts`)
-  and puts them back with one `restoreVoicesTx` call (RE-86). An add
-  stores the WAV header its validation read (RE-89).
+  and puts them back with one `restoreVoicesTx` call. An add
+  stores the WAV header its validation read.
 - better-sqlite3 ships N-API prebuilds (`prebuilds/<platform>-<arch>.node`)
   that load in both Node and Electron, so nothing is rebuilt at install
   (Forge's `rebuildConfig` rebuilds no modules). Its npm package carries
@@ -250,14 +250,30 @@ they are, and derive display data where it's consumed (e.g.
 Setup creates a local store from an SD card, the Squarp factory samples, or
 an empty folder. Romper never changes the sample files in that baseline; apart
 from its database in `.romperdb/`, the only files it writes there are the
-bank name `.rtf` files.
+bank name `.rtf` files and copies of missing samples that you ask it to put
+back (**Find missing files…**).
+
+Two things keep the store's files and its database in step:
+
+- **The background check** (`services/storeCheckService.ts`) looks at every
+  kit's sample files while the app is quiet, once the kit grid has loaded and
+  again when the window gains focus after a while. It records what it finds
+  in `samples.source_status` and tells the renderer
+  (`store-check-updated`), which marks the kits and shows a notice. It works
+  on one kit at a time and waits for IPC calls to finish. The spec is
+  [store-check.md](store-check.md).
+- **A moved library** (`services/movedStoreService.ts`). Samples imported at
+  setup are stored with absolute paths into the library's own kit folders, so
+  moving or renaming the library would lose them all. When a library opens,
+  samples whose old path is gone and whose file is at the same place in the
+  library's new folder are pointed there. No kit is marked modified.
 
 Samples the user adds are **referenced, not copied**: the database stores the
 file's absolute `source_path`. Preview plays from that path; conversion and
 copying happen only at sync time. Sync validation checks that each
 referenced file exists and is a WAV Romper can read; samples that fail are
 listed in the write summary, and nothing is written until the user agrees
-to skip them (RE-09).
+to skip them.
 
 ## Kits
 
@@ -287,7 +303,7 @@ to skip them (RE-09).
 - User-facing messages go through `MessageDisplayContext`: components call
   `useMessageApi()`. `useMessageDisplay()` creates the message state and is
   called once, in `main.tsx`; a second call makes a separate store that
-  nothing renders (RE-11).
+  nothing renders.
 
 ## Playback
 
@@ -295,7 +311,7 @@ to skip them (RE-09).
   sample playing on the same voice. `claimVoice` in `voiceChoke.ts` enforces
   it at the audio layer for every sound; `handlePlay` in `useKitPlayback.ts`
   also chokes the samples it started, through per-slot playback state that
-  kit reloads don't reset (RE-13, #497). This is Romper's design; the Rample manual doesn't describe a choke, so
+  kit reloads don't reset (#497). This is Romper's design; the Rample manual doesn't describe a choke, so
   whether the module does the same is unverified on hardware.
 - **Every sound has its own envelope** (`startSound` in `sampleSound.ts`).
   A sound that's cut off (a choke, a stop button, the sequencer's Stop)
@@ -310,11 +326,11 @@ to skip them (RE-09).
   lives in a store keyed by slot (`slotPlaybackStore.ts`), held by
   `useKitPlayback`. Each slot subscribes to its own entry, so a trigger
   re-renders only the slots it plays or stops, not the editor, the other
-  slots or the sequencer (RE-87, #482).
+  slots or the sequencer (#482).
 - Kit samples are loaded over IPC by kit / voice / slot
   (`getSampleAudioBuffer`) and played through an `AudioBufferSourceNode` into
   a `GainNode`. All slots share one `AudioContext`
-  (`utils/sharedAudioContext.ts`, RE-14) and never close it; each slot
+  (`utils/sharedAudioContext.ts`) and never close it; each slot
   disconnects its own gain and meter nodes when its sample changes or it
   unmounts. The renderer can't read a sample file by path: buffers come
   from main by kit / voice / slot. Channels that take a sample's path
@@ -332,7 +348,7 @@ to skip them (RE-09).
 - A slot's waveform (`waveformDrawing.ts`) draws the sample's envelope once
   per sample and voice color into an offscreen canvas. While it plays, each
   animation frame copies that and draws the playhead straight to the
-  canvas, without a React render or a computed-style read (RE-46, #461).
+  canvas, without a React render or a computed-style read (#461).
 - Playback follows the voice's stereo setting, as the write does (#569). A
   voice that isn't in a stereo pair once the write's automatic links are
   made (`planKitStereo(...).links`) plays a sample with more than one
@@ -357,6 +373,14 @@ to skip them (RE-09).
   began (at once, if that is already past) and later steps use the new
   length. The step, cycle count and round-robin position carry on. Play
   and stop are the only messages that restart the clock.
+- **The preview on a kit's card** (`kitPreview.ts`) runs the same engine and
+  clock on the kit's saved beat, without opening the kit. It loads the samples
+  the beat can play and loops until it's stopped.
+- **The LED matrix** in the header (`led-matrix/`) shows what Romper is doing.
+  The kit editor, the sequencer, the card preview, the card write and the kit
+  search each report to `ledDisplay.ts`, and the matrix reads it on every
+  frame. That's module state, not React state, so a sequencer step doesn't
+  render the header.
 
 ## Stereo
 
@@ -367,12 +391,12 @@ of the same type (mono OR stereo) in a voice." A stereo voice pairs with
 the next voice. Never infer stereo from a file's
 channel count, and never copy samples to the adjacent voice because a file
 is stereo; doing so created phantom samples that couldn't be deleted.
-Samples carry no stereo flag (RE-69 dropped `samples.is_stereo`). Unlinking
+Samples carry no stereo flag (migration `0013` dropped `samples.is_stereo`). Unlinking
 only clears `stereo_mode`, and main refuses samples on the right-hand voice
 of a linked pair (`validateVoiceNotLinkedPartner`). When a sync is planned, `syncMonoAnnotation.ts` marks files with
 more than one channel (read from the file's header) on voices that aren't
 linked for downmixing (channel average, in `wavConversion.ts`), so the
-summary shows the conversion too (RE-29); that never changes the voice's
+summary shows the conversion too; that never changes the voice's
 setting.
 
 The "Final stereo rules v2" on #537 (in the Stereo section of
@@ -491,20 +515,19 @@ other failure. The setup copy and the
 newest ten write copies are kept (`RAMPLE_SAVE_WRITE_BACKUPS_KEPT`), and
 the copy just made is never removed. Nothing restores a copy yet.
 
-WAV headers are read by walking RIFF chunks (`wavHeader.ts`, RE-08), so
+WAV headers are read by walking RIFF chunks (`wavHeader.ts`), so
 `fmt ` and `data` can sit anywhere: Squarp's factory kits have `junk`
 chunks, and other tools write `JUNK`, `bext` or `LIST` chunks and 18- or
 40-byte `fmt ` chunks. Metadata, conversion and adding a sample all use
-it. Conversion decodes and encodes samples in-repo (`wavCodec.ts`,
-RE-62), with the same scaling as node-wav, which it replaced, but
-rounding to the nearest step when it encodes (RE-63), so an unchanged
-sample comes back exactly. A file that isn't uncompressed PCM or float
+it. Conversion decodes and encodes samples in-repo (`wavCodec.ts`),
+with the same scaling as node-wav, which it replaced, but rounding to the
+nearest step when it encodes, so an unchanged sample comes back exactly. A file that isn't uncompressed PCM or float
 is refused when added and listed in the write summary as a sample that
 can't be written; float files and WAVE_FORMAT_EXTENSIBLE headers are
 converted to plain 16-bit PCM. A file is never copied to the card
 unconverted when its conversion fails.
 
-Sync doesn't block the main process (RE-07): samples are converted in a
+Sync doesn't block the main process: samples are converted in a
 worker thread (`conversionWorker.ts`, through `conversionWorkerClient.ts`;
 code run from source has no worker and converts inline), file I/O is
 asynchronous and `syncFileOperations.processAllFiles` yields to the event
@@ -572,7 +595,7 @@ aren't Rample content and are left alone.
 Converting a file is synchronous CPU work, but short (about 0.1 s for a
 3-minute stereo 24-bit file), so it runs in the main process.
 
-Progress reaches the renderer at most every 50 ms (RE-61):
+Progress reaches the renderer at most every 50 ms:
 `syncProgressManager` sends per-file progress on a leading-edge throttle
 and holds the newest skipped update until the interval ends. The first
 update, the last file's count, completion and errors go out at once.
@@ -581,7 +604,7 @@ not React state, and only the write panel (`LiveSyncUpdateDialog`)
 subscribes to it, so an update doesn't re-render the kit browser or the
 grid behind the panel.
 
-The main process is built for Node (`vite.main.config.ts`, RE-16): Node
+The main process is built for Node (`vite.main.config.ts`): Node
 built-ins and every package in `dependencies` stay as imports and load
 from Node and the packaged `node_modules` at runtime. So a package main
 imports must be in `dependencies`, not `devDependencies`; the e2e

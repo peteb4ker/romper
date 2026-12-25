@@ -2,7 +2,7 @@
 title: The step grid, elevated - Specification
 priority: high
 status: implemented
-updated: 2026-12-24
+updated: 2026-12-25
 context_size: medium
 implementation_status: all four parts built, in one PR; not yet heard on real speakers
 -->
@@ -14,10 +14,6 @@ spec makes that grid show more and take fewer clicks. Pete chose this over
 replacing the grid, and approved the direction from a
 [playable mockup](https://claude.ai/artifact/DTeHerJokjccwpR6jLgTWG)
 (private to Pete).
-
-It builds on [`sequencer-ux-review.md`](sequencer-ux-review.md) and changes
-three of its decisions: rows get names, not only numbers (Q3), the transport
-moves above the grid, and sequences A and B replace trigger conditions.
 
 ## Built before this
 
@@ -79,9 +75,17 @@ happens to patterns that use them.
 | Hard   | Full voice color and a bright bar along the top          |
 | Firing | The whole cap flashes                                    |
 
-Every state differs by shape or brightness as well as color. The other
-marks keep the places the UX review gave them (its table D2): slice number
-in the center, lock top right, length along the bottom.
+Every state differs by shape or brightness as well as color. Each other mark
+has one place, so a new state can only be added where there's room for it:
+
+| Place          | Shows                                            |
+| -------------- | ------------------------------------------------ |
+| Center         | What plays: the slice number, or a dice          |
+| Top right      | Lock                                             |
+| Bottom edge    | Slice length                                     |
+| Outer ring     | Keyboard focus                                   |
+| Column band    | The playhead                                     |
+| Brief brighten | The step fired, or was just rolled               |
 
 Pads grow from today's 32 to 48 px wide to 32 to 56 px, and up to 60 px tall
 when the window is at least 900 px high. In shorter windows they stay at
@@ -146,6 +150,32 @@ Tab. A pad's accessible name gives its voice, step and strength, for example
 "Snare, step 15, normal", and the grid's name says which sequence it shows.
 
 With reduced motion on, pads change color as they fire but don't fade.
+
+### Keyboard routing
+
+A component that owns a key handles it first. The app-wide listener
+(`useGlobalKeyboardShortcuts`) runs in the bubble phase on `document` and
+skips events already marked handled (`defaultPrevented`).
+
+| Key                          | Where focus is                                                                 | Does                                                                     |
+| ---------------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------ |
+| `Space`                      | Anywhere except a button, field or select, while the sequencer shows; the grid | Play or stop                                                             |
+| `Enter`                      | The grid                                                                       | Turn the focused step on or off                                          |
+| `Escape`                     | Step options                                                                   | Close them; focus returns to the grid                                    |
+| `Escape`                     | The grid, slicer open                                                          | Close the slicer                                                         |
+| `Escape`                     | The grid, slicer closed                                                        | Back to the kit list                                                     |
+| `Cmd/Ctrl+Z`, `Shift+Z`, `Y` | Anywhere but a text field                                                      | Undo or redo: sample edits only in editable kits, sequencer edits always |
+
+Key events from a popover drawn in a portal bubble through React to the grid,
+so the grid ignores events whose target is outside its own DOM.
+
+### Undo
+
+An edit to steps or slices is recorded as a `SEQUENCE_EDIT` action in the
+kit's undo history (`useSequenceHistory`), with the sequence as it was before
+and after. Undo and redo write it back in one call (`restore-kit-sequence`).
+Edits with the same merge key within one second become one undo step, such as
+several scroll-wheel nudges of one step.
 
 ## Design
 

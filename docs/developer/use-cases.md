@@ -1,7 +1,7 @@
 <!--
 title: Use case register
-status: living register (RE-67)
-updated: 2026-10-03
+status: living register
+updated: 2026-12-25
 context_size: large
 -->
 
@@ -15,15 +15,14 @@ Each entry has:
   [`domain-model.md`](domain-model.md) the entry reads or changes, each
   with its owner, copies and Rample manual section;
 - entry points (renderer component or hook, IPC channels, main service),
-  checked against the code on 2026-10-01;
+  kept in step with the code;
 - `**Status:** not built`, only when the docs or the code suggest it but no
   user can do it.
 
 **Open issues are GitHub issues** labelled with the entry's ID, for example
 [open issues for UC-19](https://github.com/peteb4ker/romper/issues?q=is%3Aopen+label%3AUC-19).
 An issue's title says what a user would notice; its body has the technical
-detail. (Older issues also cite a `RE-` ID from a findings register that has
-since been deleted.) A doc gap (the docs promise what the code doesn't
+detail. A doc gap (the docs promise what the code doesn't
 do) is an issue too, labelled `documentation`, and a missing test is one
 labelled `test`, so entries no longer list known issues or doc gaps here.
 Issues labelled `triage`, or with no `UC-NN` or `Q-NN` label, haven't been
@@ -39,7 +38,7 @@ above unit level; when it has none, its entry says so in a `**Test gap:**`
 line, which `npm run trace:check` accepts until a test closes it. A declared
 test gap is an accepted limitation, not an issue.
 
-The IDs are fixed in
+The IDs are fixed, and how they're used is in
 [`validation-and-traceability.md`](validation-and-traceability.md). Add new
 use cases at the end of their group with the next free ID, and create its
 label (`gh label create UC-NN --description "<statement>"`); never reuse an
@@ -170,7 +169,7 @@ and [Validating Your Store](../manual/kit-browser.md#validating-your-store).
 
 - **Main, at startup:** `electron/main/mainProcessSetup.ts`
   (`validateSavedLocalStore`), which reports an invalid saved store but keeps
-  its path (RE-80).
+  its path.
 - **Main, while running:** `electron/main/db/utils/dbUtilities.ts`
   (`checkOpenDatabaseFiles`) checks every second that each open store's
   database file is still there. If the file or the store's folder is
@@ -629,7 +628,7 @@ focused text field keeps its own undo. See
 - **IPC:** `menu-undo`, `menu-redo` (pushed from main). Undoing a delete
   or move restores the voices it touched with one
   `restore-kit-voices` call: full rows, gain and WAV details included, in
-  one transaction (RE-86). Redo and undoing an add replay the sample
+  one transaction. Redo and undoing an add replay the sample
   channels above. Undoing or redoing a sequencer edit writes the steps and
   slices of the sequence that differ with one
   `restore-kit-sequence` call (#570).
@@ -667,7 +666,7 @@ to mono when written. See
   `app/renderer/components/hooks/sample-management/useStereoHandling.ts`;
   `app/renderer/components/hooks/voice-panels/useVoicePanelUI.tsx` (`stereo-badge-N`).
 - **IPC:** `update-voice-stereo-mode` (refused for a kit that isn't
-  editable, RE-71, and for a link `checkStereoLink` refuses, #541).
+  editable, and for a link `checkStereoLink` refuses, #541).
 - **Main:** `electron/main/db/operations/voiceCrudOperations.ts` (`updateVoiceStereoMode`,
   checking `checkStereoLink` from `shared/stereoLinkRules.ts`, the rule
   the link button and drops use too);
@@ -874,8 +873,7 @@ crash in that area and offers Try again, Back or Reload, instead of a blank
 window. A promise that rejects outside a render, such as an IPC call nobody
 awaited, is logged and shows one error message per burst. No manual page
 covers this; [Troubleshooting](../troubleshooting.md) explains the
-background-failure message, and the requirements are in
-[`product-requirements.md`](product-requirements.md).
+background-failure message.
 
 **Concepts:** [The IPC contract](domain-model.md#the-ipc-contract).
 
@@ -928,8 +926,8 @@ like a use case, its tests and issues are labelled the same way (`[Q-01]`,
 Opening the app, opening and moving between kits, editing, and preparing a
 write stay quick with hundreds of kits and thousands of samples. Each
 everyday action has a work budget (`tests/perf/budgets.ts`) that a change
-can't exceed; the plan to bring the budgets down is in
-[`architecture-review.md`](architecture-review.md).
+can't exceed. [`architecture-review.md`](architecture-review.md) says how to
+measure them.
 
 **Concepts:** [Kit](domain-model.md#kit), [Sample](domain-model.md#sample), [Playback and voice choke](domain-model.md#playback-and-voice-choke), [The IPC contract](domain-model.md#the-ipc-contract).
 
@@ -1001,8 +999,9 @@ manual to the use cases it relates to.
 ## Promised, not built
 
 The docs pass (#417) removed these promises from the user docs, because the
-code doesn't do them. The product requirements still list most of them,
-marked not built. Build any that are wanted, then document them again.
+code doesn't do them. Build any that are wanted, then document them again.
+What Romper won't do at all is in
+[`product-requirements.md`](product-requirements.md).
 
 - A global preview volume slider (UC-29).
 - A **Validate Store** button and its results dialog (UC-05).

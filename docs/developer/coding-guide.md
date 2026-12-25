@@ -23,7 +23,7 @@ the pieces fit.
 - Show user-facing errors through `useMessageApi()` (the
   `MessageDisplayContext`), with a sentence the user can act on rather than
   the raw error. Don't call `useMessageDisplay()` in a component: it creates
-  a separate message store that nothing renders (RE-11).
+  a separate message store that nothing renders.
 - Memoize where profiling or list size calls for it. `KitGrid` virtualizes
   with react-window; follow that pattern for any other long list.
 - Cursors come from the shared rules in `app/renderer/styles/index.css`, by
@@ -224,7 +224,8 @@ fill 2 mono voices."
   the archive from Squarp instead of the copy in `~/.cache/romper`;
   `--headed` shows the window; `--keep` keeps the temp store and card;
   `--no-build` reuses the build. The "Full-Pipeline Validation" workflow
-  runs it on all three platforms on demand. Plan:
+  runs it on all three platforms on demand, and the release
+  runs it before publishing. Spec:
   [`validation-and-traceability.md`](validation-and-traceability.md).
 - Mock collaborators and test the unit's behavior. Reuse the shared mocks and
   factories in `tests/mocks/` and `tests/factories/`.
@@ -281,9 +282,8 @@ How the checks read a budget:
   purpose, raise `max` in the same PR and say why in its description.
 - **`target` and `until`** record what a planned refactor (see
   [`architecture-review.md`](architecture-review.md)) will bring a count
-  down to. `until` names the issue that tracks it (`"#452"`); older budgets
-  name a finding from the retired register (`"RE-36"`). When a count reaches
-  its target, the check fails as stale. Set `max` to the new count and
+  down to. `until` names the issue that tracks it (`"#452"`). When a count
+  reaches its target, the check fails as stale. Set `max` to the new count and
   delete `target` and `until` in the PR that got it there, as with a stale
   `knownBug` marker in the validation harness (which also takes the issue
   number).

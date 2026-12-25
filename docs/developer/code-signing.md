@@ -10,7 +10,7 @@ workflow (`.github/workflows/release.yml`). Each platform's signing steps
 are inert until its secrets exist, so forks, local builds and manual
 (`workflow_dispatch`) runs can produce unsigned artifacts.
 
-A tag build doesn't start without signing (RE-18). The release's preflight
+A tag build doesn't start without signing. The release's preflight
 job fails unless the macOS secrets are set, and checks the App Store
 Connect key against Apple (`scripts/check-notary-credentials.mjs`), so a
 revoked key or an expired agreement fails in the first minute instead of
@@ -20,7 +20,7 @@ unsigned, the run warns, and the release notes tell Windows users how to
 get past SmartScreen. Remove the variable once Azure Trusted Signing is
 set up.
 
-Secrets are exposed as narrowly as the workflow allows (RE-19):
+Secrets are exposed as narrowly as the workflow allows:
 - They appear only in the steps that use them, never in a job's
   environment, so `npm ci` and the build run without them. The signing
   steps gate on the preflight job's `mac-signing` and `windows-signed`
@@ -54,7 +54,7 @@ The pipeline, in `release.yml` order:
    Apple's notary service sometimes takes longer.
 4. The signing inputs are deleted, and `scripts/smoke-packaged-app.mjs`
    checks the app's folder against the packaging allowlist, then launches
-   the packaged app and waits for it to start its auto-updater (RE-16).
+   the packaged app and waits for it to start its auto-updater.
 5. `electron-forge make --from-package -p darwin -a arm64` builds the DMG
    and zip around the signed `.app`. Forge 8 writes the DMG to
    `out/make/dmg/arm64/` and the zip to `out/make/zip/darwin/arm64/`.
@@ -106,13 +106,13 @@ while the repository variable `ALLOW_UNSIGNED_WINDOWS` is `true`.
 
 **Cost**: $9.99/month (pay only during release months — see [Cost optimization](#cost-optimization))
 
-Azure Trusted Signing (formerly Azure Artifact Signing) is Microsoft's cloud-based code signing service. It's the recommended option for Windows because:
+Azure Trusted Signing, which Microsoft now calls Azure Artifact Signing, is Microsoft's cloud-based code signing service. It's the recommended option for Windows because:
 - No physical hardware (cloud HSM) — works in CI/CD
 - First-party [GitHub Action](https://github.com/azure/trusted-signing-action) for pipeline integration
 - Managed by Microsoft — direct path to Windows trust
 - Available to individual developers in the US and Canada
 
-**Important context on SmartScreen (as of March 2024)**:
+**SmartScreen, as of March 2024.** Check this and the price again before setting it up (#276):
 - EV and OV certificates are now treated equally — neither gets instant SmartScreen bypass
 - All certificates require building reputation through downloads
 - Azure Trusted Signing is the only non-EV option that provides immediate SmartScreen trust

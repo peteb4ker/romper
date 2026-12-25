@@ -27,6 +27,10 @@ the pieces fit.
 - Memoize where profiling or list size calls for it. `KitGrid` virtualizes
   with react-window; follow that pattern for any other long list.
 
+- Cursors come from the shared rules in `app/renderer/styles/index.css`, by
+  the kind of control and its state. Add a `cursor-*` class only for a control
+  that works differently, such as a number you drag.
+
 ## Rample behaviour
 
 Any statement about how the Squarp Rample behaves, in code comments, docs,

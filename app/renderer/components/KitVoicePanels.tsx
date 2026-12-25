@@ -776,9 +776,7 @@ const KitVoicePanels: React.FC<KitVoicePanelsProps> = (props) => {
                       aria-disabled={props.scanning === true || finding}
                       aria-label={describeScanKit(hookProps.kitName)}
                       className={`shrink-0 btn-secondary h-7 px-2.5 text-xs ${
-                        props.scanning || finding
-                          ? "opacity-60 cursor-wait"
-                          : ""
+                        props.scanning || finding ? "opacity-60" : ""
                       }`}
                       data-testid="kit-missing-files-scan"
                       onClick={() => {

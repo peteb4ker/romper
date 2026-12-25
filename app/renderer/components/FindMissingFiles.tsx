@@ -154,7 +154,7 @@ const FindMissingFiles: React.FC<FindMissingFilesProps> = ({
         aria-disabled={inactive}
         aria-label={describeFindMissingFilesButton(kitName)}
         className={`shrink-0 btn-secondary h-7 px-2.5 text-xs ${
-          inactive ? "opacity-60 cursor-wait" : ""
+          inactive ? "opacity-60" : ""
         }`}
         data-testid={testId}
         onClick={() => void find()}
@@ -356,7 +356,7 @@ const RestoreButton: React.FC<{
       aria-describedby={describedBy}
       aria-disabled={busy}
       className={`shrink-0 btn-secondary h-7 px-2.5 text-xs ${
-        busy ? "opacity-60 cursor-wait" : ""
+        busy ? "opacity-60" : ""
       }`}
       data-testid={testId}
       onClick={() => {

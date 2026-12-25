@@ -98,7 +98,7 @@ const ConfirmCheckbox: React.FC<ConfirmCheckboxProps> = ({
   onChange,
   testId,
 }) => (
-  <label className="flex items-center gap-2 pt-1 cursor-pointer" htmlFor={id}>
+  <label className="flex items-center gap-2 pt-1" htmlFor={id}>
     <input
       checked={checked}
       className="sr-only peer"

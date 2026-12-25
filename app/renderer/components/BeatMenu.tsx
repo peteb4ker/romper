@@ -87,7 +87,7 @@ const BeatMenu: React.FC<BeatMenuProps> = ({
             <>
               <div className="my-1 border-t border-border-subtle" />
               <label
-                className="flex items-start gap-2 px-3 py-1 max-w-[260px] cursor-pointer"
+                className="flex items-start gap-2 px-3 py-1 max-w-[260px]"
                 title="Best between kits with the same instruments on the same voices"
               >
                 <input

@@ -68,7 +68,7 @@ const RemoveMissingSamplesButton: React.FC<RemoveMissingSamplesButtonProps> = ({
         aria-expanded={confirmFirst ? isConfirming : undefined}
         aria-label={describeRemoveMissingSamplesButton(kitName)}
         className={`btn-secondary h-7 px-2.5 text-xs ${
-          inactive ? "opacity-60 cursor-wait" : ""
+          inactive ? "opacity-60" : ""
         }`}
         data-testid={testId}
         onClick={() => {

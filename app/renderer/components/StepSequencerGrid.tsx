@@ -967,7 +967,7 @@ const StepSequencerGrid: React.FC<StepSequencerGridProps> = ({
                   <button
                     aria-label={`Slice mode for voice ${voiceNumber}`}
                     aria-pressed={sliceEnabled[voiceNumber] ?? false}
-                    className={`flex items-center justify-center h-[min(28px,var(--seq-pad-h))] rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${sliceEnabled[voiceNumber] ? "bg-surface-4" : "text-text-tertiary hover:text-text-primary hover:bg-surface-3"}`}
+                    className={`flex items-center justify-center h-[min(28px,var(--seq-pad-h))] rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary transition-colors disabled:opacity-40 ${sliceEnabled[voiceNumber] ? "bg-surface-4" : "text-text-tertiary hover:text-text-primary hover:bg-surface-3"}`}
                     data-testid={`slice-toggle-${voiceIdx}`}
                     disabled={
                       !sliceEnabled[voiceNumber] &&
@@ -1023,7 +1023,7 @@ const StepSequencerGrid: React.FC<StepSequencerGridProps> = ({
                 >
                   <input
                     aria-label={`Volume for voice ${voiceNumber}`}
-                    className="level-range flex-1 min-w-0 cursor-pointer"
+                    className="level-range flex-1 min-w-0"
                     data-testid={`voice-volume-${voiceIdx}`}
                     max={100}
                     min={0}

@@ -254,9 +254,13 @@ const GainKnob: React.FC<GainKnobProps> = ({
       commit();
     };
 
+    // The pointer leaves the small knob at once; its cursor stays
+    const { dataset } = document.documentElement;
+    dataset.dragging = "vertical";
     globalThis.addEventListener("mousemove", handleMouseMove);
     globalThis.addEventListener("mouseup", handleMouseUp);
     return () => {
+      delete dataset.dragging;
       globalThis.removeEventListener("mousemove", handleMouseMove);
       globalThis.removeEventListener("mouseup", handleMouseUp);
     };
@@ -318,7 +322,7 @@ const GainKnob: React.FC<GainKnobProps> = ({
         onWheel={handleWheel}
         role="slider"
         style={{
-          cursor: disabled ? "default" : "ns-resize",
+          cursor: disabled ? "not-allowed" : "ns-resize",
           transform: active ? "scale(1.35)" : "scale(1)",
         }}
         tabIndex={disabled ? -1 : 0}

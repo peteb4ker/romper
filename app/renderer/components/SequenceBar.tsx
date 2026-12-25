@@ -163,7 +163,7 @@ const SequenceBar: React.FC<SequenceBarProps> = ({
       </span>
     </div>
     <label
-      className="flex items-center gap-1.5 text-[13px] text-text-secondary cursor-pointer"
+      className="flex items-center gap-1.5 text-[13px] text-text-secondary"
       title="Show whichever sequence is playing"
     >
       <input

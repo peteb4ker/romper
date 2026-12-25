@@ -1,3 +1,4 @@
+import { withoutSampleExtension } from "@romper/shared/sampleFiles";
 import {
   SAMPLE_FILE_LABELS,
   STEREO_LABELS,
@@ -126,7 +127,7 @@ export function useVoicePanelSlotRendering({
       const sampleName = sample;
       // A long name loses its middle, not its end: numbered samples differ
       // only there
-      const shownName = sampleName.replace(/\.wav$/i, "");
+      const shownName = withoutSampleExtension(sampleName);
       const nameTail = shownName.slice(-5);
       const nameHead = shownName.slice(0, -5);
       // Playback and metadata are keyed by slot, not file name
@@ -385,15 +386,15 @@ export function useVoicePanelSlotRendering({
         title={(() => {
           if (isDragOver || isDropZone) return dropHintTitle;
           if (isLinkedPrimary && linkedWith)
-            return `Drop stereo WAV files here for voices ${voice} and ${linkedWith}`;
-          return `Drop WAV files here to add to voice ${voice}`;
+            return `Drop stereo samples here for voices ${voice} and ${linkedWith}`;
+          return `Drop samples here to add to voice ${voice}`;
         })()}
       >
         <div className="flex-1 flex items-center pl-[30px]" role="gridcell">
           <span className="text-[13px] text-text-tertiary">
             {isLinkedPrimary && linkedWith
-              ? `Drop WAV files here (stereo · voices ${voice} + ${linkedWith})`
-              : "Drop WAV files here"}
+              ? `Drop samples here (stereo · voices ${voice} + ${linkedWith})`
+              : "Drop samples here"}
           </span>
         </div>
       </li>

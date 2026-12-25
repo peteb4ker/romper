@@ -47,7 +47,7 @@ description: Romper is a free desktop app for the Squarp Rample. Drag samples in
     <h2>Careful with your files and your card</h2>
     <ul class="facts">
         <li><strong>Your samples stay put</strong> Kits point to your files. Romper never changes, moves or renames them.</li>
-        <li><strong>Converted on the way</strong> WAVs the Rample can't play are converted as they're written.</li>
+        <li><strong>Converted on the way</strong> Files the Rample can't play, such as MP3s, are converted as they're written.</li>
         <li><strong>Nothing removed unannounced</strong> A summary lists what a write will add and remove, before it starts.</li>
     </ul>
     <p>{% if t %}{% assign tests = t.layers.unit.tests | plus: t.layers.integration.tests | plus: t.layers.e2e.tests %}{% include number.html value=tests %} automated tests run on every change, and each release writes a full card that's checked byte for byte. {% endif %}<a href="{{ site.baseurl }}/testing/">How Romper is tested</a></p>
@@ -58,7 +58,7 @@ description: Romper is a free desktop app for the Squarp Rample. Drag samples in
     <ul class="facts">
         <li><strong>Your SD card</strong> Romper copies its kits, bank names and stereo pairs into a library on your computer.</li>
         <li><strong>Squarp's factory samples</strong> Romper downloads them and sets up the kits.</li>
-        <li><strong>Nothing yet</strong> Start blank and drag in WAVs.</li>
+        <li><strong>Nothing yet</strong> Start blank and drag in samples.</li>
     </ul>
     <p><a href="{{ site.baseurl }}/manual/getting-started/">How to get started</a></p>
 </section>

@@ -361,7 +361,7 @@ export function describeQuarantineProblem(problem: QuarantineProblem): string {
     case "right_voice_has_samples":
       return `Voices ${n} and ${n + 1} are a stereo pair, but voice ${n + 1} has samples. Unlink them, or remove the samples from voice ${n + 1}.`;
     case "unreadable":
-      return `Romper can't read ${problem.filename}. Replace it with a WAV Romper can read, or remove it.`;
+      return `Romper can't read ${problem.filename}. Replace it with a file Romper can read, or remove it.`;
   }
 }
 

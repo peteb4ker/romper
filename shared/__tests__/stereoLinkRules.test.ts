@@ -262,7 +262,7 @@ describe("[UC-01] [UC-19] [UC-28] [UC-34] the stereo wording (#537, #574)", () =
         voiceNumber: 1,
       }),
     ).toBe(
-      "Romper can't read bad.wav. Replace it with a WAV Romper can read, or remove it.",
+      "Romper can't read bad.wav. Replace it with a file Romper can read, or remove it.",
     );
   });
 

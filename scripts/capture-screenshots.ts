@@ -29,9 +29,9 @@
  * Targets marked `store: "beats"` are captured from a generated store with
  * beats in it (tests/utils/beat-store.ts).
  *
- * Targets marked `store: "showcase"` are the website's: a made-up library
- * (tests/utils/showcase-store.ts), captured in light and dark at twice the
- * size.
+ * Targets marked `store: "showcase"` use a made-up library
+ * (tests/utils/showcase-store.ts). The website's are captured in light and
+ * dark at twice the size.
  *
  * Targets marked `store: "slicer"` slice a generated drum loop, or a long
  * sample on this machine given with --slicer-sample <wav>: it's copied into
@@ -572,6 +572,7 @@ const SCREENSHOT_TARGETS = [
     },
     output: "manual/voice-panel.png",
     selector: '[data-testid="voice-panel-1"]',
+    store: "showcase",
   },
   {
     description: "Step sequencer: sequences, transport and the grid",
@@ -1306,8 +1307,14 @@ async function main() {
   if (showcaseTargets.length > 0) {
     const showcase = await createShowcaseStore();
     try {
-      await capture(showcase.localStorePath, showcaseTargets, "light");
-      await capture(showcase.localStorePath, showcaseTargets, "dark");
+      // Only the website shows both themes
+      const site = showcaseTargets.filter((t) => t.output.startsWith("site/"));
+      const manual = showcaseTargets.filter((t) => !site.includes(t));
+      if (manual.length > 0) await capture(showcase.localStorePath, manual);
+      if (site.length > 0) {
+        await capture(showcase.localStorePath, site, "light");
+        await capture(showcase.localStorePath, site, "dark");
+      }
     } finally {
       await removeShowcaseStore(showcase);
     }

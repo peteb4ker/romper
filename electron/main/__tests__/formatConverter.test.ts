@@ -313,7 +313,7 @@ describe("formatConverter", () => {
       );
 
       expect(result.success).toBe(false);
-      expect(result.error).toContain("Failed to decode input WAV file");
+      expect(result.error).toContain("Failed to decode input file");
     });
 
     it("handles unexpected errors gracefully", async () => {

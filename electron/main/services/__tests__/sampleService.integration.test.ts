@@ -231,20 +231,22 @@ describe("SampleService Integration Tests", () => {
       expect(result.error).toContain("Slot index must be between 0 and 11");
     });
 
-    it("should reject non-WAV file", () => {
-      const mp3Path = path.join(testWavDir, "test.mp3");
-      fs.writeFileSync(mp3Path, "fake mp3 data");
+    it("should reject a file of another kind", () => {
+      const oggPath = path.join(testWavDir, "test.ogg");
+      fs.writeFileSync(oggPath, "fake ogg data");
 
       const result = sampleService.addSampleToSlot(
         mockInMemorySettings,
         "A1",
         1,
         0,
-        mp3Path,
+        oggPath,
       );
 
       expect(result.success).toBe(false);
-      expect(result.error).toContain("Only WAV files are supported");
+      expect(result.error).toContain(
+        "Only WAV, AIFF, FLAC and MP3 files are supported",
+      );
     });
 
     it("should reject non-existent file", () => {
@@ -656,13 +658,15 @@ describe("SampleService Integration Tests", () => {
       expect(result.error).toContain("Sample file not found");
     });
 
-    it("should reject a non-WAV file extension", () => {
-      const mp3Path = path.join(testWavDir, "test.mp3");
-      fs.writeFileSync(mp3Path, "fake data");
+    it("should reject an unsupported extension", () => {
+      const oggPath = path.join(testWavDir, "test.ogg");
+      fs.writeFileSync(oggPath, "fake data");
 
-      const result = sampleValidator.validateSampleFile(mp3Path);
+      const result = sampleValidator.validateSampleFile(oggPath);
       expect(result.isValid).toBe(false);
-      expect(result.error).toContain("Only WAV files are supported");
+      expect(result.error).toContain(
+        "Only WAV, AIFF, FLAC and MP3 files are supported",
+      );
     });
 
     it("should reject a file too small to be a valid WAV", () => {

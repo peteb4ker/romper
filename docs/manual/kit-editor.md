@@ -56,11 +56,11 @@ Each voice panel has a header showing:
 Each voice has up to **12 sample slots**, matching the Rample's 12-layer-per-voice capability. A column on the left numbers the slots 1 to 12. Filled slots show:
 
 - **Play button** -- Click to audition the sample
-- **Sample filename** -- Without its `.wav`. A long name is shortened in the middle, so the numbers at its end still show. Hover over the row to see the file's path and format, and whether it's written to the card as it is (**Native**) or converted when you write (**Convertible**): a format the Rample can't play, a stereo file on a voice that isn't linked as stereo, or a gain adjustment
+- **Sample filename** -- Without its extension. A long name is shortened in the middle, so the numbers at its end still show. Hover over the row to see the file's path and format, and whether it's written to the card as it is (**Native**) or converted when you write (**Convertible**): a format the Rample can't play, a stereo file on a voice that isn't linked as stereo, or a gain adjustment
 - **Gain knob** -- Per-sample volume trim (see [Gain Control](#gain-control) below); editable kits only
 - **Delete button** -- Appears when you point at the row or reach it with the keyboard. Remove the sample from this slot; the samples below it move up. Romper asks first unless **Confirm destructive actions** is off in Preferences. Editable kits only
 - **Waveform display** -- Visual representation of the audio
-- **File not found** or **Can't be read** -- Shown in place of the waveform when the sample's file is missing or isn't a WAV Romper can read (see [Missing and Unreadable Files](#missing-and-unreadable-files))
+- **File not found** or **Can't be read** -- Shown in place of the waveform when the sample's file is missing or Romper can't read it (see [Missing and Unreadable Files](#missing-and-unreadable-files))
 
 Right-click a sample to show its file in Finder or Explorer, or select it and press `Shift+F10` or the context-menu key.
 
@@ -71,13 +71,14 @@ Right-click a sample to show its file in Finder or Explorer, or select it and pr
 The primary way to add samples is drag and drop, in an editable kit:
 
 1. Open a file browser window alongside Romper
-2. Drag one or more `.wav` files from your filesystem onto a voice panel: onto its **Drop WAV files here** slot or onto any of its samples
+2. Drag one or more WAV, AIFF, FLAC or MP3 files from your filesystem onto a voice panel: onto its **Drop samples here** slot or onto any of its samples
 3. Romper checks each file and adds it to the voice's next free slot
 
 **Rules and limits:**
 
-- Only `.wav` files that Romper can read are added. Other files are skipped, and a message names them.
-- WAV files that aren't 44.1 kHz, 8- or 16-bit PCM are accepted; they're converted when you write to the card.
+- WAV (`.wav`), AIFF (`.aif`, `.aiff`, `.aifc`), FLAC (`.flac`) and MP3 (`.mp3`) files that Romper can read are added. Other files are skipped, and a message names them.
+- WAV and AIFF files must be uncompressed; any sample rate or bit depth is accepted.
+- The Rample plays only WAV files, so AIFF, FLAC and MP3 files are converted to WAV when you write to the card, as are WAV files that aren't 44.1 kHz, 8- or 16-bit PCM. Your files stay as they are.
 - A maximum of 12 samples per voice. If you drop more files than the voice has free slots, the rest are skipped, and a message names them. A full voice shows a red outline and "Voice is full (12 samples maximum)" when you drag over it.
 - A file that's already in the same voice is skipped, and a message says so. The same file can be used in other voices.
 - When a drop skips several files, one message lists them all with the reason for each, for example "kick.wav wasn't added: voice 2 is full (12 samples). Delete one to make room."
@@ -102,7 +103,7 @@ How Romper handles stereo:
 1. **A mono voice is always fine.** It can hold any mix of stereo and mono samples. When you write to the card, its stereo samples are mixed down to mono, and while that's so an amber info icon shows beside the voice's name: hover over it to read **Mixed down to mono instead of playing across 2 voices**. The write summary lists it too. Previews play a sample the way the card will: on a mono voice, a stereo sample plays mixed down to mono.
 2. **Linking automatically.** When you set up from an SD card, and when you write to the card, Romper links a voice with the next one if every sample on it is stereo, the next voice is empty and not in a pair, and you haven't chosen mono for that voice. The pair shows **Linked automatically**, and the setup or write summary says so. You choose mono for a voice by clicking **Keep mono** when you drop a sample, or by unlinking it; Romper remembers.
 3. **Your links stay.** Romper never unlinks a pair. If the next voice is already in a pair, even an empty one, the voice stays mono and its note says why, for example "Voice 1 can't pair with voice 2 because voices 2 and 3 are linked. Unlink them to pair voices 1 and 2."
-4. **A stereo pair must be clean, or the kit is quarantined.** A kit is **Quarantined** when a stereo pair holds a mono sample, when the right-hand voice of a pair has samples, or when one of its WAV files can't be read. A quarantined kit isn't written to the card, and its copy already on the card is left exactly as it is: not overwritten and not removed. The kit editor shows the **Quarantined** notice with what's wrong and how to fix it, and the write summary lists it. When you fix it, for example by unlinking the pair or replacing the sample, the next write writes the kit. A WAV that can't be read is found when Romper reads it: when you open the kit, scan it, or write it (see [Missing and Unreadable Files](#missing-and-unreadable-files)).
+4. **A stereo pair must be clean, or the kit is quarantined.** A kit is **Quarantined** when a stereo pair holds a mono sample, when the right-hand voice of a pair has samples, or when one of its files can't be read. A quarantined kit isn't written to the card, and its copy already on the card is left exactly as it is: not overwritten and not removed. The kit editor shows the **Quarantined** notice with what's wrong and how to fix it, and the write summary lists it. When you fix it, for example by unlinking the pair or replacing the sample, the next write writes the kit. A WAV that can't be read is found when Romper reads it: when you open the kit, scan it, or write it (see [Missing and Unreadable Files](#missing-and-unreadable-files)).
 5. **Scanning changes nothing.** A scan reports what the next write will do: pairs it will link automatically, voices it will mix down to mono, and quarantined kits.
 6. **Dropping samples.** If you drop a stereo sample on a mono voice that Romper would link automatically, it asks: "kick.wav is stereo. Link voices 1 and 2 as a stereo pair?" Click **Link**, or **Keep mono** to keep the voice mono. If you drop a mono sample on a stereo pair, it's added with a warning, "kick.wav is a mono sample, but voices 1 and 2 are a stereo pair and expect stereo samples.", the sample is labelled **Mono sample in a stereo pair**, and the kit is quarantined until you fix it.
 
@@ -124,7 +125,7 @@ Romper checks a kit's sample files when you open it, so problems show before you
 
   ![A missing file: the notice above the voices, and File not found in place of the waveform]({{ site.baseurl }}/images/manual/missing-file.png)
 
-- **Can't be read** -- The file is there, but it isn't a WAV Romper can read (it may be damaged, in an unusual format, or have a header that doesn't match its samples). The slot is labelled **Can't be read**, the kit is **Quarantined**, and the quarantine notice says how to fix it, for example "Romper can't read kick.wav. Replace it with a WAV Romper can read, or remove it." The kit isn't written until you do.
+- **Can't be read** -- The file is there, but Romper can't read it (it may be damaged, in an unusual format, or have a header that doesn't match its samples). The slot is labelled **Can't be read**, the kit is **Quarantined**, and the quarantine notice says how to fix it, for example "Romper can't read kick.wav. Replace it with a file Romper can read, or remove it." The kit isn't written until you do.
 
   ![A file Romper can't read: the quarantine notice, and Can't be read in place of the waveform]({{ site.baseurl }}/images/manual/unreadable-file.png)
 

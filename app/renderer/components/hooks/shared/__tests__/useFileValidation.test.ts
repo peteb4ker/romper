@@ -91,13 +91,13 @@ describe("useFileValidation", () => {
   });
 
   describe("[UC-19] rejectionForIssues", () => {
-    it("rejects a file that isn't a WAV", () => {
+    it("rejects a file of a kind Romper doesn't take", () => {
       expect(
         rejectionForIssues([
           { message: "Unsupported extension", type: "extension" },
           { message: "File access denied", type: "fileAccess" },
         ]),
-      ).toBe("notWav");
+      ).toBe("unsupported");
     });
 
     it("rejects a WAV that can't be read", () => {
@@ -166,7 +166,7 @@ describe("useFileValidation", () => {
       expect(check).toEqual({ validation: mockValidation });
     });
 
-    it("rejects a file with critical issues as not a WAV", async () => {
+    it("rejects a file with critical issues as unsupported", async () => {
       const mockValidation: FormatValidationResult = {
         issues: [{ message: "Unsupported extension", type: "extension" }],
         isValid: false,
@@ -181,7 +181,7 @@ describe("useFileValidation", () => {
 
       const check = await result.current.validateDroppedFile(testFilePath);
 
-      expect(check).toEqual({ rejection: "notWav" });
+      expect(check).toEqual({ rejection: "unsupported" });
     });
 
     it("can't check the file when electronAPI isn't available", async () => {

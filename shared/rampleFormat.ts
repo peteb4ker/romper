@@ -9,6 +9,7 @@
 // mixing a stereo file down on a mono voice (see stereoLinkRules.ts).
 
 import type { FormatIssue } from "./audioTypes.js";
+import type { SampleFileType } from "./sampleFiles.js";
 
 export interface RampleFormatRequirements {
   readonly bitDepths: readonly number[];
@@ -27,10 +28,17 @@ export const RAMPLE_FORMAT_REQUIREMENTS: RampleFormatRequirements = {
 /** The manual's "minimum length 50ms" */
 export const RAMPLE_MIN_LENGTH_MS = 50;
 
-/** The fmt chunk's format tags Romper reads (wavHeader.ts) */
+/**
+ * The format tags the store records: a WAV's is its fmt chunk's
+ * (wavHeader.ts). MP3 and FLAC have a registered tag too. AIFF has none, so
+ * its tag is a number no 16-bit tag can be: "AIFF" in ASCII.
+ */
 export const WAV_FORMAT_TAGS = {
+  aiff: 0x41494646,
   extensible: 0xfffe,
+  flac: 0xf1ac,
   float: 0x0003,
+  mp3: 0x0055,
   pcm: 0x0001,
 } as const;
 
@@ -70,15 +78,15 @@ export interface ConversionPlan {
 export type ConversionReason = "format" | "gain";
 
 /**
- * A file's format, from its header or the store's copy of it. The store
- * doesn't record the encoding or an extensible header, so a format without
- * them counts as plain integer PCM.
+ * A file's format, from its header or the store's copy of it. A format
+ * without an encoding or a file type counts as a plain integer PCM WAV.
  */
 export interface SampleFormat {
   bitDepth?: null | number;
   channels?: null | number;
   encoding?: "float" | "pcm";
   extensible?: boolean;
+  fileType?: SampleFileType;
   /** Sample frames in the file (bytes of sample data / bytes per frame) */
   frames?: null | number;
   sampleRate?: null | number;
@@ -113,6 +121,14 @@ export function describeTooShortCount(count: number): null | string {
   return `${samples} shorter than the Rample's ${RAMPLE_MIN_LENGTH_MS} ms minimum.`;
 }
 
+/** The kind of file a stored format tag stands for */
+export function fileTypeOfTag(tag?: null | number): SampleFileType {
+  if (tag === WAV_FORMAT_TAGS.aiff) return "aiff";
+  if (tag === WAV_FORMAT_TAGS.flac) return "flac";
+  if (tag === WAV_FORMAT_TAGS.mp3) return "mp3";
+  return "wav";
+}
+
 /**
  * The Rample requirements a file's format misses. A value that isn't known
  * isn't an issue; {@link planConversion} says when that leaves the answer
@@ -120,7 +136,18 @@ export function describeTooShortCount(count: number): null | string {
  */
 export function formatIssues(format: SampleFormat): FormatIssue[] {
   const issues: FormatIssue[] = [];
-  const { bitDepth, channels, encoding, extensible, sampleRate } = format;
+  const { bitDepth, channels, encoding, extensible, fileType, sampleRate } =
+    format;
+
+  if (fileType && fileType !== "wav") {
+    const current = fileType.toUpperCase();
+    issues.push({
+      current,
+      message: `The Rample plays only WAV files; this ${current} will be converted to one.`,
+      required: "WAV",
+      type: "encoding",
+    });
+  }
 
   // Float samples and extensible headers are converted to plain PCM
   if (encoding === "float") {
@@ -190,11 +217,13 @@ export function formatOfStoredSample(sample: {
   wav_frames?: null | number;
   wav_sample_rate?: null | number;
 }): SampleFormat {
+  const tag = sample.wav_format_tag;
   return {
     bitDepth: sample.wav_bit_depth,
     channels: sample.wav_channels,
-    encoding: sample.wav_format_tag === WAV_FORMAT_TAGS.float ? "float" : "pcm",
-    extensible: sample.wav_format_tag === WAV_FORMAT_TAGS.extensible,
+    encoding: tag === WAV_FORMAT_TAGS.float ? "float" : "pcm",
+    extensible: tag === WAV_FORMAT_TAGS.extensible,
+    fileType: fileTypeOfTag(tag),
     frames: sample.wav_frames,
     sampleRate: sample.wav_sample_rate,
   };
@@ -238,13 +267,18 @@ export function planConversion(
 }
 
 /**
- * The format tag the store records for a header: extensible, float or
- * PCM. Null when the header's encoding isn't known.
+ * The format tag the store records for a header: the file's type if it
+ * isn't a WAV, or else extensible, float or PCM. Null when the header's
+ * encoding isn't known.
  */
 export function wavFormatTag(header: {
   encoding?: "float" | "pcm";
   extensible?: boolean;
+  fileType?: SampleFileType;
 }): null | number {
+  if (header.fileType && header.fileType !== "wav") {
+    return WAV_FORMAT_TAGS[header.fileType];
+  }
   if (header.extensible) return WAV_FORMAT_TAGS.extensible;
   if (!header.encoding) return null;
   return WAV_FORMAT_TAGS[header.encoding];

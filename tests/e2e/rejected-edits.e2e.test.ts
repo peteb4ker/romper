@@ -90,7 +90,7 @@ test.describe("[UC-36] Refused edits reach the user", () => {
     if (sourceDir) await fs.rm(sourceDir, { force: true, recursive: true });
   });
 
-  test("[UC-19] a drop with a duplicate and a non-WAV names both in one message", async () => {
+  test("[UC-19] a drop with a duplicate and an unsupported file names both in one message", async () => {
     const pad = await writeWav("pad.wav");
     await dropFiles(window, 3, [pad]);
     await expect
@@ -105,7 +105,7 @@ test.describe("[UC-36] Refused edits reach the user", () => {
     await expect(warnings).toHaveCount(1, { timeout: 10000 });
     await expect(warnings).toHaveText(
       "pad.wav wasn't added: it's already in voice 3. " +
-        "notes.txt wasn't added: only WAV files can be added.",
+        "notes.txt wasn't added: only WAV, AIFF, FLAC and MP3 files can be added.",
     );
     expect(await samplesOnVoice(window, 3)).toEqual(["pad.wav"]);
   });

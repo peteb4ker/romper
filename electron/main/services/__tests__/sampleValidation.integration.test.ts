@@ -162,13 +162,15 @@ describe("SampleValidation Integration Tests", () => {
       expect(result.error).toContain("Sample file not found");
     });
 
-    it("should reject a non-WAV extension", () => {
-      const aiffPath = path.join(testWavDir, "sample.aiff");
-      fs.writeFileSync(aiffPath, "fake data");
+    it("should reject an unsupported extension", () => {
+      const oggPath = path.join(testWavDir, "sample.ogg");
+      fs.writeFileSync(oggPath, "fake data");
 
-      const result = sampleValidationService.validateSampleFile(aiffPath);
+      const result = sampleValidationService.validateSampleFile(oggPath);
       expect(result.isValid).toBe(false);
-      expect(result.error).toContain("Only WAV files are supported");
+      expect(result.error).toContain(
+        "Only WAV, AIFF, FLAC and MP3 files are supported",
+      );
     });
   });
 
@@ -282,7 +284,9 @@ describe("SampleValidation Integration Tests", () => {
 
       const result = sampleValidator.validateSampleFile(txtPath);
       expect(result.isValid).toBe(false);
-      expect(result.error).toContain("Only WAV files are supported");
+      expect(result.error).toContain(
+        "Only WAV, AIFF, FLAC and MP3 files are supported",
+      );
     });
   });
 

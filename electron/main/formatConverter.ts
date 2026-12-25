@@ -1,5 +1,6 @@
 import type { DbResult } from "@romper/shared/db/schema.js";
 
+import { sampleFileType } from "@romper/shared/sampleFiles.js";
 import * as fs from "node:fs";
 import * as path from "node:path";
 
@@ -39,7 +40,7 @@ export interface ConversionResult {
 }
 
 /**
- * Converts a WAV file to Rample-compatible format
+ * Converts a sample file to Rample-compatible format
  * Handles bit depth, sample rate, and channel conversion
  */
 export async function convertSampleToRampleFormat(
@@ -93,6 +94,7 @@ export async function convertSampleToRampleFormat(
         // validateTargetFormat has checked the depth against the Rample's
         bitDepth: targetBitDepth as EncodeBitDepth,
         channels: targetChannels,
+        from: sampleFileType(inputPath) ?? undefined,
         gainDb: options.gainDb,
         sampleRate: targetSampleRate,
       },

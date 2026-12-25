@@ -94,13 +94,15 @@ describe("SampleValidator", () => {
       expect(result.error).toBe("Sample file not found");
     });
 
-    it("should reject non-WAV files", () => {
+    it("should reject files of other kinds", () => {
       mockFs.existsSync.mockReturnValue(true);
 
-      const result = validator.validateSampleFile("/path/to/file.mp3");
+      const result = validator.validateSampleFile("/path/to/file.ogg");
 
       expect(result.isValid).toBe(false);
-      expect(result.error).toBe("Only WAV files are supported");
+      expect(result.error).toBe(
+        "Only WAV, AIFF, FLAC and MP3 files are supported",
+      );
     });
 
     it("rejects a file it can't read as an uncompressed WAV", () => {

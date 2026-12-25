@@ -5,7 +5,7 @@ import { Worker } from "node:worker_threads";
 
 import {
   type ConvertedWav,
-  convertWav,
+  convertSample,
   type WavConversion,
 } from "./wavConversion.js";
 
@@ -46,7 +46,7 @@ let running: null | RunningWorker = null;
 let lastId = 0;
 
 /**
- * Convert a WAV file in a worker thread, so the main process keeps handling
+ * Convert a sample file in a worker thread, so the main process keeps handling
  * the window, IPC and Cancel meanwhile. One worker converts one file at a
  * time, and stops once it has had nothing to do for WORKER_IDLE_MS. If it
  * crashes, the conversions it had fail and the next one starts another.
@@ -62,7 +62,7 @@ export async function convertInBackground(
   to: WavConversion,
 ): Promise<ConvertedWav> {
   const worker = running ?? startWorker();
-  if (!worker) return convertWav(input, to);
+  if (!worker) return convertSample(input, to);
 
   clearTimeout(worker.idleTimer);
   const id = ++lastId;

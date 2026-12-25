@@ -5,6 +5,8 @@
  * room."
  */
 
+import { SAMPLE_FORMATS_TEXT } from "@romper/shared/sampleFiles";
+
 export interface DropRejection {
   fileName: string;
   reason: DropRejectionReason;
@@ -15,21 +17,21 @@ export interface DropRejection {
  * - `checkFailed`: Romper couldn't check the file or read the kit
  * - `duplicate`: the file is already in this voice
  * - `full`: the voice has no free slot left
- * - `notWav`: the file isn't a `.wav`
- * - `unreadable`: a `.wav` that can't be read as audio
+ * - `unsupported`: the file isn't of a kind Romper takes
+ * - `unreadable`: one that can't be read as audio
  */
 export type DropRejectionReason =
   | "checkFailed"
   | "duplicate"
   | "full"
-  | "notWav"
-  | "unreadable";
+  | "unreadable"
+  | "unsupported";
 
 // Order the reasons appear in a combined message
 const REASON_ORDER: DropRejectionReason[] = [
   "full",
   "duplicate",
-  "notWav",
+  "unsupported",
   "unreadable",
   "checkFailed",
 ];
@@ -86,9 +88,9 @@ function sentenceFor(
       return `${subject}: ${one ? "it's" : "they're"} already in voice ${voice}.`;
     case "full":
       return `${subject}: voice ${voice} is full (12 samples). Delete one to make room.`;
-    case "notWav":
-      return `${subject}: only WAV files can be added.`;
     case "unreadable":
-      return `${subject}: ${one ? "it" : "they"} couldn't be read as WAV audio. Check the ${one ? "file" : "files"} and try again.`;
+      return `${subject}: ${one ? "it" : "they"} couldn't be read as audio. Check the ${one ? "file" : "files"} and try again.`;
+    case "unsupported":
+      return `${subject}: only ${SAMPLE_FORMATS_TEXT} files can be added.`;
   }
 }

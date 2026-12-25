@@ -117,10 +117,10 @@ export const samples = sqliteTable(
     source_size: integer("source_size"), // The file's size in bytes when its header was last read (#793); null until then, so it's read again
     source_status: text("source_status").$type<SampleSourceStatus>(), // What Romper found when it last read the file (#537): "readable", "unreadable" (a WAV it can't read) or "missing"; null until it's read
     voice_number: integer("voice_number").notNull(), // 1-4, explicit voice assignment
-    wav_bit_depth: integer("wav_bit_depth"), // Optional WAV metadata - bit depth (8, 16, 24, 32)
+    wav_bit_depth: integer("wav_bit_depth"), // Optional WAV metadata - bit depth (8, 16, 24, 32); null for an MP3, which has none
     wav_bitrate: integer("wav_bitrate"), // Optional WAV metadata
     wav_channels: integer("wav_channels"), // Optional WAV metadata - channel count (1=mono, 2=stereo)
-    wav_format_tag: integer("wav_format_tag"), // Optional WAV metadata - the fmt chunk's format tag (1 PCM, 3 float, 0xFFFE extensible; #576)
+    wav_format_tag: integer("wav_format_tag"), // The file's format (WAV_FORMAT_TAGS in rampleFormat.ts): a WAV's fmt chunk tag (1 PCM, 3 float, 0xFFFE extensible; #576), or one for MP3, FLAC or AIFF
     wav_frames: integer("wav_frames"), // The file's length in sample frames when its header was last read; null until then, so a write reads it again
     wav_sample_rate: integer("wav_sample_rate"), // Optional WAV metadata
   },

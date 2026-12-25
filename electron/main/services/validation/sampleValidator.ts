@@ -1,3 +1,7 @@
+import {
+  SAMPLE_FORMATS_TEXT,
+  sampleFileType,
+} from "@romper/shared/sampleFiles.js";
 import { describeLinkedPartnerRefusal } from "@romper/shared/stereoLinkRules.js";
 import * as fs from "node:fs";
 
@@ -28,11 +32,14 @@ export class SampleValidator {
     }
 
     // Check file extension
-    if (!filePath.toLowerCase().endsWith(".wav")) {
-      return { error: "Only WAV files are supported", isValid: false };
+    if (!sampleFileType(filePath)) {
+      return {
+        error: `Only ${SAMPLE_FORMATS_TEXT} files are supported`,
+        isValid: false,
+      };
     }
 
-    // A file Romper can't read as an uncompressed PCM or float WAV can't be
+    // A file whose format Romper can't read can't be
     // written to the card, so it's refused here rather than at sync.
     // Bit depth, rate and channel mismatches are fine: sync converts them.
     // The stat comes first, so a file changing meanwhile reads as changed

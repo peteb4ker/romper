@@ -36,14 +36,16 @@ describe("audioUtils", () => {
       expect(result.error).toContain("does not exist");
     });
 
-    it("should return error for non-wav files", () => {
-      const filePath = path.join(testDir, "test.mp3");
-      fs.writeFileSync(filePath, "fake mp3 content");
+    it("should return error for files of other kinds", () => {
+      const filePath = path.join(testDir, "test.ogg");
+      fs.writeFileSync(filePath, "fake ogg content");
 
       const result = getAudioMetadata(filePath);
 
       expect(result.success).toBe(false);
-      expect(result.error).toContain("Only WAV files are supported");
+      expect(result.error).toContain(
+        "Only WAV, AIFF, FLAC and MP3 files are supported",
+      );
     });
 
     it("should return error for files that are too short", () => {
@@ -198,12 +200,12 @@ describe("audioUtils", () => {
       expect(result).toBeNull();
     });
 
-    it("should reject non-wav files", () => {
-      const result = validateFileExtension("/path/to/sample.mp3");
+    it("should reject files of other kinds", () => {
+      const result = validateFileExtension("/path/to/sample.ogg");
       expect(result).not.toBeNull();
       expect(result?.type).toBe("extension");
       expect(result?.message).toContain("not supported");
-      expect(result?.current).toBe(".mp3");
+      expect(result?.current).toBe(".ogg");
     });
   });
 
@@ -277,9 +279,9 @@ describe("audioUtils", () => {
   });
 
   describe("validateSampleFormat", () => {
-    it("should return invalid for non-wav files", () => {
-      const filePath = path.join(testDir, "test.mp3");
-      fs.writeFileSync(filePath, "fake mp3 content");
+    it("should return invalid for files of other kinds", () => {
+      const filePath = path.join(testDir, "test.ogg");
+      fs.writeFileSync(filePath, "fake ogg content");
 
       const result = validateSampleFormat(filePath);
 

@@ -24,7 +24,7 @@ Syncing writes your kits' sample files and bank names from Romper's local store 
 Before any files are written, Romper checks every sample in your library:
 
 - **File existence** -- The sample file still exists at its original path
-- **Usable WAV** -- The file is a WAV file Romper can read. A WAV in a format the Rample can't play (not 44.1 kHz, or not 8- or 16-bit PCM) passes, and is converted when it's written
+- **Usable file** -- The file is a WAV, AIFF, FLAC or MP3 file Romper can read. One the Rample can't play as it is (not a WAV, not 44.1 kHz, or not 8- or 16-bit PCM) passes, and is converted when it's written
 
 A sample that fails is listed in the write summary under "can't be written", with the reason. **Start Write** stays disabled until you tick **Write the other samples and skip these** (or fix the files and open the panel again). If the card already holds an earlier copy of a skipped sample, that copy stays, and the sample's kit stays marked as modified.
 
@@ -64,7 +64,7 @@ During sync, Romper writes:
 - **Bank names** -- each named bank gets a `<letter> - <name>.rtf` file at the root of the card, as on the factory card
 - **Folder structure** -- kit folders are created as needed
 
-Files the Rample can't play as they are, or that have a gain adjustment, are converted as they're written: other sample rates become 44.1 kHz, other bit depths and float WAVs become 16-bit, and a stereo file on a voice that isn't [linked as stereo]({{ site.baseurl }}/manual/kit-editor/#stereo-and-mono-handling) is mixed down to mono. Your original files aren't changed.
+Files the Rample can't play as they are, or that have a gain adjustment, are converted as they're written: AIFF, FLAC and MP3 files become WAVs, other sample rates become 44.1 kHz, other bit depths and float WAVs become 16-bit, and a stereo file on a voice that isn't [linked as stereo]({{ site.baseurl }}/manual/kit-editor/#stereo-and-mono-handling) is mixed down to mono. Your original files aren't changed.
 
 The card ends up matching your library: after everything is written, sync removes kit folders, files inside kit folders, and bank name files that your library no longer has. A [quarantined]({{ site.baseurl }}/manual/kit-editor/#stereo-and-mono-handling) kit is the exception: it isn't written, and its folder on the card is left exactly as it is until you fix the kit. Sync only removes what the write summary listed. If you cancel while files are being written, nothing is removed, unless the card had already filled up. Romper doesn't write or remove anything else. The Rample keeps its own saved kit settings (from **STORE**) in a `_save` folder on the card, which sync never changes; it only reads it to keep a copy (see [Backing Up](#backing-up)).
 

@@ -44,6 +44,20 @@ describe("[UC-34] [Q-08] planConversion: the Rample format rule (#576)", () => {
     expect(plan.issues.map((issue) => issue.type)).toEqual([issueType]);
   });
 
+  it.each(["aiff", "flac", "mp3"] as const)(
+    "converts an %s file, even at the Rample's own rate and depth",
+    (fileType) => {
+      const plan = planConversion({ ...NATIVE, fileType });
+      expect(plan.reason).toBe("format");
+      expect(plan.issues.map((issue) => issue.type)).toEqual(["encoding"]);
+      // The store keeps the type as a format tag
+      expect(
+        formatOfStoredSample({ wav_format_tag: wavFormatTag({ fileType }) })
+          .fileType,
+      ).toBe(fileType);
+    },
+  );
+
   it("doesn't count a float file's bit depth as a second issue", () => {
     const plan = planConversion({ ...NATIVE, bitDepth: 32, encoding: "float" });
     expect(plan.issues).toHaveLength(1);

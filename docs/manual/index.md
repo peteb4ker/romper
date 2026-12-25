@@ -18,7 +18,7 @@ The Squarp Rample reads sample kits from an SD card organized in a strict folder
 Romper manages that complexity for you:
 
 - **Browse** all your kits in a visual grid organized by bank
-- **Assign samples** by dragging WAV files onto voice slots
+- **Assign samples** by dragging WAV, AIFF, FLAC or MP3 files onto voice slots
 - **Preview** individual samples or entire kits with the built-in step sequencer
 - **Sync** validated kits to your SD card, which ends up matching your library
 

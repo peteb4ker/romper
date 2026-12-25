@@ -89,12 +89,12 @@ Individual sample file assignments to voice slots.
 | filename | TEXT | NOT NULL | Filename for SD card |
 | source_path | TEXT | NOT NULL | Absolute path to original file. When a library opens from a new place, paths into its own kit folders are pointed there (`movedStoreService.ts`) |
 | gain_db | REAL | NOT NULL, default 0.0 | Per-sample gain trim (-24 to +12 dB) |
-| wav_bit_depth | INTEGER | nullable | WAV metadata: 8, 16, 24, or 32 bits |
+| wav_bit_depth | INTEGER | nullable | WAV metadata: 8, 16, 24, or 32 bits; null for an MP3, which has none |
 | wav_channels | INTEGER | nullable | WAV metadata: 1 (mono) or 2 (stereo) |
 | wav_sample_rate | INTEGER | nullable | WAV metadata: e.g., 44100 Hz |
 | wav_bitrate | INTEGER | nullable | WAV metadata: bits per second |
 | wav_frames | INTEGER | nullable | The file's length in sample frames when its header was last read; null until then. With the other details it lets a write be planned without reading the file |
-| wav_format_tag | INTEGER | nullable | WAV metadata: the `fmt ` chunk's format tag, 1 for PCM, 3 for float, 0xFFFE for extensible (#576) |
+| wav_format_tag | INTEGER | nullable | WAV metadata: the `fmt ` chunk's format tag, 1 for PCM, 3 for float, 0xFFFE for extensible (#576); for another file type, its tag in `WAV_FORMAT_TAGS` (`shared/rampleFormat.ts`) |
 | source_status | TEXT | nullable | What Romper found when it last read the file: `readable`, `unreadable` or `missing`; null until it's checked (#537) |
 | source_size | INTEGER | nullable | The file's size in bytes when its header was last read; null until then (#793) |
 | source_mtime_ms | INTEGER | nullable | The file's modification time in whole milliseconds when its header was last read; null until then (#793) |

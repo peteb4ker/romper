@@ -277,7 +277,7 @@ Two things keep the store's files and its database in step:
 Samples the user adds are **referenced, not copied**: the database stores the
 file's absolute `source_path`. Preview plays from that path; conversion and
 copying happen only at sync time. Sync validation checks that each
-referenced file exists and is a WAV Romper can read; samples that fail are
+referenced file exists and is one Romper can read; samples that fail are
 listed in the write summary, and nothing is written until the user agrees
 to skip them.
 
@@ -547,6 +547,18 @@ is refused when added and listed in the write summary as a sample that
 can't be written; float files and WAVE_FORMAT_EXTENSIBLE headers are
 converted to plain 16-bit PCM. A file is never copied to the card
 unconverted when its conversion fails.
+
+Samples can also be AIFF, FLAC or MP3 (`shared/sampleFiles.ts`, by
+extension). `sampleHeader.ts` reads each one's format from its header, and
+the store records which it is in `wav_format_tag`, so planning a write
+marks every file that isn't a WAV for conversion. `sampleDecoder.ts`
+decodes them: AIFF in-repo, FLAC with `@wasm-audio-decoders/flac` and MP3
+with `mpg123-decoder`, loaded only when a file needs them. A preview of one
+is decoded in the same worker and reaches the renderer as a WAV, so you
+hear what a write converts. A new version of a decoder that changes its
+output needs a new `CONVERSION_VERSION` (`sampleFormats.test.ts` catches
+it). Kit folders in the store and on the card hold only WAVs, so scans,
+imports and the store check look only for those.
 
 Sync doesn't block the main process: samples are converted in a
 worker thread (`conversionWorker.ts`, through `conversionWorkerClient.ts`;

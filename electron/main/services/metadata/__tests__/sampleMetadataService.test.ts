@@ -21,6 +21,12 @@ vi.mock("node:fs", () => ({
   promises: { open: vi.fn() },
 }));
 
+// Decoding has its own tests (sampleFormats.test.ts)
+vi.mock("../../../conversionWorkerClient.js", () => ({
+  convertInBackground: vi.fn(),
+}));
+
+import { convertInBackground } from "../../../conversionWorkerClient.js";
 import { getSlotSourcePath } from "../../../db/operations/sampleSourceQueries.js";
 import { ServicePathManager } from "../../../utils/fileSystemUtils.js";
 
@@ -143,6 +149,34 @@ describe("[Q-01] SampleMetadataService", () => {
         "r",
       );
       expect(handle.close).toHaveBeenCalled();
+    });
+
+    it("decodes a file that isn't a WAV to one, at its own rate and channels", async () => {
+      vi.mocked(getSlotSourcePath).mockReturnValue({
+        data: "/samples/kick.mp3",
+        success: true,
+      });
+      const contents = Buffer.from("mp3");
+      vi.mocked(fs.promises.open).mockResolvedValue(
+        fileHandle(contents) as unknown as fs.promises.FileHandle,
+      );
+      vi.mocked(convertInBackground).mockResolvedValue({
+        bytes: new Uint8Array(48),
+        frames: 1,
+      });
+
+      const result = await service.getSampleAudioBuffer(
+        mockSettings,
+        "A0",
+        1,
+        0,
+      );
+
+      expect(convertInBackground).toHaveBeenCalledWith(contents, {
+        bitDepth: 24,
+        from: "mp3",
+      });
+      expect(result.data?.bytes?.byteLength).toBe(48);
     });
 
     it("doesn't read a file that's still the version the caller holds (#478)", async () => {

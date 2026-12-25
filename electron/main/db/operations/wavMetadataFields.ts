@@ -1,6 +1,8 @@
 import type { Sample } from "@romper/shared/db/schema.js";
+import type { SampleFileType } from "@romper/shared/sampleFiles.js";
 
 import {
+  fileTypeOfTag,
   formatOfStoredSample,
   type SampleFormat,
   wavFormatTag,
@@ -63,9 +65,11 @@ export function storedFormatOf(
   stored: Sample,
   current: SourceFileStat,
 ): null | SampleFormat {
+  // An MP3 has no bit depth to store
+  const needsBitDepth = fileTypeOfTag(stored.wav_format_tag) !== "mp3";
   if (
     stored.source_status !== "readable" ||
-    stored.wav_bit_depth === null ||
+    (needsBitDepth && stored.wav_bit_depth === null) ||
     stored.wav_channels === null ||
     stored.wav_format_tag === null ||
     stored.wav_frames === null ||
@@ -80,7 +84,7 @@ export function storedFormatOf(
 /**
  * The columns for a file whose header was read, from the parsed header.
  * The bitrate is sample rate × channels × bit depth, when all three are
- * known. The format tag (#576) is the header's: PCM, float or extensible.
+ * known. The format tag (#576) is `wavFormatTag`'s.
  * `stat` is the file's size and modification time from before the header
  * was read (a file changing meanwhile then reads as changed next time);
  * without it they're null and the file is read again at the next check.
@@ -91,6 +95,7 @@ export function toWavMetadataFields(
     channels?: null | number;
     encoding?: "float" | "pcm";
     extensible?: boolean;
+    fileType?: SampleFileType;
     frames?: null | number;
     sampleRate?: null | number;
   },

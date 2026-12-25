@@ -45,7 +45,7 @@ Sequences stay in Romper. Only the samples go to the card, so you still need you
 ### Writing the card
 
 - Shows what will be written, converted and removed before you start
-- Converts 48 kHz, 24-bit and other WAV formats to the 44.1 kHz, 16-bit files the Rample plays
+- Takes WAV, AIFF, FLAC and MP3 files, and converts them to the 44.1 kHz, 16-bit files the Rample plays
 - Makes the card match your library: kits you've deleted in Romper are removed from the card too
 - Never changes the settings the Rample saves on the card
 
@@ -120,4 +120,4 @@ Environment variables, mostly for development and troubleshooting:
 
 ## License and privacy
 
-Romper is [MIT licensed](LICENSE). It collects no data, and goes online only to download the factory samples when you ask and, on macOS, to check for updates. See the [privacy policy](PRIVACY.md).
+Romper is [MIT licensed](LICENSE). It decodes MP3s with [mpg123](https://www.mpg123.de) (LGPL 2.1) and FLACs with [libFLAC](https://xiph.org/flac/) (BSD), through the [wasm-audio-decoders](https://github.com/eshaz/wasm-audio-decoders) packages (MIT) and [codec-parser](https://github.com/eshaz/codec-parser) (LGPL 3.0), all unmodified. It collects no data, and goes online only to download the factory samples when you ask and, on macOS, to check for updates. See the [privacy policy](PRIVACY.md).

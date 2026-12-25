@@ -26,21 +26,25 @@ describe("[UC-19] [UC-36] dropRejections", () => {
       ).toBe("snare.wav wasn't added: it's already in voice 3.");
     });
 
-    it("says only WAV files can be added", () => {
+    it("says which kinds of file can be added", () => {
       expect(
-        formatDropRejections([{ fileName: "notes.txt", reason: "notWav" }], 1)
-          ?.text,
-      ).toBe("notes.txt wasn't added: only WAV files can be added.");
+        formatDropRejections(
+          [{ fileName: "notes.txt", reason: "unsupported" }],
+          1,
+        )?.text,
+      ).toBe(
+        "notes.txt wasn't added: only WAV, AIFF, FLAC and MP3 files can be added.",
+      );
     });
 
-    it("says an unreadable WAV couldn't be read", () => {
+    it("says an unreadable file couldn't be read", () => {
       expect(
         formatDropRejections(
           [{ fileName: "broken.wav", reason: "unreadable" }],
           1,
         )?.text,
       ).toBe(
-        "broken.wav wasn't added: it couldn't be read as WAV audio. Check the file and try again.",
+        "broken.wav wasn't added: it couldn't be read as audio. Check the file and try again.",
       );
     });
 
@@ -59,9 +63,9 @@ describe("[UC-19] [UC-36] dropRejections", () => {
     it("gives one message for several files, grouped by reason", () => {
       const message = formatDropRejections(
         [
-          { fileName: "a.txt", reason: "notWav" },
+          { fileName: "a.txt", reason: "unsupported" },
           { fileName: "kick.wav", reason: "duplicate" },
-          { fileName: "b.txt", reason: "notWav" },
+          { fileName: "b.txt", reason: "unsupported" },
           { fileName: "hat.wav", reason: "full" },
           { fileName: "tom.wav", reason: "full" },
         ],
@@ -71,7 +75,7 @@ describe("[UC-19] [UC-36] dropRejections", () => {
         text:
           "hat.wav and tom.wav weren't added: voice 4 is full (12 samples). Delete one to make room. " +
           "kick.wav wasn't added: it's already in voice 4. " +
-          "a.txt and b.txt weren't added: only WAV files can be added.",
+          "a.txt and b.txt weren't added: only WAV, AIFF, FLAC and MP3 files can be added.",
         type: "warning",
       });
     });
@@ -86,7 +90,7 @@ describe("[UC-19] [UC-36] dropRejections", () => {
           1,
         )?.text,
       ).toBe(
-        "a.wav and b.wav weren't added: they couldn't be read as WAV audio. Check the files and try again.",
+        "a.wav and b.wav weren't added: they couldn't be read as audio. Check the files and try again.",
       );
       expect(
         formatDropRejections(
@@ -104,7 +108,7 @@ describe("[UC-19] [UC-36] dropRejections", () => {
         "checkFailed",
         "duplicate",
         "full",
-        "notWav",
+        "unsupported",
         "unreadable",
       ] as const;
       for (const reason of reasons) {

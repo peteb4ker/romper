@@ -2,8 +2,10 @@ import type { SampleAudio } from "@romper/shared/audioTypes.js";
 import type { DbResult } from "@romper/shared/db/schema.js";
 
 import { getErrorMessage } from "@romper/shared/errorUtils.js";
+import { sampleFileType } from "@romper/shared/sampleFiles.js";
 import * as fs from "node:fs";
 
+import { convertInBackground } from "../../conversionWorkerClient.js";
 import { getSlotSourcePath } from "../../db/operations/sampleSourceQueries.js";
 import { ServicePathManager } from "../../utils/fileSystemUtils.js";
 
@@ -84,6 +86,24 @@ export function sampleAudioVersion(
 }
 
 /**
+ * The file as a WAV the renderer can decode. Other formats are decoded in
+ * the worker, as a write decodes them, at their own rate and channels.
+ */
+async function readAsWav(
+  handle: fs.promises.FileHandle,
+  sourcePath: string,
+): Promise<Uint8Array<ArrayBuffer>> {
+  const data = (await handle.readFile()) as Buffer<ArrayBuffer>;
+  const type = sampleFileType(sourcePath);
+  if (!type || type === "wav") return data;
+  const { bytes } = await convertInBackground(data, {
+    bitDepth: 24,
+    from: type,
+  });
+  return bytes;
+}
+
+/**
  * Read a file unless it's still `knownVersion`. The version comes from the
  * open handle, so it describes the bytes read through it.
  */
@@ -98,7 +118,7 @@ async function readSampleAudio(
       await handle.stat({ bigint: true }),
     );
     if (version === knownVersion) return { bytes: null, version };
-    const data = await handle.readFile();
+    const data = await readAsWav(handle, sourcePath);
     return {
       bytes: data.buffer.slice(
         data.byteOffset,

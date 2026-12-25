@@ -359,4 +359,11 @@ describe("[UC-34] rampleCardLayout", () => {
       ]);
     });
   });
+
+  it.each(["kick.mp3", "kick.aif", "kick.aiff", "kick.flac", "kick.WAV"])(
+    "[UC-34] names %s as the WAV a write makes of it",
+    (name) => {
+      expect(cardSampleFileName(1, 0, name)).toBe("1-01 kick.wav");
+    },
+  );
 });

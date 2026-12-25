@@ -210,7 +210,7 @@ class Search {
     }
   }
 
-  /** Read a WAV header, or null if it can't be */
+  /** Read a sample's header, or null if it can't be */
   private readHeader(filePath: string) {
     return this.op(filePath, () => getAudioMetadataAsync(filePath));
   }

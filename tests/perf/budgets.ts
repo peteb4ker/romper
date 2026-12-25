@@ -30,7 +30,7 @@ export interface Budget {
   target?: number;
   /**
    * The issue tracking the refactor (`#452`). Older budgets name a finding
-   * from the frozen findings register (`RE-36`).
+   * from the retired findings register (`RE-36`).
    */
   until?: `#${number}` | `RE-${number}`;
 }

@@ -20,7 +20,7 @@ implementation_status: harness (PR 2, #402), e2e error guard (PR 3, #411) and tr
    and fail on anything unexpected.
 3. **Find latent bugs** along the way and register them (`RE-` IDs).
    `RE-` IDs have since been retired: the `RE-` IDs in this spec refer to
-   the findings register, now a frozen snapshot, and new findings are
+   a findings register that has been deleted, and new findings are
    GitHub issues (see [`BACKLOG.md`](../../BACKLOG.md)).
 4. **Layer in the tests the suites are missing**, including the focused tests
    that come out of the harness.
@@ -71,8 +71,7 @@ From a read-only audit of the docs, the test suites and the pipeline.
 
 - No document gives use cases or requirements IDs. The PRD
   (`product-requirements.md`, last updated 2025-07-18) has 37 user stories and
-  ~83 functional requirements without IDs. `aidlc-docs` has T1-T10 business
-  transactions, written against an older commit and now partly wrong.
+  ~83 functional requirements without IDs.
 - Nothing maps tests to features or requirements.
 - About 29 doc promises are missing or contradicted by the code (listed in
   "Doc corrections" below), from a "Treat Stereo as Mono" setting to a Linux

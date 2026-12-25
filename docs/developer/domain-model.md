@@ -812,8 +812,8 @@ voice and slot):
   from the issues (`npm run trace`), never written.
 - **Readers and copies:** `scripts/traceability.mjs` (the generated
   `traceability.md` and the Lint job summary), test titles tagged
-  `[UC-NN]`, the website's testing page. The frozen findings register
-  (`RE-` IDs) is history, not a copy to update.
+  `[UC-NN]`, the website's testing page. The `RE-` IDs in older
+  text come from a deleted findings register.
 - **Invariants:** every issue carries an entry's label; an entry is
   partial while any issue with its label is open; a supported entry has a
   test above unit level or a declared gap.

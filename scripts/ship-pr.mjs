@@ -11,8 +11,8 @@
  *
  *   1. Refuse a PR that isn't open, is a draft, isn't based on main, comes
  *      from a fork, or is labelled hold / do-not-merge.
- *   2. Refuse a diff that touches frozen paths: aidlc-docs/, or the
- *      "Fixed before the issue tracker" list in BACKLOG.md.
+ *   2. Refuse a diff that edits the frozen "Fixed before the issue
+ *      tracker" list in BACKLOG.md.
  *   3. Refuse new SonarCloud issues (sonar:pr) in the head's own analysis
  *      (an early exit). Issues only in an older commit's analysis don't
  *      stop it: the head may fix them, and step 5 waits for its analysis.
@@ -201,14 +201,6 @@ export function pullRequestProblem(pr) {
     return { detail: `the PR is labelled ${held.join(", ")}`, outcome: "held" };
   }
   return null;
-}
-
-/**
- * The changed files in frozen folders (aidlc-docs/).
- * @param {string[]} files paths the PR changes
- */
-export function frozenFiles(files) {
-  return files.filter((f) => f.startsWith("aidlc-docs/"));
 }
 
 /**
@@ -750,7 +742,7 @@ async function readSonar(pr, headSha) {
 }
 
 /**
- * Stop if the diff touches a frozen path.
+ * Stop if the diff edits BACKLOG.md's frozen history list.
  * @param {string} repo
  * @param {string} headSha
  */
@@ -763,13 +755,6 @@ function checkFrozen(repo, headSha) {
   })
     .split("\n")
     .filter(Boolean);
-  const frozen = frozenFiles(files);
-  if (frozen.length > 0) {
-    throw new Stop(
-      "frozen",
-      `the PR changes frozen files: ${frozen.slice(0, 5).join(", ")}`,
-    );
-  }
   if (files.includes("BACKLOG.md")) {
     const old = run("git", ["show", `${base}:BACKLOG.md`], { cwd: repo });
     const start = old.ok ? historyStartLine(old.stdout) : undefined;

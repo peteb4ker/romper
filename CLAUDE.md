@@ -61,8 +61,8 @@ churn in `package-lock.json` unless you're changing dependencies.
   hardware", in code, docs and issues.
 - Docs don't carry numbers that code can compute (test counts, sizes).
 - Don't verify UI in a browser: the renderer needs the preload script.
-- `aidlc-docs/` and the history table in `BACKLOG.md` are frozen. Don't
-  cite retired `RE-` IDs in new work.
+- The history table in `BACKLOG.md` is frozen. Don't cite retired `RE-` IDs
+  in new work.
 
 ## Invariants that tests won't catch
 

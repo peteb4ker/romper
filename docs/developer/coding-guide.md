@@ -275,7 +275,7 @@ How the checks read a budget:
 - **`target` and `until`** record what a planned refactor (see
   [`architecture-review.md`](architecture-review.md)) will bring a count
   down to. `until` names the issue that tracks it (`"#452"`); older budgets
-  name a finding from the frozen register (`"RE-36"`). When a count reaches
+  name a finding from the retired register (`"RE-36"`). When a count reaches
   its target, the check fails as stale. Set `max` to the new count and
   delete `target` and `until` in the PR that got it there, as with a stale
   `knownBug` marker in the validation harness (which also takes the issue

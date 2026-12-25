@@ -4,7 +4,7 @@
 import type { KitScanResult } from "@romper/shared/db/schema.js";
 import type { RampleSaveBackupResult } from "@romper/shared/rampleSave.js";
 
-import { CARD_NOT_RESPONDING_SETUP_MESSAGE } from "@romper/shared/cardMessages.js";
+import { isCardSetupMessage } from "@romper/shared/cardMessages.js";
 
 import { createLogger } from "../../utils/logger";
 
@@ -14,8 +14,8 @@ const log = createLogger("Renderer");
  * Keep a copy of the card's `_save` folder in the store setup is creating
  * (#802, stage 2 of #786). Main reads the card and logs what it did. A
  * copy that fails mustn't stop setup, so a failure comes back as
- * `status: "failed"`. The one exception: a card that stopped responding
- * throws setup's card-not-responding message, which stops setup.
+ * `status: "failed"`. The one exception: a card that stopped responding,
+ * or was taken out, throws setup's message for that, which stops setup.
  */
 export async function backupSetupRampleSave(
   dbDir: string,
@@ -35,7 +35,7 @@ export async function backupSetupRampleSave(
   } catch (error) {
     message = error instanceof Error ? error.message : String(error);
   }
-  if (message === CARD_NOT_RESPONDING_SETUP_MESSAGE) throw new Error(message);
+  if (isCardSetupMessage(message)) throw new Error(message);
   log.warn("Couldn't copy the card's _save folder:", message);
   return { cardNotResponding: false, error: message, status: "failed" };
 }

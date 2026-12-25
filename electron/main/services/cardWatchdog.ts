@@ -31,7 +31,10 @@ export const cardWatchdogSettings = { timeoutMs: CARD_OPERATION_TIMEOUT_MS };
  * (#724), which setup's channels report instead
  */
 export { CARD_NOT_RESPONDING_MESSAGE };
-export { CARD_NOT_RESPONDING_SETUP_MESSAGE } from "@romper/shared/cardMessages.js";
+export {
+  CARD_NOT_RESPONDING_SETUP_MESSAGE,
+  CARD_REMOVED_SETUP_MESSAGE,
+} from "@romper/shared/cardMessages.js";
 
 /** A card operation didn't finish within the watchdog's limit */
 export class CardNotRespondingError extends Error {
@@ -41,7 +44,7 @@ export class CardNotRespondingError extends Error {
   }
 }
 
-/** The card isn't there any more: it was taken out during the write */
+/** The card isn't there any more: it was taken out during a write or setup */
 export class CardRemovedError extends Error {
   constructor() {
     super(CARD_REMOVED_MESSAGE);

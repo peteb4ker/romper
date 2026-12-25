@@ -26,13 +26,10 @@ import {
   logRampleSaveBackup,
 } from "../rample/rampleSaveBackup.js";
 import { logger } from "../utils/logger.js";
-import {
-  CARD_NOT_RESPONDING_SETUP_MESSAGE,
-  CardNotRespondingError,
-  withCardWatchdog,
-} from "./cardWatchdog.js";
+import { CardNotRespondingError, withCardWatchdog } from "./cardWatchdog.js";
 import { bankRtfFileName } from "./rtfFileService.js";
 import { readWavMetadata, statFileSync } from "./scanService.js";
+import { cardSetupFailure } from "./sdCardSafety.js";
 import {
   hasSetupRecord,
   readSetupRecord,
@@ -110,8 +107,8 @@ export class LocalStoreSetupService {
    * card watchdog. A copy that fails (a damaged folder, a store that can't
    * be written) is logged and comes back as `status: "failed"`, so setup
    * carries on and its summary says so; a card without `_save` has
-   * nothing to copy. A card that stopped responding stops setup with
-   * setup's card-not-responding message (approved 2026-10-09; #802). The copy
+   * nothing to copy. A card that stopped responding, or was taken out,
+   * stops setup with setup's message for that (#802). The copy
    * goes into the existing `.romperdb` folder and never creates it, so a
    * setup cleaned up while the card was read leaves nothing behind.
    *
@@ -133,8 +130,12 @@ export class LocalStoreSetupService {
       backupRampleSaveFolder({ cardPath, dbDir: resolved, reason: "setup" }),
     );
     logRampleSaveBackup(result, "Setup");
-    if (result.status === "failed" && result.cardNotResponding) {
-      return { error: CARD_NOT_RESPONDING_SETUP_MESSAGE, success: false };
+    if (result.status === "failed") {
+      const cardFailure = await cardSetupFailure(
+        result.cardNotResponding ? new CardNotRespondingError() : result.error,
+        cardPath,
+      );
+      if (cardFailure) return { error: cardFailure, success: false };
     }
     return { data: result, success: true };
   }
@@ -316,7 +317,8 @@ export class LocalStoreSetupService {
    *
    * The folder is listed asynchronously, under the card watchdog (#724): a
    * card whose driver stopped responding (#653) fails the import with
-   * setup's card-not-responding message instead of blocking the main process.
+   * setup's card-not-responding message instead of blocking the main process,
+   * and a card taken out fails it with setup's card-removed message.
    *
    * Refuses any store this process's setup didn't create.
    */
@@ -337,9 +339,13 @@ export class LocalStoreSetupService {
         .map((entry) => entry.name)
         .sort((a, b) => a.localeCompare(b));
     } catch (error) {
-      if (error instanceof CardNotRespondingError) {
-        return { error: CARD_NOT_RESPONDING_SETUP_MESSAGE, success: false };
-      }
+      // The store itself isn't a card that can be taken out
+      const isStore = path.resolve(sourcePath) === path.dirname(resolved);
+      const cardFailure =
+        isStore && !(error instanceof CardNotRespondingError)
+          ? undefined
+          : await cardSetupFailure(error, sourcePath);
+      if (cardFailure) return { error: cardFailure, success: false };
       const message = error instanceof Error ? error.message : String(error);
       return {
         error: `Can't read the bank names in ${sourcePath}: ${message}`,

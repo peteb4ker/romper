@@ -195,11 +195,12 @@ fill 2 mono voices."
   `retry-lost-runners.yml` reruns a job that never got a Mac once.)
   `e2e-tests-check` passes only when every shard on every platform that
   ran passed, and its job summary adds the shards up.
-- `virtual-card.e2e.test.ts` runs only on macOS, so it skips on pull
-  requests and runs on `main`. It writes to a disk image formatted as an SD
-  card is (`VirtualCard`, `tests/utils/virtual-card.ts`), so the card can
-  fill up and be pulled out. When you change card writes, run `e2e.yml` by
-  hand on your branch before merging. It doesn't show how a real card reader
+- `virtual-card.e2e.test.ts` (writes) and `virtual-card-setup.e2e.test.ts`
+  (setup) run only on macOS, so they skip on pull requests and run on
+  `main`. They use a disk image formatted as an SD card is (`VirtualCard`,
+  `tests/utils/virtual-card.ts`), so the card can fill up and be pulled out.
+  When you change how Romper reads or writes a card, run `e2e.yml` by
+  hand on your branch before merging. They don't show how a real card reader
   or the Rample behaves.
 - `mac-folder-picker.e2e.test.ts` drives the real macOS folder picker by
   keyboard (`tests/utils/mac-folder-picker.ts`), also only on macOS. It runs

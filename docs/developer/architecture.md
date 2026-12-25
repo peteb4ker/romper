@@ -532,7 +532,7 @@ without `_save/` has nothing to copy. A card that stops responding during
 the copy stops the write before it changes anything, with
 `CARD_NOT_RESPONDING_MESSAGE`, and stops setup with
 `CARD_NOT_RESPONDING_SETUP_MESSAGE`, which then cleans up as after any
-other failure. The setup copy and the
+other failure. A card taken out during setup's copy stops setup too. The setup copy and the
 newest ten write copies are kept (`RAMPLE_SAVE_WRITE_BACKUPS_KEPT`), and
 the copy just made is never removed. Nothing restores a copy yet.
 
@@ -603,7 +603,9 @@ files (`importSetupBankNames`) and the wizard's writable and disk space
 checks use `fs.promises`, each operation under the watchdog, so setup
 stops with setup's message (`CARD_NOT_RESPONDING_SETUP_MESSAGE` in
 `shared/cardMessages.ts`, beside the write's) and cleans up what it made,
-as after any other failure.
+as after any other failure. A card taken out during setup stops it the same
+way, with `CARD_REMOVED_SETUP_MESSAGE` (`cardSetupFailure` in
+`sdCardSafety.ts` tells it from any other failed read).
 
 On a FAT or exFAT card, macOS keeps extended attributes in an AppleDouble
 file (`._<name>`) beside each file. It tags every file a downloaded app

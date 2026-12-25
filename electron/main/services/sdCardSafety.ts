@@ -12,6 +12,8 @@ import * as path from "node:path";
 import { setImmediate as yieldToEventLoop } from "node:timers/promises";
 
 import {
+  CARD_NOT_RESPONDING_SETUP_MESSAGE,
+  CARD_REMOVED_SETUP_MESSAGE,
   CardNotRespondingError,
   CardRemovedError,
   withCardWatchdog,
@@ -135,6 +137,23 @@ export async function cardFileFinder(
  */
 export function cardPathKey(relativePath: string): string {
   return cardNameKey(relativePath.split(path.sep).join("/"));
+}
+
+/**
+ * What setup says when reading the card failed because it was taken out or
+ * stopped responding; undefined for any other failure
+ */
+export async function cardSetupFailure(
+  error: unknown,
+  sdCardPath: string,
+): Promise<string | undefined> {
+  const cause = await cardFailureCause(error, sdCardPath);
+  if (cause instanceof CardNotRespondingError) {
+    return CARD_NOT_RESPONDING_SETUP_MESSAGE;
+  }
+  return cause instanceof CardRemovedError
+    ? CARD_REMOVED_SETUP_MESSAGE
+    : undefined;
 }
 
 /**

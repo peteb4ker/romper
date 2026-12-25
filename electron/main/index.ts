@@ -102,6 +102,9 @@ function createWindow() {
   const win: BrowserWindow = new BrowserWindow({
     height: windowState.height,
     icon: path.resolve(__dirname, "../resources/app-icon.icns"),
+    // Below this the kit editor has little room left to scroll in
+    minHeight: 560,
+    minWidth: 800,
     show: !isHeadless,
     webPreferences: {
       // Never let Chromium treat the hidden window as backgrounded and

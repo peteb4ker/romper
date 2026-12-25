@@ -50,7 +50,7 @@ const AppContent = () => {
       <div className="flex flex-col h-screen bg-surface-0 text-text-primary">
         <MessageDisplay />
         <div className="flex flex-1 min-h-0">
-          <main className="flex-1 min-h-0 flex flex-col h-full pb-7">
+          <main className="flex-1 min-h-0 min-w-0 flex flex-col h-full pb-7">
             <ErrorBoundary area="Romper">
               <Routes>
                 <Route element={<Navigate replace to="/kits" />} path="/" />

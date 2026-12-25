@@ -211,7 +211,7 @@ const KitHeader: React.FC<KitHeaderProps> = ({
         )}
       </div>
 
-      <div className="h-4 border-l border-border-default mr-1.5" />
+      <div className="h-4 border-l border-border-default mr-1.5 shrink-0" />
 
       {/* Center: Kit name */}
       <div className="flex items-center gap-2 min-w-0">
@@ -259,7 +259,7 @@ const KitHeader: React.FC<KitHeaderProps> = ({
 
       {/* Right side spacer */}
       <div className="flex-1" />
-      <div className="flex items-center mr-3">
+      <div className="flex items-center mr-3 shrink-0">
         {onPrevKit && prevButtonState && (
           <button
             className="btn-quiet h-8 px-2 min-w-12 text-[13px] tabular-nums"
@@ -295,7 +295,7 @@ const KitHeader: React.FC<KitHeaderProps> = ({
       </div>
 
       {/* Right side: Action buttons */}
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2 shrink-0">
         {/* A quarantined kit isn't written to the card until it's fixed
             (#537): an icon with text and a tooltip, not colour alone */}
         {kit?.quarantined && (

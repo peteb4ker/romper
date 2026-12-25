@@ -125,7 +125,6 @@ const AboutPads: React.FC = () => {
 
   return (
     <canvas
-      aria-hidden="true"
       className="block w-full aspect-[2/1] cursor-crosshair touch-none"
       data-testid="about-pads"
       onPointerCancel={() => {

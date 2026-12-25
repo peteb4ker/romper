@@ -164,12 +164,12 @@ describe("[UC-37] LED matrix scenes", () => {
     expect(scene.life?.cells).not.toEqual(before);
     render({ beat: beat(), kit }, {}, scene);
     expect(scene.life).toBeNull();
-    expect(render({ beat: beat({ playing: true }), kit }, left).life).toBe(
-      null,
-    );
-    expect(render({ beat: beat(), kit }, { ...left, calm: true }).life).toBe(
-      null,
-    );
+    expect(
+      render({ beat: beat({ playing: true }), kit }, left).life,
+    ).toBeNull();
+    expect(
+      render({ beat: beat(), kit }, { ...left, calm: true }).life,
+    ).toBeNull();
   });
 
   it("plays the snake's food, and shows the score once it's over", () => {

@@ -275,6 +275,22 @@ describe("useKitPlayback", () => {
       expect(slotOf(result, "1:0").stopTrigger).toBe(1);
     });
 
+    it("lets a sample play on when the one triggered can't sound (#910)", () => {
+      const { result } = renderHook(() => useKitPlayback());
+      result.current.slotPlayback.registerPlayer("1:1", {
+        isSilent: () => true,
+        letGo: () => undefined,
+        loadedKit: () => "A0",
+        play: () => undefined,
+      });
+      act(() => result.current.handlePlay(1, 0));
+
+      act(() => result.current.handlePlay(1, 1));
+
+      expect(slotOf(result, "1:0").stopTrigger).toBe(0);
+      expect(slotOf(result, "1:1")).toBe(IDLE_SLOT);
+    });
+
     it("chokes each sample only once", () => {
       const { result } = renderHook(() => useKitPlayback());
       act(() => {

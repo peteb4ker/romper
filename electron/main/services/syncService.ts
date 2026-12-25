@@ -20,11 +20,13 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { setImmediate as yieldToEventLoop } from "node:timers/promises";
 
+import type { SyncPlanData } from "../db/operations/kitSyncOperations.js";
 import type { SampleHeaderRead } from "../db/operations/wavMetadataFields.js";
 
 import { flushCardFolder } from "../cardFileWrite.js";
 import {
   getSyncPlanData,
+  getSyncPlanDataTx,
   linkVoicesAutomaticallyTx,
   markAllKitsAsSyncedExceptTx,
   recordSampleHeadersTx,
@@ -63,6 +65,7 @@ import {
   type SyncResults,
 } from "./syncFileOperations.js";
 import { annotateMonoConversion } from "./syncMonoAnnotation.js";
+import { kitsChangedSincePlan } from "./syncPlanChanges.js";
 import { syncProgressManager } from "./syncProgressManager.js";
 import { syncSampleProcessingService } from "./syncSampleProcessing.js";
 import { type PlannedSampleFile, planWriteStereo } from "./syncStereoPlan.js";
@@ -70,6 +73,7 @@ import { syncValidationService } from "./syncValidationService.js";
 
 interface SampleFileStatus {
   id: number;
+  kit_name: string;
   source_status: "missing" | "unreadable" | null;
 }
 
@@ -92,6 +96,8 @@ interface SyncPlan {
   /** Quarantined kits, which aren't written (#537 rule 4) */
   quarantinedKits: Set<string>;
   stereo: WriteStereoSummary;
+  /** What the plan was made from, to tell which kits were edited since */
+  storeData: SyncPlanData;
   validationErrors: SyncValidationError[];
   warnings: string[];
 }
@@ -109,14 +115,16 @@ function fileStatusChange(
   else if (errors.some((e) => e.type === "missing_file")) found = "missing";
   const stored = sample.source_status;
   if (found) {
-    return stored === found ? null : { id: sample.id, source_status: found };
+    return stored === found
+      ? null
+      : { id: sample.id, kit_name: sample.kit_name, source_status: found };
   }
   // Fine now, but last found missing or unreadable: read it again on open
   if (
     errors.length === 0 &&
     (stored === "missing" || stored === "unreadable")
   ) {
-    return { id: sample.id, source_status: null };
+    return { id: sample.id, kit_name: sample.kit_name, source_status: null };
   }
   return null;
 }
@@ -303,27 +311,37 @@ class SyncService {
    * the file problems it found (missing, unreadable), so the kit list
    * shows a quarantined kit straight away; and every kit but the ones the
    * write left incomplete marked as synced, including kits with no files
-   * to write. A failure here fails the write, so the store never
+   * to write. A kit edited since the plan was made stays modified, and
+   * nothing the write found out about it is recorded: the card has the
+   * version before the edit. A failure here fails the write, so the store never
    * claims links or a sync it didn't make.
    */
   private completeWrite(
-    dbDir: string,
-    stereo: WriteStereoSummary,
+    {
+      dbDir,
+      fileStatuses,
+      stereo,
+      storeData,
+    }: Pick<SyncPlan, "dbDir" | "fileStatuses" | "stereo" | "storeData">,
     incompleteKits: string[],
-    fileStatuses: SampleFileStatus[],
   ): void {
     const byKit = new Map<string, number[]>();
     for (const { kitName, voiceNumber } of stereo.autoLinks) {
       byKit.set(kitName, [...(byKit.get(kitName) ?? []), voiceNumber]);
     }
     const recorded = withDbTransaction(dbDir, (db) => {
+      const edited = kitsChangedSincePlan(storeData, getSyncPlanDataTx(db));
       for (const [kitName, voiceNumbers] of byKit) {
+        if (edited.has(kitName)) continue;
         linkVoicesAutomaticallyTx(db, kitName, voiceNumbers);
       }
-      for (const { id, source_status } of fileStatuses) {
+      for (const { id, kit_name, source_status } of fileStatuses) {
+        if (edited.has(kit_name)) continue;
         updateSampleSourceStatusTx(db, id, { source_status });
       }
-      return markAllKitsAsSyncedExceptTx(db, incompleteKits);
+      return markAllKitsAsSyncedExceptTx(db, [
+        ...new Set([...edited, ...incompleteKits]),
+      ]);
     });
     if (!recorded.success) {
       throw new Error(`Couldn't record the write: ${recorded.error}`);
@@ -639,6 +657,7 @@ class SyncService {
         localStorePath,
         quarantinedKits: stereo.quarantinedKits,
         stereo: stereo.summary,
+        storeData: loaded.data,
         validationErrors: results.validationErrors.filter((error) =>
           written(error.kitName),
         ),
@@ -811,9 +830,7 @@ class SyncService {
         cardContents,
         dbDir,
         files: allFiles,
-        fileStatuses,
         quarantinedKits,
-        stereo,
         validationErrors,
         warnings,
       } = planResult.data;
@@ -919,7 +936,7 @@ class SyncService {
       // The links the write made automatically (#537 rule 2) are recorded
       // only now the write has completed, with the synced flags, in one
       // transaction: a cancelled or failed write leaves no links behind
-      this.completeWrite(dbDir, stereo, incompleteKits, fileStatuses);
+      this.completeWrite(planResult.data, incompleteKits);
       records.forgetOthers();
 
       // Only now is the write complete. The dialog says "Write Complete" on

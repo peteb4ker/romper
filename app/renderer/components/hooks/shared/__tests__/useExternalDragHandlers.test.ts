@@ -875,4 +875,89 @@ describe("useExternalDragHandlers", () => {
       expect(onMessage).not.toHaveBeenCalled();
     });
   });
+
+  // #910: both drops used to aim at the same slots, and the second one's
+  // files were refused
+  describe("[UC-19] [Q-02] a second drop before the first finishes", () => {
+    const files = (...names: string[]) => names.map(createMockFile);
+    let rows: { slot_number: number; voice_number: number }[];
+    let finishFirst: () => void;
+
+    beforeEach(() => {
+      rows = [];
+      const firstAdd = new Promise<void>((resolve) => {
+        finishFirst = resolve;
+      });
+      mockFileValidation.getFilePathFromDrop.mockImplementation(
+        async (file: File) => `/src/${file.name}`,
+      );
+      mockFileValidation.validateDroppedFile.mockResolvedValue(validFile(1));
+      mockSampleProcessing.isDuplicateSample.mockResolvedValue(false);
+      // Only a fresh read shows what the first drop added
+      mockSampleProcessing.getCurrentKitSamples.mockImplementation(
+        async (fresh) => (fresh ? [...rows] : []),
+      );
+      mockSampleProcessing.processAssignment.mockImplementation(
+        async (_path, slot) => {
+          await firstAdd;
+          if (rows.some((row) => row.slot_number === slot)) return false;
+          rows.push({ slot_number: slot, voice_number: 2 });
+          return true;
+        },
+      );
+    });
+
+    it("adds every file of both, in order", async () => {
+      const { result } = renderHook(() =>
+        useExternalDragHandlers(defaultProps),
+      );
+
+      const first = result.current.handleDrop(
+        createMockEvent(files("a.wav", "b.wav")),
+        0,
+      );
+      const second = result.current.handleDrop(
+        createMockEvent(files("c.wav", "d.wav")),
+        0,
+      );
+      finishFirst();
+      await Promise.all([first, second]);
+
+      expect(mockSampleProcessing.processAssignment.mock.calls).toEqual([
+        ["/src/a.wav", 0],
+        ["/src/b.wav", 1],
+        ["/src/c.wav", 2],
+        ["/src/d.wav", 3],
+      ]);
+      expect(onMessage).not.toHaveBeenCalled();
+    });
+
+    it("says which files didn't fit once the first filled the voice", async () => {
+      rows = Array.from({ length: 10 }, (_, i) => ({
+        slot_number: i,
+        voice_number: 2,
+      }));
+      const samples = rows.map((_, i) => `${i}.wav`);
+      const { result } = renderHook(() =>
+        useExternalDragHandlers({ ...defaultProps, samples }),
+      );
+
+      const first = result.current.handleDrop(
+        createMockEvent(files("a.wav")),
+        10,
+      );
+      const second = result.current.handleDrop(
+        createMockEvent(files("b.wav", "c.wav")),
+        10,
+      );
+      finishFirst();
+      await Promise.all([first, second]);
+
+      expect(rows).toHaveLength(12);
+      expect(onMessage).toHaveBeenCalledExactlyOnceWith(
+        "c.wav wasn't added: voice 2 is full (12 samples). Delete one to make room.",
+        "warning",
+      );
+    });
+  });
 });

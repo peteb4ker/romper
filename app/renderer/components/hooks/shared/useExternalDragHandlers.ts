@@ -1,4 +1,6 @@
-import { useCallback, useState } from "react";
+import type { Sample } from "@romper/shared/db/schema";
+
+import { useCallback, useRef, useState } from "react";
 
 import { createLogger } from "../../../utils/logger";
 import {
@@ -8,6 +10,7 @@ import {
 } from "../../utils/dropRejections";
 import { isVoiceAtSampleLimit } from "../../utils/kitOperations";
 import { type DroppedFileCheck } from "./useFileValidation";
+import { useLatestRef } from "./useLatestRef";
 
 const log = createLogger("ExternalDrag");
 
@@ -40,7 +43,8 @@ export interface UseExternalDragHandlersOptions {
   /** Tells the user which dropped files weren't added, and why */
   onMessage?: (text: string, type?: string, duration?: number) => void;
   sampleProcessing: {
-    getCurrentKitSamples: () => Promise<null | unknown[]>;
+    /** The kit's sample rows; `fresh` reads them from the store */
+    getCurrentKitSamples: (fresh?: boolean) => Promise<null | unknown[]>;
     isDuplicateSample: (
       allSamples: unknown[],
       filePath: string,
@@ -76,6 +80,12 @@ export function useExternalDragHandlers({
     mode: "append" | "blocked" | "insert";
     slot: number;
   } | null>(null);
+
+  // Drops on this voice run one at a time: each needs to know which slots
+  // the one before it filled. Null when none is running.
+  const lastDropRef = useRef<null | Promise<void>>(null);
+  // Read when a drop reports, as an earlier drop may have linked the voice
+  const stereoDropRef = useLatestRef(stereoDrop);
 
   // External file drag handlers
   const handleDragOver = useCallback(
@@ -124,22 +134,14 @@ export function useExternalDragHandlers({
     [onMessage, voice],
   );
 
-  const handleDrop = useCallback(
+  // Add a drop's files. `waited`: another drop ran since this one landed,
+  // so what's in the voice is read from the store, not from the last render
+  const addDroppedFiles = useCallback(
     async (
-      e: React.DragEvent,
+      files: File[],
       slotNumber: number,
+      waited: boolean,
     ) => /* NOSONAR - S3776 accepted: each dropped file's checks share the batch's slots and rejections */ {
-      e.preventDefault();
-      e.stopPropagation();
-
-      if (!isEditable) return;
-
-      setDragOverSlot(null);
-      setDropZone(null);
-
-      const files = Array.from(e.dataTransfer.files);
-      if (files.length === 0) return;
-
       const rejections: DropRejection[] = [];
       const reject = (from: number, reason: DropRejectionReason) => {
         for (const file of files.slice(from)) {
@@ -148,7 +150,7 @@ export function useExternalDragHandlers({
       };
 
       // Check if drop is blocked due to 12-sample limit
-      if (isVoiceAtSampleLimit(samples)) {
+      if (!waited && isVoiceAtSampleLimit(samples)) {
         log.debug("Drop blocked: voice already has 12 samples");
         reject(0, "full");
         reportRejections(rejections);
@@ -159,17 +161,16 @@ export function useExternalDragHandlers({
       let current = 0;
       const added: AddedDropFile[] = [];
       try {
-        const allSamples = await sampleProcessing.getCurrentKitSamples();
+        const allSamples = await sampleProcessing.getCurrentKitSamples(waited);
         if (!allSamples) {
           reject(0, "checkFailed");
           return;
         }
 
         // Track occupied slots during this batch to avoid stale state
-        const occupiedSlots = new Set<number>();
-        samples.forEach((s, i) => {
-          if (s) occupiedSlots.add(i);
-        });
+        const occupiedSlots = waited
+          ? slotsInStore(allSamples as Sample[], voice)
+          : slotsShown(samples);
 
         const { processAssignment } = sampleProcessing;
         for (; current < files.length; current++) {
@@ -193,14 +194,7 @@ export function useExternalDragHandlers({
           }
 
           // Find next available slot, starting from the drop target
-          let targetSlot = -1;
-          for (let i = 0; i < 12; i++) {
-            const candidate = (slotNumber + i) % 12;
-            if (!occupiedSlots.has(candidate)) {
-              targetSlot = candidate;
-              break;
-            }
-          }
+          const targetSlot = firstFreeSlot(occupiedSlots, slotNumber);
 
           if (targetSlot < 0) {
             log.debug("No available slots remaining in this voice");
@@ -230,21 +224,50 @@ export function useExternalDragHandlers({
 
       if (added.length > 0) {
         try {
-          await stereoDrop?.report(voice, added);
+          await stereoDropRef.current?.report(voice, added);
         } catch (error) {
           log.error("Error reporting a stereo drop:", error);
         }
       }
     },
     [
-      isEditable,
       fileValidation,
       reportRejections,
       sampleProcessing,
       samples,
-      stereoDrop,
+      stereoDropRef,
       voice,
     ],
+  );
+
+  const handleDrop = useCallback(
+    async (e: React.DragEvent, slotNumber: number) => {
+      e.preventDefault();
+      e.stopPropagation();
+
+      if (!isEditable) return;
+
+      setDragOverSlot(null);
+      setDropZone(null);
+
+      // Read now: the browser empties dataTransfer once the event is over
+      const files = Array.from(e.dataTransfer.files);
+      if (files.length === 0) return;
+
+      const before = lastDropRef.current;
+      const drop = before
+        ? before.then(() => addDroppedFiles(files, slotNumber, true))
+        : addDroppedFiles(files, slotNumber, false);
+      // The next drop waits for this one, even if it failed
+      const settled = drop.catch(() => {});
+      lastDropRef.current = settled;
+      try {
+        await drop;
+      } finally {
+        if (lastDropRef.current === settled) lastDropRef.current = null;
+      }
+    },
+    [addDroppedFiles, isEditable],
   );
 
   return {
@@ -254,4 +277,25 @@ export function useExternalDragHandlers({
     handleDragOver,
     handleDrop,
   };
+}
+
+/** The first free slot from `from` on, wrapping round, or -1 */
+function firstFreeSlot(occupied: Set<number>, from: number): number {
+  for (let i = 0; i < 12; i++) {
+    const candidate = (from + i) % 12;
+    if (!occupied.has(candidate)) return candidate;
+  }
+  return -1;
+}
+
+/** The voice's filled slots, from the kit's sample rows */
+function slotsInStore(rows: Sample[], voice: number): Set<number> {
+  return new Set(
+    rows.filter((r) => r.voice_number === voice).map((r) => r.slot_number),
+  );
+}
+
+/** The filled slots, as the panel shows them */
+function slotsShown(samples: string[]): Set<number> {
+  return new Set(samples.flatMap((sample, i) => (sample ? [i] : [])));
 }

@@ -586,7 +586,9 @@ voice and slot):
   records the write (`completeWrite`): missing and unreadable files, and
   null for a file last found missing or unreadable that's now fine, so
   the kit-open check reads it afresh. A cancelled or failed write records
-  nothing. A missing file is labelled
+  nothing, and neither does a completed one about a kit edited while it
+  ran (`kitsChangedSincePlan`, #910): that kit stays modified, because the
+  card has the version before the edit. A missing file is labelled
   "File not found" in its slot and listed above the voices with how to
   fix it (`describeMissingSampleFile`); it's skipped at write, and doesn't
   quarantine the kit. An unreadable file is labelled "Can't be read" and
@@ -783,7 +785,8 @@ voice and slot):
   `sampleAudioCache.ts` (#478).
 - **Invariants:** starting a sound on a voice stops every other sound on it
   at the new one's start; stopping the sequencer stops every sound (#908); a
-  sound cut off fades, so it doesn't click (#909); a preview plays at its
+  sound cut off fades, so it doesn't click (#909); a slot with nothing to
+  play (a missing or unreadable file) stops nothing (#910); a preview plays at its
   voice's level (#895); audio comes from main by kit, voice and slot,
   never by path.
 

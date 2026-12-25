@@ -24,13 +24,18 @@ function chunk(id: string, body: Buffer): Buffer {
   return Buffer.concat([header, body, Buffer.alloc(body.length % 2)]);
 }
 
-function fmtChunk(tag: number, bits: number, subFormat?: number): Buffer {
+function fmtChunk(
+  tag: number,
+  bits: number,
+  subFormat?: number,
+  blockAlign = Math.max(1, bits / 8),
+): Buffer {
   const body = Buffer.alloc(subFormat === undefined ? 16 : 40);
   body.writeUInt16LE(tag, 0);
   body.writeUInt16LE(1, 2); // mono
   body.writeUInt32LE(44100, 4);
   body.writeUInt32LE((44100 * bits) / 8, 8);
-  body.writeUInt16LE(Math.max(1, bits / 8), 12);
+  body.writeUInt16LE(blockAlign, 12);
   body.writeUInt16LE(bits, 14);
   if (subFormat !== undefined) {
     body.writeUInt16LE(22, 16);
@@ -183,5 +188,33 @@ describe("[UC-34] Syncing WAV files with unusual headers", () => {
         tag: 1,
       });
     }
+  });
+
+  it("never writes padded 24-bit samples to the card as noise (#910)", async () => {
+    // 24-bit samples in 4-byte containers: this used to decode as noise
+    const padded = Buffer.alloc(FRAMES * 4);
+    for (let i = 0; i < FRAMES; i++) {
+      padded.writeIntLE(pcm16.readInt16LE(i * 2) * 256, i * 4 + 1, 3);
+    }
+    fs.writeFileSync(
+      sources["adpcm.wav"],
+      riff(fmtChunk(1, 24, undefined, 4), chunk("data", padded)),
+    );
+
+    const summary = await syncService.generateChangeSummary(
+      settings,
+      sdCardPath,
+    );
+    expect(summary.data?.stereo.quarantined).toEqual([
+      expect.objectContaining({ kitName: "A1" }),
+    ]);
+    const result = await syncService.startKitSync(settings, {
+      sdCardPath,
+      skipInvalidFiles: true,
+    });
+
+    expect(result.success).toBe(true);
+    expect(fs.existsSync(path.join(sdCardPath, "A0"))).toBe(true);
+    expect(fs.existsSync(path.join(sdCardPath, "A1"))).toBe(false);
   });
 });

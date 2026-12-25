@@ -33,21 +33,26 @@ export function useSampleProcessing({
   voice,
 }: UseSampleProcessingOptions) {
   // The kit's rows as loaded; asks main only for a kit loaded without them.
+  // `fresh` asks main anyway: a drop that waited for another one can run
+  // before the loaded rows show what that one added.
   // Null when they can't be read; the drop reports it.
-  const getCurrentKitSamples = useCallback(async () => {
-    if (kitSamples) return kitSamples;
-    if (!globalThis.electronAPI?.getAllSamplesForKit) {
-      return null;
-    }
+  const getCurrentKitSamples = useCallback(
+    async (fresh = false) => {
+      if (kitSamples && !fresh) return kitSamples;
+      if (!globalThis.electronAPI?.getAllSamplesForKit) {
+        return null;
+      }
 
-    const result = await globalThis.electronAPI.getAllSamplesForKit(kitName);
-    if (!result.success) {
-      log.warn("Couldn't read the kit's samples:", result.error);
-      return null;
-    }
+      const result = await globalThis.electronAPI.getAllSamplesForKit(kitName);
+      if (!result.success) {
+        log.warn("Couldn't read the kit's samples:", result.error);
+        return null;
+      }
 
-    return result.data || [];
-  }, [kitName, kitSamples]);
+      return result.data || [];
+    },
+    [kitName, kitSamples],
+  );
 
   const isDuplicateSample = useCallback(
     (allSamples: unknown[], filePath: string): Promise<boolean> => {

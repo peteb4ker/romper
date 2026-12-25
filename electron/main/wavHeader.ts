@@ -23,7 +23,7 @@ export type WavEncoding = "float" | "pcm";
 
 export interface WavHeader {
   bitDepth: number;
-  /** Bytes per sample frame (all channels) */
+  /** Bytes per sample frame: channels x bytes per sample, always */
   blockAlign: number;
   channels: number;
   /** Where the sample data starts and how long it is, in bytes */
@@ -131,10 +131,22 @@ function parseFormatChunk(
     };
   }
 
+  // A frame bigger than its samples has padding, and nothing says where:
+  // 24-bit samples in 4 bytes can be padded at either end, or be floats.
+  // Guessing wrong writes noise to the card, so the file isn't used.
+  const frameSize = channels * (bitDepth / 8);
+  if (blockAlign > frameSize) {
+    return {
+      error: `Its header doesn't add up: ${bitDepth}-bit samples stored in ${blockAlign / channels} bytes each. Export it again as a 16-bit or 24-bit WAV`,
+      success: false,
+    };
+  }
+
   return {
     data: {
       bitDepth,
-      blockAlign,
+      // A smaller one can't hold the samples, so it's only a wrong number
+      blockAlign: frameSize,
       channels,
       encoding,
       extensible,

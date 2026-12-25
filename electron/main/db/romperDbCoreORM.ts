@@ -21,6 +21,7 @@ export {
   getKitSamples,
   getSamplesToDelete,
   getSyncPlanData,
+  getSyncPlanDataTx,
   isKitEditableTx,
   linkVoicesAutomaticallyTx,
   markAllKitsAsSyncedExcept,

@@ -16,6 +16,7 @@ export {
   getKitDeleteSummary,
   getKits,
   getSyncPlanData,
+  getSyncPlanDataTx,
   markAllKitsAsSyncedExcept,
   markAllKitsAsSyncedExceptTx,
   markKitAsModified,

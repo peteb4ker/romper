@@ -9,6 +9,7 @@ import {
   POND_COLS,
   type PondInput,
   renderPond,
+  TEXT_MAX_LIGHT,
 } from "../ledPond";
 
 const RED: Rgb = [255, 0, 0];
@@ -51,7 +52,7 @@ describe("[UC-37] LED pond", () => {
   it("sends a drop's color outward, then settles", () => {
     const pond = createPond(ROWS, 0);
     dropIn(pond, { x: 19, y: 22 }, BLUE, 2);
-    expect(led(run(pond, 0), 19, 22)[2]).toBeGreaterThan(100);
+    expect(led(run(pond, 0), 19, 22)[2]).toBeGreaterThan(50);
     expect(led(pond.frame.pixels, 28, 22)[2]).toBe(0);
 
     let furthest = 0;
@@ -70,6 +71,23 @@ describe("[UC-37] LED pond", () => {
       run(pond, 0.05);
     }
     expect(Math.max(...pond.now.map(Math.abs))).toBeLessThan(8);
+  });
+
+  it("stays dim enough behind the text to read it, whatever falls there", () => {
+    const pond = createPond(ROWS, 0);
+    let brightest = 0;
+    for (let i = 0; i < 20; i++) {
+      dropIn(pond, { x: 10 + i, y: 14 + (i % 12) }, BLUE, 2.6);
+      run(pond, 0.05);
+      for (let row = 12; row < ROWS; row++) {
+        for (let col = 5; col <= 33; col++) {
+          const pixel = led(pond.frame.pixels, col, row);
+          brightest = Math.max(brightest, ...pixel);
+        }
+      }
+    }
+    expect(brightest).toBeGreaterThan(TEXT_MAX_LIGHT * 0.9);
+    expect(brightest).toBeLessThanOrEqual(TEXT_MAX_LIGHT + 0.01);
   });
 
   it("lends a letter it crosses its color", () => {

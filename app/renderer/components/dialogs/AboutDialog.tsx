@@ -51,21 +51,21 @@ const AboutDialog: React.FC<AboutDialogProps> = ({ isOpen, onClose }) => {
           </h2>
 
           {/* Subtitle */}
-          <p className="text-sm text-white/70">Rample SD Card Manager</p>
+          <p className="text-sm text-white/90">Rample SD Card Manager</p>
 
           {/* Info section */}
-          <div className="mt-4 space-y-2 text-xs text-white/60">
+          <div className="mt-4 space-y-2 text-xs text-white/85">
             <p>&copy; Pete Baker {currentYear}</p>
             <p>
               This application is{" "}
-              <span className="font-semibold text-white/70">
+              <span className="font-semibold text-white">
                 not affiliated with Squarp SAS
               </span>
             </p>
             <p>
               Licensed under the{" "}
               <button
-                className="underline text-white/80 hover:text-white transition-colors pointer-events-auto"
+                className="underline text-white/90 hover:text-white transition-colors pointer-events-auto"
                 onClick={() =>
                   openExternal("https://opensource.org/licenses/MIT")
                 }
@@ -99,21 +99,21 @@ const AboutDialog: React.FC<AboutDialogProps> = ({ isOpen, onClose }) => {
           </div>
 
           {/* Footer */}
-          <div className="mt-5 text-[10px] text-white/55 space-y-1">
+          <div className="mt-5 text-[11px] text-white/85 space-y-1">
             <p>
               Romper is an <span className="font-semibold">open-source</span>{" "}
-              Electron app for managing Squarp Rample SD cards.
+              app for managing Squarp Rample SD cards.
             </p>
             <p>
               <button
-                className="underline text-white/70 hover:text-white/80 transition-colors pointer-events-auto"
+                className="underline text-white/90 hover:text-white transition-colors pointer-events-auto"
                 onClick={() =>
                   openExternal("https://github.com/peteb4ker/romper/issues")
                 }
                 type="button"
               >
                 Feedback, bug reports
-              </button>{" "}
+              </button>
               , and contributions are welcome.
             </p>
             <p className="font-mono">

@@ -19,6 +19,9 @@ const NAME_ROWS = 7;
 const TEXT_FROM = NAME_TOP + NAME_ROWS + 1;
 const TEXT_HALF_WIDTH = 14;
 const TEXT_DIM = 0.3;
+/** However high a wave, behind the text its light stops here, so the text
+ * over it stays readable */
+export const TEXT_MAX_LIGHT = 90;
 
 /** The water moves in steps of this length, whatever the frame rate */
 const WATER_SECONDS = 1 / 60;
@@ -106,24 +109,32 @@ export function renderPond(pond: Pond, input: PondInput): LedFrame {
   forEachLed(pond, (col, row, i) => {
     const glow = pointer ? glowAt(col - pointer.x, row - pointer.y) : 0;
     const level = drift(col, row, time) + glow;
-    for (let c = 0; c < 3; c++) {
+    const behind = behindText(col, row);
+    const dim = 1 - behind * (1 - TEXT_DIM);
+    const most = 255 - behind * (255 - TEXT_MAX_LIGHT);
+    const lit = [0, 1, 2].map((c) => {
       const wave = Math.max(0, pond.now[i * 3 + c]) * WAVE_LEVEL * 255;
-      frame.pixels[i * 3 + c] = (colors[0][c] * level + wave) * dimAt(col, row);
-    }
+      return Math.min(255, (colors[0][c] * level + wave) * dim);
+    });
+    // Scaled, not cut off, so a bright ring keeps its color
+    const scale = Math.min(1, most / Math.max(...lit, 1));
+    for (let c = 0; c < 3; c++) frame.pixels[i * 3 + c] = lit[c] * scale;
   });
   paintName(pond, calm ? Infinity : now - pond.openedAt);
   return frame;
 }
 
-function clamp01(value: number): number {
-  return Math.min(1, Math.max(0, value));
-}
-
-function dimAt(col: number, row: number): number {
-  const down = clamp01((row - TEXT_FROM + 2) / 3);
+/** 1 for an LED behind the text, 0 away from it, and between the two around
+ * the edge */
+function behindText(col: number, row: number): number {
+  const down = clamp01((row - TEXT_FROM + 3) / 3);
   const fromMiddle = Math.abs(col - (POND_COLS - 1) / 2);
   const across = clamp01((TEXT_HALF_WIDTH + 4 - fromMiddle) / 4);
-  return 1 - down * across * (1 - TEXT_DIM);
+  return down * across;
+}
+
+function clamp01(value: number): number {
+  return Math.min(1, Math.max(0, value));
 }
 
 /** A row's wave at this LED: its light where nothing else happens */

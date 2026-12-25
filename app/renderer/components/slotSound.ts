@@ -1,6 +1,7 @@
 import type { PlayOptions, PlayRegion, StopHandle } from "./kitTypes";
 
 import { toContextTime } from "./audioClock";
+import { mixOutputToMono } from "./monoMixdown";
 import { type SampleSound, startSound } from "./sampleSound";
 import { claimVoice } from "./voiceChoke";
 
@@ -19,6 +20,11 @@ interface StartSlotSoundOptions {
   ctx: AudioContext;
   /** The sample's gain trim in dB */
   gainDb: number;
+  /**
+   * Whether it plays in stereo: the voice is in a stereo pair and the sample
+   * has more than one channel. `output` mixes it down if not.
+   */
+  isStereo: boolean;
   /** It's over or about to be: it ended, or it's stopped now or before it
    * starts */
   onOver?: (sound: SlotSound) => void;
@@ -38,12 +44,13 @@ interface StartSlotSoundOptions {
  * to the end of the bar.
  */
 export function playWithoutSlot(
-  sample: Pick<StartSlotSoundOptions, "buffer" | "ctx" | "gainDb">,
+  sample: Pick<StartSlotSoundOptions, "buffer" | "ctx" | "gainDb" | "isStereo">,
   voiceNumber: number,
   volume: number | undefined,
   options: PlayOptions | undefined,
 ): StopHandle {
   const output = sample.ctx.createGain();
+  if (!sample.isStereo) mixOutputToMono(output);
   output.connect(sample.ctx.destination);
   return startSlotSound({
     ...sample,
@@ -64,6 +71,7 @@ export function startSlotSound({
   buffer,
   ctx,
   gainDb,
+  isStereo,
   onOver,
   onReleased,
   options,
@@ -98,7 +106,7 @@ export function startSlotSound({
   });
   const entry: SlotSound = {
     endsAt: startTime + playLength,
-    isStereo: buffer.numberOfChannels >= 2,
+    isStereo,
     offset,
     sound,
     startTime,

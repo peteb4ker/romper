@@ -43,6 +43,8 @@ let cachedBytes = 0;
 /** The last version seen in a slot, and for a source file */
 const versionBySlot = new Map<string, string>();
 const versionBySource = new Map<string, string>();
+/** The file version each buffer was decoded from */
+const versionOf = new WeakMap<AudioBuffer, string>();
 /** Decodes in progress, so two loads of one version decode it once */
 const decoding = new Map<string, Promise<AudioBuffer>>();
 
@@ -101,6 +103,7 @@ export async function loadSampleAudio(
   } else {
     throw new Error("Main sent no audio for a version the cache doesn't hold");
   }
+  versionOf.set(buffer, audio.version);
   remember(audio.version, buffer);
   versionBySlot.set(slotKey, audio.version);
   if (sampleSource != null) versionBySource.set(sampleSource, audio.version);
@@ -110,6 +113,15 @@ export async function loadSampleAudio(
 /** How much decoded audio the cache holds, in bytes and buffers */
 export function sampleAudioCacheSize(): { bytes: number; entries: number } {
   return { bytes: cachedBytes, entries: buffers.size };
+}
+
+/**
+ * The version of the file a buffer was decoded from, or undefined if it
+ * didn't come from `loadSampleAudio`. The same file decoded again has the
+ * same version, so what's worked out from its audio can outlive the buffer.
+ */
+export function sampleAudioVersion(buffer: AudioBuffer): string | undefined {
+  return versionOf.get(buffer);
 }
 
 function bytesOf(buffer: AudioBuffer): number {

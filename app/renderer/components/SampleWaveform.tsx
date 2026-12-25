@@ -20,7 +20,7 @@ import { getSharedAudioContext } from "../utils/sharedAudioContext";
 import { toContextTime } from "./audioClock";
 import { useLatestRef } from "./hooks/shared/useLatestRef";
 import { clearVoiceLevel, setVoiceLevel } from "./led-matrix/audioLevels";
-import { bufferForVoice } from "./monoMixdown";
+import { bufferForVoice, mixOutputToMono } from "./monoMixdown";
 import { playWithoutSlot, type SlotSound, startSlotSound } from "./slotSound";
 import { useWaveformPainter } from "./waveformDrawing";
 
@@ -264,26 +264,29 @@ const SampleWaveform: React.FC<SampleWaveformProps> = ({
     setFileChanges((n) => n + 1);
   }, [sampleSource, stopPlayback]);
 
-  // What the voice plays: the sample, or its mono mix on a mono voice
-  // (#569). Mixed once per load or link change, not per trigger.
+  // What the voice plays. A mono voice's output mixes a stereo sample down
+  // as it plays (#569); see bufferForVoice.
   const playBuffer = useMemo(
     () =>
       loaded ? bufferForVoice(loaded.ctx, loaded.buffer, playsStereo) : null,
     [loaded, playsStereo],
   );
+  const isStereo =
+    playsStereo && playBuffer !== null && playBuffer.numberOfChannels >= 2;
 
   // The slot's volume and VU meters, created once per context and reused.
   // Creating meters per trigger leaked thousands of connected nodes a
   // minute under the sequencer (RE-14). Meters show what plays, so linking
   // or unlinking the voice rebuilds them.
   const slotOutput = useCallback(
-    (ctx: AudioContext, isStereo: boolean): GainNode => {
+    (ctx: AudioContext): GainNode => {
       if (gainNodeRef.current && metersStereoRef.current !== isStereo) {
         releaseMeters();
       }
       if (gainNodeRef.current) return gainNodeRef.current;
       metersStereoRef.current = isStereo;
       const gain = ctx.createGain();
+      if (!isStereo) mixOutputToMono(gain);
       gain.connect(ctx.destination);
       gainNodeRef.current = gain;
       const analyserL = ctx.createAnalyser();
@@ -304,7 +307,7 @@ const SampleWaveform: React.FC<SampleWaveformProps> = ({
       }
       return gain;
     },
-    [releaseMeters],
+    [isStereo, releaseMeters],
   );
 
   // Follow the sound that's heard now: its playhead and level. Runs while
@@ -352,12 +355,12 @@ const SampleWaveform: React.FC<SampleWaveformProps> = ({
           // Nothing more to do; onstatechange has logged it
         });
       }
-      const isStereo = playBuffer.numberOfChannels >= 2;
-      const output = slotOutput(ctx, isStereo);
+      const output = slotOutput(ctx);
       const { handle, sound } = startSlotSound({
         buffer: playBuffer,
         ctx,
         gainDb: gainDb ?? 0,
+        isStereo,
         onOver: (over) => {
           const left = soundsRef.current.filter((s) => s !== over);
           if (left.length === soundsRef.current.length) return;
@@ -375,7 +378,15 @@ const SampleWaveform: React.FC<SampleWaveformProps> = ({
       animate(ctx);
       return handle;
     },
-    [animate, gainDb, playBuffer, showStopped, slotOutput, voiceNumber],
+    [
+      animate,
+      gainDb,
+      isStereo,
+      playBuffer,
+      showStopped,
+      slotOutput,
+      voiceNumber,
+    ],
   );
 
   // Play when playTrigger counts up (a click or a key in the kit editor)
@@ -410,10 +421,10 @@ const SampleWaveform: React.FC<SampleWaveformProps> = ({
     soundsRef.current = [];
     showStopped();
     if (!playBuffer || !ctx || gainDb === null) return undefined;
-    const sample = { buffer: playBuffer, ctx, gainDb: gainDb ?? 0 };
+    const sample = { buffer: playBuffer, ctx, gainDb: gainDb ?? 0, isStereo };
     return (atVolume, options) =>
       playWithoutSlot(sample, voiceNumber, atVolume, options);
-  }, [gainDb, playBuffer, showStopped, voiceNumber]);
+  }, [gainDb, isStereo, playBuffer, showStopped, voiceNumber]);
 
   // The sequencer plays through this, without a render (#900)
   const playRef = useLatestRef(play);

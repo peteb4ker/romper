@@ -27,9 +27,9 @@ import { createTempStore, removeTempStore } from "./support/tempStore.js";
 
 type Result = { error?: string; success: boolean };
 
-// RE-23: clearing a bank name deleted its RTF file but kept the name in the
+// Clearing a bank name deleted its RTF file but kept the name in the
 // database, so it came back on reload and was written to the card.
-describe("[UC-12] Naming and clearing a bank (RE-23)", () => {
+describe("[UC-12] Naming and clearing a bank", () => {
   let tempDir: string;
   let localStorePath: string;
   let dbDir: string;
@@ -136,7 +136,7 @@ describe("[UC-12] Naming and clearing a bank (RE-23)", () => {
     expect(rtfFiles(localStorePath)).toEqual([]);
   });
 
-  // RE-90: the browser read names from the kits, so a bank with no kits
+  // The browser read names from the kits, so a bank with no kits
   // lost its name on reload. Main keeps it, and get-all-banks returns it.
   it("keeps the name of a bank with no kits through a reload", async () => {
     await invoke("update-bank", "C", { artist: "Empty Bank" });

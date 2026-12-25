@@ -217,7 +217,7 @@ describe("summariseBudgets", () => {
         metric: "get-all-kits",
         name: "toggle a step",
         target: 0,
-        until: "RE-36",
+        until: "#452",
       }),
       budget({ max: 3, measured: 2, metric: "total", name: "toggle a step" }),
       // No max: the report writes null, which isn't a budget of 0
@@ -326,7 +326,7 @@ const row = (
     metric,
     name: label.toLowerCase(),
     target,
-    until: target === null ? null : "RE-36",
+    until: target === null ? null : "#452",
   });
 
 describe("[Q-07] summarise a release's artifacts", () => {

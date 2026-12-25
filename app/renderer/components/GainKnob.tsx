@@ -18,7 +18,7 @@ const PAGE_STEP_DB = 6; // Page Up / Page Down
 
 /**
  * How long the knob waits after the last wheel notch or key press before it
- * saves, so a burst of them is saved once (RE-88)
+ * saves, so a burst of them is saved once
  */
 export const GAIN_SAVE_DELAY_MS = 300;
 
@@ -27,7 +27,7 @@ interface GainKnobProps {
   /** The gain at each step of a turn, for the screen and playback; not saved */
   onChange: (db: number) => void;
   /**
-   * The gain to save, once per turn (RE-88): when a drag is released, on a
+   * The gain to save, once per turn: when a drag is released, on a
    * click, GAIN_SAVE_DELAY_MS after the last wheel notch or key press, or
    * when the knob loses focus or goes away first. `fromDb` is the gain
    * before the turn.
@@ -139,7 +139,7 @@ const GainKnob: React.FC<GainKnobProps> = ({
 
   const clampDb = (db: number) => Math.max(MIN_DB, Math.min(MAX_DB, db));
 
-  // A turn shows and plays each step at once, but is saved once (RE-88)
+  // A turn shows and plays each step at once, but is saved once
   const onCommitRef = useLatestRef(onCommit);
   const dbRef = useLatestRef(localDb);
   const pending = useRef<null | PendingTurn>(null);
@@ -220,7 +220,7 @@ const GainKnob: React.FC<GainKnobProps> = ({
   );
 
   // Keyboard: arrows by 1 dB (Shift: 0.5), Page Up/Down by 6 dB, Home and
-  // End to the ends, 0 to unity (Q-06, RE-48). The keys stay with the knob:
+  // End to the ends, 0 to unity (Q-06). The keys stay with the knob:
   // the sample list and the kit editor use the arrows too. Any other key
   // saves the turn first, so a shortcut it triggers comes after the save.
   const handleKeyDown = useCallback(

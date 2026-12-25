@@ -193,7 +193,7 @@ describe("preload/index.tsx", () => {
     const result = await fileApi.getDroppedFilePath(file);
     expect(mockElectron.webUtils.getPathForFile).toHaveBeenCalledWith(file);
     expect(result).toBe("/mock/path/test.wav");
-    // RE-03: the real dropped path is reported so main allows reading it.
+    // The real dropped path is reported so main allows reading it.
     expect(mockElectron.ipcRenderer.invoke).toHaveBeenCalledWith(
       "register-dropped-file",
       "/mock/path/test.wav",

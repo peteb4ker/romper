@@ -26,7 +26,7 @@ const log = createLogger("UNDO");
 export function useUndoActionHandlers() {
   /**
    * Put the voices an edit touched back as they were before it: one
-   * transactional call that restores full rows, gain included (RE-86)
+   * transactional call that restores full rows, gain included
    */
   const restoreVoices = async (
     kitName: string,

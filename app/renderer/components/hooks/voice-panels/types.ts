@@ -21,7 +21,7 @@ export interface BaseVoicePanelOptions {
   kitName: string;
   /** A slot's gain at each step of a turn of its knob; not saved */
   onGainChange?: SlotGainChange;
-  /** A slot's gain to save, once a turn of its knob ends (RE-88) */
+  /** A slot's gain to save, once a turn of its knob ends */
   onGainCommit?: SlotGainCommit;
   onSampleSelect?: (voice: number, idx: number) => void;
   onWaveformPlayingChange: (

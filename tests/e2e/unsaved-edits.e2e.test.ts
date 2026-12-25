@@ -27,10 +27,10 @@ async function refuseSaves(app: ElectronApplication, channel: string) {
   }, channel);
 }
 
-// RE-91: a gain, a voice name, a level or a sample mode that main didn't
+// A gain, a voice name, a level or a sample mode that main didn't
 // save used to stay on screen with nothing said. Each now goes back to what
 // was saved, and one message says so.
-test.describe("[UC-36] Edits that aren't saved say so (RE-91)", () => {
+test.describe("[UC-36] Edits that aren't saved say so", () => {
   test.use({
     expectedMessages: {
       "a refused save is an error toast, mirrored to the console": {

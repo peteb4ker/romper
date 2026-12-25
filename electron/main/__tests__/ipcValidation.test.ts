@@ -10,9 +10,9 @@ import {
   volumeError,
 } from "../ipcValidation.js";
 
-// RE-25: main had no range or enum checks, so a glitch in the renderer could
+// Main had no range or enum checks, so a glitch in the renderer could
 // save a setting the Rample can't use.
-describe("[Q-02] IPC setting validation (RE-25)", () => {
+describe("[Q-02] IPC setting validation", () => {
   const notNumbers = [Number.NaN, Infinity, -Infinity, "50", null, undefined];
 
   describe("volume", () => {

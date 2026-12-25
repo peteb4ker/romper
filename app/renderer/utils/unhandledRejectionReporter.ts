@@ -2,7 +2,7 @@ import { createLogger } from "./logger";
 
 const log = createLogger("unhandledrejection");
 
-/** What the user sees when background work fails (RE-92) */
+/** What the user sees when background work fails */
 export const BACKGROUND_FAILURE_MESSAGE =
   "Something Romper was doing in the background didn't finish. Check that your last change took effect, and try it again if it didn't.";
 
@@ -17,7 +17,7 @@ type RejectionTarget = Pick<
 
 /**
  * Reports a promise that rejects with nothing to catch it, such as an IPC
- * call nobody awaited (RE-92). The error boundary only sees errors thrown
+ * call nobody awaited. The error boundary only sees errors thrown
  * while rendering; these used to reach only the console.
  *
  * Each one is logged with its reason; the user gets one message per burst,

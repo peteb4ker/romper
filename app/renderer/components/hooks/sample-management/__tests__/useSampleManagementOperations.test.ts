@@ -42,7 +42,7 @@ const mockElectronAPI = {
 
 setupElectronAPIMock(mockElectronAPI);
 
-/** The voice before the edit, as undo keeps it (RE-86) */
+/** The voice before the edit, as undo keeps it */
 const voicesBefore = [{ samples: [], voice: 1 }];
 
 describe("useSampleManagementOperations", () => {

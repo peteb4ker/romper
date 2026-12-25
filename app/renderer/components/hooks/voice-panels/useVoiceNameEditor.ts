@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 
 export interface UseVoiceNameEditorOptions {
-  // Resolves to false when the name wasn't saved (RE-91)
+  // Resolves to false when the name wasn't saved
   onSaveVoiceName: (voice: number, newName: string) => Promise<boolean> | void;
   voice: number;
   voiceName: null | string;
@@ -29,7 +29,7 @@ export function useVoiceNameEditor({
   const handleSave = useCallback(() => {
     const saved = onSaveVoiceName(voice, editValue.trim());
     setEditing(false);
-    // A name that wasn't saved isn't kept for the next edit (RE-91)
+    // A name that wasn't saved isn't kept for the next edit
     void Promise.resolve(saved).then((ok) => {
       if (ok === false) setEditValue(voiceName || "");
     });

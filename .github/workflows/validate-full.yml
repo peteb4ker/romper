@@ -1,6 +1,6 @@
 name: Full-Pipeline Validation
 
-# The on-demand full-pipeline validation (RE-67; plan:
+# The on-demand full-pipeline validation (plan:
 # docs/developer/validation-and-traceability.md): factory archive -> new store
 # -> new kit with stereo samples -> write to a folder -> byte-for-byte
 # comparison, with every UI error and warning captured. Too heavy for PRs;

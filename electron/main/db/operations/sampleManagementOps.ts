@@ -27,8 +27,7 @@ export function groupSamplesByVoice(
 /**
  * Close the gaps a deletion left: each voice that lost samples gets its
  * remaining samples renumbered to contiguous slots from 0. Runs on the
- * caller's transaction, so the delete and the reindex commit together
- * (RE-28).
+ * caller's transaction, so the delete and the reindex commit together.
  */
 export function performVoiceReindexing(
   db: RomperDb,

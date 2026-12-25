@@ -39,7 +39,7 @@ export interface SettingSave<K, V, D = unknown> {
  * Waits for a save sent to main and says whether it failed: main refused it
  * (`success: false`), the call threw, or there was no answer at all because
  * the preload method or `electronAPI` is missing (#543). The reason goes to
- * the log, not to the user (RE-91).
+ * the log, not to the user.
  */
 export async function saveFailed(
   save: Promise<DbResult | undefined> | undefined,
@@ -78,7 +78,7 @@ export async function saveResult<D>(
 /**
  * Saves a setting the screen already shows (a gain knob, a level slider, a
  * sample mode) and, if main doesn't save it, puts the last saved value back
- * and tells the user (RE-91).
+ * and tells the user.
  *
  * A drag sends a save per step. Main answers them in order, so only the
  * latest change for a key decides what's restored, and a drag that fails

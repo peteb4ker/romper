@@ -1,7 +1,7 @@
 /**
  * Decoded sample audio, kept so a kit you come back to doesn't load its
  * samples again, and so the slot waveforms and the slice strip decode a
- * sample once between them (#478, RE-83).
+ * sample once between them (#478).
  *
  * Every load still asks main for the slot, with the version of the file the
  * cache holds for it. Main looks up the slot's row and the file's current

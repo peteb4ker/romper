@@ -331,7 +331,7 @@ describe("useSyncUpdate", () => {
   });
 
   describe("[UC-34] cancelSync", () => {
-    it("asks main to stop and leaves the result to the running write (RE-07)", () => {
+    it("asks main to stop and leaves the result to the running write", () => {
       const { result } = renderHook(() =>
         useSyncUpdate({ electronAPI: mockElectronAPI }),
       );
@@ -377,7 +377,7 @@ describe("useSyncUpdate", () => {
       expect(result.current.syncProgressStore.get()?.filesCompleted).toBe(2);
     });
 
-    it("delivers progress through the store without re-rendering the hook's owner (RE-61)", async () => {
+    it("delivers progress through the store without re-rendering the hook's owner", async () => {
       let onProgress: ((progress: SyncProgress) => void) | undefined;
       mockElectronAPI.onSyncProgress.mockImplementation((callback) => {
         onProgress = callback;

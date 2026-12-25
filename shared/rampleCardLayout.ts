@@ -1,4 +1,4 @@
-// The SD card layout the Rample firmware reads (RE-06). Sync, the setup
+// The SD card layout the Rample firmware reads. Sync, the setup
 // wizard's import and rescan all name and parse card files here.
 //
 //   <card>/<kit>/<voice>-<slot> <name>.wav     e.g. A0/1-01 KICK LOW.wav

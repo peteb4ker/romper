@@ -179,7 +179,7 @@ describe("useKitPlayback", () => {
     expect(slotOf(result, "1:0").options?.stopAt).toBe(2500);
   });
 
-  describe("[UC-29] keyed by slot, not file name (RE-45)", () => {
+  describe("[UC-29] keyed by slot, not file name", () => {
     // Slots 0 and 1 of voice 1 hold two files with the same name (dropped
     // from different folders); voice 2 slot 0 holds a third
     it("plays only the triggered slot when two slots share a file name", () => {
@@ -216,7 +216,7 @@ describe("useKitPlayback", () => {
     });
   });
 
-  describe("[UC-29] voice choke tracking (RE-13)", () => {
+  describe("[UC-29] voice choke tracking", () => {
     it("keeps choking across re-renders, such as a kit reload", () => {
       const { rerender, result } = renderHook(() => useKitPlayback());
       act(() => {

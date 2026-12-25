@@ -194,7 +194,7 @@ describe("useExternalDragHandlers", () => {
       result.current.handleDragOver(mockEvent, 2);
       rerender(); // Force rerender to see state updates
 
-      // Empty voice: the file lands in slot 0, whatever is hovered (RE-74)
+      // Empty voice: the file lands in slot 0, whatever is hovered
       expect(result.current.dragOverSlot).toBe(0);
       expect(result.current.dropZone).not.toBeNull();
 
@@ -292,7 +292,7 @@ describe("useExternalDragHandlers", () => {
       result.current.handleDragOver(dragEvent, 2);
       rerender(); // Force rerender to see state updates
 
-      // Empty voice: the file lands in slot 0, whatever is hovered (RE-74)
+      // Empty voice: the file lands in slot 0, whatever is hovered
       expect(result.current.dragOverSlot).toBe(0);
 
       const mockEvent = createMockEvent([createMockFile("test.wav")]);
@@ -472,7 +472,7 @@ describe("useExternalDragHandlers", () => {
 
       result.current.handleDragOver(dragEvent, 2);
       rerender(); // Force rerender to see state updates
-      // Empty voice: the file lands in slot 0, whatever is hovered (RE-74)
+      // Empty voice: the file lands in slot 0, whatever is hovered
       expect(result.current.dragOverSlot).toBe(0);
 
       // Drop
@@ -606,7 +606,7 @@ describe("useExternalDragHandlers", () => {
       expect(result.current.dropZone).toEqual({ mode: "blocked", slot: 1 });
     });
 
-    it("highlights the slot after the last sample, wherever the pointer is (RE-74)", () => {
+    it("highlights the slot after the last sample, wherever the pointer is", () => {
       const partialSamples = Array(5).fill("sample.wav");
       const { rerender, result } = renderHook(() =>
         useExternalDragHandlers({ ...defaultProps, samples: partialSamples }),
@@ -658,7 +658,7 @@ describe("useExternalDragHandlers", () => {
     });
   });
 
-  describe("[UC-19] [UC-36] telling the user about rejected files (RE-40)", () => {
+  describe("[UC-19] [UC-36] telling the user about rejected files", () => {
     const files = (...names: string[]) => names.map(createMockFile);
 
     beforeEach(() => {

@@ -320,7 +320,7 @@ describe("KitVoicePanels", () => {
     });
   });
 
-  describe("[UC-24] gain per slot, not per file name (RE-45)", () => {
+  describe("[UC-24] gain per slot, not per file name", () => {
     // Two files named dup.wav in voice 1 (from different folders) and a
     // third in voice 2, each with its own gain
     const twins = [
@@ -362,7 +362,7 @@ describe("KitVoicePanels", () => {
 
       fireEvent.wheel(knobs(1)[1], { deltaY: -100 });
 
-      // Saved once the wheel stops (RE-88)
+      // Saved once the wheel stops
       await waitFor(() =>
         expect(globalThis.electronAPI.updateSampleGain).toHaveBeenCalledWith(
           "Kit1",
@@ -522,7 +522,7 @@ describe("KitVoicePanels", () => {
     });
   });
 
-  describe("[UC-11] [UC-24] Gain changes (RE-35)", () => {
+  describe("[UC-11] [UC-24] Gain changes", () => {
     it("[Q-01] writes the gain, then shows it and the kit as modified in the loaded kit (#452)", async () => {
       const onGainSaved = vi.fn();
       render(
@@ -541,7 +541,7 @@ describe("KitVoicePanels", () => {
 
       fireEvent.wheel(screen.getAllByRole("slider")[0], { deltaY: -100 });
 
-      // Saved once the wheel stops (RE-88)
+      // Saved once the wheel stops
       await waitFor(() =>
         expect(globalThis.electronAPI.updateSampleGain).toHaveBeenCalledWith(
           "Kit1",
@@ -563,8 +563,8 @@ describe("KitVoicePanels", () => {
     });
   });
 
-  // RE-88: each wheel notch used to be a database write
-  describe("[Q-01] [UC-24] a turn of the gain knob is saved once (RE-88)", () => {
+  // Each wheel notch used to be a database write
+  describe("[Q-01] [UC-24] a turn of the gain knob is saved once", () => {
     const voices = [{ samples: ["kick.wav"], voice: 1, voiceName: "Kick" }];
     const knob = () =>
       within(screen.getByTestId("voice-panel-1")).getAllByRole("slider")[0];
@@ -618,7 +618,7 @@ describe("KitVoicePanels", () => {
     });
   });
 
-  describe("[UC-24] [UC-36] a gain that isn't saved (RE-91)", () => {
+  describe("[UC-24] [UC-36] a gain that isn't saved", () => {
     const voices = [{ samples: ["kick.wav"], voice: 1, voiceName: "Kick" }];
 
     beforeEach(() => {
@@ -1000,7 +1000,7 @@ describe("KitVoicePanels", () => {
       });
     });
   });
-  describe("[UC-28] [UC-36] telling the user about a refused link (RE-40)", () => {
+  describe("[UC-28] [UC-36] telling the user about a refused link", () => {
     const voices = (secondary: string[], stereo = false) => [
       { samples: ["kick.wav"], stereo_mode: stereo, voice: 1, voiceName: "A" },
       { samples: secondary, voice: 2, voiceName: "B" },
@@ -1225,7 +1225,7 @@ describe("KitVoicePanels", () => {
     });
   });
 
-  // RE-71: stereo linking is an edit
+  // Stereo linking is an edit
   describe("[UC-28] on a read-only kit", () => {
     it("offers no link control", () => {
       render(<MultiVoicePanelsTestWrapper isEditable={false} />);

@@ -1,6 +1,6 @@
 /**
  * A small sample library made of generated tones, laid out as on a Rample
- * SD card and in Squarp's factory archive (RE-67). The e2e specs use it
+ * SD card and in Squarp's factory archive. The e2e specs use it
  * instead of stub files, so setup and the write handle real WAV audio:
  * mono and stereo, in formats the Rample plays as they are and in formats
  * Romper converts. Nothing here is anyone else's audio.

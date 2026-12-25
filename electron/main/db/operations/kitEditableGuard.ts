@@ -20,7 +20,7 @@ export function isKitEditableTx(db: RomperDb, kitName: string): boolean {
 }
 
 /**
- * Why main refused to change a kit that isn't editable (RE-71, #572). The
+ * Why main refused to change a kit that isn't editable (#572). The
  * stereo-link refusal adds what to do about it.
  */
 export function kitNotEditableError(kitName: string): string {

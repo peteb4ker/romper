@@ -94,7 +94,7 @@ describe("[UC-35] loadSettings", () => {
     expect(result.localStorePath).toBeNull();
   });
 
-  it("loads the theme and destructive-action preference too (RE-21)", () => {
+  it("loads the theme and destructive-action preference too", () => {
     vi.spyOn(fs, "readFileSync").mockReturnValue(
       JSON.stringify({
         confirmDestructiveActions: false,
@@ -150,7 +150,7 @@ describe("[UC-05] validateSavedLocalStore", () => {
     );
   });
 
-  // RE-80: a store on a drive that isn't connected must not be forgotten
+  // A store on a drive that isn't connected must not be forgotten
   it("keeps an invalid saved path and doesn't rewrite the settings", () => {
     const settings = {
       confirmDestructiveActions: false,

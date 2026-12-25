@@ -33,9 +33,9 @@ async function samplesOnVoice(window: Page, voice: number) {
   }, voice);
 }
 
-// RE-40: a refused drop or link used to reach only the console. Each now
+// A refused drop or link used to reach only the console. Each now
 // says what happened and what to do, in one toast per drop or click.
-test.describe("[UC-36] Refused edits reach the user (RE-40)", () => {
+test.describe("[UC-36] Refused edits reach the user", () => {
   test.use({
     expectedMessages: {
       "a refused drop or link is a warning toast, mirrored to the console": {

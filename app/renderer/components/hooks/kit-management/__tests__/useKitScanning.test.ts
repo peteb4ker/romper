@@ -162,7 +162,7 @@ describe("[UC-13] useKitScanning", () => {
       expect([...result.current.flashVoices]).toEqual([1, 2]);
     });
 
-    // RE-75: a name the user typed survives a scan
+    // A name the user typed survives a scan
     it("[UC-27] keeps voice names that are already set", async () => {
       const { result } = renderHook(() =>
         useKitScanning({

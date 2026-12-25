@@ -35,11 +35,11 @@ async function samplesOnVoice(window: Page, voice: number) {
   }, voice);
 }
 
-// RE-45: playback state was keyed by voice and file name, and gain by file
+// Playback state was keyed by voice and file name, and gain by file
 // name alone. Two files with the same name in one voice played together, and
 // same-named files in different voices showed one gain between them. Both
 // are now keyed by slot.
-test.describe("[UC-24] [UC-29] Samples with the same file name (RE-45)", () => {
+test.describe("[UC-24] [UC-29] Samples with the same file name", () => {
   let electronApp: ElectronApplication;
   let window: Page;
   let testEnv: E2ETestEnvironment;

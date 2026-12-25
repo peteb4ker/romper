@@ -178,7 +178,7 @@ test.describe("[UC-33] Slicer playback", () => {
     }
 
     // A bar and a half of triggers at 120 BPM. Meters are made once per
-    // slot, not per trigger; they used to pile up in the audio graph (RE-14).
+    // slot, not per trigger; they used to pile up in the audio graph.
     const probe = await playUntil(
       window,
       ({ starts }) => starts.length >= 24,

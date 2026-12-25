@@ -167,7 +167,7 @@ describe("useVoiceAlias", () => {
     });
   });
 
-  describe("[UC-27] [UC-36] a voice name that isn't saved (RE-91)", () => {
+  describe("[UC-27] [UC-36] a voice name that isn't saved", () => {
     it("says so when main refuses the name", async () => {
       vi.mocked(window.electronAPI.updateVoiceAlias).mockResolvedValue({
         error: "SQLITE_BUSY: database is locked",

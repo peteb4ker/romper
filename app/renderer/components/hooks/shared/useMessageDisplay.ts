@@ -34,7 +34,7 @@ const DEFAULT_DURATIONS: Record<MessageType, number> = {
  *
  * It owns the app's message state, so it's called once, by the provider in
  * main.tsx. Components read it with `useMessageApi()`: a second call here
- * makes a separate stack that nothing renders (RE-11).
+ * makes a separate stack that nothing renders.
  */
 export function useMessageDisplay() {
   const [messages, setMessages] = useState<DisplayMessage[]>([]);

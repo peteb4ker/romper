@@ -424,10 +424,10 @@ describe("useKitDataManager", () => {
     });
   });
 
-  // RE-35: main flags the kit with the gain. #452: the gain goes into the
+  // Main flags the kit with the gain. #452: the gain goes into the
   // loaded kit's rows too, which the voice panels read instead of asking
   // main again.
-  describe("[UC-11] [UC-24] markGainSaved (RE-35, #452)", () => {
+  describe("[UC-11] [UC-24] markGainSaved (#452)", () => {
     const loaded = async () => {
       const hook = renderHook(() =>
         useKitDataManager({

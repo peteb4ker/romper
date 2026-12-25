@@ -1,7 +1,7 @@
 import os from "node:os";
 
 /**
- * How many Vitest workers to start (RE-58). A fixed 10 failed with
+ * How many Vitest workers to start. A fixed 10 failed with
  * "Timeout waiting for worker to respond" whenever the machine was busy:
  * other sessions testing, Spotlight or Time Machine, or the pre-commit
  * hook's own typecheck, lint and build running alongside the tests.

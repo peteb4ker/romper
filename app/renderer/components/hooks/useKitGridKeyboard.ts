@@ -168,7 +168,7 @@ export function useKitGridKeyboard({
   );
 
   // Enter/Space opens the focused kit. Index 0, the first kit, is a kit
-  // like any other: only null means nothing is focused (RE-39).
+  // like any other: only null means nothing is focused.
   const handleKitSelection = useCallback(
     (e: React.KeyboardEvent) => {
       if (focusedIdx !== null && focusedIdx < kitsToDisplay.length) {

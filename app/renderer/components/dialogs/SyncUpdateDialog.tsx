@@ -44,7 +44,7 @@ interface DismissButtonProps {
 const DISMISS_BUTTON_CLASS = "btn-secondary h-8 px-3 text-[13px]";
 
 /**
- * While a write runs, Cancel stops it after the file in progress (RE-07).
+ * While a write runs, Cancel stops it after the file in progress.
  * Otherwise the button closes the panel.
  */
 const DismissButton: React.FC<DismissButtonProps> = ({
@@ -422,7 +422,7 @@ const SyncUpdateDialog: React.FC<SyncUpdateDialogProps> = ({
   const needsTargetConfirmation =
     changeSummary?.targetNeedsConfirmation === true;
   // A write with nothing to copy still removes what the library no longer
-  // has, such as every kit after they've all been deleted (RE-76)
+  // has, such as every kit after they've all been deleted
   const nothingToDo = fileCount === 0 && removals.length === 0;
   const startBlocked = [
     isLoading,

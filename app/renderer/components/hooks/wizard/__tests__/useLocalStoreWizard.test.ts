@@ -257,7 +257,7 @@ describe("useLocalStoreWizard", () => {
     expect(result.current.state.isInitializing).toBe(false);
   });
 
-  // RE-42: the caller shows the notice from this result
+  // The caller shows the notice from this result
   it("[UC-01] [UC-02] returns the samples a voice over 12 left out", async () => {
     const root = "/mock/home/Documents/romper";
     vi.mocked(window.electronAPI.listFilesInRoot).mockImplementation(
@@ -339,7 +339,7 @@ describe("useLocalStoreWizard", () => {
     });
   });
 
-  it("[UC-02] shows main's reason when the archive can't be installed (RE-77)", async () => {
+  it("[UC-02] shows main's reason when the archive can't be installed", async () => {
     const reason =
       "The downloaded factory sample archive didn't match the expected checksum, so Romper didn't install it.";
     vi.mocked(window.electronAPI.downloadAndExtractArchive).mockImplementation(
@@ -582,7 +582,7 @@ describe("useLocalStoreWizard", () => {
     ).toBe(true);
   });
 
-  // RE-34: main imports each kit (samples, WAV metadata, voice names); the
+  // Main imports each kit (samples, WAV metadata, voice names); the
   // renderer neither reads WAVs nor writes voice names any more
   describe("[UC-02] importing kits", () => {
     const root = "/mock/home/Documents/romper";
@@ -641,7 +641,7 @@ describe("useLocalStoreWizard", () => {
       );
     });
 
-    // RE-66: Cancel stops setup between kits and cleans up, without an
+    // Cancel stops setup between kits and cleans up, without an
     // error and without saving the store
     it("stops between kits when cancelled, cleans up, and saves nothing", async () => {
       vi.mocked(window.electronAPI.listFilesInRoot).mockImplementation(
@@ -767,7 +767,7 @@ describe("useLocalStoreWizard", () => {
     expect(cleanupMock).toHaveBeenCalledWith("/mock/home/Documents/romper");
   });
 
-  it("refuses a target that already has a local store and leaves it alone (RE-10)", async () => {
+  it("refuses a target that already has a local store and leaves it alone", async () => {
     const message =
       'This folder already holds a Romper library. Click "Open an Existing Library".';
     vi.mocked(window.electronAPI.checkExistingLocalStore).mockResolvedValueOnce(

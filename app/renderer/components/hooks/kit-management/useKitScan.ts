@@ -222,7 +222,7 @@ export async function scanAllKits({
 export async function scanSingleKit({ kitName }: { kitName: string }) {
   // Delegate to the main-process scan, which merges the kit folder into the
   // database: adds unreferenced WAV files, keeps existing samples, reports
-  // missing files, fills in WAV metadata and empty voice names (RE-04).
+  // missing files, fills in WAV metadata and empty voice names.
   if (!globalThis.electronAPI?.rescanKit) {
     return { error: "Rescan API not available", success: false as const };
   }
@@ -232,7 +232,7 @@ export async function scanSingleKit({ kitName }: { kitName: string }) {
 // --- useKitScan Hook ---
 /**
  * Scan All for the whole library. `kits` must be every kit in the store,
- * not the kits a search or filter shows (RE-43). `onFinished` hears the
+ * not the kits a search or filter shows. `onFinished` hears the
  * final result, for views that don't show the progress.
  *
  * A result with failed kits, or a scan that failed outright, stays until

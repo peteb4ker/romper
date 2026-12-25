@@ -358,7 +358,7 @@ describe("ipcHandlerUtils", () => {
       });
     });
 
-    describe("sample source authorization (RE-03)", () => {
+    describe("sample source authorization", () => {
       const denied = { error: "Access denied: outside", ok: false } as const;
 
       it("add refuses a file the user never gave Romper", async () => {

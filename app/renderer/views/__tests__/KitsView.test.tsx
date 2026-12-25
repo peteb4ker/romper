@@ -369,7 +369,7 @@ describe("KitsView", () => {
       confirm.mockRestore();
     });
 
-    it("[UC-13] scans every kit while a search filters the grid (RE-43)", async () => {
+    it("[UC-13] scans every kit while a search filters the grid", async () => {
       const confirm = vi.spyOn(globalThis, "confirm").mockReturnValue(true);
       render(
         <TestSettingsProvider>
@@ -397,7 +397,7 @@ describe("KitsView", () => {
       confirm.mockRestore();
     });
 
-    it("[UC-13] scans every kit from the kit editor and reports the result (RE-43)", async () => {
+    it("[UC-13] scans every kit from the kit editor and reports the result", async () => {
       const confirm = vi.spyOn(globalThis, "confirm").mockReturnValue(true);
       render(
         <TestSettingsProvider>

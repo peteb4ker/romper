@@ -28,11 +28,8 @@ import path from "node:path";
 export interface Budget {
   max: number;
   target?: number;
-  /**
-   * The issue tracking the refactor (`#452`). Older budgets name a finding
-   * from the retired findings register (`RE-36`).
-   */
-  until?: `#${number}` | `RE-${number}`;
+  /** The issue tracking the refactor (`#452`) */
+  until?: `#${number}`;
 }
 
 /** Budgets for one action or operation, by metric */
@@ -42,7 +39,7 @@ export type Budgets = Record<string, Budget>;
 export const TOTAL = "total";
 
 /**
- * RE-81: each store's connection is opened once and kept, so an operation
+ * Each store's connection is opened once and kept, so an operation
  * on an open store opens none
  */
 const NO_NEW_CONNECTION = { max: 0 } as const;
@@ -78,7 +75,7 @@ export const BUDGETS = {
    */
   e2e: {
     "cold start to the kit grid": {
-      /** RE-90: bank names come from the banks, not the kits */
+      /** Bank names come from the banks, not the kits */
       "get-all-banks": { max: 1 },
       "get-all-kits": { max: 1 },
       "get-local-store-status": { max: 1 },
@@ -131,7 +128,7 @@ export const BUDGETS = {
       "get-all-samples-for-kit": NO_SAMPLES_FETCH,
       "update-kit-metadata": { max: 1 },
     },
-    /** RE-88: a burst of wheel notches is saved once, after the last */
+    /** A burst of wheel notches is saved once, after the last */
     "gain: 5 wheel steps": {
       "update-sample-gain": { max: 1 },
     },
@@ -231,7 +228,7 @@ export const BUDGETS = {
       statements: { max: 4 },
     },
     /**
-     * #478 (RE-83): one slot's row, not the whole kit's, and the file read
+     * #478: one slot's row, not the whole kit's, and the file read
      * without holding the main thread
      */
     "load a slot's audio": {
@@ -250,7 +247,7 @@ export const BUDGETS = {
     "plan a sync (write summary)": {
       connections: NO_NEW_CONNECTION,
       statements: { max: 4 },
-      /** Planning's own file reads are asynchronous (RE-82). */
+      /** Planning's own file reads are asynchronous. */
       syncFsCalls: { max: 0 },
     },
     /**
@@ -282,7 +279,7 @@ export const BUDGETS = {
      * tests/integration/sync-write-budget.integration.test.ts.
      * `cardWrites`: files written to the card, one per sample on an empty
      * card. `syncFsCalls` as above, for the whole write: conversions read
-     * their headers asynchronously too (RE-07).
+     * their headers asynchronously too.
      */
     /**
      * #812: the background check of the store's sample files. A step is one
@@ -342,10 +339,10 @@ export const BUDGETS = {
     "next kit (A1)": { bytes: { max: mb(22) }, mainBusyMs: STALL },
     "open kit A0": { bytes: { max: mb(6) }, mainBusyMs: STALL },
     "open the sequencer": { bytes: SMALL, mainBusyMs: STALL },
-    /** Planning yields instead of holding main for the whole plan (RE-82) */
+    /** Planning yields instead of holding main for the whole plan */
     "open the write summary": { bytes: { max: kb(8) }, mainBusyMs: STALL },
     /**
-     * RE-83: a revisited kit's buffers come from the renderer's cache, so
+     * A revisited kit's buffers come from the renderer's cache, so
      * main sends each slot's file version, not the file (#478)
      */
     "previous kit (A0)": { bytes: { max: kb(64) }, mainBusyMs: STALL },

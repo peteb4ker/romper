@@ -80,7 +80,7 @@ export function useKitEditorLogic(props: UseKitEditorLogicParams) {
   );
 
   // Toggle editable mode via parent callback. Called from a click, so a
-  // failure is reported here rather than rejected into it (RE-41)
+  // failure is reported here rather than rejected into it
   const isEditable = Boolean(kit?.editable);
   const toggleEditableMode = React.useCallback(async () => {
     if (!onToggleEditableMode || !kitName) return;
@@ -115,7 +115,7 @@ export function useKitEditorLogic(props: UseKitEditorLogicParams) {
   }, [onToggleFavorite, kitName, isFavorite, onMessage]);
 
   // Update kit alias via parent callback. Called on blur and Enter, so a
-  // failure is reported here rather than rejected into them (RE-41)
+  // failure is reported here rather than rejected into them
   const updateKitAlias = React.useCallback(
     async (alias: string) => {
       if (!onUpdateKitAlias || !kitName) return;
@@ -187,7 +187,7 @@ export function useKitEditorLogic(props: UseKitEditorLogicParams) {
     [props.samples],
   );
 
-  // The kit's voice names, so inference keeps the ones it has (RE-75)
+  // The kit's voice names, so inference keeps the ones it has
   const voiceNames = React.useMemo(
     () =>
       Object.fromEntries(

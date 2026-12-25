@@ -122,7 +122,7 @@ describe("StepSequencerControls", () => {
     expect(bpmInput).toBeInTheDocument();
     expect(bpmInput).toHaveValue(140);
     expect(screen.getByText("BPM")).toBeInTheDocument();
-    // [Q-06] RE-48: the field had no label
+    // [Q-06] The field had no label
     expect(screen.getByRole("spinbutton", { name: "Tempo (BPM)" })).toBe(
       bpmInput,
     );

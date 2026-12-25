@@ -248,7 +248,7 @@ describe("audioUtils", () => {
     });
   });
 
-  describe("validateAudioFormat encodings (RE-08)", () => {
+  describe("validateAudioFormat encodings", () => {
     it("asks to convert float samples, once", () => {
       const issues = validateAudioFormat({
         bitDepth: 32,

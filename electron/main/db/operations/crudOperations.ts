@@ -95,7 +95,7 @@ export function getAllBanks(dbDir: string): DbResult<Bank[]> {
  * Update bank information.
  *
  * A bank's name is written to the card as an RTF file beside its kits, so
- * renaming or clearing it marks every kit in the bank modified (RE-35).
+ * renaming or clearing it marks every kit in the bank modified.
  * Setup's import of a card's or the factory archive's names passes
  * `source: "scan"`: they already match the card, so it changes nothing the
  * next write would.

@@ -543,7 +543,7 @@ describe("useGlobalKeyboardShortcuts - Basic Tests", () => {
     });
   });
 
-  describe("Edit menu undo and redo (RE-65)", () => {
+  describe("Edit menu undo and redo", () => {
     it("undoes and redoes under the same rules as the keys", () => {
       const { result } = renderHook(() =>
         useGlobalKeyboardShortcuts({

@@ -28,7 +28,7 @@ test.describe("Onboarding Error Recovery E2E Tests", () => {
         pattern: /No kit folders found in .*romper-e2e-invalid-sdcard-/,
         sources: ["ui", "renderer-console"],
       },
-      "the test sets up in a folder that already holds a store (RE-10)": {
+      "the test sets up in a folder that already holds a store": {
         pattern: /This folder already holds a Romper library/,
         sources: ["ui", "renderer-console"],
       },
@@ -73,7 +73,7 @@ test.describe("Onboarding Error Recovery E2E Tests", () => {
       timeout: 30000,
     });
 
-    // Tests type the target path, which main asks the user to approve (RE-03)
+    // Tests type the target path, which main asks the user to approve
     await approveLocalStorePrompts(electronApp);
 
     const window = await electronApp.firstWindow();
@@ -170,7 +170,7 @@ test.describe("Onboarding Error Recovery E2E Tests", () => {
     }
   });
 
-  test("[UC-01] [UC-02] [UC-03] should refuse a target that already has a local store (RE-10)", async () => {
+  test("[UC-01] [UC-02] [UC-03] should refuse a target that already has a local store", async () => {
     const targetPath = await createTempDir("romper-e2e-existing-store-");
     const dbFile = path.join(targetPath, ".romperdb", "romper.sqlite");
     await fs.outputFile(dbFile, "existing user data");

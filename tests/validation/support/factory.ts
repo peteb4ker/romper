@@ -125,7 +125,7 @@ export async function verifyFactoryImport(
     byteProblems.length === 0,
     { details: byteProblems.slice(0, 5).join("; ") },
   );
-  // RE-34: setup imports in main, which reads every file's WAV header and
+  // Setup imports in main, which reads every file's WAV header and
   // names voices from their first sample's file name
   const withoutMetadata = store.samples.filter(
     (s) =>

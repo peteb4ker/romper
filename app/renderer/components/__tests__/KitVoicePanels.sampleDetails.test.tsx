@@ -136,7 +136,7 @@ describe("[UC-07] [UC-24] a kit's sample details (#628, #452)", () => {
       expect(knob()).toHaveAttribute("aria-label", "Gain: -3 dB");
       expect(knob()).not.toHaveAttribute("aria-disabled");
       fireEvent.wheel(knob(), { deltaY: -100 });
-      // Saved once the wheel stops (RE-88)
+      // Saved once the wheel stops
       await waitFor(() =>
         expect(globalThis.electronAPI.updateSampleGain).toHaveBeenCalledWith(
           "A0",

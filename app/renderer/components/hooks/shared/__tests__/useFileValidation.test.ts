@@ -90,7 +90,7 @@ describe("useFileValidation", () => {
     });
   });
 
-  describe("[UC-19] rejectionForIssues (RE-40)", () => {
+  describe("[UC-19] rejectionForIssues", () => {
     it("rejects a file that isn't a WAV", () => {
       expect(
         rejectionForIssues([

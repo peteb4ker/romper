@@ -16,7 +16,7 @@ function Dialog(props: Partial<React.ComponentProps<typeof ModalDialog>>) {
   );
 }
 
-// RE-48: modals had no dialog role, focus trap or Escape
+// Modals had no dialog role, focus trap or Escape
 describe("[Q-06] ModalDialog", () => {
   it("is a labelled modal dialog", () => {
     render(<Dialog />);

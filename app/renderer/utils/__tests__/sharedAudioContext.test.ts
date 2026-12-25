@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-describe("getSharedAudioContext (RE-14)", () => {
+describe("getSharedAudioContext", () => {
   let created: Array<{ onstatechange: (() => void) | null; state: string }>;
 
   beforeEach(() => {

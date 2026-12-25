@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Use case traceability (RE-67).
+ * Use case traceability.
  *
  *   npm run trace         # print each entry's status; write
  *                         # docs/developer/traceability.md (not committed)

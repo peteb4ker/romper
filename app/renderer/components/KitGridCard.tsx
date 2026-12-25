@@ -68,7 +68,7 @@ export const KitGridCard = React.memo(function KitGridCard({
   const isSelected = focusedIdx === globalIndex;
   const kitDataItem = kitData?.find((k) => k.name === kit.name) ?? null;
 
-  // The kit list is the one source of favourite state (RE-37)
+  // The kit list is the one source of favourite state
   const isFavorite = kitDataItem?.is_favorite ?? kit.is_favorite;
 
   const kitName = kit.name;

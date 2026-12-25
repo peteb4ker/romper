@@ -11,7 +11,7 @@ function dragEvent(type: "dragover" | "drop") {
   return { dataTransfer, event };
 }
 
-describe("installDocumentDropGuard (RE-02)", () => {
+describe("installDocumentDropGuard", () => {
   let remove: (() => void) | undefined;
   let zone: HTMLElement | undefined;
 

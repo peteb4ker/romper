@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { defineConfig, type Plugin } from "vite";
 
-// The app's version, for the About dialog (RE-72): the same package.json
+// The app's version, for the About dialog: the same package.json
 // version the packaged app reports through app.getVersion()
 const appVersion: string = JSON.parse(
   readFileSync(path.resolve(__dirname, "package.json"), "utf8"),

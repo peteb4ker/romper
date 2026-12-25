@@ -30,7 +30,7 @@ import { syncValidationService } from "./syncValidationService.js";
 export interface SyncFileOperation {
   /**
    * The source file's channel count, from its header. Mono conversion keys
-   * on this and the voice's stereo setting (RE-29).
+   * on this and the voice's stereo setting.
    */
   channels?: number;
   /**
@@ -149,7 +149,7 @@ export class SyncFileOperationsService {
   /**
    * Process all file operations. The main process stays responsive: file
    * I/O is asynchronous and the loop yields to the event loop after every
-   * file, so IPC (progress, Cancel) is handled while a sync runs (RE-07).
+   * file, so IPC (progress, Cancel) is handled while a sync runs.
    * A cancelled sync stops after the file in progress.
    *
    * Writing to a card, it refuses the whole list, before writing anything,
@@ -182,14 +182,14 @@ export class SyncFileOperationsService {
 
       try {
         // prettier-ignore
-        await this.processSingleFile( // NOSONAR - one file at a time so progress and Cancel stay accurate (RE-07)
+        await this.processSingleFile( // NOSONAR - one file at a time so progress and Cancel stay accurate
           fileOp,
           syncedFiles,
           totalFiles,
           inMemorySettings,
         );
         syncedFiles++;
-        await yieldToEventLoop(); // NOSONAR - yields to the event loop between files on purpose (RE-07)
+        await yieldToEventLoop(); // NOSONAR - yields to the event loop between files on purpose
       } catch (error) {
         this.handleFileProcessingError(fileOp, error);
         throw error;
@@ -299,7 +299,7 @@ export class SyncFileOperationsService {
     const format = formatValidation.data;
 
     // A file that can't be read or isn't a usable WAV is listed in the
-    // summary as a sample that can't be written (RE-08), never copied as-is.
+    // summary as a sample that can't be written, never copied as-is.
     const unusable = format.issues?.find(isFormatIssueCritical);
     if (unusable) {
       validationErrors.push({

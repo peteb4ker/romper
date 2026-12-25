@@ -98,7 +98,7 @@ export function useExternalDragHandlers({
           return;
         }
 
-        // Dropped files always go after the last sample (RE-74), wherever
+        // Dropped files always go after the last sample, wherever
         // the pointer is, so highlight that slot rather than promise an
         // insert. Reordering is a drag within the kit.
         const appendSlot = samples.filter(Boolean).length;
@@ -115,7 +115,7 @@ export function useExternalDragHandlers({
     setDropZone(null);
   }, []);
 
-  // One message for every file the drop didn't add (RE-40)
+  // One message for every file the drop didn't add
   const reportRejections = useCallback(
     (rejections: DropRejection[]) => {
       const message = formatDropRejections(rejections, voice);

@@ -9,7 +9,7 @@ import { approveLocalStorePrompts } from "../utils/e2e-dialogs";
 import { expect, test } from "../utils/e2e-error-guard";
 import { generatedFactoryArchive } from "../utils/generated-library";
 
-// RE-77: a factory archive that arrived damaged was downloaded three times,
+// A factory archive that arrived damaged was downloaded three times,
 // then reported as a generic "check your internet connection" error. The
 // wizard now shows main's reason at once.
 test.describe("[UC-02] A damaged factory archive", () => {
@@ -56,7 +56,7 @@ test.describe("[UC-02] A damaged factory archive", () => {
       }),
       timeout: 30000,
     });
-    // The typed target path makes main ask the user to approve it (RE-03)
+    // The typed target path makes main ask the user to approve it
     await approveLocalStorePrompts(electronApp);
 
     try {

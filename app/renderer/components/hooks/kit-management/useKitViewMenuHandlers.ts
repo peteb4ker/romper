@@ -8,7 +8,7 @@ const log = createLogger("KitViewMenu");
 interface UseKitViewMenuHandlersProps {
   /** Romper's redo, for Edit > Redo outside a text field */
   onRedo?: () => void;
-  /** Scans every kit in the store, whatever the browser shows (RE-43) */
+  /** Scans every kit in the store, whatever the browser shows */
   onScanAllKits?: () => Promise<void> | void;
   /** Romper's undo, for Edit > Undo outside a text field */
   onUndo?: () => void;
@@ -46,9 +46,9 @@ export function useKitViewMenuHandlers({
     },
     onScanAll: () => {
       log.debug("Menu scan all triggered");
-      // Scan All touches every kit, so ask first (RE-04)
+      // Scan All touches every kit, so ask first
       if (!globalThis.confirm(SCAN_ALL_CONFIRM_MESSAGE)) return;
-      // Every kit, in the browser or the editor (RE-43). Bank names aren't
+      // Every kit, in the browser or the editor. Bank names aren't
       // scanned: the store's bank name files are only written (#567)
       void onScanAllKits?.();
     },
@@ -61,11 +61,11 @@ export function useKitViewMenuHandlers({
 
 /**
  * Edit > Undo/Redo: a focused text field gets its own undo, as the native
- * menu role gave it; anything else gets Romper's (RE-65)
+ * menu role gave it; anything else gets Romper's
  */
 function runEditCommand(command: "redo" | "undo", romperCommand?: () => void) {
   if (isTypingTarget(document.activeElement)) {
-    document.execCommand(command); // NOSONAR - execCommand is the only way to reach the field's native undo stack (RE-65)
+    document.execCommand(command); // NOSONAR - execCommand is the only way to reach the field's native undo stack
     return;
   }
   romperCommand?.();

@@ -170,7 +170,7 @@ export interface KitScanMissingSample {
 }
 
 /**
- * Outcome of scanning one kit folder into the database (RE-04).
+ * Outcome of scanning one kit folder into the database.
  *
  * A scan merges: it never deletes rows or changes a row's slot, voice, gain
  * or source path. Missing files are reported, not removed. A locked kit is

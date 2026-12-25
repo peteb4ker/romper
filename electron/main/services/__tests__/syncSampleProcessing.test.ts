@@ -320,7 +320,7 @@ describe("SyncSampleProcessingService", () => {
       testResults.warnings = [];
     });
 
-    it("doesn't warn about a sample on voice 2 (RE-29)", async () => {
+    it("doesn't warn about a sample on voice 2", async () => {
       const voice2Stereo = { ...testStereoSample, voice_number: 2 };
 
       await syncSampleProcessingService.processSampleForSync(

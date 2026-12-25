@@ -9,7 +9,7 @@ on:
       - "**"
   # Allow manual trigger (runs integration on all three platforms)
   workflow_dispatch:
-  # The release workflow runs this on the tagged commit (RE-17)
+  # The release workflow runs this on the tagged commit
   workflow_call:
 
 concurrency:

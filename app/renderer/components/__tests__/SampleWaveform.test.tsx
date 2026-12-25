@@ -607,7 +607,7 @@ describe("SampleWaveform", () => {
       expect(sources[1].stop).not.toHaveBeenCalled();
     });
 
-    it("[UC-29] doesn't play a trigger counted before it mounted (RE-45)", async () => {
+    it("[UC-29] doesn't play a trigger counted before it mounted", async () => {
       // Triggers are counted per slot and outlive the sample in it: a sample
       // that moves into a played slot, or the same slot in the next kit,
       // mounts with a count above 0
@@ -1498,7 +1498,7 @@ describe("SampleWaveform", () => {
     expect(globalThis.cancelAnimationFrame).toHaveBeenCalled();
   });
 
-  describe("shared AudioContext (RE-14)", () => {
+  describe("shared AudioContext", () => {
     async function playOnce(volume = 80) {
       const gainNode = {
         connect: vi.fn(),
@@ -1906,7 +1906,7 @@ describe("SampleWaveform", () => {
   });
 });
 
-describe("[Q-01] [UC-29] drawing while a sample plays (RE-46)", () => {
+describe("[Q-01] [UC-29] drawing while a sample plays", () => {
   // Frames run only when the test steps them
   let frames: Map<number, FrameRequestCallback>;
   let nextFrame: number;

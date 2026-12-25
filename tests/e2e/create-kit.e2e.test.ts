@@ -12,7 +12,7 @@ import {
 } from "../utils/e2e-fixture-extractor";
 import { openStoreDb } from "../utils/e2e-store-db";
 
-// RE-64: a kit could only be created in a bank that already had one, so an
+// A kit could only be created in a bank that already had one, so an
 // empty library had no way to make its first kit.
 test.describe("[UC-14] Create a kit", () => {
   let electronApp: ElectronApplication;

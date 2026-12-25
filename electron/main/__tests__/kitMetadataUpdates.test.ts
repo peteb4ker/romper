@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { parseKitMetadataUpdates } from "../kitMetadataUpdates.js";
 
-describe("[Q-02] parseKitMetadataUpdates (RE-22)", () => {
+describe("[Q-02] parseKitMetadataUpdates", () => {
   it("accepts an alias and the editable flag", () => {
     expect(parseKitMetadataUpdates({ alias: "Drums", editable: true })).toEqual(
       { ok: true, updates: { alias: "Drums", editable: true } },

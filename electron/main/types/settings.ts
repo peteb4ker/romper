@@ -4,7 +4,7 @@
 
 /**
  * The settings held in main. Keys Romper doesn't know (from a newer version,
- * say) are kept as loaded, so writing a setting never drops them (RE-21).
+ * say) are kept as loaded, so writing a setting never drops them.
  */
 export interface InMemorySettings
   extends KnownSettings, Record<string, unknown> {}

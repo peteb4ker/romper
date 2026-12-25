@@ -65,7 +65,7 @@ test.describe("Stereo voice linking", () => {
     if (sourceDir) await fs.rm(sourceDir, { force: true, recursive: true });
   });
 
-  test("[UC-28] unlinking a voice that holds a stereo file removes the stereo badge (RE-69)", async () => {
+  test("[UC-28] unlinking a voice that holds a stereo file removes the stereo badge", async () => {
     await window.locator('[data-testid="link-button-3-4"]').click();
     const badge = window.locator('[data-testid="stereo-badge-3"]');
     await expect(badge).toBeVisible();
@@ -85,7 +85,7 @@ test.describe("Stereo voice linking", () => {
       .toEqual(["stereo pad.wav"]);
 
     // Unlinking only clears the voice's stereo setting: the 2-channel file
-    // stays on voice 3 and is mixed to mono at the next write (RE-29)
+    // stays on voice 3 and is mixed to mono at the next write
     await badge.click();
     await expect(badge).toHaveCount(0);
     await expect(
@@ -100,7 +100,7 @@ test.describe("Stereo voice linking", () => {
     });
     expect(voice3?.stereo_mode).toBe(false);
   });
-  test("[UC-28] a read-only kit can't be linked or unlinked (RE-71)", async () => {
+  test("[UC-28] a read-only kit can't be linked or unlinked", async () => {
     // Link while editable, then lock the kit again
     await window.locator('[data-testid="link-button-3-4"]').click();
     await expect(

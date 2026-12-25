@@ -194,7 +194,7 @@ describe("SampleBatchOperationsService", () => {
 
       expect(result.success).toBe(true);
       expect(result.data?.movedSample).toEqual(mockSample);
-      // The move and the modified flag are one transaction (RE-28)
+      // The move and the modified flag are one transaction
       expect(mockORM.moveSampleTx).toHaveBeenCalledWith(
         mockDb,
         "TestKit",

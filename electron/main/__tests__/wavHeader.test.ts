@@ -192,7 +192,7 @@ describe("parseWavHeader", () => {
   });
 });
 
-// RE-82: sync planning reads headers with fs.promises, so the asynchronous
+// Sync planning reads headers with fs.promises, so the asynchronous
 // reader must agree with the synchronous one on every file
 describe("[Q-01] parseWavHeaderAsync", () => {
   it.each([

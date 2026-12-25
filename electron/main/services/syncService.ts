@@ -119,7 +119,7 @@ function fileStatusChange(
 /**
  * Samples planned together. Their files are read concurrently, and
  * planning yields to the event loop between batches, so IPC and window
- * events are handled while a large library is planned (RE-82).
+ * events are handled while a large library is planned.
  */
 const PLAN_BATCH_SIZE = 16;
 
@@ -281,7 +281,7 @@ class SyncService {
    * the file problems it found (missing, unreadable), so the kit list
    * shows a quarantined kit straight away; and every kit but the ones the
    * write left incomplete marked as synced, including kits with no files
-   * to write (RE-35). A failure here fails the write, so the store never
+   * to write. A failure here fails the write, so the store never
    * claims links or a sync it didn't make.
    */
   private completeWrite(
@@ -428,7 +428,7 @@ class SyncService {
       if (isWritableBankName(bank.artist)) {
         bankFiles.push(bankRtfFileName(bank.letter, bank.artist));
       } else {
-        // A name saved before RE-23's checks can't be a file name
+        // A name saved before names were checked can't be a file name
         warnings.push(
           `Bank ${bank.letter}'s name "${bank.artist}" can't be written to the card, so the card won't show it. Rename the bank to fix this.`,
         );
@@ -478,7 +478,7 @@ class SyncService {
       });
       // Batches bound how many files are open at once
       planned.push(...(await Promise.all(plans))); // NOSONAR: batched on purpose
-      await yieldToEventLoop(); // NOSONAR: yields between batches on purpose (RE-82)
+      await yieldToEventLoop(); // NOSONAR: yields between batches on purpose
     }
 
     if (sdCardPath && usedBy.size > 0) {
@@ -511,7 +511,6 @@ class SyncService {
 
     const dbDir = ServicePathManager.getDbPath(localStorePath);
     // One load for the whole plan: samples, voices, banks and the kit count
-    // (RE-82)
     const loaded = getSyncPlanData(dbDir);
     if (!loaded.success || !loaded.data) {
       return {
@@ -836,7 +835,7 @@ class SyncService {
   /**
    * Write bank RTF files to the SD card root for banks with artist names.
    * A failure fails the write, like any other file the card can't take,
-   * so it isn't only logged (RE-23). The files are written asynchronously
+   * so it isn't only logged. The files are written asynchronously
    * under the card watchdog, so a card that stops responding fails the
    * write instead of freezing the window (#656).
    */

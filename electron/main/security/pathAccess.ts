@@ -10,7 +10,7 @@ import {
 import { ServicePathManager } from "../utils/fileSystemUtils.js";
 
 /**
- * Main-process path authorization for renderer-supplied paths (RE-03).
+ * Main-process path authorization for renderer-supplied paths.
  *
  * The renderer is treated as untrusted: every IPC channel that takes a
  * filesystem path checks it here before touching the disk. A path is allowed
@@ -35,7 +35,7 @@ import { ServicePathManager } from "../utils/fileSystemUtils.js";
  * a dialog, but never add a root directly. Env and settings roots are read
  * on every check, so a store the user switches to takes effect immediately.
  *
- * Cost (RE-85): the target is canonicalised on every check. Roots are
+ * Cost: the target is canonicalised on every check. Roots are
  * canonicalised once each time the set of roots changes (a settings or env
  * change, or a new grant), and read grants once when they're granted, into
  * a set the check looks the target's folders up in. So a check costs the
@@ -199,7 +199,7 @@ export class PathAccessPolicy {
    * The roots, canonicalised. They're read on every check but resolved only
    * when they differ from last time, so a settings or env change (or a new
    * grant) takes effect on the next check without re-resolving every root
-   * on every check (RE-85). Checks that arrive while the roots are being
+   * on every check. Checks that arrive while the roots are being
    * resolved share that one resolution.
    */
   private getCanonicalRoots(): Promise<string[]> {

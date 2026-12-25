@@ -1,5 +1,5 @@
 /**
- * Messages for files a drop didn't add (RE-40). A drop of several files
+ * Messages for files a drop didn't add. A drop of several files
  * gives one message, grouped by reason, naming the files:
  * "kick.wav wasn't added: voice 2 is full (12 samples). Delete one to make
  * room."

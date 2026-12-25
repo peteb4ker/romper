@@ -21,7 +21,7 @@ type ApiWindow = { electronAPI: ElectronAPI } & typeof globalThis;
 
 const NEW_FILE = "3_extra.wav";
 
-// RE-43: File > Scan All scanned only the kits the current search or
+// File > Scan All scanned only the kits the current search or
 // filters showed, and with the kit editor open it scanned the banks only
 test.describe("[UC-13] Scan All", () => {
   let electronApp: ElectronApplication;

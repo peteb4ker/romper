@@ -73,7 +73,7 @@ describe("registerSyncIpcHandlers - Unit Tests", () => {
   });
 });
 
-describe("startKitSync path authorization (RE-03)", () => {
+describe("startKitSync path authorization", () => {
   function getStartKitSync() {
     registerSyncIpcHandlers({ localStorePath: "/store" });
     const call = vi
@@ -157,7 +157,7 @@ describe("startKitSync path authorization (RE-03)", () => {
   });
 });
 
-describe("generateSyncChangeSummary path authorization (RE-05)", () => {
+describe("generateSyncChangeSummary path authorization", () => {
   function getSummary() {
     registerSyncIpcHandlers({ localStorePath: "/store" });
     const call = vi

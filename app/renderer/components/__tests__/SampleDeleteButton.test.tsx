@@ -33,7 +33,7 @@ function renderButton(
   return { onDelete, onRowClick };
 }
 
-describe("[UC-23] [UC-35] SampleDeleteButton (RE-44)", () => {
+describe("[UC-23] [UC-35] SampleDeleteButton", () => {
   it("deletes at once when Confirm destructive actions is off", () => {
     const { onDelete, onRowClick } = renderButton(false);
 

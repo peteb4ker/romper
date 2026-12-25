@@ -37,7 +37,7 @@ export {
 const { banks, kits, samples, voices } = schema;
 
 /**
- * Add a new kit with its four voices, in one transaction (RE-28)
+ * Add a new kit with its four voices, in one transaction
  */
 export function addKit(dbDir: string, kit: NewKit): DbResult<void> {
   return withDbTransaction(dbDir, (db) => addKitTx(db, kit));
@@ -97,7 +97,7 @@ export function copyKit(
         editable: true, // Duplicated kits are editable by default
         is_favorite: false,
         locked: false,
-        // The copy isn't on the card yet: the next write adds it (RE-35)
+        // The copy isn't on the card yet: the next write adds it
         modified_since_sync: true,
         name: destKitName,
         // The files are in the original's folder

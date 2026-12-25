@@ -51,7 +51,7 @@ export function checkMigrationState(sqlite: BetterSqlite3.Database): void {
 /**
  * Get the path to the bundled migrations folder.
  *
- * Only the folder that ships with the code is accepted (RE-33): beside the
+ * Only the folder that ships with the code is accepted: beside the
  * bundled main script in a build, or beside this file when running from
  * source (tests). A `migrations` folder in the working directory is never
  * used, so an installed app can't pick up stray SQL.
@@ -102,8 +102,8 @@ export function logMigrationError(
 /**
  * Bring a just-opened connection's schema up to date: repair the history
  * left by the 0008→0009 consolidation, then apply pending migrations, all
- * in one transaction after saving a copy (RE-33; see upgradeDatabase). Runs
- * once per connection, when the store is opened (RE-81).
+ * in one transaction after saving a copy (see upgradeDatabase). Runs
+ * once per connection, when the store is opened.
  */
 export function migrateDatabase(
   sqlite: BetterSqlite3.Database,
@@ -132,8 +132,7 @@ export function migrateDatabase(
  * This function detects that state, applies any missing columns, and
  * records 0009 as applied so Drizzle skips it. It runs in a transaction (a
  * savepoint when called inside upgradeDatabase's), so the columns and the
- * record land together or not at all, and running it again is harmless
- * (RE-33).
+ * record land together or not at all, and running it again is harmless.
  */
 export function repairMigrationHistory(sqlite: BetterSqlite3.Database): void {
   sqlite.transaction(() => {
@@ -156,7 +155,7 @@ export function repairMigrationHistory(sqlite: BetterSqlite3.Database): void {
 
 /**
  * Bring a database up to date: repair the 0008/0009 history if needed, then
- * apply every pending migration, all in one IMMEDIATE transaction (RE-33).
+ * apply every pending migration, all in one IMMEDIATE transaction.
  *
  * This does what Drizzle's migrator does (pending = journal entries newer
  * than the newest recorded migration; each one's statements, then a record
@@ -212,7 +211,7 @@ export const PRE_UPGRADE_BACKUP_SUFFIX = ".before-upgrade";
 
 /**
  * Save a consistent copy of the database (romper.sqlite.before-upgrade)
- * before an upgrade changes it (RE-33), so a migration that succeeds but
+ * before an upgrade changes it, so a migration that succeeds but
  * turns out wrong can still be undone by hand. Each upgrade replaces the
  * previous copy. The copy is written to a temporary name and renamed, so an
  * interrupted backup never replaces a good one. If it can't be written, the

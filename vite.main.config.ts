@@ -6,7 +6,7 @@ import { defineConfig } from "vite";
 
 import packageJson from "./package.json" with { type: "json" };
 
-// The main process runs on Node, not in a browser (RE-16). Node built-ins
+// The main process runs on Node, not in a browser. Node built-ins
 // and the app's runtime dependencies are left as imports and loaded from
 // Node and the packaged node_modules at runtime. Bundling them for a
 // browser target replaced built-ins such as node:assert and

@@ -565,7 +565,7 @@ describe("KitStepSequencer", () => {
     await waitFor(() => expect(onVoiceSettingChanged).toHaveBeenCalledTimes(1));
   });
 
-  describe("[UC-32] [UC-36] a level or sample mode that isn't saved (RE-91)", () => {
+  describe("[UC-32] [UC-36] a level or sample mode that isn't saved", () => {
     const voices = [
       { sample_mode: "first", voice_number: 1, voice_volume: 80 },
       { sample_mode: "first", voice_number: 2, voice_volume: 100 },

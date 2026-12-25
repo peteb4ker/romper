@@ -20,7 +20,7 @@ import { encodeTestWav, sine } from "../validation/support/wav";
 
 type ApiWindow = { electronAPI: ElectronAPI } & typeof globalThis;
 
-// RE-74: dragging files over a filled slot used to say "Insert sample here
+// Dragging files over a filled slot used to say "Insert sample here
 // (other samples will shift down)", but the drop always appends. The hint
 // and highlight now show where the file will land.
 test.describe("[UC-19] Dropping a file on a filled slot", () => {

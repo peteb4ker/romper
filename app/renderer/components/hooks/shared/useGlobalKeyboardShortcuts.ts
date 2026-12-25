@@ -13,7 +13,7 @@ interface UseGlobalKeyboardShortcutsProps {
   /** The local store the open kit is in; undo is kept per store and kit */
   localStorePath?: null | string;
   onBackNavigation?: () => void;
-  /** Tells the user when an undo or redo fails (RE-40) */
+  /** Tells the user when an undo or redo fails */
   onMessage?: (text: string, type?: string, duration?: number) => void;
 }
 

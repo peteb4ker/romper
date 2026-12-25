@@ -21,7 +21,7 @@ export function useVoiceAlias({
 }: UseVoiceAliasParams) {
   // Resolves to whether the name was saved. The voice keeps its old name
   // on screen until the kit reloads, so a failed save leaves it there and
-  // says so (RE-91).
+  // says so.
   const updateVoiceAlias = useCallback(
     async (voiceNumber: number, voiceAlias: string): Promise<boolean> => {
       if (!globalThis.electronAPI?.updateVoiceAlias || !kitName) return false;

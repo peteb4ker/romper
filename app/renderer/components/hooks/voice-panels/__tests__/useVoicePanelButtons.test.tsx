@@ -316,7 +316,7 @@ describe("useVoicePanelButtons", () => {
       expect(mockHandleDeleteSample).toHaveBeenCalledWith(7);
     });
 
-    it("[UC-35] asks first when Confirm destructive actions is on (RE-44)", () => {
+    it("[UC-35] asks first when Confirm destructive actions is on", () => {
       vi.mocked(useConfirmDestructiveActions).mockReturnValue(true);
       const { result } = renderHook(() => useVoicePanelButtons(defaultProps));
 

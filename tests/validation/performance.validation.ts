@@ -353,7 +353,7 @@ test("[Q-01] performance profile", async () => {
     });
 
     // "Confirm destructive actions" is on by default, so the trash button
-    // asks first (RE-44)
+    // asks first
     await measure("delete a sample", async () => {
       await p.getByTitle("Delete sample").first().click();
       await p.locator('[data-testid="confirm-delete-sample-button"]').click();

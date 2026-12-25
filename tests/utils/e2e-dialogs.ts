@@ -2,8 +2,8 @@ import type { ElectronApplication } from "@playwright/test";
 
 /**
  * Playwright can't click native dialogs. A target path typed into the setup
- * wizard makes main ask "Create your Romper library in this folder?"
- * (RE-03), so e2e tests that type one answer "Use This Folder" by replacing
+ * wizard makes main ask "Create your Romper library in this folder?",
+ * so e2e tests that type one answer "Use This Folder" by replacing
  * `dialog.showMessageBox` in the main process. The paths shown are recorded
  * so tests can assert the prompt appeared.
  */

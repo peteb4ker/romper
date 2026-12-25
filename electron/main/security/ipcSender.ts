@@ -6,7 +6,7 @@ import {
 } from "../navigationPolicy.js";
 
 /**
- * IPC sender validation (the IPC half of RE-02).
+ * IPC sender validation.
  *
  * Every `ipcMain.handle` listener is wrapped so it only runs for messages
  * from the app's own renderer page, in the top-level frame. "The app's own

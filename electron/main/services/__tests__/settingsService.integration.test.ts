@@ -223,7 +223,7 @@ describe("[UC-35] SettingsService Integration Tests", () => {
     });
   });
 
-  // RE-21: what a relaunch does. Load the file, change one setting, load
+  // What a relaunch does. Load the file, change one setting, load
   // again: every other setting survives.
   describe("[UC-04] [UC-06] Load, write, load again", () => {
     it("keeps the theme and destructive-action preference across a relaunch", () => {

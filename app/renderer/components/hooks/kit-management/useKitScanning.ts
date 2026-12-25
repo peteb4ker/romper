@@ -58,7 +58,7 @@ function scanSuccessStatus(
 /**
  * The voices inference names, with the name each gets: voices with samples
  * whose first sample suggests a type. A name the user set, or one inferred
- * earlier, is kept, as main's scan merge keeps it (RE-75).
+ * earlier, is kept, as main's scan merge keeps it.
  */
 function voicesToName(
   samples: VoiceSamples,
@@ -87,7 +87,7 @@ interface UseKitScanningParams {
   samples: VoiceSamples;
   /**
    * The kit's current voice names, by voice number. Voices that already
-   * have one keep it: inference only names unnamed voices (RE-75).
+   * have one keep it: inference only names unnamed voices.
    */
   voiceNames?: Partial<Record<number, null | string>>;
 }

@@ -34,8 +34,8 @@ import { syncService } from "../../electron/main/services/syncService.js";
 import { createStoreDb } from "./support/storeDb.js";
 import { createTempStore, removeTempStore } from "./support/tempStore.js";
 
-// #714: before a write starts, its IPC handlers check the card's path
-// (RE-03). The check resolved the path with synchronous realpath and lstat,
+// #714: before a write starts, its IPC handlers check the card's path.
+// The check resolved the path with synchronous realpath and lstat,
 // so on a card whose driver stopped responding (#653) clicking Write again
 // blocked the main process and froze the window. The check now resolves
 // the path asynchronously, under the card watchdog.

@@ -139,7 +139,7 @@ describe("SettingsService", () => {
       );
     });
 
-    it("keeps every other setting when writing one (RE-21)", () => {
+    it("keeps every other setting when writing one", () => {
       const settings: InMemorySettings = {
         confirmDestructiveActions: false,
         futureSetting: { kept: true },

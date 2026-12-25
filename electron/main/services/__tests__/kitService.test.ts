@@ -86,7 +86,7 @@ describe("KitService", () => {
           bank_letter: "A",
           editable: true,
           locked: false,
-          // New since the last write (RE-35)
+          // New since the last write
           modified_since_sync: true,
           name: "A5",
           step_pattern: null,

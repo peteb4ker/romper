@@ -1,4 +1,4 @@
-// The open database connections, one per local store (RE-81).
+// The open database connections, one per local store.
 //
 // This module only keeps the registry and closes connections; opening and
 // migrating them is in dbUtilities.ts. It has no runtime imports, so a test

@@ -431,7 +431,7 @@ export const useSettings = (): SettingsContextProps => {
 };
 
 /**
- * Whether to ask before deleting or replacing a sample (RE-44). On by
+ * Whether to ask before deleting or replacing a sample. On by
  * default, including where no SettingsProvider is mounted.
  */
 export const useConfirmDestructiveActions = (): boolean =>

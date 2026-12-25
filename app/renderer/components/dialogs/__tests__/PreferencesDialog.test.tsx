@@ -454,7 +454,7 @@ describe("[UC-35] PreferencesDialog", () => {
       consoleErrorSpy.mockRestore();
     });
 
-    describe("[UC-05] a folder that can't be used (RE-78)", () => {
+    describe("[UC-05] a folder that can't be used", () => {
       // Earlier tests leave their dialogs mounted, so look only in this one
       const renderOpen = () => {
         const view = render(

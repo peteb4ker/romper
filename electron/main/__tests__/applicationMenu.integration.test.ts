@@ -199,7 +199,7 @@ describe("Menu IPC Integration Tests", () => {
     });
   });
 
-  describe("[UC-26] Edit > Undo and Redo (RE-65)", () => {
+  describe("[UC-26] Edit > Undo and Redo", () => {
     const editItem = async (label: string) => {
       const { createApplicationMenu } = await import("../applicationMenu");
       createApplicationMenu();

@@ -211,7 +211,7 @@ describe("encodeWav", () => {
     ]);
   });
 
-  it("clamps to [-1, 1], rounds to the nearest step, and writes NaN as silence (RE-63)", () => {
+  it("clamps to [-1, 1], rounds to the nearest step, and writes NaN as silence", () => {
     const out = encodeWav(
       [Float32Array.of(2, -3, 0.99999, -0.99999, 0.5, Number.NaN)],
       44100,
@@ -224,7 +224,7 @@ describe("encodeWav", () => {
     ]);
   });
 
-  it("writes 8-bit as unsigned, the inverse of decoding (RE-63)", () => {
+  it("writes 8-bit as unsigned, the inverse of decoding", () => {
     const out = encodeWav(
       [Float32Array.of(-1, -0.5, 0, 1, Number.NaN)],
       44100,
@@ -234,7 +234,7 @@ describe("encodeWav", () => {
     expect([...out.subarray(44)]).toEqual([0, 64, 128, 255, 128]);
   });
 
-  it("rounds 24-bit samples to the nearest step (RE-63)", () => {
+  it("rounds 24-bit samples to the nearest step", () => {
     const out = encodeWav(
       [Float32Array.of(-1.4 / 8388608, -1.6 / 8388608, 1.6 / 8388607, -1)],
       44100,
@@ -254,7 +254,7 @@ describe("encodeWav", () => {
     [16, (b: Buffer, v: number, o: number) => b.writeInt16LE(v, o)],
     [24, (b: Buffer, v: number, o: number) => b.writeIntLE(v, o, 3)],
   ] as const)(
-    "gives back the same %i-bit samples after decoding and encoding (RE-63)",
+    "gives back the same %i-bit samples after decoding and encoding",
     (bitDepth, write) => {
       const max = 2 ** (bitDepth - 1);
       // Both extremes, silence, and a full-range sweep in both channels

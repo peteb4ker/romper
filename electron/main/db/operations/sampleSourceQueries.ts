@@ -9,7 +9,7 @@ const { samples } = schema;
 
 /**
  * The source file of the sample in one slot, or null for an empty slot.
- * One row by the slot's unique index, rather than the whole kit (RE-83).
+ * One row by the slot's unique index, rather than the whole kit.
  */
 export function getSlotSourcePath(
   dbDir: string,
@@ -38,7 +38,7 @@ export function getSlotSourcePath(
  * Whether any sample's source file is one of `sourcePaths`: a
  * `SELECT 1 ... LIMIT 1` that stops at the first match and returns no rows
  * to JavaScript, so the path check that falls back to it doesn't load the
- * whole samples table (RE-85).
+ * whole samples table.
  */
 export function isSourcePathReferenced(
   dbDir: string,

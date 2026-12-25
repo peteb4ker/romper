@@ -4,7 +4,7 @@ import * as path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const sqliteInstances: Array<{ close: ReturnType<typeof vi.fn> }> = [];
-// What the upgrade transaction throws (RE-33: migrations run in one
+// What the upgrade transaction throws (migrations run in one
 // transaction on the connection, not through Drizzle's migrator)
 let migrationError: Error | null = null;
 
@@ -74,7 +74,7 @@ describe("createRomperDbFile connection handling", () => {
 
     expect(result).toEqual({ error: "migration exploded", success: false });
     expect(sqliteInstances).toHaveLength(1);
-    // Left open, the file stays locked on Windows (RE-10 cleanup, teardown)
+    // Left open, the file stays locked on Windows (cleanup, teardown)
     expect(sqliteInstances[0].close).toHaveBeenCalledTimes(1);
     // …and isn't kept as the store's connection
     expect(openDbConnectionCount()).toBe(0);

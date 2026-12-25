@@ -91,7 +91,7 @@ interface KitStepSequencerProps {
   onBpmSaved?: (kitName: string, bpm: number) => void;
   /** Makes a sample its voice's first; unset where the kit can't be edited */
   onMakeFirst?: (voice: number, slot: number) => Promise<boolean>;
-  /** Tells the user a sequencer edit wasn't saved (RE-91, #511) */
+  /** Tells the user a sequencer edit wasn't saved (#511) */
   onMessage?: (text: string, type?: string, duration?: number) => void;
   onPlaySample: (
     voice: number,
@@ -315,7 +315,7 @@ const KitStepSequencer: React.FC<KitStepSequencerProps> = (props) => {
     Record<number, SampleMode>
   >(() => modesFromVoices(props.voices));
 
-  // Level and sample mode saves: a failed one goes back and says so (RE-91)
+  // Level and sample mode saves: a failed one goes back and says so
   const { reset: resetVolumeSaves, save: saveVolume } = useSettingSave<
     number,
     number,

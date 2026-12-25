@@ -25,7 +25,7 @@ function eventFrom(url: null | string, parent: unknown = null) {
   } as never;
 }
 
-describe("ipcSender (RE-02 IPC half)", () => {
+describe("ipcSender", () => {
   beforeEach(() => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
   });

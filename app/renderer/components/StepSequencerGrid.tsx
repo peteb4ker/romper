@@ -272,7 +272,7 @@ interface StepOptionsProps {
 
 /**
  * The keys that open the focused step's options, the keyboard's right-click
- * (Q-06, RE-48): C, the context-menu key, or Shift+F10.
+ * (Q-06): C, the context-menu key, or Shift+F10.
  */
 export function isStepOptionsKey(
   e: Pick<

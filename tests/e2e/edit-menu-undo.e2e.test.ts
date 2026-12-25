@@ -20,7 +20,7 @@ import { encodeTestWav, sine } from "../validation/support/wav";
 const KIT = "A0";
 
 /**
- * Edit > Undo and Redo reach Romper's undo, not just text fields (RE-65),
+ * Edit > Undo and Redo reach Romper's undo, not just text fields,
  * and one Cmd/Ctrl+Z is one undo step whether the page or the menu's
  * accelerator handles it.
  */
@@ -161,7 +161,7 @@ test.describe("Edit menu undo", () => {
     await expectSamples(voice, before);
   });
 
-  test("[UC-26] [Q-02] undoing a delete brings the sample back with its gain (RE-86)", async () => {
+  test("[UC-26] [Q-02] undoing a delete brings the sample back with its gain", async () => {
     const voice = await voiceWithRoom(2);
     const start = await sampleCount(voice);
     await addSample(voice, "keep one.wav");

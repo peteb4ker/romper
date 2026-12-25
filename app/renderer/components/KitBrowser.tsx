@@ -15,7 +15,7 @@ import KitBrowserHeader from "./KitBrowserHeader";
 import KitGrid, { KitGridHandle } from "./KitGrid";
 
 interface KitBrowserProps {
-  /** Scan All's progress; the scan itself runs in KitsView (RE-43) */
+  /** Scan All's progress; the scan itself runs in KitsView */
   bulkScanProgress?: BulkScanProgress;
   // Filter functionality
   favoritesCount?: number;
@@ -139,7 +139,7 @@ const KitBrowser: React.FC<KitBrowserProps> = (props) => {
   const isFiltered =
     !!props.searchQuery?.trim() || !!showFavoritesOnly || !!showModifiedOnly;
 
-  // A bank with no kits to show with an add-kit card (RE-64): the one
+  // A bank with no kits to show with an add-kit card: the one
   // picked in the bank index, or bank A when the library is empty
   let emptyBank: null | string = null;
   if (!isFiltered) {

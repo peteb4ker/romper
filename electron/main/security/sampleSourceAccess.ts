@@ -8,7 +8,7 @@ import { ServicePathManager } from "../utils/fileSystemUtils.js";
 import { pathAccess, type PathAccessResult } from "./pathAccess.js";
 
 /**
- * Read authorization for individual sample source files (RE-03).
+ * Read authorization for individual sample source files.
  *
  * Samples are referenced, not copied, so a kit's source files can live
  * anywhere the user dragged them from. A renderer-supplied sample path is
@@ -78,7 +78,7 @@ function isReferencedByStore(settings: Settings, filePath: string): boolean {
   const dbDir = getStoreDbDir(settings);
   if (!dbDir) return false;
   // Paths are stored as the user gave them, which is normally already
-  // resolved; match either form, without loading every row (RE-85)
+  // resolved; match either form, without loading every row
   const wanted = [...new Set([filePath, path.resolve(filePath)])];
   try {
     return isSourcePathReferenced(dbDir, wanted).data === true;

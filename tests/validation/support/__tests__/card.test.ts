@@ -89,7 +89,7 @@ describe("compareCard", () => {
         {
           gainDb: 0,
           kind: "convert",
-          knownBug: "RE-29",
+          knownBug: "#123",
           outputChannels: 1,
           reason: "stereo file on a mono voice",
           source: stereoSource,
@@ -101,7 +101,7 @@ describe("compareCard", () => {
     // Today: the stereo file is copied unconverted
     await fs.copyFile(stereoSource, path.join(card, "A0", "3-01 pad.wav"));
     const before = await run(expected);
-    expect(before.checks.find((c) => c.ref === "RE-29")?.status).toBe("known");
+    expect(before.checks.find((c) => c.ref === "#123")?.status).toBe("known");
     expect(before.failures([])).toEqual([]);
 
     // Once fixed: the card holds the mono mix, and the marker must go
@@ -115,7 +115,7 @@ describe("compareCard", () => {
     );
     await fs.writeFile(path.join(card, "A0", "3-01 pad.wav"), mono);
     const after = await run(expected);
-    expect(after.checks.find((c) => c.ref === "RE-29")?.status).toBe(
+    expect(after.checks.find((c) => c.ref === "#123")?.status).toBe(
       "stale-known",
     );
     expect(after.failures([])).toHaveLength(1);

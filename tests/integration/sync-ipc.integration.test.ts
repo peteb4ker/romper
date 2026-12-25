@@ -68,7 +68,7 @@ describe("Sync IPC Integration Tests", () => {
   beforeEach(async () => {
     vi.clearAllMocks();
 
-    // RE-03: startKitSync only writes to an SD card folder main has granted
+    // `startKitSync` only writes to an SD card folder main has granted
     // (settings, env, or a folder picked in the dialog this session).
     const { pathAccess } =
       await import("../../electron/main/security/pathAccess");
@@ -236,7 +236,7 @@ describe("Sync IPC Integration Tests", () => {
       expect(mockSyncService.startKitSync).not.toHaveBeenCalled();
     });
 
-    it("should refuse an SD card folder Romper was never given (RE-03)", async () => {
+    it("should refuse an SD card folder Romper was never given", async () => {
       registerSyncIpcHandlers({});
 
       const handler = handlerFor("startKitSync");

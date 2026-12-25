@@ -28,8 +28,8 @@ export interface SlotPlayback {
 }
 
 /**
- * The kit editor's playback state per slot, keyed by `slotKey` ("voice:slot",
- * RE-45). It lives outside React state, so a trigger re-renders only the
+ * The kit editor's playback state per slot, keyed by `slotKey` ("voice:slot").
+ * It lives outside React state, so a trigger re-renders only the
  * slots whose playback changed, and not the editor, its 48 slots and the
  * sequencer (#482). The `syncProgressStore` pattern, with a listener set
  * per slot.

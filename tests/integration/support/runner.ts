@@ -2,7 +2,7 @@
 // every store connection when a test's body ends.
 //
 // Windows can't delete an open database file, and each store keeps its
-// connection open (RE-81), so a test that deletes its temp store in
+// connection open, so a test that deletes its temp store in
 // afterEach must close connections first. An afterEach in a setup file
 // can't do it: setup-file hooks belong to the file's root suite, and Vitest
 // runs a test's own afterEach hooks (innermost describe first) before the

@@ -2,8 +2,8 @@ import type { DbResult } from "@romper/shared/db/schema.js";
 
 import * as schema from "@romper/shared/db/schema.js";
 // Database connection, units of work, creation and validation. Each store
-// has one connection, opened and migrated on first use and kept open
-// (RE-81); the registry is in dbConnections.ts. Migration machinery lives
+// has one connection, opened and migrated on first use and kept open;
+// the registry is in dbConnections.ts. Migration machinery lives
 // in dbMigrations.ts and is re-exported below.
 import BetterSqlite3 from "better-sqlite3";
 import { drizzle } from "drizzle-orm/better-sqlite3";
@@ -318,7 +318,7 @@ function checkSchema(sqlite: BetterSqlite3.Database): DbResult<boolean> {
 
 /**
  * The store's connection: the open one, or a new one, opened and migrated
- * once (RE-81). Throws if the file doesn't exist (unless `create`) or a
+ * once. Throws if the file doesn't exist (unless `create`) or a
  * migration fails; a connection that fails to migrate is closed.
  */
 function connect(

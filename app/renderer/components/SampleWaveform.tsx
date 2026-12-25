@@ -107,10 +107,10 @@ const SampleWaveform: React.FC<SampleWaveformProps> = ({
   } | null>(null);
   const audioBuffer = loaded?.buffer ?? null;
   const [isPlaying, setIsPlaying] = useState(false);
-  // Draws the waveform; a playing frame draws only the playhead (RE-46)
+  // Draws the waveform; a playing frame draws only the playhead
   const paint = useWaveformPainter(canvasRef, voiceColor);
   // The playhead (0..1) while a sample plays, null when stopped. Frames
-  // draw it straight to the canvas, without rendering (RE-46).
+  // draw it straight to the canvas, without rendering.
   const playheadRef = useRef<null | number>(null);
   const audioBufferRef = useLatestRef(audioBuffer);
   // Counts reloads for another file taking the slot (#575)
@@ -139,14 +139,14 @@ const SampleWaveform: React.FC<SampleWaveformProps> = ({
   // mounted with. Triggers are counted per slot ("voice:slot") and outlive
   // the sample in it, so a sample that moves into a played slot, or a slot
   // shown again after a kit change, mounts with a count above 0 and must not
-  // play until it is triggered (RE-45).
+  // play until it is triggered.
   const handledPlayTriggerRef = useRef(playTrigger);
   // Latest play options, read when a choke arrives
   const playOptionsRef = useLatestRef(playOptions);
 
   // Disconnect this slot's volume and meter nodes from the shared context.
   // They are connected to its output, so they would otherwise live (and
-  // keep processing) for as long as the app runs (RE-14).
+  // keep processing) for as long as the app runs.
   const releaseMeters = useCallback(() => {
     gainNodeRef.current?.disconnect();
     gainNodeRef.current = null;
@@ -276,7 +276,7 @@ const SampleWaveform: React.FC<SampleWaveformProps> = ({
 
   // The slot's volume and VU meters, created once per context and reused.
   // Creating meters per trigger leaked thousands of connected nodes a
-  // minute under the sequencer (RE-14). Meters show what plays, so linking
+  // minute under the sequencer. Meters show what plays, so linking
   // or unlinking the voice rebuilds them.
   const slotOutput = useCallback(
     (ctx: AudioContext): GainNode => {

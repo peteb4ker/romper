@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Launch a packaged Romper build and wait for it to start its updater
- * (RE-16, RE-17). Unit and e2e tests run the unpackaged app, where the
+ * Launch a packaged Romper build and wait for it to start its updater.
+ * Unit and e2e tests run the unpackaged app, where the
  * updater is skipped, so only a packaged run shows it loads.
  *
  *   node scripts/smoke-packaged-app.mjs <path to the app's executable>

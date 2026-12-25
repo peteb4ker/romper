@@ -8,7 +8,7 @@ import {
 } from "../archiveService";
 
 // The validation harness records the archive it checked in
-// tests/validation/factory-archive.json; the app pins the same one (RE-24).
+// tests/validation/factory-archive.json; the app pins the same one.
 describe("factory archive pin", () => {
   const record = JSON.parse(
     readFileSync(

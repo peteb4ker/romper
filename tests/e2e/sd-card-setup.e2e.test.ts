@@ -188,7 +188,7 @@ test.describe("[UC-01] Set up from an SD card", () => {
       }),
       timeout: 30000,
     });
-    // Typing the target path makes main ask to approve it (RE-03)
+    // Typing the target path makes main ask to approve it
     await approveLocalStorePrompts(electronApp);
     const window = await electronApp.firstWindow();
     await window.waitForSelector('[data-testid="local-store-wizard"]', {

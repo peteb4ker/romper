@@ -35,7 +35,7 @@ function listCard(card: string): string[] {
 // Permissions can't make a folder unwritable on Windows, or for root
 const canDenyWrites = process.platform !== "win32" && process.getuid?.() !== 0;
 
-// RE-67, plan item 4: when a write goes wrong part way, the user is told
+// When a write goes wrong part way, the user is told
 // why, the store doesn't claim a write that didn't finish ("modified since
 // sync" stays on), and nothing is removed from the card, since removals
 // come only after every file is written. The next write can then finish

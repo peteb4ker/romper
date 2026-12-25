@@ -483,7 +483,7 @@ describe("useKitStepSequencerLogic", () => {
       );
     });
 
-    it("[UC-29] round-robins by slot when two samples share a file name (RE-45)", () => {
+    it("[UC-29] round-robins by slot when two samples share a file name", () => {
       const params = {
         ...getDefaultParams(),
         sampleModes: { 1: "round-robin" as const },

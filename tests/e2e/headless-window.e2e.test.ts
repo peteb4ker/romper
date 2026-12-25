@@ -36,7 +36,7 @@ test.describe("Headless window", () => {
     if (testEnv) await cleanupE2EFixture(testEnv);
   });
 
-  // RE-68: the installed app also uses the "Romper" folder, so a run without
+  // The installed app also uses the "Romper" folder, so a run without
   // the override would overwrite the developer's real settings.
   test("keeps settings out of the installed app's folder", async () => {
     const override = process.env.ROMPER_USER_DATA_DIR;

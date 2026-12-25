@@ -1,6 +1,5 @@
 // The setup wizard's database calls: create the new store's database and
-// import its kit folders and bank names. Main does the work (RE-34, #564,
-// #567).
+// import its kit folders and bank names. Main does the work (#564, #567).
 
 import type { KitScanResult } from "@romper/shared/db/schema.js";
 import type { RampleSaveBackupResult } from "@romper/shared/rampleSave.js";
@@ -80,7 +79,7 @@ export async function importSetupBankNames(
 
 /**
  * Import one kit folder into the store setup is creating. Main adds the
- * kit, its samples (12 per voice), WAV metadata and voice names (RE-34).
+ * kit, its samples (12 per voice), WAV metadata and voice names.
  */
 export async function importSetupKit(
   dbDir: string,

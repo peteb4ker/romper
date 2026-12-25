@@ -90,10 +90,9 @@ export function registerDbIpcHandlers(inMemorySettings: InMemorySettings) {
 
   // Setup-wizard database operations. They run before the new store is
   // configured, so they name its .romperdb folder; it must sit inside a
-  // writable root (RE-03). create-romper-db also refuses a folder that
-  // already holds a store (RE-10), and setup-import-kit and
-  // setup-import-bank-names only import into a store this setup created
-  // (RE-34).
+  // writable root. create-romper-db also refuses a folder that
+  // already holds a store, and setup-import-kit and
+  // setup-import-bank-names only import into a store this setup created.
   handle("create-romper-db", async (_event, dbDir: string) => {
     const access = await checkSetupDatabaseDirAccess(dbDir);
     if (!access.ok) return { error: access.error, success: false };
@@ -154,7 +153,7 @@ export function registerDbIpcHandlers(inMemorySettings: InMemorySettings) {
     ),
   );
 
-  // Kit details: only the alias and the editable flag (RE-22). Spreading
+  // Kit details: only the alias and the editable flag. Spreading
   // the renderer's object into the update let it rename the kit, change its
   // bank or clear its lock.
   handle(
@@ -212,7 +211,7 @@ export function registerDbIpcHandlers(inMemorySettings: InMemorySettings) {
         gainDb: number,
       ) => {
         // Out-of-range or non-numeric settings are refused here, before
-        // they reach the database or the card (RE-25)
+        // they reach the database or the card
         const invalid = firstError(
           voiceNumberError(voiceNumber),
           slotNumberError(slotNumber),
@@ -292,7 +291,7 @@ export function registerDbIpcHandlers(inMemorySettings: InMemorySettings) {
         if (invalid) return invalid;
         // Linking is an edit: it decides what the next write puts on the
         // card (stereo, or a mono mix), so a read-only kit keeps its
-        // setting (RE-71)
+        // setting
         const kit = getKit(dbDir, kitName);
         if (!kit.success) return { error: kit.error, success: false };
         if (!kit.data) {
@@ -552,7 +551,7 @@ export function registerDbIpcHandlers(inMemorySettings: InMemorySettings) {
     }),
   );
 
-  // Rename or clear a bank (RE-23). An empty or null artist clears the name
+  // Rename or clear a bank. An empty or null artist clears the name
   // in the database as well as its RTF file, so it stays gone after a
   // reload and the next write removes it from the card. The table and the
   // store's file change together, or neither does (#567).

@@ -16,7 +16,7 @@ import {
 } from "../utils/e2e-fixture-extractor";
 
 /**
- * RE-44: "Confirm destructive actions" (on by default) was shown in
+ * "Confirm destructive actions" (on by default) was shown in
  * Preferences but never read, so a sample's trash button deleted at once.
  * With it on, the trash button asks first; with it off, it deletes at once.
  */

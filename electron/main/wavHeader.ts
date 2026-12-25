@@ -1,7 +1,7 @@
 import type { DbResult } from "@romper/shared/db/schema.js";
 
 /**
- * Reading WAV headers (RE-08). A WAV file is a RIFF container: after the
+ * Reading WAV headers. A WAV file is a RIFF container: after the
  * 12-byte `RIFF....WAVE` header comes a list of chunks, each an id, a size
  * and a body padded to an even length. Only `fmt ` and `data` matter here,
  * and they can sit anywhere: Squarp's factory kits put a `junk` chunk before
@@ -72,7 +72,7 @@ export function parseWavHeader(
 
 /**
  * {@link parseWavHeader} with asynchronous reads, so a caller reading many
- * headers (sync planning, RE-82) doesn't hold the main thread.
+ * headers (sync planning) doesn't hold the main thread.
  */
 export async function parseWavHeaderAsync(
   read: ReadBytesAsync,

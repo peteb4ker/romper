@@ -33,7 +33,7 @@ interface EventTarget {
  * registered through this, never with `ipcMain.handle` directly, so its
  * arguments and result are checked against the ElectronAPI contract
  * (shared/ipcChannels.ts) at compile time. Registration still goes through
- * `ipcMain.handle`, so sender validation (RE-02) wraps it. Each call is
+ * `ipcMain.handle`, so sender validation wraps it. Each call is
  * counted while it runs, for background work that yields to it.
  */
 export function handle<C extends IpcChannel>(

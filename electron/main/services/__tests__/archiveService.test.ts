@@ -265,7 +265,7 @@ describe("[UC-02] download-and-extract-archive handler", () => {
     );
   }, 15000);
 
-  it("fails extraction when a folder can't be created (RE-24)", async () => {
+  it("fails extraction when a folder can't be created", async () => {
     vi.mocked(fs.mkdir).mockImplementation(
       ((_dir: unknown, _opts: unknown, cb?: (err: Error | null) => void) =>
         cb && cb(new Error("mkdir fail"))) as unknown as typeof fs.mkdir,
@@ -286,7 +286,7 @@ describe("[UC-02] download-and-extract-archive handler", () => {
     );
   }, 15000);
 
-  it("fails extraction when a file can't be written (RE-24)", async () => {
+  it("fails extraction when a file can't be written", async () => {
     unzipScript = (stream) => {
       setTimeout(() => {
         // Emit an entry to trigger file extraction
@@ -402,7 +402,7 @@ describe("[UC-02] download-and-extract-archive handler", () => {
   }, 15000);
 });
 
-describe("[UC-02] temporary archive cleanup (RE-24)", () => {
+describe("[UC-02] temporary archive cleanup", () => {
   const tempZip = expect.stringMatching(/romper_download_\d+\.zip$/);
 
   it("deletes the downloaded zip after a successful setup", async () => {
@@ -446,7 +446,7 @@ describe("[UC-02] temporary archive cleanup (RE-24)", () => {
   }, 15000);
 });
 
-describe("[UC-02] factory archive checksum (RE-24)", () => {
+describe("[UC-02] factory archive checksum", () => {
   async function downloadOptionsFor(url: string | undefined) {
     const { archiveService } = await import("../archiveService");
     const { downloadArchive } = await import("../../archiveUtils");
@@ -476,7 +476,7 @@ describe("[UC-02] factory archive checksum (RE-24)", () => {
     ).toEqual({ expectedSha256: undefined });
   });
 
-  it("explains a mismatch, and says another download won't help (RE-77)", async () => {
+  it("explains a mismatch, and says another download won't help", async () => {
     const { ArchiveChecksumError, downloadArchive } =
       await import("../../archiveUtils");
     vi.mocked(downloadArchive).mockRejectedValueOnce(
@@ -499,7 +499,7 @@ describe("[UC-02] factory archive checksum (RE-24)", () => {
   });
 });
 
-describe("[UC-02] which failures are worth another download (RE-77)", () => {
+describe("[UC-02] which failures are worth another download", () => {
   async function failDownloadWith(error: unknown, url?: string) {
     const { downloadArchive } = await import("../../archiveUtils");
     vi.mocked(downloadArchive).mockRejectedValueOnce(error);
@@ -617,7 +617,7 @@ describe("[UC-02] which failures are worth another download (RE-77)", () => {
   });
 });
 
-describe("getFactorySamplesArchiveUrl (RE-03)", () => {
+describe("getFactorySamplesArchiveUrl", () => {
   it("defaults to the Squarp factory sample pack", async () => {
     const { getFactorySamplesArchiveUrl, SQUARP_FACTORY_SAMPLES_URL } =
       await import("../archiveService");

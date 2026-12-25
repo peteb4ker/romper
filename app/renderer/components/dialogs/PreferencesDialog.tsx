@@ -33,7 +33,7 @@ const PreferencesDialog: React.FC<PreferencesDialogProps> = ({
   >("samples");
 
   // A folder that isn't a store, or a save that fails, is reported on the
-  // Advanced tab (RE-78)
+  // Advanced tab
   const {
     chooseExistingStore,
     clearError: clearChangeError,

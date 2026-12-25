@@ -33,7 +33,7 @@ export function useSampleProcessing({
   voice,
 }: UseSampleProcessingOptions) {
   // The kit's rows as loaded; asks main only for a kit loaded without them.
-  // Null when they can't be read; the drop reports it (RE-40).
+  // Null when they can't be read; the drop reports it.
   const getCurrentKitSamples = useCallback(async () => {
     if (kitSamples) return kitSamples;
     if (!globalThis.electronAPI?.getAllSamplesForKit) {

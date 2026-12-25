@@ -16,7 +16,7 @@ import {
 
 type ApiWindow = { electronAPI: ElectronAPI } & typeof globalThis;
 
-// RE-38: "F" both jumped to bank F and bookmarked the focused kit, and the
+// "F" both jumped to bank F and bookmarked the focused kit, and the
 // single-key shortcuts ignored Cmd, Ctrl and Alt, so a menu accelerator
 // such as Cmd+, also stepped to the previous kit. Letters now only jump to
 // banks in the kit browser, and ";" toggles a favorite in both views: the

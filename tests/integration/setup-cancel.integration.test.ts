@@ -35,11 +35,11 @@ function holdsOpen(file: string): boolean | null {
   }
 }
 
-// RE-66: setup can be cancelled. Main aborts the extraction in progress, and
+// Setup can be cancelled. Main aborts the extraction in progress, and
 // cleanup removes only what this setup wrote into the target (kit folders it
 // extracted or copied, its database), so a retry in the same folder works.
 
-describe("[UC-02] Cancelling setup (RE-66)", () => {
+describe("[UC-02] Cancelling setup", () => {
   let tempDir: string;
   let target: string;
   let setup: LocalStoreSetupService;

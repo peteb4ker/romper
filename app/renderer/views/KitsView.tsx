@@ -44,8 +44,7 @@ const KitsView: React.FC = () => {
   } = useSettings();
 
   // The app-wide toast stack (main.tsx). Calling useMessageDisplay here
-  // made a second, unrendered stack, so no message from this view showed
-  // (RE-11).
+  // made a second, unrendered stack, so no message from this view showed.
   const { showMessage } = useMessageApi();
 
   // Dialog state management
@@ -113,7 +112,7 @@ const KitsView: React.FC = () => {
   });
 
   // Favourites and Modified filters (applied after search). Favourites
-  // toggle through the data manager, the same path as the editor (RE-37)
+  // toggle through the data manager, the same path as the editor
   const kitFilters = useKitFilters({
     allKits: kits,
     kits: search.filteredKits,
@@ -140,7 +139,7 @@ const KitsView: React.FC = () => {
   });
 
   // Scan All covers every kit in the store, not the kits the current search
-  // or filters show, and runs from the kit editor too (RE-43). The browser
+  // or filters show, and runs from the kit editor too. The browser
   // header shows its progress; with the editor open, the result is a toast.
   const selectedKitRef = useRef(navigation.selectedKit);
   useEffect(() => {
@@ -363,7 +362,7 @@ const KitsView: React.FC = () => {
         }
         localStorePath={localStoreStatus?.localStorePath || null}
         onMessage={showMessage}
-        // Forgetting the saved store opens the setup wizard (RE-80); the
+        // Forgetting the saved store opens the setup wizard; the
         // dialog says so if the setting can't be saved (#528)
         onRerunWizard={() => setLocalStorePath(null)}
       />

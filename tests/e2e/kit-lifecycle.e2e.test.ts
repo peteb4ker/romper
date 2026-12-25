@@ -28,7 +28,7 @@ interface SampleRow {
 }
 
 /**
- * RE-67: the kit and sample edits the traceability matrix had no e2e for,
+ * The kit and sample edits the traceability matrix had no e2e for,
  * through the built app's UI, each checked in the store's database the
  * app wrote. The fixture library has kits A0 and B1, each with a kick on
  * voice 1 and a snare on voice 2, both read-only.

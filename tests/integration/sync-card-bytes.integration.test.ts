@@ -27,7 +27,7 @@ import {
 import { createStoreDb } from "./support/storeDb.js";
 import { createTempStore, removeTempStore } from "./support/tempStore.js";
 
-// RE-67: Romper's main promise, checked on the bytes. A kit of generated
+// Romper's main promise, checked on the bytes. A kit of generated
 // audio in the formats people drop on it goes through the real write to a
 // card folder, and every file on the card is compared with what it should
 // be: byte for byte where the Rample plays the file as it is, and sample by
@@ -179,7 +179,7 @@ function snapshot(dir: string): Map<string, Buffer> {
   return files;
 }
 
-describe("[UC-28] [UC-34] [Q-07] What reaches the card, byte for byte (RE-67)", () => {
+describe("[UC-28] [UC-34] [Q-07] What reaches the card, byte for byte", () => {
   let tempDir: string;
   let dbDir: string;
   let sdCardPath: string;

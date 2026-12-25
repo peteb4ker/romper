@@ -15,7 +15,7 @@ interface LiveSyncUpdateDialogProps extends Omit<
 
 /**
  * The write panel, subscribed to write progress itself so that progress
- * updates re-render only the panel, not the kit browser around it (RE-61).
+ * updates re-render only the panel, not the kit browser around it.
  */
 const LiveSyncUpdateDialog: React.FC<LiveSyncUpdateDialogProps> = ({
   syncProgressStore,

@@ -163,7 +163,7 @@ describe("LocalStoreWizardUI", () => {
     );
   });
 
-  // RE-42: the notice comes from this run's result, not from wizard state
+  // The notice comes from this run's result, not from wizard state
   // captured before the run (which never had the warnings)
   describe("[UC-01] [UC-02] after setup", () => {
     const readyToInitialize = (initialize: WizardHook["initialize"]) =>
@@ -312,7 +312,7 @@ describe("LocalStoreWizardUI", () => {
       expect(screen.queryByTestId("truncation-warnings")).toBeNull();
     });
   });
-  // RE-66: Cancel during setup stops it, and the wizard closes only once
+  // Cancel during setup stops it, and the wizard closes only once
   // the work has stopped and been cleaned up
   describe("[UC-02] cancelling setup", () => {
     it("stops setup, then goes back to the screen", async () => {
@@ -416,7 +416,7 @@ describe("LocalStoreWizardUI", () => {
       expect(setLocalStorePath).toHaveBeenCalledWith("/store");
     });
 
-    it("stays open and says why when the path can't be saved (RE-78)", async () => {
+    it("stays open and says why when the path can't be saved", async () => {
       vi.mocked(
         globalThis.electronAPI.selectExistingLocalStore,
       ).mockResolvedValue({ error: null, path: "/store", success: true });

@@ -15,7 +15,7 @@ import {
 describe("performance budgets", () => {
   describe("compareBudgets", () => {
     const budgets: Budgets = {
-      "get-all-kits": { max: 2, target: 0, until: "RE-36" },
+      "get-all-kits": { max: 2, target: 0, until: "#452" },
       "update-step-pattern": { max: 1 },
     };
 
@@ -45,7 +45,7 @@ describe("performance budgets", () => {
 
     it("fails at or below target as stale, naming the refactor", () => {
       expect(compareBudgets(budgets, { "update-step-pattern": 1 })).toEqual([
-        "get-all-kits: RE-36 reached its target: set max to 0 and remove target/until",
+        "get-all-kits: #452 reached its target: set max to 0 and remove target/until",
       ]);
     });
 

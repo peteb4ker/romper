@@ -365,7 +365,7 @@ describe("useSampleManagementMoveOps", () => {
     });
   });
 
-  describe("[Q-02] voice snapshot for undo (RE-86, #452)", () => {
+  describe("[Q-02] voice snapshot for undo (#452)", () => {
     it("[Q-01] records the voices main returned from before the move, and shows the kit it returned", async () => {
       const voicesBefore = [
         { samples: [], voice: 1 },

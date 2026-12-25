@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { formatDropRejections, listFileNames } from "../dropRejections";
 
-describe("[UC-19] [UC-36] dropRejections (RE-40)", () => {
+describe("[UC-19] [UC-36] dropRejections", () => {
   describe("formatDropRejections", () => {
     it("returns null when nothing was rejected", () => {
       expect(formatDropRejections([], 2)).toBeNull();

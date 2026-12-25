@@ -34,7 +34,7 @@ export interface KitGridHandle {
 
 interface KitGridProps {
   bankNames: Record<string, string>;
-  emptyBank?: null | string; // bank with no kits to show with an add-kit card (RE-64)
+  emptyBank?: null | string; // bank with no kits to show with an add-kit card
   focusedKit?: null | string; // externally controlled focus
   isCreatingKit?: boolean;
   isFiltered?: boolean;
@@ -193,7 +193,7 @@ const GridRowRenderer = React.memo(function GridRowRenderer({
     width: data.gridWidth,
   };
 
-  // The grid is rows of cells (Q-06, RE-48): each kit card is a gridcell,
+  // The grid is rows of cells (Q-06): each kit card is a gridcell,
   // and a bank's header is the row header of its own row
   if (row.type === "hint") {
     return (
@@ -392,7 +392,7 @@ const KitGrid = forwardRef<KitGridHandle, KitGridProps>(
       [rowIndexByKitIndex, rows, kitsToDisplay],
     );
 
-    // Bring a newly shown empty bank into view (RE-64)
+    // Bring a newly shown empty bank into view
     const scrolledEmptyBankRef = useRef<null | string>(null);
     useEffect(() => {
       if (!emptyBank || emptyBank === scrolledEmptyBankRef.current) return;

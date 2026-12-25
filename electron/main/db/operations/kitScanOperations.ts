@@ -61,7 +61,7 @@ export interface KitScanPlan {
 }
 
 /**
- * Merge a kit folder scan into the database in one transaction (RE-04).
+ * Merge a kit folder scan into the database in one transaction.
  *
  * Nothing is deleted and no existing row is moved or edited except to fill
  * in missing WAV metadata. See planKitScanMerge for the rules. Any error

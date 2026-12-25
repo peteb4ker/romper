@@ -688,7 +688,7 @@ describe("audioUtils integration tests", () => {
       expect(sampleValidation.data!.isValid).toBe(false);
     });
   });
-  // RE-82: sync planning reads every header with the asynchronous readers,
+  // Sync planning reads every header with the asynchronous readers,
   // so they must agree with the synchronous ones on every kind of file
   describe("[Q-01] asynchronous readers", () => {
     const files: Record<string, (file: string) => void> = {

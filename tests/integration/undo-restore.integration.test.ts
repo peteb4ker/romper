@@ -1,6 +1,6 @@
 /**
- * Added samples keep their WAV header (RE-89), and undo restores voices
- * as full rows in one transaction (RE-86).
+ * Added samples keep their WAV header, and undo restores voices
+ * as full rows in one transaction.
  *
  * Runs the real services on a real store. Fault injection uses a SQLite
  * trigger (RAISE(ABORT)) on the kit's modified flag, which the restore
@@ -85,7 +85,7 @@ afterEach(() => {
   fs.rmSync(work, { force: true, recursive: true });
 });
 
-describe("[UC-19] [Q-02] an added sample keeps its WAV header (RE-89)", () => {
+describe("[UC-19] [Q-02] an added sample keeps its WAV header", () => {
   it("stores the header the add just validated, as a scan would", () => {
     const file = wav("stereo.wav", { channels: 2, sampleRate: 48000 });
 
@@ -102,7 +102,7 @@ describe("[UC-19] [Q-02] an added sample keeps its WAV header (RE-89)", () => {
   });
 });
 
-describe("[UC-26] [Q-02] undo restores voices in one transaction (RE-86)", () => {
+describe("[UC-26] [Q-02] undo restores voices in one transaction", () => {
   /** Voice 1 holds a, b, c with distinct gains; voice 2 holds d */
   function seed() {
     for (const [slot, name] of ["a", "b", "c"].entries()) {

@@ -435,7 +435,7 @@ describe("[UC-06] ChangeLocalStoreDirectoryDialog", () => {
       });
     });
 
-    it("reports a save that failed and stays open (RE-78)", async () => {
+    it("reports a save that failed and stays open", async () => {
       const mockOnMessage = vi.fn();
       const mockOnClose = vi.fn();
       vi.mocked(useSettings).mockReturnValue({

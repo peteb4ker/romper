@@ -33,7 +33,7 @@ import {
 import { logger } from "./utils/logger.js";
 
 // Settings whose value becomes an allowed root, so the renderer can't widen
-// its own file access by writing one (RE-03).
+// its own file access by writing one.
 const PATH_SETTING_KEYS: ReadonlySet<string> = new Set([
   "localStorePath",
   "sdCardPath",
@@ -58,7 +58,7 @@ export function registerIpcHandlers(inMemorySettings: InMemorySettings) {
     const previousStore = inMemorySettings.localStorePath;
     settingsService.writeSetting(inMemorySettings, key, value);
     // A different store: stop checking the old one's files (#812), then
-    // close its connection (RE-81). The new store's connection opens on its
+    // close its connection. The new store's connection opens on its
     // first use, and its check starts when its kit grid has loaded.
     if (key === "localStorePath" && value !== previousStore) {
       storeCheckService.cancel();
@@ -140,7 +140,7 @@ export function registerIpcHandlers(inMemorySettings: InMemorySettings) {
   });
 
   // Show item in folder handler
-  // The renderer is untrusted (RE-03): reveal only a file it may read, as
+  // The renderer is untrusted: reveal only a file it may read, as
   // sample paths are checked. The contract returns void, so a refusal is
   // logged and nothing is revealed.
   handle("show-item-in-folder", async (_event, path: unknown) => {
@@ -269,7 +269,7 @@ export function registerIpcHandlers(inMemorySettings: InMemorySettings) {
     }
     try {
       // Record what the extraction creates so a cancelled or failed
-      // setup can remove it (RE-66)
+      // setup can remove it
       const result = await localStoreSetupService.trackCreatedEntries(
         destDir,
         () =>
@@ -309,13 +309,13 @@ export function registerIpcHandlers(inMemorySettings: InMemorySettings) {
       : access;
     if (!destAccess.ok) return { error: destAccess.error, success: false };
     // Setup copies each kit from the card into the new store; record the
-    // folder so a cancelled or failed setup can remove it (RE-66)
+    // folder so a cancelled or failed setup can remove it
     return localStoreSetupService.trackCreatedEntries(path.dirname(dest), () =>
       archiveService.copyDirectory(src, dest),
     );
   });
 
-  // Stop the setup download or extraction in progress (RE-66)
+  // Stop the setup download or extraction in progress
   handle("cancel-setup", () => {
     localStoreSetupService.cancelSetup();
     return { success: true };
@@ -352,8 +352,8 @@ export function registerIpcHandlers(inMemorySettings: InMemorySettings) {
     return checkPathWritable(targetPath);
   });
 
-  // RE-10 decides what setup may remove; RE-03 first confines the target to
-  // a folder Romper has been given.
+  // The service decides what setup may remove; this first confines the target
+  // to a folder Romper has been given.
   handle("cleanup-partial-init", async (_event, targetPath: string) => {
     const access = await checkSetupPathAccess(targetPath, { write: true });
     if (!access.ok) return { error: access.error, removed: false };

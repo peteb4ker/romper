@@ -116,7 +116,7 @@ describe("useKitFilters", () => {
     });
   });
 
-  // RE-37: favourite state comes from the kits alone, so a toggle made
+  // Favourite state comes from the kits alone, so a toggle made
   // anywhere (grid, "F", editor header) shows everywhere once the kit list
   // updates
   describe("[UC-10] favourite state follows the kit list", () => {

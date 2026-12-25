@@ -7,7 +7,7 @@ on:
   pull_request:
     branches:
       - "**"
-  # The release workflow runs this on the tagged commit (RE-17)
+  # The release workflow runs this on the tagged commit
   workflow_call:
 
 concurrency:

@@ -300,7 +300,7 @@ describe("[UC-34] Sync Referenced Samples Integration Test", () => {
     ).toBe(false);
   });
 
-  it("[UC-16] [UC-23] keeps the card a mirror of the store (RE-05)", async () => {
+  it("[UC-16] [UC-23] keeps the card a mirror of the store", async () => {
     const settings = { localStorePath };
     const kit = (name: string) =>
       addKit(dbDir, {

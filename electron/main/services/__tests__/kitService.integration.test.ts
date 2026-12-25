@@ -305,7 +305,7 @@ describe("KitService Integration Tests", () => {
       // Lifecycle flags reset for the duplicate
       expect(destKit.data?.editable).toBe(true);
       expect(destKit.data?.locked).toBe(false);
-      // The copy isn't on the card yet, so the next write adds it (RE-35)
+      // The copy isn't on the card yet, so the next write adds it
       expect(destKit.data?.modified_since_sync).toBe(true);
       expect(destKit.data?.is_favorite).toBe(false);
 

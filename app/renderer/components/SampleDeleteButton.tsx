@@ -20,7 +20,7 @@ const buttonStyle: React.CSSProperties = {
 /**
  * A sample's trash button. With "Confirm destructive actions" on (the
  * default), it asks first in the same popover kit delete uses; with it off,
- * it deletes at once (RE-44).
+ * it deletes at once.
  */
 const SampleDeleteButton: React.FC<SampleDeleteButtonProps> = ({
   onDelete,

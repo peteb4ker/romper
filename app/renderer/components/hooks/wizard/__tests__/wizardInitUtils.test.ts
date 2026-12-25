@@ -72,7 +72,7 @@ describe("wizardInitUtils", () => {
       .fn()
       .mockResolvedValue({ writable: true } as { writable: boolean });
 
-    it("asks main to approve the target before any other check (RE-03)", async () => {
+    it("asks main to approve the target before any other check", async () => {
       const requestLocalStoreAccess = vi
         .fn()
         .mockResolvedValue({ granted: true });

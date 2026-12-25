@@ -291,7 +291,7 @@ describe("useVoicePanelSlots", () => {
     expect(defaultProps.renderPlayButton).toHaveBeenCalledWith(true, 0);
   });
 
-  describe("[UC-24] [UC-29] same-named samples (RE-45)", () => {
+  describe("[UC-24] [UC-29] same-named samples", () => {
     const twins = {
       ...defaultProps,
       sampleMetadata: {

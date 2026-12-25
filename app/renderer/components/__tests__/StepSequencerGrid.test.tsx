@@ -388,7 +388,7 @@ describe("StepSequencerGrid", () => {
       expect(popover).toBeInTheDocument();
     });
 
-    // RE-48: a step's options could only be opened by right-click
+    // A step's options could only be opened by right-click
     describe("[Q-06] from the keyboard", () => {
       it.each([
         ["c", false],

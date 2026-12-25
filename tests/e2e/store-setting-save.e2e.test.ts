@@ -158,7 +158,7 @@ test.describe("Saving the local store setting fails (#528)", () => {
     );
 
     // Quit instead of trying again: the quit-time cleanup of unfinished
-    // setups (RE-66) runs, and must leave the finished store alone
+    // setups runs, and must leave the finished store alone
     const app = electronApp!;
     const closed = app.waitForEvent("close");
     await app.evaluate(({ app: electronMain }) => {

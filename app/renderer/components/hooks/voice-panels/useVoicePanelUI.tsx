@@ -131,7 +131,7 @@ export function useVoicePanelUI({
             </span>
           )}
           {/* Stereo badge: always shown; it unlinks only in an editable kit,
-            since linking is an edit (RE-71) */}
+            since linking is an edit */}
           {isLinkedPrimary && <span className="flex-1" />}
           {/* A pair Romper linked says so (#537): visible text */}
           {isLinkedPrimary && linkedAutomatically && (

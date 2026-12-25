@@ -127,7 +127,7 @@ export async function findStaleCardEntries(
   contents: CardContents,
 ): Promise<string[]> {
   // Read asynchronously: a card can be slow, and the write summary runs
-  // this on the main process (RE-82)
+  // this on the main process
   const stats = await fs.promises.stat(sdCardPath).catch((error) => {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
     throw error;

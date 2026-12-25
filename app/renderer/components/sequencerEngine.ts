@@ -167,7 +167,7 @@ export function createSequencerEngine(
   };
 
   /** The slot a voice plays. The slot, not the file name: a voice can hold
-   * two files with the same name (RE-45). */
+   * two files with the same name. */
   const chooseSlot = (voice: number, velocity: number): number | undefined => {
     const samples = state.samples[voice] ?? [];
     if (samples.length === 0) return undefined;

@@ -173,7 +173,7 @@ describe("useKitCreation", () => {
     });
   });
 
-  describe("[UC-14] first kit in an empty library or bank (RE-64)", () => {
+  describe("[UC-14] first kit in an empty library or bank", () => {
     it("creates A0 when the library has no kits", async () => {
       mockCreateKit.mockResolvedValueOnce(undefined);
       const onRefreshKits = vi.fn();

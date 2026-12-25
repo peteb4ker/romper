@@ -16,14 +16,14 @@ import {
 } from "../../electron/main/services/archiveService.js";
 import { generatedFactoryArchive } from "../utils/generated-library";
 
-// RE-77: a factory archive that arrives damaged used to be downloaded three
+// A factory archive that arrives damaged used to be downloaded three
 // times, and its real reason replaced by a generic network error. Main now
 // says why it failed and whether another download could help.
 
 // A small archive shaped like Squarp's, of generated audio
 const ARCHIVE = generatedFactoryArchive();
 
-describe("[UC-02] A damaged factory archive (RE-77)", () => {
+describe("[UC-02] A damaged factory archive", () => {
   let tempDir: string;
   let target: string;
 

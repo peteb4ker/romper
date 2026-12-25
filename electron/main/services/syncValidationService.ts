@@ -184,8 +184,7 @@ export class SyncValidationService {
 
   /**
    * Validate sample format for sync compatibility. The header is read
-   * asynchronously, so planning a write doesn't block the main thread
-   * (RE-82).
+   * asynchronously, so planning a write doesn't block the main thread.
    */
   validateSampleFormat(
     sourcePath: string,
@@ -195,7 +194,7 @@ export class SyncValidationService {
 
   /**
    * Check that a sample's source file exists, and get its size. Planning
-   * runs it once per sample (RE-82).
+   * runs it once per sample.
    */
   async validateSyncSourceFile(
     filename: string,

@@ -76,7 +76,7 @@ describe("[Q-05] notaryToken", () => {
   });
 });
 
-describe("[Q-05] checkNotaryCredentials (RE-18)", () => {
+describe("[Q-05] checkNotaryCredentials", () => {
   it("passes when Apple accepts the key", async () => {
     const fetchImpl = answer(200, { data: [] });
 

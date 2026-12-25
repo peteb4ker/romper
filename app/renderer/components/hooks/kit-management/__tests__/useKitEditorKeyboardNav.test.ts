@@ -183,7 +183,7 @@ describe("useKitEditorKeyboardNav", () => {
     });
   });
 
-  // RE-38: Cmd+, opens Preferences and also stepped to the previous kit
+  // Cmd+, opens Preferences and also stepped to the previous kit
   describe("[UC-18] Cmd, Ctrl and Alt combinations", () => {
     it.each([
       [",", { metaKey: true }],

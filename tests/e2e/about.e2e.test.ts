@@ -14,7 +14,7 @@ const { version } = JSON.parse(readFileSync("package.json", "utf8")) as {
   version: string;
 };
 
-// RE-72: the About dialog showed "Version: dev" in every build
+// The About dialog showed "Version: dev" in every build
 test.describe("[UC-37] About", () => {
   let electronApp: ElectronApplication;
   let window: Page;

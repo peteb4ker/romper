@@ -129,11 +129,14 @@ const SequenceBar: React.FC<SequenceBarProps> = ({
       <span className="flex items-center gap-0.5 rounded-md bg-surface-3 p-0.5">
         {SEQUENCE_ORDERS.map((option) => {
           const isChosen = option === order;
+          const tone = isChosen
+            ? `${SELECTED} text-text-primary`
+            : "text-text-tertiary hover:text-text-primary";
           return (
             <button
               aria-label={ORDER_TITLES[option]}
               aria-pressed={isChosen}
-              className={`flex items-center h-7 px-1.5 rounded-[5px] text-xs font-medium transition-colors ${FOCUS_CLASS} ${isChosen ? `${SELECTED} text-text-primary` : "text-text-tertiary hover:text-text-primary"}`}
+              className={`flex items-center h-7 px-1.5 rounded-[5px] text-xs font-medium transition-colors ${FOCUS_CLASS} ${tone}`}
               data-testid={`sequence-order-${option}`}
               key={option}
               onClick={() => {

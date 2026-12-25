@@ -57,8 +57,14 @@ export default defineConfig({
   build: {
     emptyOutDir: true,
     lib: {
-      entry: resolve(__dirname, "electron/main/index.ts"),
-      fileName: "index",
+      entry: {
+        // The worker thread that converts samples (conversionWorkerClient.ts)
+        conversionWorker: resolve(
+          __dirname,
+          "electron/main/conversionWorker.ts",
+        ),
+        index: resolve(__dirname, "electron/main/index.ts"),
+      },
       formats: ["es"],
       name: "main",
     },

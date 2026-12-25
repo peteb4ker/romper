@@ -3,7 +3,7 @@
  * voice setting, not a sample property: a voice in a stereo pair plays a
  * sample as it is, and a mono voice gets a sample with more than one
  * channel mixed down to one, the way the write does (`convertToMono` in
- * `electron/main/formatConverter.ts`: the average of the channels). The
+ * `electron/main/wavConversion.ts`: the average of the channels). The
  * file's channel count only says whether there is anything to mix.
  *
  * A stereo sample is mixed down by its output (`mixOutputToMono`) as it

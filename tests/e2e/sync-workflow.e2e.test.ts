@@ -139,10 +139,14 @@ test.describe("[UC-02] [UC-28] [UC-34] [Q-07] From the factory archive to the ca
     await expect(window.locator('[data-testid="total-samples"]')).toHaveText(
       String(GENERATED_SAMPLES.length),
     );
+    await countWorkers(electronApp);
     await window.locator('[data-testid="confirm-sync"]').click();
     await window
       .locator("text=Write Complete")
       .waitFor({ state: "visible", timeout: 20000 });
+
+    // The conversions ran off the main thread, in one worker
+    expect(await workersStarted(electronApp)).toBe(1);
 
     // The card holds the kits, the bank name and the Rample's own folder
     expect((await fs.readdir(card)).sort()).toEqual([
@@ -187,3 +191,20 @@ test.describe("[UC-02] [UC-28] [UC-34] [Q-07] From the factory archive to the ca
     }
   });
 });
+
+/** Count the worker threads main starts from here on */
+async function countWorkers(app: ElectronApplication): Promise<void> {
+  await app.evaluate(() => {
+    const counter = globalThis as unknown as { __workers: number };
+    counter.__workers = 0;
+    process
+      .getBuiltinModule("node:diagnostics_channel")
+      .subscribe("worker_threads", () => counter.__workers++);
+  });
+}
+
+async function workersStarted(app: ElectronApplication): Promise<number> {
+  return app.evaluate(
+    () => (globalThis as unknown as { __workers: number }).__workers,
+  );
+}

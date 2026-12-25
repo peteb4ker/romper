@@ -17,6 +17,9 @@ Romper is a desktop app for building sample kits for the [Squarp Rample](https:/
 
 It's for anyone with a Rample who wants to get the most out of it.
 
+> [!NOTE]
+> Romper is written by Pete Baker with [Claude Code](https://claude.com/claude-code), using Claude Sonnet 4, Opus 4.6, Opus 5.5 and Opus 5.6.
+
 ## What it does
 
 ### Kits

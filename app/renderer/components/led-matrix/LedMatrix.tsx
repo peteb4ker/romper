@@ -12,7 +12,7 @@ import {
   type Ripple,
   RIPPLE_SECONDS,
 } from "./ledScenes";
-import { loadPadSounds, type PadSound, playPad } from "./padSounds";
+import { type FoodSound, loadFoodSounds, playFood } from "./snakeSounds";
 import { prefersLessMotion, useCanvasFrames } from "./useCanvasFrames";
 
 const ARROWS: Record<string, Direction> = {
@@ -64,12 +64,12 @@ const LedMatrix: React.FC = React.memo(() => {
   }, [scene]);
 
   // Its food plays the last kit's samples, loaded as a game starts
-  const foodRef = useRef<{ since: number; sounds: PadSound[] } | null>(null);
+  const foodRef = useRef<{ since: number; sounds: FoodSound[] } | null>(null);
   const loadFood = (since: null | number) => {
     if (since === null || foodRef.current?.since === since) return;
-    const food = { since, sounds: [] as PadSound[] };
+    const food = { since, sounds: [] as FoodSound[] };
     foodRef.current = food;
-    void loadPadSounds().then((sounds) => {
+    void loadFoodSounds().then((sounds) => {
       food.sounds = sounds;
     });
   };
@@ -90,8 +90,8 @@ const LedMatrix: React.FC = React.memo(() => {
       levels: getAllLevels(),
       now,
       onEat: (voice) => {
-        const sound = foodRef.current?.sounds[(voice - 1) * 2];
-        if (sound) playPad(sound);
+        const sound = foodRef.current?.sounds[voice - 1];
+        if (sound) playFood(sound);
       },
       pointer: pointerRef.current,
       ripples: ripplesRef.current,

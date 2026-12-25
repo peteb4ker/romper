@@ -73,7 +73,7 @@ test.describe("Cursors", () => {
     await window.getByRole("button", { name: "Done" }).click();
 
     await window.getByRole("button", { name: "About Romper" }).click();
-    await expect(window.locator('[data-testid="about-pads"]')).toBeVisible();
+    await expect(window.locator('[data-testid="about-lights"]')).toBeVisible();
     expect(await plainArrows(window), "about").toEqual([]);
     await window.keyboard.press("Escape");
 

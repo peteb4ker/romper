@@ -3,11 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { resetLedDisplay, showSearch } from "../ledDisplay";
 import LedMatrix from "../LedMatrix";
-import { loadPadSounds, playPad } from "../padSounds";
+import { loadFoodSounds, playFood } from "../snakeSounds";
 
-vi.mock("../padSounds", () => ({
-  loadPadSounds: vi.fn(async () => []),
-  playPad: vi.fn(),
+vi.mock("../snakeSounds", () => ({
+  loadFoodSounds: vi.fn(async () => []),
+  playFood: vi.fn(),
 }));
 
 describe("[UC-37] LedMatrix", () => {
@@ -45,11 +45,11 @@ describe("[UC-37] LedMatrix", () => {
 
     showSearch("snake");
     nextFrame();
-    expect(loadPadSounds).toHaveBeenCalledOnce();
+    expect(loadFoodSounds).toHaveBeenCalledOnce();
     expect(fireEvent.keyDown(document.body, { key: "ArrowUp" })).toBe(false);
     expect(fireEvent.keyDown(document.body, { key: "a" })).toBe(true);
     nextFrame();
-    expect(loadPadSounds).toHaveBeenCalledOnce();
-    expect(playPad).not.toHaveBeenCalled();
+    expect(loadFoodSounds).toHaveBeenCalledOnce();
+    expect(playFood).not.toHaveBeenCalled();
   });
 });

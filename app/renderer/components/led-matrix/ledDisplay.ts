@@ -15,8 +15,6 @@ export interface LedBeat {
   step: number;
   /** Velocities by voice and step; 0 where nothing sounds */
   steps: number[][];
-  /** Stops the beat */
-  stop: () => void;
 }
 
 export interface LedDisplay {
@@ -36,8 +34,8 @@ export interface LedDisplay {
 
 export interface LedKitSounds {
   kitName: string;
-  /** Each voice's first samples, and its level (0 to 100) */
-  voices: { samples: LedSample[]; volume: number }[];
+  /** Each voice's first sample, and its level (0 to 100) */
+  voices: { sample: LedSample | null; volume: number }[];
 }
 
 export interface LedSample {

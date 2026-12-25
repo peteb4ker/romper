@@ -13,9 +13,11 @@ import { logger } from "../utils/logger.js";
 import {
   CARD_NOT_RESPONDING_SETUP_MESSAGE,
   CardNotRespondingError,
+  CardRemovedError,
   withCardWatchdog,
 } from "./cardWatchdog.js";
 import { findLibrary } from "./findLibrary.js";
+import { cardFailureCause } from "./sdCardSafety.js";
 import { hasSetupRecord } from "./setupRecord.js";
 
 export const UNFINISHED_SETUP_MESSAGE =
@@ -95,9 +97,12 @@ export class LocalStoreService {
    * this way, so the listing is asynchronous and under the card watchdog
    * (#724): a card whose driver stopped responding (#653) fails it with
    * setup's card-not-responding message instead of blocking the main
-   * process.
+   * process. `missing` says the folder isn't there: for a card, that it was
+   * taken out.
    */
-  async listFilesInRoot(localStorePath: string): Promise<DbResult<string[]>> {
+  async listFilesInRoot(
+    localStorePath: string,
+  ): Promise<{ missing?: boolean } & DbResult<string[]>> {
     try {
       return {
         data: await withCardWatchdog(fs.promises.readdir(localStorePath)),
@@ -107,8 +112,10 @@ export class LocalStoreService {
       if (error instanceof CardNotRespondingError) {
         return { error: CARD_NOT_RESPONDING_SETUP_MESSAGE, success: false };
       }
+      const cause = await cardFailureCause(error, localStorePath);
       return {
         error: `Failed to read directory: ${error instanceof Error ? error.message : String(error)}`,
+        ...(cause instanceof CardRemovedError ? { missing: true } : {}),
         success: false,
       };
     }

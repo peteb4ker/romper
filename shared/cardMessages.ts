@@ -19,6 +19,18 @@ export const CARD_REMOVED_MESSAGE =
 export const CARD_NOT_RESPONDING_SETUP_MESSAGE =
   "The SD card stopped responding, so setup stopped. Eject and reinsert the card, then try again.";
 
+/** The card was taken out, or its reader unplugged, during setup */
+export const CARD_REMOVED_SETUP_MESSAGE =
+  "The SD card was taken out, so setup stopped. Put it back in, then try again.";
+
+/** True for the messages that say what happened to the card during setup */
+export function isCardSetupMessage(message: string | undefined): boolean {
+  return (
+    message === CARD_NOT_RESPONDING_SETUP_MESSAGE ||
+    message === CARD_REMOVED_SETUP_MESSAGE
+  );
+}
+
 /**
  * A write requested while another is still running (#886). Main refuses
  * it and the running write carries on. The write dialog is modal, so this

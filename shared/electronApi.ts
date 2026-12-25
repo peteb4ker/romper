@@ -204,7 +204,10 @@ export interface ElectronAPI {
   getStoreCheckStatus: () => Promise<DbResult<StoreCheckStatus>>;
   getUserHomeDir: () => Promise<string>;
   /** A folder's entries; setup lists the card with it (#724) */
-  listFilesInRoot: (localStorePath: string) => Promise<DbResult<string[]>>;
+  /** `missing`: the folder isn't there, such as a card that was taken out */
+  listFilesInRoot: (
+    localStorePath: string,
+  ) => Promise<{ missing?: boolean } & DbResult<string[]>>;
   moveSampleBetweenKits: (
     fromKit: string,
     fromVoice: number,

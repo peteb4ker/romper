@@ -10,11 +10,8 @@ import {
   extractZipEntries,
 } from "../archiveUtils.js";
 import { logger } from "../utils/logger.js";
-import {
-  CARD_NOT_RESPONDING_SETUP_MESSAGE,
-  CardNotRespondingError,
-  withCardWatchdog,
-} from "./cardWatchdog.js";
+import { withCardWatchdog } from "./cardWatchdog.js";
+import { cardSetupFailure } from "./sdCardSafety.js";
 import { SetupTargetInUseError } from "./setupRecord.js";
 
 /**
@@ -65,7 +62,8 @@ export class ArchiveService {
    * card this way, so every file system call is asynchronous and under the
    * card watchdog (#724): a card whose driver stopped responding (#653)
    * fails the copy with setup's card-not-responding message instead of
-   * blocking the main process. Once an operation times out the copy starts
+   * blocking the main process, and a card taken out fails it with setup's
+   * card-removed message. Once an operation times out the copy starts
    * no more, nor once `signal` aborts; whatever it made in `dest` is left
    * for setup's cleanup.
    */
@@ -78,11 +76,10 @@ export class ArchiveService {
       await this.copyRecursive(src, dest, signal);
       return { success: true };
     } catch (e) {
-      if (e instanceof CardNotRespondingError) {
-        return { error: CARD_NOT_RESPONDING_SETUP_MESSAGE, success: false };
-      }
+      // Kit folders are at the card's root
+      const cardFailure = await cardSetupFailure(e, path.dirname(src));
       return {
-        error: e instanceof Error ? e.message : String(e),
+        error: cardFailure ?? (e instanceof Error ? e.message : String(e)),
         success: false,
       };
     }

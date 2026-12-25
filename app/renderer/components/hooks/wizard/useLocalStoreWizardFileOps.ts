@@ -1,5 +1,9 @@
 import type { KitScanResult } from "@romper/shared/db/schema";
 
+import {
+  CARD_REMOVED_SETUP_MESSAGE,
+  isCardSetupMessage,
+} from "@romper/shared/cardMessages";
 import { cardKitFolders, isKitName } from "@romper/shared/rampleCardLayout";
 import { RAMPLE_SAVE_SETUP_BACKUP_FAILED_MESSAGE } from "@romper/shared/rampleSaveMessages";
 import { describeSetupAutoLink } from "@romper/shared/stereoLinkRules";
@@ -76,7 +80,7 @@ export function useLocalStoreWizardFileOps({
       if (!api.listFilesInRoot) {
         return { kitCount: 0, problem: "Cannot access filesystem." };
       }
-      const files = await listFolder(api, sdCardSourcePath);
+      const files = await listCard(api, sdCardSourcePath);
       const kitCount = cardKitFolders(files).length;
       if (kitCount === 0) {
         const nonHidden = files.filter((f) => !f.startsWith("."));
@@ -109,7 +113,7 @@ export function useLocalStoreWizardFileOps({
       }
       if (!api.listFilesInRoot || !api.copyDir)
         throw new Error("Missing Electron API");
-      const files = await listFolder(api, sdCardSourcePath);
+      const files = await listCard(api, sdCardSourcePath);
       // Each kit folder goes into the store under its kit's name: `a5` is
       // kit A5, as a write treats it, so setup leaves none behind (#573)
       const kitFolders = new Map(
@@ -125,6 +129,9 @@ export function useLocalStoreWizardFileOps({
           );
           // A failed copy used to go unnoticed and the import carried on
           if (copied && !copied.success) {
+            if (copied.error && isCardSetupMessage(copied.error)) {
+              throw new Error(copied.error);
+            }
             throw new Error(
               `Couldn't copy kit ${kit} from the card: ${copied.error ?? "unknown error"}`,
             );
@@ -207,7 +214,7 @@ export function useLocalStoreWizardFileOps({
    * (`cardPath`), a copy of the card's `_save` folder goes into the store
    * first (#802, stage 2 of #786). A copy that fails doesn't stop setup;
    * the summary says so (`rampleSaveNotice`). A card that stopped
-   * responding during the copy stops setup.
+   * responding, or was taken out, during the copy stops setup.
    */
   const createAndPopulateDb = useCallback(
     async (targetPath: string, bankNamesPath?: string, cardPath?: string) => {
@@ -268,14 +275,25 @@ export function useLocalStoreWizardFileOps({
 }
 
 // --- Helpers ---
+/** The card's entries. A card that isn't there was taken out. */
+async function listCard(api: ElectronAPI, card: string): Promise<string[]> {
+  return listFolder(api, card, CARD_REMOVED_SETUP_MESSAGE);
+}
+
 /**
  * A folder's entries, from main. A listing that failed (a card that stopped
- * responding, #724) fails setup with main's reason.
+ * responding, #724) fails setup with main's reason, or with
+ * `missingMessage` if the folder isn't there.
  */
-async function listFolder(api: ElectronAPI, folder: string): Promise<string[]> {
+async function listFolder(
+  api: ElectronAPI,
+  folder: string,
+  missingMessage?: string,
+): Promise<string[]> {
   if (!api.listFilesInRoot) throw new Error("listFilesInRoot is not available");
   const listed = await api.listFilesInRoot(folder);
   if (!listed.success || !listed.data) {
+    if (listed.missing && missingMessage) throw new Error(missingMessage);
     throw new Error(listed.error ?? `Failed to read directory: ${folder}`);
   }
   return listed.data;

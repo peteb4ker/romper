@@ -4,7 +4,10 @@ import type {
 } from "@romper/shared/db/schema";
 import type { KitStereoPlan } from "@romper/shared/stereoLinkRules";
 
-import { CARD_NOT_RESPONDING_SETUP_MESSAGE } from "@romper/shared/cardMessages";
+import {
+  CARD_NOT_RESPONDING_SETUP_MESSAGE,
+  CARD_REMOVED_SETUP_MESSAGE,
+} from "@romper/shared/cardMessages";
 import { RAMPLE_SAVE_SETUP_BACKUP_FAILED_MESSAGE } from "@romper/shared/rampleSaveMessages";
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -1097,6 +1100,51 @@ describe("useLocalStoreWizard", () => {
       expect(window.electronAPI.copyDir).toHaveBeenCalledTimes(1);
       expect(window.electronAPI.createRomperDb).not.toHaveBeenCalled();
       expect(window.electronAPI.cleanupPartialInit).toHaveBeenCalledWith(store);
+    });
+
+    it("says a card was taken out when it can't be found", async () => {
+      vi.mocked(window.electronAPI.listFilesInRoot).mockResolvedValue({
+        error: "Failed to read directory: ENOENT",
+        missing: true,
+        success: false,
+      });
+
+      const result = await setUpFromCard();
+
+      expect(result.current.state.error).toBe(CARD_REMOVED_SETUP_MESSAGE);
+    });
+
+    it("says only that the card was taken out when a kit's copy fails for it", async () => {
+      vi.mocked(window.electronAPI.listFilesInRoot).mockImplementation(
+        async () => listed(["A0", "B1"]),
+      );
+      vi.mocked(window.electronAPI.copyDir).mockResolvedValue({
+        error: CARD_REMOVED_SETUP_MESSAGE,
+        success: false,
+      });
+
+      const result = await setUpFromCard();
+
+      expect(result.current.state.error).toBe(CARD_REMOVED_SETUP_MESSAGE);
+      expect(window.electronAPI.copyDir).toHaveBeenCalledTimes(1);
+      expect(window.electronAPI.cleanupPartialInit).toHaveBeenCalledWith(store);
+    });
+
+    it("stops when the card is taken out before its _save folder is copied", async () => {
+      vi.mocked(window.electronAPI.listFilesInRoot).mockImplementation(
+        async () => listed(["A0"]),
+      );
+      vi.mocked(window.electronAPI.copyDir).mockResolvedValue({
+        success: true,
+      });
+      vi.mocked(window.electronAPI.setupBackupRampleSave).mockResolvedValueOnce(
+        { error: CARD_REMOVED_SETUP_MESSAGE, success: false },
+      );
+
+      const result = await setUpFromCard();
+
+      expect(result.current.state.error).toBe(CARD_REMOVED_SETUP_MESSAGE);
+      expect(window.electronAPI.setupImportKit).not.toHaveBeenCalled();
     });
 
     it("[Q-04] keeps a copy of the card's _save folder before importing its kits (#786)", async () => {

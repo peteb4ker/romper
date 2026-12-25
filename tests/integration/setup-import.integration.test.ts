@@ -253,10 +253,13 @@ describe("[UC-01] [UC-12] Setup imports the card's bank names (#564)", () => {
   });
 
   it("reports a card folder it can't read", async () => {
-    const result = await setup.importSetupBankNames(
-      dbDir,
-      path.join(card, "missing"),
-    );
+    // There, but not a folder. A card that isn't there was taken out: see
+    // setup-hung-card.integration.test.ts.
+    const notAFolder = path.join(card, "notes.txt");
+    fs.writeFileSync(notAFolder, "not a card");
+
+    const result = await setup.importSetupBankNames(dbDir, notAFolder);
+
     expect(result.success).toBe(false);
     expect(result.error).toMatch(/Can't read the bank names/);
   });

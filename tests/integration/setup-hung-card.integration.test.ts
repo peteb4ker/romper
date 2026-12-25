@@ -60,6 +60,7 @@ import { pathAccess } from "../../electron/main/security/pathAccess.js";
 import {
   CARD_NOT_RESPONDING_SETUP_MESSAGE,
   CARD_OPERATION_TIMEOUT_MS,
+  CARD_REMOVED_SETUP_MESSAGE,
   cardWatchdogSettings,
 } from "../../electron/main/services/cardWatchdog.js";
 import { encodeTestWav, sine } from "../validation/support/wav.js";
@@ -304,6 +305,72 @@ describe("[UC-01] [Q-01] setting up from a card that stopped responding (#724)",
     expect(await invoke("setup-import-bank-names", dbDir, card)).toEqual({
       data: { importedBanks: 1 },
       success: true,
+    });
+  });
+
+  // A card pulled out fails the next read of it, or the one in progress,
+  // with the system's own error, which used to be what setup showed
+  describe("a card that was taken out", () => {
+    const takenOut = { error: CARD_REMOVED_SETUP_MESSAGE, success: false };
+
+    it("part way through a kit: says so, and cleanup leaves nothing of it", async () => {
+      const copyFile = fs.promises.copyFile;
+      vi.spyOn(fs.promises, "copyFile").mockImplementation(
+        async (src, dest, mode) => {
+          if (String(src).endsWith("2 SNARE.wav")) {
+            fs.rmSync(card, { recursive: true });
+            // What macOS answers for a file open on a card that's gone
+            throw Object.assign(new Error("EIO: i/o error, read"), {
+              code: "EIO",
+            });
+          }
+          return copyFile(src, dest, mode);
+        },
+      );
+
+      expect(
+        await invoke(
+          "copy-dir",
+          path.join(card, "A0"),
+          path.join(target, "A0"),
+        ),
+      ).toEqual(takenOut);
+      await invoke("cleanup-partial-init", target);
+      expect(fs.readdirSync(target)).toEqual([]);
+    });
+
+    it("before a kit, the _save copy or the bank names: says so", async () => {
+      const dbDir = path.join(target, ".romperdb");
+      expect((await invoke("create-romper-db", dbDir)).success).toBe(true);
+      fs.rmSync(card, { recursive: true });
+
+      expect(await invoke("list-files-in-root", card)).toMatchObject({
+        missing: true,
+        success: false,
+      });
+      expect(
+        await invoke(
+          "copy-dir",
+          path.join(card, "A0"),
+          path.join(target, "A0"),
+        ),
+      ).toEqual(takenOut);
+      expect(await invoke("setup-backup-rample-save", dbDir, card)).toEqual(
+        takenOut,
+      );
+      expect(await invoke("setup-import-bank-names", dbDir, card)).toEqual(
+        takenOut,
+      );
+    });
+
+    it("a kit that can't be read on a card still there keeps its own reason", async () => {
+      const result = await invoke(
+        "copy-dir",
+        path.join(card, "B1"),
+        path.join(target, "B1"),
+      );
+      expect(result.success).toBe(false);
+      expect(result.error).toContain("ENOENT");
     });
   });
 

@@ -116,6 +116,8 @@ For full details on the sync process, see [Syncing]({{ site.baseurl }}/manual/sy
 
 **"The SD card stopped responding, so setup stopped"** -- The card didn't answer for a minute while Romper was reading it. Setup removes the kits it had copied so far. Eject and reinsert the card, then click **Set Up** to try again.
 
+**"The SD card was taken out, so setup stopped"** -- The card, or its reader, was disconnected while Romper was reading it. Setup removes the kits it had copied so far. Put the card back in, then click **Set Up** to try again.
+
 **"Romper couldn't keep a copy of the Rample's saved settings"** -- Setup couldn't copy the card's `_save` folder into your local store (see [Backing Up]({{ site.baseurl }}/manual/syncing/#backing-up)). Your kits were still set up, and the card wasn't changed. To keep a copy, copy that folder from the card yourself.
 
 **"This folder already holds a Romper library"** -- Choose another folder, or click **Open an Existing Library…** to use the library that's there.

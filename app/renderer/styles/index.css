@@ -238,6 +238,53 @@
 }
 
 /* ───────────────────────────────────────────────────────────
+   Cursors — one set of rules, so a new control gets the right one.
+   A `cursor-*` class is only for a control that works differently,
+   such as a value you drag.
+   ─────────────────────────────────────────────────────────── */
+
+@layer base {
+  /* Labels and headings aren't for typing in: no text cursor over them */
+  body {
+    cursor: default;
+  }
+
+  /* What a click acts on */
+  :where(
+    a[href],
+    button,
+    select,
+    summary,
+    input:is([type="checkbox"], [type="radio"], [type="range"]),
+    label:has(input:is([type="checkbox"], [type="radio"])),
+    [role="button"],
+    [role="row"][tabindex]
+  ) {
+    cursor: pointer;
+  }
+
+  [draggable="true"] {
+    cursor: grab;
+  }
+
+  /* Can't be used here */
+  :is(button, input, select, textarea):disabled,
+  label:has(input:is([type="checkbox"], [type="radio"]):disabled) {
+    cursor: not-allowed;
+  }
+
+  /* Can't be used until something finishes */
+  button:is([aria-busy="true"], [aria-disabled="true"]) {
+    cursor: wait;
+  }
+}
+
+/* A drag keeps its cursor wherever the pointer goes */
+html[data-dragging="vertical"] * {
+  cursor: ns-resize !important;
+}
+
+/* ───────────────────────────────────────────────────────────
    Buttons — palette-defined styles, so controls read the same
    everywhere. Size and spacing stay with the caller.
    ─────────────────────────────────────────────────────────── */
@@ -259,7 +306,6 @@
     background: var(--surface-3);
   }
   &:disabled {
-    cursor: not-allowed;
     opacity: 0.4;
   }
 }
@@ -281,7 +327,6 @@
     color: var(--text-primary);
   }
   &:disabled {
-    cursor: not-allowed;
     opacity: 0.35;
   }
 }
@@ -302,7 +347,6 @@
     background: color-mix(in srgb, var(--accent-primary) 85%, transparent);
   }
   &:disabled {
-    cursor: not-allowed;
     opacity: 0.4;
   }
 }
@@ -323,7 +367,6 @@
     background: color-mix(in srgb, var(--accent-danger) 85%, transparent);
   }
   &:disabled {
-    cursor: not-allowed;
     opacity: 0.4;
   }
 }

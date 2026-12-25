@@ -72,7 +72,7 @@ const getNavigationButtonState = (
 
   return {
     isDisabled,
-    style: isDisabled ? { cursor: "not-allowed", opacity: 0.35 } : {},
+    style: isDisabled ? { opacity: 0.35 } : {},
     title: (() => {
       const direction = isNext ? "Next" : "Previous";
       const directionLower = isNext ? "next" : "previous";
@@ -128,7 +128,7 @@ const renderKitAliasButton = (
   kit: Kit | null,
 ) => (
   <button
-    className="text-[15px] text-text-secondary cursor-text rounded px-1.5 -mx-0.5 h-7 truncate hover:bg-surface-3 hover:text-text-primary transition-colors"
+    className="text-[15px] text-text-secondary rounded px-1.5 -mx-0.5 h-7 truncate hover:bg-surface-3 hover:text-text-primary transition-colors"
     onClick={() => setEditingKitAlias(true)}
     onKeyDown={(e) => {
       if (e.key === "Enter") {

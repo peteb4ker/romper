@@ -117,7 +117,7 @@ const BankHeader: React.FC<BankHeaderProps> = ({
                     &#x2022;
                   </span>
                   <span
-                    className="text-xs text-text-secondary tracking-wide truncate cursor-pointer hover:text-text-primary"
+                    className="text-xs text-text-secondary tracking-wide truncate hover:text-text-primary"
                     data-testid={`bank-name-display-${bank}`}
                     onClick={handleEditClick}
                     onKeyDown={(e) => {
@@ -178,7 +178,7 @@ const BankHeader: React.FC<BankHeaderProps> = ({
           <>
             {bankName && (
               <span
-                className="text-[15px] text-text-secondary truncate cursor-pointer hover:text-text-primary"
+                className="text-[15px] text-text-secondary truncate hover:text-text-primary"
                 data-testid={`bank-name-display-${bank}`}
                 onClick={handleEditClick}
                 onKeyDown={(e) => {

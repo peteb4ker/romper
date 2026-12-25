@@ -203,7 +203,7 @@ const LibraryCheckDialog: React.FC = () => {
                         aria-disabled={running !== null}
                         aria-label={describeScanKit(finding.kitName)}
                         className={`shrink-0 btn-secondary h-7 px-2.5 text-xs ${
-                          running === null ? "" : "opacity-60 cursor-wait"
+                          running === null ? "" : "opacity-60"
                         }`}
                         data-testid={`library-check-scan-${group.id}-${finding.kitName}`}
                         onClick={() => void scanKit(finding.kitName)}

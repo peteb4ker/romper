@@ -119,7 +119,7 @@ const KitBankNav: React.FC<KitBankNavProps> = ({
                 if (isNearest && isHovering) return "text-accent-primary";
                 if (enabled) return "text-text-secondary";
                 if (isEmptyClickable) return "text-text-tertiary/45";
-                return "text-text-tertiary/30 cursor-default";
+                return "text-text-tertiary/30";
               })()}
             `}
             disabled={!enabled && !isEmptyClickable}

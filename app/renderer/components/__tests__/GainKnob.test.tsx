@@ -156,11 +156,22 @@ describe("[UC-24] GainKnob", () => {
   });
 
   describe("disabled state", () => {
-    it("renders with default cursor when disabled", () => {
+    it("says it can't be turned when disabled", () => {
       render(<GainKnob {...defaultProps} disabled />);
 
       const slider = screen.getByRole("slider");
-      expect(slider).toHaveStyle({ cursor: "default" });
+      expect(slider).toHaveStyle({ cursor: "not-allowed" });
+    });
+
+    it("keeps the drag cursor on the whole page until the drag ends", () => {
+      render(<GainKnob onChange={vi.fn()} value={0} />);
+      const { dataset } = document.documentElement;
+
+      fireEvent.mouseDown(screen.getByRole("slider"), { clientY: 100 });
+      expect(dataset.dragging).toBe("vertical");
+
+      fireEvent.mouseUp(globalThis.window);
+      expect(dataset.dragging).toBeUndefined();
     });
 
     it("renders with ns-resize cursor when not disabled", () => {

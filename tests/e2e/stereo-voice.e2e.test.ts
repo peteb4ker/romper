@@ -17,6 +17,7 @@ import {
   type E2ETestEnvironment,
   extractE2EFixture,
 } from "../utils/e2e-fixture-extractor";
+import { misalignedVoices } from "../utils/e2e-voice-rows";
 import { encodeTestWav, sine } from "../validation/support/wav";
 
 type ApiWindow = { electronAPI: ElectronAPI } & typeof globalThis;
@@ -251,6 +252,7 @@ test.describe("Stereo voice linking", () => {
     await expect(window.locator('[data-testid="stereo-note-3"]')).toHaveText(
       "Mixed down to mono instead of playing across 2 voices",
     );
+    expect(await misalignedVoices(window)).toEqual([]);
   });
 
   test("[UC-19] Keep mono adds the stereo sample unlinked, and is remembered", async () => {
@@ -296,6 +298,8 @@ test.describe("Stereo voice linking", () => {
     await expect(window.locator('[data-testid="stereo-note-1"]')).toHaveText(
       "Mixed down to mono instead of playing across 2 voices",
     );
+    // The note doesn't push the voice's samples below the other voices'
+    expect(await misalignedVoices(window)).toEqual([]);
   });
 
   test("[UC-28] a voice next to a pair notes why it can't pair, and the pair stays (#537 rule 3)", async () => {

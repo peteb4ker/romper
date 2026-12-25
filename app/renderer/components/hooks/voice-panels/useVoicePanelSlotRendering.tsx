@@ -224,34 +224,25 @@ export function useVoicePanelSlotRendering({
               <SlotCell>
                 {renderPlayButton(playback.playing, slotNumber)}
               </SlotCell>
-              <div className="flex-1 min-w-0" role="gridcell">
+              {/* Labels share the row's one line, so a row that has one is as
+                  tall as the rows beside it */}
+              <div
+                className="flex-1 min-w-0 flex items-center gap-2"
+                role="gridcell"
+              >
                 <span
-                  className="block truncate text-xs font-mono font-medium text-text-primary"
+                  className="truncate text-xs font-mono font-medium text-text-primary"
                   title={sampleName}
                 >
                   {displayName}
                 </span>
                 {monoInPair && (
                   <span
-                    className="block truncate text-[10px] text-accent-warning"
+                    className="flex-shrink-0 text-[10px] text-accent-warning"
                     data-testid={`mono-in-pair-label-${voice}-${slotNumber}`}
                     id={monoLabelId}
                   >
                     {STEREO_LABELS.monoInPair}
-                  </span>
-                )}
-                {fileLabel && (
-                  <span
-                    className={`block truncate text-[10px] ${
-                      // Missing is skipped at write; unreadable quarantines
-                      fileStatus === "missing"
-                        ? "text-accent-warning"
-                        : "text-accent-danger"
-                    }`}
-                    data-testid={`sample-file-label-${voice}-${slotNumber}`}
-                    id={fileLabelId}
-                  >
-                    {fileLabel}
                   </span>
                 )}
               </div>
@@ -274,42 +265,59 @@ export function useVoicePanelSlotRendering({
                   {renderDeleteButton(slotNumber, sampleName)}
                 </SlotCell>
               )}
-              <SampleWaveform
-                // Unread, the gain plays at 0 dB; unreadable, nothing plays (#636)
-                gainDb={gainsUnreadable ? null : sampleData?.gain_db}
-                key={`${kitName}-${voice}-${uiSlotNumber}-${sampleName}`}
-                kitName={kitName}
-                // The sequencer's row draws it too
-                onAudio={(audio) =>
-                  slotPlayback.update(sampleKey, (slot) => ({
-                    ...slot,
-                    audio: audio ?? undefined,
-                  }))
-                }
-                onError={(err) => {
-                  if (
-                    typeof globalThis !== "undefined" &&
-                    globalThis.dispatchEvent
-                  ) {
-                    globalThis.dispatchEvent(
-                      new CustomEvent("SampleWaveformError", { detail: err }),
-                    );
+              <div className="relative">
+                <SampleWaveform
+                  // Unread, the gain plays at 0 dB; unreadable, nothing plays (#636)
+                  gainDb={gainsUnreadable ? null : sampleData?.gain_db}
+                  key={`${kitName}-${voice}-${uiSlotNumber}-${sampleName}`}
+                  kitName={kitName}
+                  // The sequencer's row draws it too
+                  onAudio={(audio) =>
+                    slotPlayback.update(sampleKey, (slot) => ({
+                      ...slot,
+                      audio: audio ?? undefined,
+                    }))
                   }
-                }}
-                onPlayingChange={(playing) =>
-                  onWaveformPlayingChange(voice, slotNumber, playing)
-                }
-                playOptions={playback.options}
-                playsStereo={playsStereo}
-                playTrigger={playback.playTrigger}
-                registerPlayer={registerPlayer}
-                sampleSource={slotSampleSource(sampleData, sampleName)}
-                slotNumber={slotNumber}
-                stopTrigger={playback.stopTrigger}
-                voiceColor={`var(--voice-${voice})`}
-                voiceNumber={voice}
-                volume={playback.volume}
-              />
+                  onError={(err) => {
+                    if (
+                      typeof globalThis !== "undefined" &&
+                      globalThis.dispatchEvent
+                    ) {
+                      globalThis.dispatchEvent(
+                        new CustomEvent("SampleWaveformError", { detail: err }),
+                      );
+                    }
+                  }}
+                  onPlayingChange={(playing) =>
+                    onWaveformPlayingChange(voice, slotNumber, playing)
+                  }
+                  playOptions={playback.options}
+                  playsStereo={playsStereo}
+                  playTrigger={playback.playTrigger}
+                  registerPlayer={registerPlayer}
+                  sampleSource={slotSampleSource(sampleData, sampleName)}
+                  slotNumber={slotNumber}
+                  stopTrigger={playback.stopTrigger}
+                  voiceColor={`var(--voice-${voice})`}
+                  voiceNumber={voice}
+                  volume={playback.volume}
+                />
+                {/* A file that can't be loaded has no waveform to cover */}
+                {fileLabel && (
+                  <span
+                    className={`absolute inset-0 flex items-center justify-center whitespace-nowrap text-[10px] ${
+                      // Missing is skipped at write; unreadable quarantines
+                      fileStatus === "missing"
+                        ? "text-accent-warning"
+                        : "text-accent-danger"
+                    }`}
+                    data-testid={`sample-file-label-${voice}-${slotNumber}`}
+                    id={fileLabelId}
+                  >
+                    {fileLabel}
+                  </span>
+                )}
+              </div>
             </li>
           )}
         </SlotWithPlayback>

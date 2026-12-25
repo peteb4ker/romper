@@ -58,7 +58,7 @@ Each voice has up to **12 sample slots**, matching the Rample's 12-layer-per-voi
 - **Gain knob** -- Per-sample volume trim (see [Gain Control](#gain-control) below); editable kits only
 - **Delete button** -- Remove the sample from this slot; the samples below it move up. Romper asks first unless **Confirm destructive actions** is off in Preferences. Editable kits only
 - **Waveform display** -- Visual representation of the audio
-- **File not found** or **Can't be read** -- Shown under the filename when the sample's file is missing or isn't a WAV Romper can read (see [Missing and Unreadable Files](#missing-and-unreadable-files))
+- **File not found** or **Can't be read** -- Shown in place of the waveform when the sample's file is missing or isn't a WAV Romper can read (see [Missing and Unreadable Files](#missing-and-unreadable-files))
 
 Right-click a sample to show its file in Finder or Explorer, or select it and press `Shift+F10` or the context-menu key.
 
@@ -97,7 +97,7 @@ Click the link icon between two neighbouring voices to link them; the left voice
 
 How Romper handles stereo:
 
-1. **A mono voice is always fine.** It can hold any mix of stereo and mono samples. When you write to the card, its stereo samples are mixed down to mono, and the voice shows a note while that's so: **Mixed down to mono instead of playing across 2 voices**. The write summary lists it too. Previews play a sample the way the card will: on a mono voice, a stereo sample plays mixed down to mono.
+1. **A mono voice is always fine.** It can hold any mix of stereo and mono samples. When you write to the card, its stereo samples are mixed down to mono, and while that's so an amber info icon shows beside the voice's name: hover over it to read **Mixed down to mono instead of playing across 2 voices**. The write summary lists it too. Previews play a sample the way the card will: on a mono voice, a stereo sample plays mixed down to mono.
 2. **Linking automatically.** When you set up from an SD card, and when you write to the card, Romper links a voice with the next one if every sample on it is stereo, the next voice is empty and not in a pair, and you haven't chosen mono for that voice. The pair shows **Linked automatically**, and the setup or write summary says so. You choose mono for a voice by clicking **Keep mono** when you drop a sample, or by unlinking it; Romper remembers.
 3. **Your links stay.** Romper never unlinks a pair. If the next voice is already in a pair, even an empty one, the voice stays mono and its note says why, for example "Voice 1 can't pair with voice 2 because voices 2 and 3 are linked. Unlink them to pair voices 1 and 2."
 4. **A stereo pair must be clean, or the kit is quarantined.** A kit is **Quarantined** when a stereo pair holds a mono sample, when the right-hand voice of a pair has samples, or when one of its WAV files can't be read. A quarantined kit isn't written to the card, and its copy already on the card is left exactly as it is: not overwritten and not removed. The kit editor shows the **Quarantined** notice with what's wrong and how to fix it, and the write summary lists it. When you fix it, for example by unlinking the pair or replacing the sample, the next write writes the kit. A WAV that can't be read is found when Romper reads it: when you open the kit, scan it, or write it (see [Missing and Unreadable Files](#missing-and-unreadable-files)).
@@ -120,11 +120,11 @@ Romper checks a kit's sample files when you open it, so problems show before you
 
 - **File not found** -- The sample's file has been moved or deleted. The slot is labelled **File not found**, and a notice above the voices says which file and how to fix it, for example "kick.wav on voice 1 wasn't found: it was moved or deleted. Put it back, or replace or remove the sample. Until then it's skipped when you write to the card." A missing file doesn't quarantine the kit: the rest of the kit is written, and the write summary lists the skipped sample. The notice has a **Scan kit** button: after you put a file back, it checks the kit again, so the label and the notice go, and so does the kit's yellow icon in the Kit Browser. In an editable kit it only checks the files and names voices; it never adds the files in the kit's folder. Beside it, **Remove missing samples** removes the kit's samples whose files are gone, after asking, in a read-only kit too; samples on a drive that isn't connected stay. Your next write also removes them from the card. **Edit > Undo** puts them back. **Find missing files…** searches a folder you choose, and the kit folders in your library, for the missing files, and lists what it found in the notice: **Copy back** puts a copy where a file from your library was, and **Use this file** points a sample you added from elsewhere at the file found. See [Validating Your Store](kit-browser#validating-your-store) for the details; **Edit > Undo** reverses it.
 
-  ![A missing file: the notice above the voices, and File not found under the sample]({{ site.baseurl }}/images/manual/missing-file.png)
+  ![A missing file: the notice above the voices, and File not found in place of the waveform]({{ site.baseurl }}/images/manual/missing-file.png)
 
 - **Can't be read** -- The file is there, but it isn't a WAV Romper can read (it may be damaged, or in an unusual format). The slot is labelled **Can't be read**, the kit is **Quarantined**, and the quarantine notice says how to fix it, for example "Romper can't read kick.wav. Replace it with a WAV Romper can read, or remove it." The kit isn't written until you do.
 
-  ![A file Romper can't read: the quarantine notice, and Can't be read under the sample]({{ site.baseurl }}/images/manual/unreadable-file.png)
+  ![A file Romper can't read: the quarantine notice, and Can't be read in place of the waveform]({{ site.baseurl }}/images/manual/unreadable-file.png)
 
 Every time you open a kit, Romper checks that each of its files is still there, so a file deleted since you last opened the kit shows as **File not found** straight away. A file it has already read and found fine isn't read again. Writing to the card checks every file too, and records what it finds, so a kit whose file can't be read shows as quarantined in the Kit Browser as soon as the write finishes.
 

@@ -1,4 +1,9 @@
-import { CheckIcon, PencilSimpleIcon, XIcon } from "@phosphor-icons/react";
+import {
+  CheckIcon,
+  InfoIcon,
+  PencilSimpleIcon,
+  XIcon,
+} from "@phosphor-icons/react";
 import { toCapitalCase } from "@romper/shared/kitUtilsShared";
 import { STEREO_LABELS } from "@romper/shared/stereoLinkRules";
 import React from "react";
@@ -52,7 +57,9 @@ export function useVoicePanelUI({
   const renderVoiceName = React.useCallback(
     (dataTestIdVoiceName?: string) => (
       <div className="mb-1">
-        <div className="font-semibold text-text-primary pl-1 flex items-center gap-2">
+        {/* One line of a fixed height in every voice, so the sample rows
+            below stay level across the voices and with the slot numbers */}
+        <div className="h-6 font-semibold text-text-primary pl-1 flex items-center gap-2">
           <span>
             {isLinkedPrimary && linkedWith ? `${voice}+${linkedWith}` : voice}
           </span>
@@ -60,7 +67,7 @@ export function useVoicePanelUI({
             <>
               <input
                 aria-label={`Name of voice ${voice}`}
-                className="ml-1 px-2 py-0.5 rounded border border-accent-primary text-sm font-semibold bg-surface-2 text-text-primary w-32"
+                className="ml-1 h-6 px-2 rounded border border-accent-primary text-sm font-semibold bg-surface-2 text-text-primary w-32"
                 onChange={(e) =>
                   voiceNameEditorHook.setEditValue(e.target.value)
                 }
@@ -106,6 +113,18 @@ export function useVoicePanelUI({
               )}
             </>
           )}
+          {/* While a mono voice's stereo samples are mixed down, its note says
+              so (#537 rule 1), or why it can't pair (rule 3) */}
+          {stereoNote && (
+            <span
+              className="flex-shrink-0 text-accent-warning"
+              data-testid={`stereo-note-${voice}`}
+              title={stereoNote}
+            >
+              <InfoIcon aria-hidden="true" size={16} />
+              <span className="sr-only">{stereoNote}</span>
+            </span>
+          )}
           {/* Stereo badge: always shown; it unlinks only in an editable kit,
             since linking is an edit (RE-71) */}
           {isLinkedPrimary && <span className="flex-1" />}
@@ -141,16 +160,6 @@ export function useVoicePanelUI({
             </span>
           )}
         </div>
-        {/* While a mono voice's stereo samples are mixed down, its note says
-          so (#537 rule 1), or why it can't pair (rule 3) */}
-        {stereoNote && (
-          <p
-            className="pl-1 text-xs font-normal text-accent-warning"
-            data-testid={`stereo-note-${voice}`}
-          >
-            {stereoNote}
-          </p>
-        )}
       </div>
     ),
     [

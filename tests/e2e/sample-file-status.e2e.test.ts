@@ -14,6 +14,7 @@ import {
 import { appEnv } from "../utils/e2e-app-env";
 import { expect, test } from "../utils/e2e-error-guard";
 import { type E2ETestEnvironment } from "../utils/e2e-fixture-extractor";
+import { misalignedVoices } from "../utils/e2e-voice-rows";
 
 const QUARANTINE_LABEL =
   "Quarantined: this kit won't be written to the card until it's fixed";
@@ -93,6 +94,8 @@ test.describe("[UC-13] [Q-04] Missing and unreadable sample files (#537)", () =>
     await expect(
       window.locator('[data-testid="kit-quarantine-notice"]'),
     ).toHaveCount(0);
+    // The label doesn't make the row taller than its slot
+    expect(await misalignedVoices(window)).toEqual([]);
   });
 
   test("[UC-05] Scan kit in the missing-files notice finds the file once it's put back (#821)", async () => {

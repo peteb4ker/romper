@@ -30,6 +30,8 @@ const projectRoot = path.join(__dirname, "../..");
  * @property {string[] | null} fixes
  * @property {string | null} highlights
  * @property {string[] | null} known_issues
+ * @property {string | null} notes hand-written notes, shown instead of the
+ *   fixed issues, commit lists and known issues
  * @property {string[] | null} other
  * @property {string[] | null} performance
  * @property {string} platform
@@ -39,6 +41,7 @@ const projectRoot = path.join(__dirname, "../..");
  * @typedef {object} CustomReleaseData Hand-written parts of the notes
  * @property {string | null} [highlights]
  * @property {string[] | null} [knownIssues]
+ * @property {string | null} [notes]
  *
  * @typedef {object} ReleaseDataOptions
  * @property {(previousTag: string | null) => FixedIssueGroup[] | null} [getFixedIssues]
@@ -62,6 +65,24 @@ function loadTemplate(templateName) {
 
   const templateContent = fs.readFileSync(templatePath, "utf8");
   return Handlebars.compile(templateContent);
+}
+
+/**
+ * The hand-written notes for a version, from docs/release-notes/<version>.md,
+ * or null when there are none. A release candidate uses the notes of the
+ * version it leads to.
+ * @param {string} version
+ * @param {string} [notesDir]
+ * @returns {string | null}
+ */
+function readWrittenNotes(
+  version,
+  notesDir = path.join(projectRoot, "docs", "release-notes"),
+) {
+  const [finalVersion] = version.split("-");
+  const notesPath = path.join(notesDir, `${finalVersion}.md`);
+  if (!fs.existsSync(notesPath)) return null;
+  return fs.readFileSync(notesPath, "utf8").trim() || null;
 }
 
 /**
@@ -111,7 +132,11 @@ function generateReleaseData(
   { getFixedIssues = getFixedIssuesSinceTag } = {},
 ) {
   const commitData = parseCommitsSinceLastTag();
-  const fixedIssues = getFixedIssues(commitData.previousTag);
+  const notes =
+    customData.notes === undefined
+      ? readWrittenNotes(version)
+      : customData.notes;
+  const fixedIssues = notes ? null : getFixedIssues(commitData.previousTag);
   const date = new Date().toISOString().split("T")[0]; // YYYY-MM-DD format
 
   // Prepare template data
@@ -169,6 +194,9 @@ function generateReleaseData(
 
     // Additional custom data
     ...customData,
+
+    // Hand-written notes for this version, if there are any
+    notes,
   };
 
   return data;
@@ -200,4 +228,9 @@ function generateReleaseNotes(version, customData = {}, options = {}) {
   }
 }
 
-export { generateReleaseData, generateReleaseNotes, renderReleaseNotes };
+export {
+  generateReleaseData,
+  generateReleaseNotes,
+  readWrittenNotes,
+  renderReleaseNotes,
+};

@@ -16,7 +16,10 @@ condensed checklist for these steps.
    environment variables (`APPLE_ID`, `WINDOWS_CERTIFICATE_FILE`) that the
    release workflow doesn't use, so treat those warnings as noise; signing
    is checked by the workflow's preflight.
-2. **Bump the version through a PR.** Direct pushes to `main` are blocked.
+2. **Write the notes** in `docs/release-notes/X.Y.Z.md`, for the people who
+   use Romper: what they'll notice, in plain words. Preview the result with
+   `node scripts/generate-github-release-notes.js vX.Y.Z`.
+3. **Bump the version through a PR.** Direct pushes to `main` are blocked.
 
    ```bash
    npm version 1.4.0 --no-git-tag-version   # package.json + package-lock.json
@@ -24,7 +27,7 @@ condensed checklist for these steps.
    # push, open a PR, merge it
    ```
 
-3. **Tag the merged commit:**
+4. **Tag the merged commit:**
 
    ```bash
    git fetch origin main
@@ -32,7 +35,7 @@ condensed checklist for these steps.
    git push origin v1.4.0
    ```
 
-4. **Watch the workflow** at https://github.com/peteb4ker/romper/actions.
+5. **Watch the workflow** at https://github.com/peteb4ker/romper/actions.
    Nothing is built until the first two steps pass:
    1. Preflight. The tag must be on `main` and match `package.json`'s
       version. Signing must be configured, and Apple must accept the App
@@ -65,7 +68,11 @@ condensed checklist for these steps.
       the packaging allowlist leaves out (#464).
    4. GitHub Release with notes from
       `scripts/generate-github-release-notes.js`, which renders
-      `docs/templates/RELEASE_NOTES_TEMPLATE.md`. The notes open with
+      `docs/templates/RELEASE_NOTES_TEMPLATE.md`. If
+      `docs/release-notes/X.Y.Z.md` exists, the notes are that file followed
+      by the downloads and installation steps, and the generated lists below
+      are left out; a release candidate uses the file of the version it leads
+      to. Without it, the notes open with
       **Fixed in this release**: the issues closed as completed since the
       previous tag (of any kind, so an RC counts), grouped under their use
       case or quality label and skipping `ops`, `duplicate` and
@@ -84,7 +91,7 @@ condensed checklist for these steps.
       latest release's summary. The Pages build fails if that summary is
       missing or has no results. To republish it by hand:
       `gh workflow run pages.yml --ref main`.
-5. **Verify** the release page: all six artifacts and `testing-summary.json`
+6. **Verify** the release page: all six artifacts and `testing-summary.json`
    are attached, and **Latest** points where you expect. Check the testing
    page shows the new version.
 

@@ -300,9 +300,9 @@ describe("release notes template", () => {
       ),
     });
 
-    const fixed = notes.indexOf("## ✅ Fixed in this release");
+    const fixed = notes.indexOf("## Fixed in this release");
     expect(fixed).toBeGreaterThan(-1);
-    expect(fixed).toBeLessThan(notes.indexOf("## ✨ New Features"));
+    expect(fixed).toBeLessThan(notes.indexOf("## New Features"));
     expect(notes).toContain(
       "### Browse kits by bank\n\n- [Arrow keys don't work in the kit grid](https://github.com/peteb4ker/romper/issues/435)\n",
     );
@@ -316,7 +316,7 @@ describe("release notes template", () => {
     const notes = renderReleaseNotes({ ...BASE, fixed_issues: null });
 
     expect(notes).not.toContain("Fixed in this release");
-    expect(notes).toContain("## ✨ New Features");
+    expect(notes).toContain("## New Features");
   });
 });
 

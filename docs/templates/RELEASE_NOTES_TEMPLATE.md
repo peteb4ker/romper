@@ -2,14 +2,17 @@
 
 **Release Date**: {{date}}
 
+{{#if notes}}
+{{{notes}}}
+{{else}}
 {{#if highlights}}
-## 🎉 Highlights
+## Highlights
 
 {{highlights}}
 {{/if}}
 
 {{#if fixed_issues}}
-## ✅ Fixed in this release
+## Fixed in this release
 
 Each item below is a problem you may have run into in an earlier version, described the way you'd have noticed it. This release fixes all of them.
 {{#each fixed_issues}}
@@ -23,7 +26,7 @@ Each item below is a problem you may have run into in an earlier version, descri
 {{/if}}
 
 {{#if breaking}}
-## 🚨 Breaking Changes
+## Breaking Changes
 
 {{#each breaking}}
 - {{this}}
@@ -31,7 +34,7 @@ Each item below is a problem you may have run into in an earlier version, descri
 {{/if}}
 
 {{#if features}}
-## ✨ New Features
+## New Features
 
 {{#each features}}
 - {{this}}
@@ -39,7 +42,7 @@ Each item below is a problem you may have run into in an earlier version, descri
 {{/if}}
 
 {{#if fixes}}
-## 🐛 Bug Fixes
+## Bug Fixes
 
 {{#each fixes}}
 - {{this}}
@@ -47,7 +50,7 @@ Each item below is a problem you may have run into in an earlier version, descri
 {{/if}}
 
 {{#if performance}}
-## ⚡ Performance Improvements
+## Performance Improvements
 
 {{#each performance}}
 - {{this}}
@@ -55,7 +58,7 @@ Each item below is a problem you may have run into in an earlier version, descri
 {{/if}}
 
 {{#if other}}
-## 🔧 Other Changes
+## Other Changes
 
 {{#each other}}
 - {{this}}
@@ -63,19 +66,20 @@ Each item below is a problem you may have run into in an earlier version, descri
 {{/if}}
 
 {{#if commitCount}}
-## 📊 Release Summary
+## Release Summary
 
 - **Commits**: {{commitCount}} changes since {{previous_version}}
 {{#if contributors}}
 - **Contributors**: {{contributors.length}} developers
 {{/if}}
 {{else}}
-## 📊 Release Summary
+## Release Summary
 
 This is a maintenance release with minor updates.
 {{/if}}
+{{/if}}
 
-## 📥 Downloads
+## Downloads
 
 ### Windows
 - **Installer**: `Romper-{{version}}.Setup.exe` - Recommended for most users
@@ -89,7 +93,7 @@ This is a maintenance release with minor updates.
 - **RPM**: `romper-{{version}}-1.x86_64.rpm` - For Fedora/RHEL
 - **ZIP**: `Romper-linux-x64-{{version}}.zip` - Universal package
 
-## 💾 Installation
+## Installation
 
 ### Windows
 1. Download the `.exe` installer
@@ -112,14 +116,15 @@ sudo dpkg -i romper_{{version}}_amd64.deb
 sudo rpm -i romper-{{version}}-1.x86_64.rpm
 ```
 
-## 📋 System Requirements
+## System Requirements
 
 - **Operating System**: Windows 10+, macOS 13 (Ventura)+, or Linux (Ubuntu 20.04+)
 - **Memory**: 4GB RAM minimum (8GB recommended)
 - **Storage**: 500MB available space
 - **Display**: 1280x720 minimum resolution
 
-## 🔧 Known Issues
+{{#unless notes}}
+## Known Issues
 
 {{#if known_issues}}
 {{#each known_issues}}
@@ -128,18 +133,20 @@ sudo rpm -i romper-{{version}}-1.x86_64.rpm
 {{else}}
 No known issues in this release.
 {{/if}}
+{{/unless}}
 
-## 📚 Documentation
+## Documentation
 
 - [Getting Started](https://peteb4ker.github.io/romper/manual/getting-started/)
 - [User Manual](https://peteb4ker.github.io/romper/manual/)
 - [Troubleshooting](https://github.com/peteb4ker/romper/blob/main/docs/troubleshooting.md)
 
-## 🤝 Support
+## Support
 
 - **Issues**: [GitHub Issues](https://github.com/peteb4ker/romper/issues)
 
-## 🙏 Acknowledgments
+{{#unless notes}}
+## Acknowledgments
 
 Thank you to all contributors who helped make this release possible!
 
@@ -149,6 +156,7 @@ Thank you to all contributors who helped make this release possible!
 - @{{this}}
 {{/each}}
 {{/if}}
+{{/unless}}
 
 ---
 

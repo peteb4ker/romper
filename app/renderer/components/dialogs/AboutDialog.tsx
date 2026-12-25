@@ -25,7 +25,7 @@ const AboutDialog: React.FC<AboutDialogProps> = ({ isOpen, onClose }) => {
   return (
     <ModalDialog
       aria-labelledby="about-title"
-      className="relative rounded-lg shadow-[0_8px_40px_rgba(0,0,0,0.6)] border border-white/10 w-full max-w-lg overflow-hidden bg-black"
+      className="relative rounded-lg shadow-[0_8px_40px_rgba(0,0,0,0.6)] border border-white/10 w-full max-w-lg max-h-[calc(100vh-1rem)] overflow-y-auto bg-black"
       closeOnBackdropClick
       data-testid="about-dialog"
       onClose={onClose}

@@ -297,7 +297,7 @@ describe("[UC-37] AboutDialog", () => {
         "rounded-lg",
         "w-full",
         "max-w-lg",
-        "overflow-hidden",
+        "overflow-y-auto",
         "bg-black",
       );
     });

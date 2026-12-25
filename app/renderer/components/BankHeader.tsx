@@ -154,12 +154,12 @@ const BankHeader: React.FC<BankHeaderProps> = ({
   // Grid variant
   return (
     <div
-      className="col-span-full mt-5 first:mt-1"
+      className="group/bank col-span-full"
       id={`bank-${bank}`}
       ref={headerRef}
     >
-      <div className="flex items-center gap-3 px-3 py-2 border-b border-border-subtle">
-        <span className="font-mono font-black text-xl text-accent-primary leading-none">
+      <div className="flex items-center gap-2 h-9 px-0.5">
+        <span className="text-[15px] font-semibold text-text-primary w-4">
           {bank}
         </span>
         {isEditing ? (
@@ -178,7 +178,7 @@ const BankHeader: React.FC<BankHeaderProps> = ({
           <>
             {bankName && (
               <span
-                className="text-sm text-text-secondary tracking-wide truncate cursor-pointer hover:text-text-primary"
+                className="text-[15px] text-text-secondary truncate cursor-pointer hover:text-text-primary"
                 data-testid={`bank-name-display-${bank}`}
                 onClick={handleEditClick}
                 onKeyDown={(e) => {
@@ -195,13 +195,13 @@ const BankHeader: React.FC<BankHeaderProps> = ({
             )}
             {onBankNameChange && (
               <button
-                className="text-text-tertiary hover:text-accent-primary transition-colors shrink-0"
+                className="btn-quiet w-6 h-6 !text-text-tertiary shrink-0 opacity-0 group-hover/bank:opacity-100 focus-visible:opacity-100"
                 data-testid={`bank-name-edit-${bank}`}
                 onClick={handleEditClick}
                 title={bankName ? "Edit bank name" : "Add bank name"}
                 type="button"
               >
-                <PencilIcon size={14} weight="bold" />
+                <PencilIcon size={13} />
               </button>
             )}
           </>

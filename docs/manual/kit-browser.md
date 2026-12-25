@@ -40,17 +40,17 @@ Each kit appears as a card in the grid showing:
 - **Kit ID** -- The bank letter and slot number (e.g., `A0`, `B3`)
 - **Kit alias** -- The custom name you've given the kit, if any
 - **Voice sample counts** -- Four numbers showing how many samples are loaded in each voice, shown once the kit has at least one sample
-  - **Empty** (red) -- No samples assigned
-  - **Partial** (blue) -- Some sample slots filled
-  - **Full** (bold green) -- All 12 sample slots populated
+  - **Empty** (pale) -- No samples assigned
+  - **Partial** -- Some sample slots filled
+  - **Full** (bold) -- All 12 sample slots populated
 - **Voice names** -- Labels like "Kick", "Snare", "HiHat", set automatically from sample filenames or by you in the Kit Editor
-- **Kit type icon** -- Drum, Loop, Vocal, FX, or Synth/Bass, inferred from the voice names (a folder icon if no voice has a name)
+- **Kit type** -- Hover over the kit's name to see it: Drum, Loop, Vocal, FX, or Synth/Bass, inferred from the voice names
 - **Stereo icon** -- Appears if any voices in the kit are linked as a stereo pair
 - **Lock icon** -- Appears on read-only kits (see [Kit Status Indicators](#kit-status-indicators))
 - **Quarantine icon** (red warning octagon) -- Appears on a quarantined kit, which won't be written to the card until it's fixed; hover over it to see why (see [Kit Status Indicators](#kit-status-indicators))
-- **Amber border** -- The kit has changed since it was last written to the SD card
-- **Favorite** -- Click the favorite icon to add a kit you use often to your favorites, or remove it; or press `;` on the focused kit
-- **Duplicate** and **Delete** buttons -- See [Duplicating Kits](#duplicating-kits) and [Deleting Kits](#deleting-kits)
+- **Orange dot** -- The kit has changed since it was last written to the SD card
+- **Favorite** -- Point at a card and click the favorite icon to add a kit you use often to your favorites, or remove it; or press `;` on the focused kit
+- **Duplicate** and **Delete** buttons -- Appear when you point at a card or reach it with the keyboard. See [Duplicating Kits](#duplicating-kits) and [Deleting Kits](#deleting-kits)
 
 Click any kit card to open it in the [Kit Editor](kit-editor) view.
 
@@ -101,12 +101,12 @@ Click the **Favorites** toggle (favorite icon with count) to show only your favo
 
 ### Modified Filter
 
-Click the **Modified** toggle to show only kits the next write will change on your SD card (the cards with an amber border). Adding, removing or moving samples, changing a sample's gain, and linking or unlinking a stereo pair mark a kit as modified. Renaming or clearing a bank's name marks every kit in that bank, since the name is written to the card beside them. A new or duplicated kit starts marked. Writing to the card clears the mark on every kit, except a kit with a sample the write skipped.
+Click the **Modified** toggle to show only kits the next write will change on your SD card (the cards with an orange dot). Adding, removing or moving samples, changing a sample's gain, and linking or unlinking a stereo pair mark a kit as modified. Renaming or clearing a bank's name marks every kit in that bank, since the name is written to the card beside them. A new or duplicated kit starts marked. Writing to the card clears the mark on every kit, except a kit with a sample the write skipped.
 
 ## Kit Status Indicators
 
 - **Read-only** (lock icon) -- Kits imported during setup open read-only, so they can't be changed by accident. To edit one, open it in the Kit Editor and turn on the switch in the header; it reads **Editable** when on and **Locked** when off. Kits you create or duplicate start editable.
-- **Modified** (amber border) -- The kit has changed since it was last written to the SD card. The Kit Editor header shows **Modified** for these kits too.
+- **Modified** (orange dot) -- The kit has changed since it was last written to the SD card. The Kit Editor header shows **Modified** for these kits too.
 - **Quarantined** (red warning octagon) -- The kit breaks a stereo pair, or holds a WAV file Romper can't read, so it isn't written to the card and its copy on the card is left as it is. The icon's tooltip reads "Quarantined: this kit won't be written to the card until it's fixed". Open the kit to see what's wrong and how to fix it; the Kit Editor header shows **Quarantined** too. Romper finds a file it can't read when it opens the kit, scans it, or writes to the card, and the icon shows from then on. See [Stereo and Mono Handling]({{ site.baseurl }}/manual/kit-editor#stereo-and-mono-handling) and [Missing and Unreadable Files]({{ site.baseurl }}/manual/kit-editor#missing-and-unreadable-files).
 
   ![Kit card of a quarantined kit, with the red warning octagon beside its ID]({{ site.baseurl }}/images/manual/kit-card-quarantined.png)

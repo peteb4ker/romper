@@ -133,13 +133,13 @@ const LibraryCheckDialog: React.FC = () => {
   return (
     <ModalDialog
       aria-labelledby="library-check-title"
-      className="bg-surface-2 border border-border-subtle w-full max-w-2xl max-h-[80vh] overflow-y-auto rounded-lg shadow-[0_8px_40px_rgba(0,0,0,0.4)] p-6"
+      className="dialog-frame w-full max-w-2xl max-h-[80vh] overflow-y-auto p-5"
       data-testid="library-check-dialog"
       onClose={storeCheckStore.closeDialog}
     >
       <div className="flex justify-between items-center mb-4">
         <h2
-          className="text-xl font-bold flex items-center gap-2 focus:outline-none"
+          className="text-[15px] font-semibold flex items-center gap-2 focus:outline-none"
           id="library-check-title"
           ref={titleRef}
           tabIndex={-1}
@@ -147,17 +147,17 @@ const LibraryCheckDialog: React.FC = () => {
           <FileXIcon
             aria-hidden="true"
             className="text-accent-warning"
-            size={24}
+            size={18}
             weight="fill"
           />
           {LIBRARY_CHECK_TITLE}
         </h2>
         <button
           aria-label="Close"
-          className="text-text-tertiary hover:text-text-primary"
+          className="btn-quiet w-7 h-7 -mr-1.5"
           onClick={storeCheckStore.closeDialog}
         >
-          <XIcon size={24} />
+          <XIcon size={16} />
         </button>
       </div>
 
@@ -168,10 +168,13 @@ const LibraryCheckDialog: React.FC = () => {
           data-testid={`library-check-group-${group.id}`}
           key={group.id}
         >
-          <h3 className="font-bold mb-2" id={`library-check-${group.id}`}>
+          <h3
+            className="text-[13px] font-medium text-text-secondary mb-2"
+            id={`library-check-${group.id}`}
+          >
             {group.heading}
           </h3>
-          <ul className="border border-border-default rounded">
+          <ul className="border border-border-subtle rounded-lg">
             {group.kits.map((finding) => {
               const canFind = group.id === "missing" && finding.missing > 0;
               const entry = (
@@ -179,16 +182,16 @@ const LibraryCheckDialog: React.FC = () => {
                 results: React.ReactNode = null,
               ) => (
                 <li
-                  className="p-3 border-b border-border-default last:border-b-0"
+                  className="px-3 py-2.5 border-b border-border-subtle last:border-b-0"
                   data-testid={`library-check-${group.id}-${finding.kitName}`}
                   key={finding.kitName}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <div className="font-mono font-bold">
+                      <div className="text-[13px] font-medium">
                         {finding.kitName}
                       </div>
-                      <ul className="text-sm text-accent-warning">
+                      <ul className="text-[13px] text-accent-warning">
                         {group.lines(finding).map((line) => (
                           <li key={line}>{line}</li>
                         ))}
@@ -199,20 +202,14 @@ const LibraryCheckDialog: React.FC = () => {
                         aria-busy={scanning === finding.kitName}
                         aria-disabled={running !== null}
                         aria-label={describeScanKit(finding.kitName)}
-                        className={`shrink-0 px-2 py-1 text-xs bg-accent-primary text-text-inverse rounded font-semibold flex items-center transition duration-150 ${
-                          running === null
-                            ? "hover:bg-accent-primary/80"
-                            : "opacity-60 cursor-wait"
+                        className={`shrink-0 btn-secondary h-7 px-2.5 text-xs ${
+                          running === null ? "" : "opacity-60 cursor-wait"
                         }`}
                         data-testid={`library-check-scan-${group.id}-${finding.kitName}`}
                         onClick={() => void scanKit(finding.kitName)}
                         type="button"
                       >
-                        <ArrowsClockwiseIcon
-                          aria-hidden="true"
-                          className="inline-block mr-1"
-                          size={14}
-                        />
+                        <ArrowsClockwiseIcon aria-hidden="true" size={14} />
                         {SCAN_KIT_LABEL}
                       </button>
                       {canFind && (

@@ -259,8 +259,8 @@ See [Navigating Banks](../manual/kit-browser.md#navigating-banks) and
 ### UC-08 Read kit card details
 
 Each kit card shows the kit ID and alias, sample counts per voice, voice
-names, a kit type icon, a stereo icon, a favourite star, a lock icon on
-read-only kits and an amber border on kits changed since the last write.
+names, a kit type tooltip, a stereo icon, a favourite star, a lock icon on
+read-only kits and an orange dot on kits changed since the last write.
 See [Kit Cards](../manual/kit-browser.md#kit-cards). The kit editor's
 "On the Rample" section shows what the device saved for the kit, read-only
 (#800; see [On the Rample](../manual/kit-editor.md#on-the-rample)).
@@ -268,7 +268,7 @@ See [Kit Cards](../manual/kit-browser.md#kit-cards). The kit editor's
 **Concepts:** [Kit](domain-model.md#kit), [Voice](domain-model.md#voice), [Sample](domain-model.md#sample).
 
 - **Renderer:** `app/renderer/components/KitGridCard.tsx`, `app/renderer/components/KitGridItem.tsx`, `app/renderer/components/KitVoiceStrip.tsx`,
-  `app/renderer/components/shared/KitIconRenderer.tsx`, `app/renderer/components/shared/kitItemUtils.ts`;
+  `app/renderer/components/shared/kitItemUtils.ts`;
   `app/renderer/components/hooks/kit-management/useKitItem.ts`;
   `app/renderer/components/rample-save/RampleSavePanel.tsx` (On the Rample).
 - **Main:** `electron/main/rample/rampleKitSaveView.ts` (`readKitRampleSave`).
@@ -319,7 +319,7 @@ The Modified filter shows the kits the next write will change on the card
 **Concepts:** [Kit](domain-model.md#kit), [The card and a write](domain-model.md#the-card-and-a-write).
 
 - **Renderer:** `app/renderer/components/hooks/kit-management/useKitFilters.ts` (`handleToggleModifiedFilter`);
-  `app/renderer/components/KitGridItem.tsx` (amber border).
+  `app/renderer/components/KitGridItem.tsx` (orange dot).
 - **Main:** `electron/main/db/operations/kitSyncOperations.ts` (`flagKitModified`,
   `flagBankKitsModified`, `markAllKitsAsSyncedExcept`); each writer sets it
   once, in its transaction:

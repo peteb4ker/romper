@@ -14,7 +14,7 @@ const buttonStyle: React.CSSProperties = {
   display: "flex",
   justifyContent: "center",
   minHeight: 24,
-  minWidth: 24,
+  minWidth: 20,
 };
 
 /**
@@ -42,7 +42,7 @@ const SampleDeleteButton: React.FC<SampleDeleteButtonProps> = ({
     <>
       <button
         aria-label="Delete sample"
-        className="p-1 rounded hover:bg-accent-danger/15 text-xs text-accent-danger ml-2"
+        className="rounded text-text-tertiary hover:text-accent-danger hover:bg-surface-4 transition-colors"
         onClick={(e) => {
           e.stopPropagation();
           if (confirmFirst) {
@@ -55,7 +55,7 @@ const SampleDeleteButton: React.FC<SampleDeleteButtonProps> = ({
         style={buttonStyle}
         title="Delete sample"
       >
-        <TrashIcon size={14} />
+        <TrashIcon size={13} />
       </button>
       <ActionPopover
         anchorRef={anchorRef}
@@ -81,7 +81,7 @@ const SampleDeleteButton: React.FC<SampleDeleteButtonProps> = ({
           </p>
           <div className="flex gap-2">
             <button
-              className="px-2 py-1 text-xs text-white rounded font-semibold inline-flex items-center gap-1 bg-accent-danger hover:bg-accent-danger/80"
+              className="btn-danger h-7 px-2.5 text-xs"
               data-testid="confirm-delete-sample-button"
               onClick={() => {
                 close();
@@ -92,7 +92,7 @@ const SampleDeleteButton: React.FC<SampleDeleteButtonProps> = ({
               Delete
             </button>
             <button
-              className="px-2 py-1 text-xs bg-surface-4 text-text-secondary rounded hover:bg-surface-3 font-semibold"
+              className="btn-quiet h-7 px-2.5 text-xs"
               onClick={close}
               ref={cancelRef}
             >

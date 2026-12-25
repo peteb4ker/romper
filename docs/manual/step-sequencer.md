@@ -11,7 +11,7 @@ next_page:
 
 The step sequencer lets you audition all four voices together in a rhythmic pattern. Rather than clicking individual play buttons, you can program a looping 16-step sequence that plays your kit's samples in context -- hear how a kick, snare, hi-hat, and clap work together before syncing to the Rample.
 
-Toggle the sequencer with the **Show/Hide Sequencer** button at the bottom of the kit view, or press `S`.
+Open the sequencer with the bar at the bottom of the kit view, and hide it with the small arrow at its top right. `S` does both.
 
 ![Step sequencer]({{ site.baseurl }}/images/manual/step-sequencer.png)
 
@@ -24,7 +24,7 @@ The sequencer is a **4-row, 16-step grid** representing one bar of 16th notes:
 - Active steps light up in the voice's color
 - Off steps alternate shade every 4 steps (one beat), like the step groups on a TR-808, and the ruler above the grid numbers the steps with each beat's first step in bold
 - The pads grow with the window
-- Press `?`, or click the **⌨ ?** button above the grid, for every sequencer shortcut
+- Press `?`, or click the keyboard button above the grid, for every sequencer shortcut
 
 During playback the current step's whole column lights up, a light runs along the ruler, and each step flashes as it plays.
 
@@ -51,7 +51,7 @@ To keep the sample, click the row's number and choose **Make it the first sample
 
 Above the grid:
 
-- **Play/Stop button** -- Start or stop playback (or press `Space`). The button glows orange while playing. Stopping silences every voice at once, including long samples that are still ringing
+- **Play/Stop button** -- Start or stop playback (or press `Space`). The button turns orange while playing. Stopping silences every voice at once, including long samples that are still ringing
 - **BPM control** -- Set the tempo (30--180 BPM). Drag the number up or down, scroll over it, or click it to type a value or use the up/down arrow keys. Hold Shift with scroll or the arrow keys to change it by 10
 - **Swing** -- How late the even steps (2, 4, 6 and so on) play, from 50 (straight) to 75. Change it the same ways as the BPM. Around 54 to 58 is a light shuffle, and 66 is close to triplets. The pads that play late move to the right with it. A beat with hits only on odd steps sounds the same at any swing, and a message says so when you turn it up. It's saved with the kit
 - **Beat** -- [Starter beats, clear, and keeping a beat](#starter-beats) from kit to kit
@@ -86,7 +86,7 @@ B starts as a copy of A, the first time you show it or choose an order that uses
 
 A step can be **soft**, **normal** or **hard**. New steps are normal. To change one, `Shift`+click it, press `A` on the focused step, or right-click it (or press `C`) and choose under **Strength**.
 
-A soft step is a pale pad with an outline, a normal one is full color, and a hard one has a bright bar along the top and a glow. Hard steps play at the voice's level; normal and soft ones play quieter. To make the strength pick a different sample as well, set the voice's sample mode to **Vel**.
+A soft step is a pale pad, a normal one is full color, and a hard one has a bright bar along the top. Hard steps play at the voice's level; normal and soft ones play quieter. To make the strength pick a different sample as well, set the voice's sample mode to **Vel**.
 
 Beats made before strength was added show as normal steps, so they play a little quieter than they used to.
 

@@ -228,8 +228,8 @@ describe("[UC-24] GainKnob", () => {
       render(<GainKnob {...defaultProps} />);
 
       const slider = screen.getByRole("slider");
-      expect(slider).toHaveAttribute("width", "20");
-      expect(slider).toHaveAttribute("height", "20");
+      expect(slider).toHaveAttribute("width", "18");
+      expect(slider).toHaveAttribute("height", "18");
     });
 
     it("renders SVG with correct viewBox", () => {

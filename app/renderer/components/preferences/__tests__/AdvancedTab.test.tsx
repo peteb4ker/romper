@@ -262,15 +262,7 @@ describe("AdvancedTab", () => {
       const changeButton = changeButtons[0];
 
       // Check initial styling
-      expect(changeButton).toHaveClass(
-        "px-3",
-        "py-2",
-        "bg-accent-primary",
-        "text-white",
-        "rounded",
-        "hover:bg-accent-primary/80",
-        "transition-colors",
-      );
+      expect(changeButton).toHaveClass("btn-secondary");
 
       // Check that it contains the folder icon and text
       expect(changeButton).toHaveTextContent("Change...");
@@ -299,34 +291,6 @@ describe("AdvancedTab", () => {
   });
 
   describe("Component styling and layout", () => {
-    it("applies correct CSS classes for layout and theming", () => {
-      const { container } = render(
-        <AdvancedTab
-          localStorePath="/test/path"
-          localStoreStatus={validStatus}
-          onChangeLocalStore={mockOnChangeLocalStore}
-        />,
-      );
-
-      // Check root container styling
-      const rootDiv = container.firstChild as HTMLElement;
-      expect(rootDiv).toHaveClass("space-y-6");
-
-      // Check path display styling
-      const pathDisplays = screen.getAllByText("/test/path");
-      const pathDisplay = pathDisplays[0];
-      expect(pathDisplay).toHaveClass(
-        "flex-1",
-        "p-2",
-        "bg-surface-2",
-        "rounded",
-        "border",
-        "border-border-default",
-        "font-mono",
-        "text-sm",
-      );
-    });
-
     it("has proper spacing and responsive design classes", () => {
       render(
         <AdvancedTab

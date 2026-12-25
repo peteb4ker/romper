@@ -13,12 +13,12 @@ interface KitVoiceStripProps {
 
 const getVoiceCountStyle = (count: number) => {
   if (count === 0) {
-    return { text: "text-accent-danger", weight: "" };
+    return { text: "text-text-tertiary", weight: "" };
   }
   if (count === 12) {
-    return { text: "text-accent-success", weight: "font-bold" };
+    return { text: "text-text-primary", weight: "font-semibold" };
   }
-  return { text: "text-accent-primary", weight: "" };
+  return { text: "text-text-secondary", weight: "" };
 };
 
 /**
@@ -37,8 +37,7 @@ export const KitVoiceStrip: React.FC<KitVoiceStripProps> = ({
 
   return (
     <>
-      <div className="border-t border-border-subtle mt-1.5 mb-1" />
-      <div className="flex items-start gap-1 w-full">
+      <div className="flex items-start gap-2 w-full">
         {sampleCounts.map((count, idx) => {
           const voiceNumber = idx + 1;
           const voiceName = voiceNames?.[voiceNumber];
@@ -54,7 +53,7 @@ export const KitVoiceStrip: React.FC<KitVoiceStripProps> = ({
             (hasVoiceMatches ? `Voice ${voiceNumber}` : " ");
           const countCell = hasVoiceMatches ? null : (
             <span
-              className={`text-[13px] font-mono ${countStyle.text} ${countStyle.weight}`}
+              className={`text-[13px] leading-[18px] tabular-nums ${countStyle.text} ${countStyle.weight}`}
             >
               {count}
             </span>
@@ -62,10 +61,10 @@ export const KitVoiceStrip: React.FC<KitVoiceStripProps> = ({
 
           return (
             <div
-              className={`w-1/4 flex flex-col items-center ${
+              className={`w-1/4 min-w-0 flex flex-col items-start ${
                 hasVoiceMatches && !hasMatches
                   ? "opacity-30 justify-center"
-                  : "gap-0.5"
+                  : ""
               }`}
               // sampleCounts is a fixed 4-tuple; voiceNumber
               // (= idx + 1) is the semantic voice id, not an
@@ -76,7 +75,7 @@ export const KitVoiceStrip: React.FC<KitVoiceStripProps> = ({
                 (voiceName ? ` (${voiceName})` : "")
               }
             >
-              <span className="text-[11px] text-text-secondary font-mono truncate w-full text-center">
+              <span className="text-xs leading-4 text-text-tertiary truncate w-full">
                 {displayLabel}
               </span>
               {hasMatches ? (
@@ -92,7 +91,7 @@ export const KitVoiceStrip: React.FC<KitVoiceStripProps> = ({
                     const term = kitData?.searchMatch?.searchTerm;
                     return (
                       <span
-                        className="block text-[10px] font-mono text-text-secondary truncate w-full text-center leading-tight"
+                        className="block text-xs text-text-secondary truncate w-full leading-tight"
                         key={filename}
                         title={filename}
                       >

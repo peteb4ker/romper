@@ -155,24 +155,24 @@ const ChangeLocalStoreDirectoryDialog: React.FC<
   return (
     <ModalDialog
       aria-labelledby="change-local-store-title"
-      className="bg-surface-2 border border-border-subtle w-full max-w-2xl max-h-[80vh] overflow-y-auto rounded-lg shadow-[0_8px_40px_rgba(0,0,0,0.4)] p-6"
+      className="dialog-frame w-full max-w-2xl max-h-[80vh] overflow-y-auto p-5"
       data-testid="change-local-store-dialog"
       onClose={isUpdating ? undefined : handleClose}
     >
       <div className="flex justify-between items-center mb-4">
         <h2
-          className="text-xl font-bold flex items-center gap-2"
+          className="text-[15px] font-semibold flex items-center gap-2"
           id="change-local-store-title"
         >
-          <FolderIcon className="text-accent-primary" size={24} />
+          <FolderIcon className="text-text-tertiary" size={18} />
           Change Local Store Directory
         </h2>
         <button
           aria-label="Close"
-          className="text-text-tertiary hover:text-text-primary"
+          className="btn-quiet w-7 h-7 -mr-1.5"
           onClick={handleClose}
         >
-          <XIcon size={24} />
+          <XIcon size={16} />
         </button>
       </div>
 
@@ -180,13 +180,13 @@ const ChangeLocalStoreDirectoryDialog: React.FC<
       <div className="space-y-6 mb-6">
         {/* Current Directory */}
         <div className="space-y-2">
-          <h3 className="text-lg font-semibold text-text-primary">
+          <h3 className="text-[13px] font-medium text-text-primary">
             Current Directory
           </h3>
-          <div className="p-4 rounded-lg border border-border-default bg-surface-3">
-            <p className="font-mono text-sm text-text-primary break-all">
+          <div className="px-2.5 py-1.5 rounded-md border border-border-subtle bg-surface-1">
+            <p className="font-mono text-xs leading-5 text-text-primary break-all">
               {localStorePath || (
-                <span className="text-text-tertiary italic">Not set</span>
+                <span className="text-text-tertiary">Not set</span>
               )}
             </p>
           </div>
@@ -194,7 +194,7 @@ const ChangeLocalStoreDirectoryDialog: React.FC<
 
         {/* New Directory Selection */}
         <div className="space-y-3">
-          <h3 className="text-lg font-semibold text-text-primary">
+          <h3 className="text-[13px] font-medium text-text-primary">
             Select New Directory
           </h3>
 
@@ -203,19 +203,19 @@ const ChangeLocalStoreDirectoryDialog: React.FC<
             <div className="flex-1">
               {selectedPath ? (
                 <div
-                  className={`p-3 rounded-lg border ${
+                  className={`px-2.5 py-1.5 rounded-md border ${
                     validationResult?.isValid && selectedPath !== localStorePath
                       ? "border-accent-success/50 bg-accent-success/10"
-                      : "border-border-default bg-surface-3"
+                      : "border-border-subtle bg-surface-1"
                   }`}
                 >
-                  <p className="font-mono text-sm text-text-primary break-all">
+                  <p className="font-mono text-xs leading-5 text-text-primary break-all">
                     {selectedPath}
                   </p>
                 </div>
               ) : (
-                <div className="p-3 rounded-lg border-2 border-dashed border-border-default bg-surface-3">
-                  <p className="text-sm text-text-tertiary italic text-center">
+                <div className="px-2.5 py-1.5 rounded-md border border-dashed border-border-default">
+                  <p className="text-xs leading-5 text-text-tertiary">
                     No directory selected
                   </p>
                 </div>
@@ -223,9 +223,9 @@ const ChangeLocalStoreDirectoryDialog: React.FC<
             </div>
 
             <FilePickerButton
-              className="px-4 py-3 bg-accent-primary text-white rounded-lg hover:bg-accent-primary/80 flex items-center gap-2 font-medium whitespace-nowrap"
+              className="btn-secondary h-8 px-3 text-[13px]"
               disabled={isValidating || isUpdating}
-              icon={<FolderIcon size={18} />}
+              icon={<FolderIcon size={14} />}
               isSelecting={isSelecting}
               onClick={handleSelectDirectory}
             >
@@ -240,7 +240,7 @@ const ChangeLocalStoreDirectoryDialog: React.FC<
                 className="text-accent-warning flex-shrink-0"
                 size={16}
               />
-              <p className="text-sm text-accent-warning">
+              <p className="text-[13px] text-accent-warning">
                 This is the same as your current directory. Choose a different
                 directory to make changes.
               </p>
@@ -255,7 +255,7 @@ const ChangeLocalStoreDirectoryDialog: React.FC<
                   className="text-accent-danger flex-shrink-0"
                   size={16}
                 />
-                <p className="text-sm text-accent-danger">
+                <p className="text-[13px] text-accent-danger">
                   {validationResult.error ||
                     "This directory does not contain a valid Romper database."}
                 </p>
@@ -265,9 +265,9 @@ const ChangeLocalStoreDirectoryDialog: React.FC<
       </div>
 
       {/* Action Buttons */}
-      <div className="flex justify-end gap-3 pt-6 border-t border-border-subtle">
+      <div className="flex justify-end gap-2 pt-4 border-t border-border-subtle">
         <button
-          className="px-6 py-2.5 text-text-secondary hover:text-text-primary border border-border-default rounded-lg hover:bg-surface-3 font-medium transition-colors"
+          className="btn-secondary h-8 px-3 text-[13px]"
           disabled={isUpdating}
           onClick={handleClose}
         >
@@ -275,7 +275,7 @@ const ChangeLocalStoreDirectoryDialog: React.FC<
         </button>
 
         <button
-          className="px-6 py-2.5 bg-accent-primary text-white rounded-lg hover:bg-accent-primary/80 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 font-medium transition-colors"
+          className="btn-primary h-8 px-3 text-[13px]"
           disabled={
             !selectedPath ||
             !validationResult?.isValid ||

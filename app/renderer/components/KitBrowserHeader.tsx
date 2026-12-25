@@ -98,16 +98,16 @@ function BulkScanStatus({
 const KitBrowserHeader: React.FC<KitBrowserHeaderProps> = (props) => {
   return (
     <div
-      className="sticky top-0 z-10 bg-surface-2 px-3 py-2 flex flex-col border-b border-border-subtle"
+      className="sticky top-0 z-10 bg-surface-1 px-3 h-12 justify-center flex flex-col border-b border-border-subtle"
       data-testid="kit-browser-header"
     >
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-1.5">
         {/* App Icon */}
         <LedIconGrid onClick={props.onAboutClick} />
 
         {/* Search — fills available space */}
         {props.onSearchChange && (
-          <div className="flex-1 min-w-0">
+          <div className="flex-1 min-w-0 ml-1.5 mr-1">
             <SearchInput
               actions={{
                 onChange: props.onSearchChange,
@@ -129,10 +129,8 @@ const KitBrowserHeader: React.FC<KitBrowserHeaderProps> = (props) => {
                 ? "Show all kits"
                 : "Show only favorite kits"
             }
-            className={`flex-shrink-0 px-2.5 py-1.5 text-xs rounded-md transition duration-150 font-medium flex items-center gap-1.5 border ${
-              props.showFavoritesOnly
-                ? "bg-accent-favorite text-text-inverse border-accent-favorite hover:brightness-110"
-                : "border-accent-favorite/40 bg-accent-favorite/5 text-accent-favorite hover:bg-accent-favorite/10"
+            className={`btn-quiet flex-shrink-0 px-2.5 h-8 text-[13px] ${
+              props.showFavoritesOnly ? "bg-surface-4 !text-text-primary" : ""
             }`}
             onClick={props.onToggleFavoritesFilter}
             title={
@@ -141,15 +139,19 @@ const KitBrowserHeader: React.FC<KitBrowserHeaderProps> = (props) => {
                 : "Show only favorite kits"
             }
           >
-            <BookmarkSimpleIcon size={14} weight="fill" />
+            <BookmarkSimpleIcon
+              className="text-accent-favorite"
+              size={14}
+              weight="fill"
+            />
             Favorites
             {typeof props.favoritesCount === "number" &&
               props.favoritesCount > 0 && (
                 <span
-                  className={`min-w-[18px] h-[18px] px-1 text-[10px] leading-[18px] rounded-full font-bold text-center ${
+                  className={`text-xs tabular-nums font-normal ${
                     props.showFavoritesOnly
-                      ? "bg-accent-favorite/80 text-text-inverse"
-                      : "bg-accent-favorite/20 text-accent-favorite"
+                      ? "text-text-secondary"
+                      : "text-text-tertiary"
                   }`}
                 >
                   {props.favoritesCount}
@@ -166,10 +168,8 @@ const KitBrowserHeader: React.FC<KitBrowserHeaderProps> = (props) => {
                 ? "Show all kits"
                 : "Show kits with changes not yet on the SD card"
             }
-            className={`flex-shrink-0 px-2.5 py-1.5 text-xs rounded-md transition duration-150 font-medium flex items-center gap-1.5 border ${
-              props.showModifiedOnly
-                ? "bg-accent-warning text-text-inverse border-accent-warning hover:brightness-110"
-                : "border-accent-warning/40 bg-accent-warning/5 text-accent-warning hover:bg-accent-warning/10"
+            className={`btn-quiet flex-shrink-0 px-2.5 h-8 text-[13px] ${
+              props.showModifiedOnly ? "bg-surface-4 !text-text-primary" : ""
             }`}
             onClick={props.onToggleModifiedFilter}
             title={
@@ -178,14 +178,18 @@ const KitBrowserHeader: React.FC<KitBrowserHeaderProps> = (props) => {
                 : "Show kits with changes not yet on the SD card"
             }
           >
+            <span
+              aria-hidden
+              className="w-1.5 h-1.5 mx-0.5 rounded-full bg-transport-play"
+            />
             Modified
             {typeof props.modifiedCount === "number" &&
               props.modifiedCount > 0 && (
                 <span
-                  className={`min-w-[18px] h-[18px] px-1 text-[10px] leading-[18px] rounded-full font-bold text-center ${
+                  className={`text-xs tabular-nums font-normal ${
                     props.showModifiedOnly
-                      ? "bg-accent-warning/80 text-text-inverse"
-                      : "bg-accent-warning/20 text-accent-warning"
+                      ? "text-text-secondary"
+                      : "text-text-tertiary"
                   }`}
                 >
                   {props.modifiedCount}
@@ -194,18 +198,17 @@ const KitBrowserHeader: React.FC<KitBrowserHeaderProps> = (props) => {
           </button>
         )}
 
-        {/* Divider */}
-        <div className="h-5 border-l border-border-subtle flex-shrink-0" />
+        <div className="w-1" />
 
         {/* Write to SD Card */}
         {props.onSyncToSdCard && (
           <button
-            className="flex-shrink-0 px-2.5 py-1.5 text-xs border border-border-default text-text-secondary rounded-md hover:bg-surface-3 transition-colors duration-150 font-medium flex items-center gap-1"
+            className="flex-shrink-0 px-3 h-8 text-[13px] rounded-md bg-text-primary text-text-inverse hover:opacity-85 transition-opacity duration-150 font-medium flex items-center gap-1.5"
             data-testid="sync-to-sd-card"
             onClick={props.onSyncToSdCard}
             title="Write kits to SD card"
           >
-            <DownloadSimpleIcon size={12} />
+            <DownloadSimpleIcon size={14} />
             Write
           </button>
         )}
@@ -213,7 +216,7 @@ const KitBrowserHeader: React.FC<KitBrowserHeaderProps> = (props) => {
         {/* Settings */}
         <button
           aria-label="Settings"
-          className="flex-shrink-0 p-2 rounded-md text-text-secondary hover:bg-surface-3 transition-colors duration-150"
+          className="btn-quiet flex-shrink-0 w-8 h-8"
           onClick={props.onShowSettings}
           title="Configure settings and preferences"
         >

@@ -1,4 +1,4 @@
-import { GearSixIcon, XIcon } from "@phosphor-icons/react";
+import { XIcon } from "@phosphor-icons/react";
 import React, { useEffect, useState } from "react";
 
 import { useSettings } from "../../utils/SettingsContext";
@@ -50,60 +50,57 @@ const PreferencesDialog: React.FC<PreferencesDialogProps> = ({
   return (
     <ModalDialog
       aria-labelledby="preferences-title"
-      className="bg-surface-2 rounded-lg shadow-[0_8px_40px_rgba(0,0,0,0.4)] border border-border-subtle w-full max-w-2xl max-h-[80vh] overflow-hidden"
+      className="dialog-frame w-full max-w-2xl max-h-[80vh] overflow-hidden"
       closeOnBackdropClick
       data-testid="preferences-dialog"
       onClose={onClose}
     >
       {/* Header */}
-      <div className="flex items-center justify-between p-4 border-b border-border-subtle">
-        <div className="flex items-center gap-2">
-          <GearSixIcon size={18} />
-          <h2
-            className="text-lg font-semibold text-text-primary"
-            id="preferences-title"
-          >
-            Preferences
-          </h2>
-        </div>
+      <div className="flex items-center justify-between pl-5 pr-3 h-12 border-b border-border-subtle">
+        <h2
+          className="text-[15px] font-semibold text-text-primary"
+          id="preferences-title"
+        >
+          Preferences
+        </h2>
         <button
           aria-label="Close preferences"
-          className="p-1 rounded hover:bg-surface-3 text-text-tertiary"
+          className="btn-quiet w-7 h-7"
           onClick={onClose}
         >
-          <XIcon size={18} />
+          <XIcon size={16} />
         </button>
       </div>
 
       <div className="flex h-96">
         {/* Tabs Sidebar */}
-        <div className="w-48 bg-surface-1 border-r border-border-subtle">
+        <div className="w-44 bg-surface-1 border-r border-border-subtle">
           <nav className="p-2">
             <button
-              className={`w-full text-left px-3 py-2 rounded mb-1 transition-colors ${
+              className={`w-full text-left px-2.5 py-1.5 rounded-md mb-0.5 text-[13px] transition-colors ${
                 activeTab === "samples"
-                  ? "bg-accent-primary/15 text-accent-primary"
-                  : "text-text-secondary hover:bg-surface-3"
+                  ? "bg-surface-3 text-text-primary font-medium"
+                  : "text-text-secondary hover:text-text-primary hover:bg-surface-3/60"
               }`}
               onClick={() => setActiveTab("samples")}
             >
               Sample Management
             </button>
             <button
-              className={`w-full text-left px-3 py-2 rounded mb-1 transition-colors ${
+              className={`w-full text-left px-2.5 py-1.5 rounded-md mb-0.5 text-[13px] transition-colors ${
                 activeTab === "appearance"
-                  ? "bg-accent-primary/15 text-accent-primary"
-                  : "text-text-secondary hover:bg-surface-3"
+                  ? "bg-surface-3 text-text-primary font-medium"
+                  : "text-text-secondary hover:text-text-primary hover:bg-surface-3/60"
               }`}
               onClick={() => setActiveTab("appearance")}
             >
               Appearance
             </button>
             <button
-              className={`w-full text-left px-3 py-2 rounded transition-colors ${
+              className={`w-full text-left px-2.5 py-1.5 rounded-md text-[13px] transition-colors ${
                 activeTab === "advanced"
-                  ? "bg-accent-primary/15 text-accent-primary"
-                  : "text-text-secondary hover:bg-surface-3"
+                  ? "bg-surface-3 text-text-primary font-medium"
+                  : "text-text-secondary hover:text-text-primary hover:bg-surface-3/60"
               }`}
               onClick={() => setActiveTab("advanced")}
             >
@@ -143,11 +140,8 @@ const PreferencesDialog: React.FC<PreferencesDialogProps> = ({
       </div>
 
       {/* Footer */}
-      <div className="flex justify-end p-4 border-t border-border-subtle">
-        <button
-          className="px-4 py-2 bg-accent-primary text-white rounded hover:bg-accent-primary/80 transition-colors"
-          onClick={onClose}
-        >
+      <div className="flex justify-end px-5 py-3 border-t border-border-subtle">
+        <button className="btn-primary h-8 px-3 text-[13px]" onClick={onClose}>
           Done
         </button>
       </div>

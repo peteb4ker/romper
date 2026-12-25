@@ -60,20 +60,11 @@ describe("CriticalErrorDialog", () => {
     expect(okButton).toBeEnabled();
   });
 
-  it("should have proper styling classes", () => {
+  it("styles its button as a dangerous action", () => {
     render(<CriticalErrorDialog {...defaultProps} />);
 
-    // Check for critical error styling on the dialog container
-    const dialogContainer = screen
-      .getByText("Critical Configuration Error")
-      .closest(".rounded-lg");
-    expect(dialogContainer).toHaveClass("border-2", "border-accent-danger");
-
     const okButton = screen.getByText("OK - Exit Application");
-    expect(okButton).toHaveClass(
-      "bg-accent-danger",
-      "hover:bg-accent-danger/80",
-    );
+    expect(okButton).toHaveClass("btn-danger");
   });
 
   it("should render with custom title and message", () => {

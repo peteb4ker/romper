@@ -92,7 +92,9 @@ test.describe("[Q-06] [UC-21] [UC-25] [UC-26] Sample move keys", () => {
     expect(await isModified()).toBe(false);
     // Select it, and give the row focus as Tab would: where a click lands
     // depends on the window's width, and a button there takes focus
-    await row(1, "1_kick.wav").getByText("1_kick.wav", { exact: true }).click();
+    await row(1, "1_kick.wav")
+      .getByRole("gridcell", { name: "1_kick.wav" })
+      .click();
     await selectedRow(1).focus();
     await expect(selectedRow(1)).toBeFocused();
 

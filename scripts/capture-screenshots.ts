@@ -426,8 +426,8 @@ const SCREENSHOT_TARGETS = [
         const nav = document.querySelector('[data-testid="bank-nav"]');
         if (!nav) return;
         const rect = nav.getBoundingClientRect();
-        // D is the 4th letter (index 3), so position at ~3.5/26 of the nav height
-        const targetY = rect.top + (3.5 / 26) * rect.height;
+        const d = nav.querySelectorAll("button")[3].getBoundingClientRect();
+        const targetY = d.top + d.height / 2;
         const targetX = rect.left + rect.width / 2;
         nav.dispatchEvent(
           new MouseEvent("mousemove", {

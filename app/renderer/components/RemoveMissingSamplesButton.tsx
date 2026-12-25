@@ -67,8 +67,8 @@ const RemoveMissingSamplesButton: React.FC<RemoveMissingSamplesButtonProps> = ({
         aria-disabled={inactive}
         aria-expanded={confirmFirst ? isConfirming : undefined}
         aria-label={describeRemoveMissingSamplesButton(kitName)}
-        className={`px-2 py-1 text-xs bg-accent-danger text-white rounded font-semibold flex items-center transition duration-150 ${
-          inactive ? "opacity-60 cursor-wait" : "hover:bg-accent-danger/80"
+        className={`btn-secondary h-7 px-2.5 text-xs ${
+          inactive ? "opacity-60 cursor-wait" : ""
         }`}
         data-testid={testId}
         onClick={() => {
@@ -79,13 +79,13 @@ const RemoveMissingSamplesButton: React.FC<RemoveMissingSamplesButtonProps> = ({
         ref={buttonRef}
         type="button"
       >
-        <TrashIcon aria-hidden="true" className="inline-block mr-1" size={14} />
+        <TrashIcon aria-hidden="true" size={14} />
         {REMOVE_MISSING_SAMPLES_LABEL}
       </button>
       {isConfirming && (
         <div
           aria-labelledby={questionId}
-          className="absolute right-0 top-full mt-1 z-10 w-[280px] bg-surface-2 border border-border-strong rounded-lg shadow-lg p-3 flex flex-col gap-2 text-left"
+          className="absolute right-0 top-full mt-1 z-10 w-[280px] bg-surface-2 border border-border-default rounded-lg shadow-[0_8px_24px_rgba(0,0,0,0.18)] p-3 flex flex-col gap-2 text-left"
           data-testid={`${testId}-confirm`}
           onKeyDown={(e) => {
             // Escape closes the popover, not the dialog or the kit behind it
@@ -99,14 +99,14 @@ const RemoveMissingSamplesButton: React.FC<RemoveMissingSamplesButtonProps> = ({
           role="dialog"
         >
           <p
-            className="text-sm font-semibold text-text-primary"
+            className="text-[13px] font-medium text-text-primary"
             id={questionId}
           >
             {describeRemoveMissingSamples(count, kitName)}
           </p>
           <div className="flex gap-2">
             <button
-              className="px-2 py-1 text-xs text-white rounded font-semibold inline-flex items-center gap-1 bg-accent-danger hover:bg-accent-danger/80"
+              className="btn-danger h-7 px-2.5 text-xs"
               data-testid={`${testId}-confirm-button`}
               onClick={() => {
                 close();
@@ -118,7 +118,7 @@ const RemoveMissingSamplesButton: React.FC<RemoveMissingSamplesButtonProps> = ({
               {REMOVE_MISSING_SAMPLES_LABEL}
             </button>
             <button
-              className="px-2 py-1 text-xs bg-surface-4 text-text-secondary rounded hover:bg-surface-3 font-semibold"
+              className="btn-quiet h-7 px-2.5 text-xs"
               onClick={close}
               ref={cancelRef}
               type="button"

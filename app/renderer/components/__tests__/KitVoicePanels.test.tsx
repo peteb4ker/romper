@@ -188,10 +188,18 @@ describe("KitVoicePanels", () => {
 
   it("renders all voices and samples", () => {
     render(<MultiVoicePanelsTestWrapper />);
-    expect(screen.getByText("kick.wav")).toBeInTheDocument();
-    expect(screen.getByText("snare.wav")).toBeInTheDocument();
-    expect(screen.getByText("hat.wav")).toBeInTheDocument();
-    expect(screen.getByText("clap.wav")).toBeInTheDocument();
+    expect(
+      screen.getByRole("gridcell", { name: "kick.wav" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("gridcell", { name: "snare.wav" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("gridcell", { name: "hat.wav" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("gridcell", { name: "clap.wav" }),
+    ).toBeInTheDocument();
   });
 
   it("renders global slot numbers on the left side only", () => {
@@ -845,8 +853,7 @@ describe("KitVoicePanels", () => {
 
       // Chain icons should exist between all adjacent unlinked voices and be visible
       const linkButton = screen.getByTestId("link-button-1-2");
-      expect(linkButton.className).toContain("opacity-80");
-      expect(linkButton.className).toContain("hover:opacity-100");
+      expect(linkButton.className).toContain("btn-quiet");
     });
 
     it("should render stereo badge in header when linked", () => {

@@ -31,14 +31,14 @@ interface PathDisplayProps {
 const PathDisplay: React.FC<PathDisplayProps> = ({ label, path, variant }) => {
   const styles = {
     current: {
-      container: "rounded bg-surface-3 p-2",
+      container: "rounded-md bg-surface-3 px-2.5 py-2",
       label: "text-xs text-text-tertiary mb-1",
-      path: "text-sm font-mono text-text-primary break-all",
+      path: "text-xs font-mono text-text-primary break-all",
     },
     selected: {
-      container: "rounded bg-accent-primary/10 p-3",
-      label: "text-xs text-accent-primary mb-1",
-      path: "text-sm font-mono text-accent-primary break-all",
+      container: "rounded-md bg-surface-3 px-2.5 py-2",
+      label: "text-xs text-text-tertiary mb-1",
+      path: "text-xs font-mono text-text-primary break-all",
     },
   };
 
@@ -202,17 +202,17 @@ const InvalidLocalStoreDialog: React.FC<InvalidLocalStoreDialogProps> = ({
   const renderValidationStatus = () => {
     if (isValidating) {
       return (
-        <div className="flex items-center space-x-2 text-accent-primary">
+        <div className="flex items-center gap-2 text-text-secondary">
           <ArrowsClockwiseIcon className="animate-spin" size={16} />
-          <span className="text-sm">Validating directory...</span>
+          <span className="text-[13px]">Validating directory...</span>
         </div>
       );
     }
 
     if (validationResult?.isValid) {
       return (
-        <div className="rounded bg-accent-success/10 p-2">
-          <p className="text-sm text-accent-success">
+        <div className="rounded-md bg-accent-success/10 p-2">
+          <p className="text-[13px] text-accent-success">
             ✓ Valid local store directory
           </p>
         </div>
@@ -220,8 +220,8 @@ const InvalidLocalStoreDialog: React.FC<InvalidLocalStoreDialogProps> = ({
     }
 
     return (
-      <div className="rounded bg-accent-danger/10 p-2">
-        <p className="text-sm text-accent-danger">
+      <div className="rounded-md bg-accent-danger/10 p-2">
+        <p className="text-[13px] text-accent-danger">
           ✗ {validationResult?.error || "Invalid directory"}
         </p>
       </div>
@@ -234,14 +234,14 @@ const InvalidLocalStoreDialog: React.FC<InvalidLocalStoreDialogProps> = ({
     // Blocks the app until a store is chosen: Escape doesn't dismiss it
     <ModalDialog
       aria-labelledby="invalid-local-store-title"
-      className="mx-4 w-full max-w-md rounded-lg bg-surface-2 border border-border-subtle p-6 shadow-[0_8px_40px_rgba(0,0,0,0.4)]"
+      className="mx-4 w-full max-w-md dialog-frame p-5"
       data-testid="invalid-local-store-dialog"
       overlayClassName="fixed inset-0 z-50 flex items-center justify-center bg-black/75"
     >
-      <div className="mb-4 flex items-center space-x-3">
-        <WarningIcon className="text-accent-danger" size={24} />
+      <div className="mb-4 flex items-center gap-2">
+        <WarningIcon className="text-accent-danger" size={18} />
         <h2
-          className="text-lg font-semibold text-text-primary"
+          className="text-[15px] font-semibold text-text-primary"
           id="invalid-local-store-title"
         >
           Invalid Local Store
@@ -249,7 +249,7 @@ const InvalidLocalStoreDialog: React.FC<InvalidLocalStoreDialogProps> = ({
       </div>
 
       <div className="mb-4">
-        <p className="text-sm text-text-secondary mb-3">{errorMessage}</p>
+        <p className="text-[13px] text-text-secondary mb-3">{errorMessage}</p>
 
         {localStorePath && (
           <div className="mb-3">
@@ -261,14 +261,14 @@ const InvalidLocalStoreDialog: React.FC<InvalidLocalStoreDialogProps> = ({
           </div>
         )}
 
-        <p className="text-sm text-text-tertiary">
+        <p className="text-[13px] text-text-tertiary">
           If it's on a drive that isn't connected, connect the drive and click{" "}
           <strong>Try Again</strong>. Otherwise choose another local store
           directory, or set up a new one.
         </p>
         {retryError && (
           <p
-            className="mt-2 text-sm text-accent-danger"
+            className="mt-2 text-[13px] text-accent-danger"
             data-testid="retry-error"
           >
             {retryError}
@@ -279,7 +279,7 @@ const InvalidLocalStoreDialog: React.FC<InvalidLocalStoreDialogProps> = ({
       {localStorePath && (
         <div className="mb-4">
           <button
-            className="w-full rounded bg-accent-primary px-4 py-2 text-white hover:bg-accent-primary/80 disabled:opacity-50 flex items-center justify-center gap-2"
+            className="w-full btn-primary h-8 px-3 text-[13px]"
             data-testid="retry-local-store-btn"
             disabled={isRetrying || isUpdating || isSelecting}
             onClick={handleTryAgain}
@@ -297,6 +297,7 @@ const InvalidLocalStoreDialog: React.FC<InvalidLocalStoreDialogProps> = ({
       {/* Directory Selection */}
       <div className="mb-4">
         <FilePickerButton
+          className="w-full btn-secondary h-8 px-3 text-[13px]"
           disabled={isUpdating}
           icon={<FolderIcon size={16} />}
           isSelecting={isSelecting}
@@ -323,10 +324,10 @@ const InvalidLocalStoreDialog: React.FC<InvalidLocalStoreDialogProps> = ({
       )}
 
       {/* Action Buttons */}
-      <div className="flex flex-col gap-3">
-        <div className="flex space-x-3">
+      <div className="flex flex-col gap-2">
+        <div className="flex gap-2">
           <button
-            className="flex-1 rounded bg-accent-primary px-4 py-2 text-white hover:bg-accent-primary/80 disabled:opacity-50"
+            className="flex-1 btn-primary h-8 px-3 text-[13px]"
             disabled={
               !selectedPath ||
               !validationResult?.isValid ||
@@ -338,7 +339,7 @@ const InvalidLocalStoreDialog: React.FC<InvalidLocalStoreDialogProps> = ({
             {isUpdating ? "Updating..." : "Use This Directory"}
           </button>
           <button
-            className="rounded bg-accent-danger px-4 py-2 text-white hover:bg-accent-danger/80 disabled:opacity-50"
+            className="btn-secondary h-8 px-3 text-[13px]"
             disabled={isUpdating || isSelecting}
             onClick={handleExitApp}
           >
@@ -347,7 +348,7 @@ const InvalidLocalStoreDialog: React.FC<InvalidLocalStoreDialogProps> = ({
         </div>
         {onRerunWizard && (
           <button
-            className="w-full rounded bg-surface-4 px-4 py-2 text-text-primary hover:bg-surface-3 disabled:opacity-50"
+            className="w-full btn-secondary h-8 px-3 text-[13px]"
             data-testid="rerun-wizard-btn"
             disabled={isUpdating || isSelecting || isRetrying}
             onClick={handleRerunWizard}
@@ -358,7 +359,7 @@ const InvalidLocalStoreDialog: React.FC<InvalidLocalStoreDialogProps> = ({
         )}
         {rerunError && (
           <p
-            className="text-sm text-accent-danger"
+            className="text-[13px] text-accent-danger"
             data-testid="rerun-wizard-error"
           >
             {rerunError}

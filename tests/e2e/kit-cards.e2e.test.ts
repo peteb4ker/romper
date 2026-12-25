@@ -85,6 +85,9 @@ function voiceCell(card: Locator, tooltip: string): Locator {
   return card.locator(`[title="${tooltip}"]`);
 }
 
+/** The dot on a kit the card doesn't have yet */
+const MODIFIED = "Changed since it was last written to the card";
+
 /**
  * UC-08: the kit browser's cards show what's in each kit of a real library,
  * read from the database the app opened: kit ID and alias, kit type, the
@@ -119,7 +122,7 @@ test.describe("[UC-08] Kit card details", () => {
     if (testEnv) await cleanupE2EFixture(testEnv);
   });
 
-  test("an edited favourite drum kit: alias, voice strip, star and modified border", async () => {
+  test("an edited favourite drum kit: alias, voice strip, star and modified dot", async () => {
     const a0 = card("A0");
 
     await expect(a0).toHaveAttribute("aria-label", "Kit A0 - 14 samples");
@@ -142,19 +145,19 @@ test.describe("[UC-08] Kit card details", () => {
     // A full voice is set apart from a partly filled or empty one
     await expect(
       voiceCell(a0, "Voice 1: 12 samples (kick)").getByText("12"),
-    ).toHaveClass(/font-bold/);
+    ).toHaveClass(/font-semibold/);
     await expect(
       voiceCell(a0, "Voice 4: 0 samples").getByText("0"),
-    ).toHaveClass(/text-accent-danger/);
+    ).toHaveClass(/text-text-tertiary/);
 
     // Favourite, editable (no lock), changed since the last write, not stereo
     await expect(a0.getByTitle("Remove from favorites")).toBeVisible();
     await expect(a0.getByTestId("lock-icon")).toHaveCount(0);
-    await expect(a0).toHaveClass(/border-accent-warning/);
+    await expect(a0.getByTitle(MODIFIED)).toBeVisible();
     await expect(a0.getByTestId("stereo-indicator")).toHaveCount(0);
   });
 
-  test("a factory vocal kit: lock, stereo and no modified border", async () => {
+  test("a factory vocal kit: lock, stereo and no modified dot", async () => {
     const b1 = card("B1");
 
     await expect(b1).toHaveAttribute("aria-label", "Kit B1 - 2 samples");
@@ -175,7 +178,7 @@ test.describe("[UC-08] Kit card details", () => {
     );
 
     await expect(b1.getByTitle("Add to favorites")).toBeVisible();
-    await expect(b1).not.toHaveClass(/border-accent-warning/);
+    await expect(b1.getByTitle(MODIFIED)).toHaveCount(0);
     await expect(b1.getByTitle(/^Kit alias/)).toHaveCount(0);
   });
 

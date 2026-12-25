@@ -18,13 +18,13 @@ Click any kit card in the Kit Browser to open it. The header shows:
 ![Kit Details header]({{ site.baseurl }}/images/manual/kit-editor-header.png)
 
 - **Back button** -- Returns to the Kit Browser (or press `Escape`)
-- **Kit navigation** -- Previous/Next arrows to step through kits sequentially (or use `,` and `.` keys)
 - **Kit ID and name** -- The bank/slot and editable name field
 - **Favorite** -- Click the favorite icon to add the kit to your favorites or remove it (or press `;`, the same key as in the Kit Browser)
 - **Modified** -- Shown when the kit has changed since it was last written to the SD card: samples added, moved or deleted, a gain changed, a stereo link changed, or the bank renamed
 - **Quarantined** -- A red warning octagon and **Quarantined**, shown when the kit won't be written to the card until it's fixed. The notice above the voices says what's wrong and how to fix it (see [Stereo and Mono Handling](#stereo-and-mono-handling) and [Missing and Unreadable Files](#missing-and-unreadable-files))
 
   ![Kit Editor header of a quarantined kit]({{ site.baseurl }}/images/manual/kit-editor-header-quarantined.png)
+- **Kit navigation** -- Previous/Next arrows to step through kits in order (or use `,` and `.` keys)
 - **Locked / Editable switch** -- Turns editing on and off (see below)
 - **Scan Kit button** -- Re-analyze samples and refresh voice name detection
 
@@ -34,7 +34,7 @@ Kits imported from an SD card or the factory samples open **Locked**: you can pl
 
 ## Voice Panels
 
-The main area shows four voice panels, one for each of the Rample's voices. Each panel is color-coded:
+The main area shows four voice panels, one for each of the Rample's voices. Each panel's number and waveforms are in its voice's color:
 
 ![Voice panel]({{ site.baseurl }}/images/manual/voice-panel.png)
 
@@ -54,9 +54,9 @@ Each voice panel has a header showing:
 Each voice has up to **12 sample slots**, matching the Rample's 12-layer-per-voice capability. A column on the left numbers the slots 1 to 12. Filled slots show:
 
 - **Play button** -- Click to audition the sample
-- **Sample filename** -- Hover over the row to see the file's path and format, and whether it's written to the card as it is (**Native**) or converted when you write (**Convertible**): a format the Rample can't play, a stereo file on a voice that isn't linked as stereo, or a gain adjustment
+- **Sample filename** -- Without its `.wav`. A long name is shortened in the middle, so the numbers at its end still show. Hover over the row to see the file's path and format, and whether it's written to the card as it is (**Native**) or converted when you write (**Convertible**): a format the Rample can't play, a stereo file on a voice that isn't linked as stereo, or a gain adjustment
 - **Gain knob** -- Per-sample volume trim (see [Gain Control](#gain-control) below); editable kits only
-- **Delete button** -- Remove the sample from this slot; the samples below it move up. Romper asks first unless **Confirm destructive actions** is off in Preferences. Editable kits only
+- **Delete button** -- Appears when you point at the row or reach it with the keyboard. Remove the sample from this slot; the samples below it move up. Romper asks first unless **Confirm destructive actions** is off in Preferences. Editable kits only
 - **Waveform display** -- Visual representation of the audio
 - **File not found** or **Can't be read** -- Shown in place of the waveform when the sample's file is missing or isn't a WAV Romper can read (see [Missing and Unreadable Files](#missing-and-unreadable-files))
 
@@ -76,7 +76,7 @@ The primary way to add samples is drag and drop, in an editable kit:
 
 - Only `.wav` files that Romper can read are added. Other files are skipped, and a message names them.
 - WAV files that aren't 44.1 kHz, 8- or 16-bit PCM are accepted; they're converted when you write to the card.
-- A maximum of 12 samples per voice. If you drop more files than the voice has free slots, the rest are skipped, and a message names them. A full voice turns red and shows "Voice is full (12 samples maximum)" when you drag over it.
+- A maximum of 12 samples per voice. If you drop more files than the voice has free slots, the rest are skipped, and a message names them. A full voice shows a red outline and "Voice is full (12 samples maximum)" when you drag over it.
 - A file that's already in the same voice is skipped, and a message says so. The same file can be used in other voices.
 - When a drop skips several files, one message lists them all with the reason for each, for example "kick.wav wasn't added: voice 2 is full (12 samples). Delete one to make room."
 - Stereo samples: if you drop a stereo sample on a mono voice that Romper would link automatically, it asks first, for example "kick.wav is stereo. Link voices 1 and 2 as a stereo pair?" Click **Link** to link the pair, or **Keep mono** to keep the voice mono; Romper remembers. A mono sample dropped on a stereo pair is added with a warning, and the kit is quarantined until you fix it. See [Stereo and Mono Handling](#stereo-and-mono-handling).
@@ -132,7 +132,7 @@ Every time you open a kit, Romper checks that each of its files is still there, 
 
 Romper automatically analyzes sample filenames to suggest voice names. For example, if Voice 1 contains files named `KICK_LOW_01.wav`, `KICK_LOW_02.wav`, etc., Romper labels that voice "Kick".
 
-In an editable kit, you can also name a voice yourself: click the pencil next to its name, type the name, and press `Enter` or click the tick. If the name can't be saved, the voice keeps its old name and a message says so.
+In an editable kit, you can also name a voice yourself: point at the voice and click the pencil next to its name, type the name, and press `Enter` or click the tick. If the name can't be saved, the voice keeps its old name and a message says so.
 
 The **kit type** (Drum, Loop, Vocal, FX, Synth/Bass) is inferred from the combination of voice names. A kit with voices named Kick, Snare, HiHat, and Clap would be classified as a Drum kit.
 

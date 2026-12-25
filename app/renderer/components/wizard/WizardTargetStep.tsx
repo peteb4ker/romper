@@ -44,7 +44,7 @@ const WizardTargetStep: React.FC<WizardTargetStepProps> = ({
   return (
     <div className="mb-4">
       <label
-        className="block font-semibold mb-1"
+        className="block text-sm font-medium mb-2"
         htmlFor="local-store-path-input"
       >
         Choose target
@@ -52,7 +52,7 @@ const WizardTargetStep: React.FC<WizardTargetStepProps> = ({
       <div className="flex gap-2 items-center">
         <input
           aria-label="Local store path"
-          className="border border-border-default rounded px-2 py-1 w-full mb-2 bg-surface-1 text-text-primary"
+          className="border border-border-default rounded-md h-8 px-2.5 w-full bg-surface-2 text-[13px] text-text-primary"
           data-testid="wizard-target-path-input"
           id="local-store-path-input"
           onChange={(e) => setTargetPath(e.target.value)}
@@ -61,7 +61,7 @@ const WizardTargetStep: React.FC<WizardTargetStepProps> = ({
           value={stateTargetPath}
         />
         <FilePickerButton
-          className="bg-surface-3 text-text-primary px-2 py-1 rounded focus:outline-none focus:ring-2 focus:ring-accent-primary"
+          className="btn-secondary h-8 px-3 text-[13px]"
           data-testid="wizard-target-browse-btn"
           icon={<FolderOpenIcon size={14} />}
           isSelecting={isSelecting}
@@ -71,7 +71,7 @@ const WizardTargetStep: React.FC<WizardTargetStepProps> = ({
         </FilePickerButton>
         <button
           aria-label="Use default folder"
-          className="bg-surface-3 text-text-primary px-2 py-1 rounded ml-2 focus:outline-none focus:ring-2 focus:ring-accent-primary"
+          className="btn-quiet h-8 px-3 text-[13px] whitespace-nowrap"
           data-testid="wizard-target-default-btn"
           onClick={() => setTargetPath(defaultPath)}
           type="button"

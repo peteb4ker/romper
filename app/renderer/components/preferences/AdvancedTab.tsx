@@ -22,14 +22,14 @@ const AdvancedTab: React.FC<AdvancedTabProps> = ({
   return (
     <div className="space-y-6">
       <div>
-        <h3 className="text-lg font-medium text-text-primary mb-4">
+        <h3 className="text-sm font-semibold text-text-primary mb-4">
           Local Store
         </h3>
 
         <div className="space-y-4">
           <div>
             <label
-              className="block text-sm font-medium text-text-primary mb-2"
+              className="block text-[13px] font-medium text-text-primary mb-2"
               htmlFor="local-store-path"
               id="local-store-path-label"
             >
@@ -39,14 +39,14 @@ const AdvancedTab: React.FC<AdvancedTabProps> = ({
               <div
                 aria-labelledby="local-store-path-label"
                 aria-readonly="true"
-                className="flex-1 p-2 bg-surface-2 rounded border border-border-default font-mono text-sm text-text-secondary"
+                className="flex-1 min-w-0 px-2.5 py-1.5 bg-surface-1 rounded-md border border-border-subtle font-mono text-xs leading-5 text-text-secondary break-all"
                 id="local-store-path"
                 role="textbox"
               >
                 {localStorePath || "No local store configured"}
               </div>
               <button
-                className="px-3 py-2 bg-accent-primary text-white rounded hover:bg-accent-primary/80 transition-colors flex items-center gap-2 disabled:opacity-50"
+                className="btn-secondary h-8 px-3 text-[13px] shrink-0"
                 disabled={isChanging}
                 onClick={onChangeLocalStore}
               >
@@ -63,14 +63,14 @@ const AdvancedTab: React.FC<AdvancedTabProps> = ({
                 {changeError}
               </p>
             )}
-            <p className="text-sm text-text-tertiary mt-1">
+            <p className="text-[13px] text-text-tertiary mt-1">
               Location of your sample database and kit storage
             </p>
           </div>
 
           <div>
             <label
-              className="block text-sm font-medium text-text-primary mb-2"
+              className="block text-[13px] font-medium text-text-primary mb-2"
               htmlFor="local-store-status"
               id="local-store-status-label"
             >
@@ -79,7 +79,7 @@ const AdvancedTab: React.FC<AdvancedTabProps> = ({
             <div
               aria-labelledby="local-store-status-label"
               aria-live="polite"
-              className="p-2 bg-surface-2 rounded border border-border-default text-sm"
+              className="text-[13px]"
               id="local-store-status"
               role="status"
             >

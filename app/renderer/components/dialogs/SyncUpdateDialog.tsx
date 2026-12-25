@@ -41,8 +41,7 @@ interface DismissButtonProps {
   status?: SyncProgressState["status"];
 }
 
-const DISMISS_BUTTON_CLASS =
-  "px-3 py-1.5 text-xs text-text-secondary border border-border-default rounded hover:bg-surface-3 transition-colors disabled:opacity-50";
+const DISMISS_BUTTON_CLASS = "btn-secondary h-8 px-3 text-[13px]";
 
 /**
  * While a write runs, Cancel stops it after the file in progress (RE-07).
@@ -109,8 +108,10 @@ const ConfirmCheckbox: React.FC<ConfirmCheckboxProps> = ({
       onChange={(e) => onChange(e.target.checked)}
       type="checkbox"
     />
-    <div className="w-3.5 h-3.5 rounded-sm border border-border-default bg-surface-3 shrink-0 flex items-center justify-center peer-checked:bg-accent-danger peer-checked:border-accent-danger transition-colors">
-      {checked && <CheckIcon className="text-white" size={10} weight="bold" />}
+    <div className="w-3.5 h-3.5 rounded-sm border border-border-strong bg-surface-2 shrink-0 flex items-center justify-center peer-checked:bg-accent-primary peer-checked:border-accent-primary transition-colors">
+      {checked && (
+        <CheckIcon className="text-text-inverse" size={10} weight="bold" />
+      )}
     </div>
     <span className="text-text-secondary">{children}</span>
   </label>
@@ -139,7 +140,7 @@ const TargetCheck: React.FC<TargetCheckProps> = ({
   if (problem) {
     return (
       <p
-        className="p-2.5 rounded border border-accent-danger/30 bg-accent-danger/10 text-xs text-accent-danger break-words"
+        className="p-3 rounded-md border border-accent-danger/30 bg-accent-danger/10 text-xs text-accent-danger break-words"
         data-testid="target-problem"
         role="alert"
       >
@@ -150,7 +151,7 @@ const TargetCheck: React.FC<TargetCheckProps> = ({
   if (!needsConfirmation) return null;
   return (
     <div
-      className="p-2.5 rounded border border-accent-warning/30 bg-accent-warning/10 text-xs text-text-secondary space-y-1"
+      className="p-3 rounded-md border border-accent-warning/30 bg-accent-warning/10 text-xs text-text-secondary space-y-1"
       data-testid="target-confirmation"
     >
       <p>
@@ -439,7 +440,7 @@ const SyncUpdateDialog: React.FC<SyncUpdateDialogProps> = ({
     // works from the library as it was when it opened
     <ModalDialog
       aria-labelledby="sync-dialog-title"
-      className={`fixed right-0 top-0 h-full w-[380px] z-50 flex flex-col card-grain border-l border-border-subtle shadow-[−8px_0_40px_rgba(0,0,0,0.3)] ${
+      className={`fixed right-0 top-0 h-full w-[380px] z-50 flex flex-col bg-surface-2 border-l border-border-subtle shadow-[-16px_0_48px_rgba(0,0,0,0.18)] ${
         isClosing ? "animate-sync-panel-exit" : "animate-sync-panel-enter"
       }`}
       data-testid="sync-dialog"
@@ -447,29 +448,16 @@ const SyncUpdateDialog: React.FC<SyncUpdateDialogProps> = ({
       overlayClassName={null}
     >
       {/* Header */}
-      <div
-        className="flex items-center justify-between px-4 py-3 border-b border-border-subtle relative z-10"
-        style={{
-          backgroundColor:
-            "color-mix(in srgb, var(--accent-primary) 8%, var(--surface-2))",
-        }}
-      >
-        <div className="flex items-center gap-2">
-          <DownloadSimpleIcon
-            className="text-accent-primary"
-            size={16}
-            weight="bold"
-          />
-          <h2
-            className="text-sm font-semibold text-text-primary"
-            id="sync-dialog-title"
-          >
-            Write to SD Card
-          </h2>
-        </div>
+      <div className="flex items-center justify-between pl-4 pr-2.5 h-12 border-b border-border-subtle relative z-10">
+        <h2
+          className="text-[15px] font-semibold text-text-primary"
+          id="sync-dialog-title"
+        >
+          Write to SD Card
+        </h2>
         <button
           aria-label="Close write dialog"
-          className="p-1 rounded hover:bg-surface-3 text-text-tertiary disabled:opacity-50"
+          className="btn-quiet w-7 h-7"
           disabled={isLoading}
           onClick={handleClose}
         >
@@ -542,9 +530,9 @@ const SyncUpdateDialog: React.FC<SyncUpdateDialogProps> = ({
                 {syncProgress.filesCompleted}/{syncProgress.totalFiles}
               </span>
             </div>
-            <div className="w-full bg-surface-3 rounded-full h-1.5">
+            <div className="w-full bg-surface-3 rounded-full h-1">
               <div
-                className={`h-1.5 rounded-full ${
+                className={`h-1 rounded-full ${
                   syncProgress.status === "completed"
                     ? "bg-accent-success"
                     : "bg-accent-primary"
@@ -575,7 +563,7 @@ const SyncUpdateDialog: React.FC<SyncUpdateDialogProps> = ({
             className="px-4 py-2 border-b border-border-subtle"
             data-testid="rample-save-notice"
           >
-            <p className="p-2.5 rounded border border-accent-warning/30 bg-accent-warning/10 text-[11px] text-text-secondary">
+            <p className="p-3 rounded-md border border-accent-warning/30 bg-accent-warning/10 text-xs leading-5 text-text-secondary">
               {syncProgress.notice}
             </p>
           </div>
@@ -644,7 +632,7 @@ const SyncUpdateDialog: React.FC<SyncUpdateDialogProps> = ({
         {/* Summary generation failure */}
         {!isGeneratingSummary && summaryError && (
           <div
-            className="px-4 py-3 m-3 rounded border border-accent-danger bg-accent-danger/10 text-accent-danger text-sm"
+            className="px-4 py-3 m-3 rounded-md border border-accent-danger/30 bg-accent-danger/10 text-accent-danger text-[13px]"
             data-testid="summary-error"
             role="alert"
           >
@@ -655,8 +643,8 @@ const SyncUpdateDialog: React.FC<SyncUpdateDialogProps> = ({
         {/* Bank Summary — table with totals */}
         {banks.length > 0 && (
           <div className="px-4 py-2" data-testid="bank-summary">
-            <div className="rounded border border-border-subtle overflow-hidden">
-              <div className="flex items-center px-2.5 py-1 text-[10px] text-text-tertiary uppercase tracking-wider bg-surface-3/50 border-b border-border-subtle">
+            <div>
+              <div className="flex items-center py-1.5 text-[11px] text-text-tertiary border-b border-border-subtle">
                 <span className="w-10 shrink-0">Bank</span>
                 <span className="flex-1 text-right">Kits</span>
                 <span className="flex-1 text-right">Samples</span>
@@ -665,11 +653,11 @@ const SyncUpdateDialog: React.FC<SyncUpdateDialogProps> = ({
               <div className="divide-y divide-border-subtle">
                 {banks.map((bank) => (
                   <div
-                    className="flex items-center px-2.5 py-1.5 text-xs bg-surface-3/30"
+                    className="flex items-center py-1.5 text-[13px]"
                     data-testid={`bank-${bank.bank}`}
                     key={bank.bank}
                   >
-                    <span className="font-mono font-bold text-text-primary w-10 shrink-0">
+                    <span className="font-medium text-text-primary w-10 shrink-0">
                       {bank.bank}
                     </span>
                     <span className="text-text-secondary tabular-nums flex-1 text-right">
@@ -681,7 +669,7 @@ const SyncUpdateDialog: React.FC<SyncUpdateDialogProps> = ({
                     {conversionsNeeded && (
                       <span className="w-14 text-right">
                         {bank.hasConversions && (
-                          <span className="inline-flex items-center gap-1 text-[10px] text-accent-warning">
+                          <span className="inline-flex items-center gap-1 text-[11px] text-text-tertiary">
                             <span className="w-1 h-1 rounded-full bg-accent-warning" />{" "}
                             convert
                           </span>
@@ -692,7 +680,7 @@ const SyncUpdateDialog: React.FC<SyncUpdateDialogProps> = ({
                 ))}
               </div>
               {/* Totals */}
-              <div className="flex items-center px-2.5 py-1.5 text-xs border-t border-border-subtle bg-surface-3/50">
+              <div className="flex items-center py-1.5 text-[13px] border-t border-border-default">
                 <span className="w-10 shrink-0" />
                 <span
                   className="font-semibold text-text-primary tabular-nums flex-1 text-right"
@@ -711,7 +699,7 @@ const SyncUpdateDialog: React.FC<SyncUpdateDialogProps> = ({
             </div>
             {conversionLine && (
               <p
-                className="mt-1.5 text-[11px] text-text-secondary"
+                className="mt-1.5 text-xs leading-5 text-text-secondary"
                 data-testid="conversion-count"
               >
                 {conversionLine}
@@ -723,12 +711,12 @@ const SyncUpdateDialog: React.FC<SyncUpdateDialogProps> = ({
         {/* Quarantined kits: not written, their card copy kept (#537) */}
         {quarantined.length > 0 && (
           <div className="px-4 py-2" data-testid="quarantined-kits">
-            <div className="p-2.5 rounded border border-accent-danger/30 bg-accent-danger/10 text-xs space-y-2">
+            <div className="p-3 rounded-md border border-accent-danger/30 bg-accent-danger/10 text-xs space-y-2">
               {quarantined.map(({ kitName, problems }) => (
                 <div key={kitName}>
                   <div className="flex items-center gap-1.5 font-medium text-accent-danger">
                     <WarningIcon size={12} weight="bold" />
-                    <span className="px-1 rounded bg-accent-danger text-white">
+                    <span className="px-1 rounded bg-accent-danger text-text-inverse">
                       {STEREO_LABELS.quarantined}
                     </span>
                     {describeQuarantinedKit(kitName)}
@@ -749,7 +737,7 @@ const SyncUpdateDialog: React.FC<SyncUpdateDialogProps> = ({
         {/* Pairs linked automatically, and mixdowns (#537) */}
         {stereoLines.length > 0 && (
           <div className="px-4 py-2" data-testid="stereo-changes">
-            <ul className="p-2.5 rounded border border-border-subtle bg-surface-3/30 text-[11px] text-text-secondary space-y-1 max-h-24 overflow-y-auto">
+            <ul className="p-3 rounded-md bg-surface-3/60 text-xs leading-5 text-text-secondary space-y-1 max-h-24 overflow-y-auto">
               {stereoLines.map((line) => (
                 <li key={line}>{line}</li>
               ))}
@@ -760,7 +748,7 @@ const SyncUpdateDialog: React.FC<SyncUpdateDialogProps> = ({
         {/* Samples that can't be written */}
         {invalidFiles.length > 0 && (
           <div className="px-4 py-2" data-testid="invalid-files">
-            <div className="p-2.5 rounded border border-accent-danger/30 bg-accent-danger/10 text-xs space-y-2">
+            <div className="p-3 rounded-md border border-accent-danger/30 bg-accent-danger/10 text-xs space-y-2">
               <div className="flex items-center gap-1.5 font-medium text-accent-danger">
                 <WarningIcon size={12} weight="bold" />
                 {invalidFiles.length === 1
@@ -804,7 +792,7 @@ const SyncUpdateDialog: React.FC<SyncUpdateDialogProps> = ({
         {/* Informational warnings */}
         {warnings.length > 0 && (
           <div className="px-4 py-2" data-testid="sync-warnings">
-            <ul className="p-2.5 rounded border border-accent-warning/30 bg-accent-warning/10 text-[11px] text-text-secondary space-y-1 max-h-24 overflow-y-auto">
+            <ul className="p-3 rounded-md border border-accent-warning/30 bg-accent-warning/10 text-xs leading-5 text-text-secondary space-y-1 max-h-24 overflow-y-auto">
               {warnings.map((warning) => (
                 <li key={warning}>{warning}</li>
               ))}
@@ -815,7 +803,7 @@ const SyncUpdateDialog: React.FC<SyncUpdateDialogProps> = ({
         {/* What the card no longer needs */}
         {removals.length > 0 && (
           <div className="px-4 py-2" data-testid="card-removals">
-            <div className="p-2.5 rounded border border-border-subtle bg-surface-3/30 text-[11px] space-y-1.5">
+            <div className="p-3 rounded-md bg-surface-3/60 text-[11px] space-y-1.5">
               <div className="flex items-center gap-1.5 text-text-secondary">
                 <TrashIcon size={11} />
                 {removals.length === 1
@@ -836,10 +824,10 @@ const SyncUpdateDialog: React.FC<SyncUpdateDialogProps> = ({
         {/* SD Card Selection */}
         <div className="px-4 py-2 space-y-2">
           <div
-            className={`flex items-center gap-2 p-2 rounded border transition-colors ${
+            className={`flex items-center gap-2 py-1.5 pl-2.5 pr-1.5 rounded-md border transition-colors ${
               localSdCardPath
-                ? "border-border-subtle bg-surface-3/50"
-                : "border-accent-primary/30 bg-accent-primary/5"
+                ? "border-border-subtle"
+                : "border-border-default border-dashed"
             }`}
           >
             <HardDriveIcon
@@ -857,13 +845,13 @@ const SyncUpdateDialog: React.FC<SyncUpdateDialogProps> = ({
                   {localSdCardPath}
                 </div>
               ) : (
-                <div className="text-xs text-text-tertiary italic">
+                <div className="text-xs text-text-tertiary">
                   No SD card selected
                 </div>
               )}
             </div>
             <button
-              className="px-2 py-1 text-[11px] bg-surface-3 text-text-secondary rounded hover:bg-surface-4 transition-colors flex items-center gap-1 shrink-0"
+              className="btn-quiet h-7 px-2 text-xs shrink-0"
               data-testid="select-sd-card"
               disabled={isLoading}
               onClick={handleSdCardSelect}
@@ -884,13 +872,7 @@ const SyncUpdateDialog: React.FC<SyncUpdateDialogProps> = ({
       </div>
 
       {/* Footer */}
-      <div
-        className="flex items-center justify-between px-4 py-3 border-t border-border-subtle relative z-10"
-        style={{
-          backgroundColor:
-            "color-mix(in srgb, var(--accent-primary) 8%, var(--surface-2))",
-        }}
-      >
+      <div className="flex items-center justify-between px-4 py-3 border-t border-border-subtle relative z-10">
         <DismissButton
           canCancelWrite={Boolean(onCancelSync)}
           isCancelling={isCancelling}
@@ -904,7 +886,7 @@ const SyncUpdateDialog: React.FC<SyncUpdateDialogProps> = ({
           {syncProgress?.status === "error" &&
             syncProgress?.errorDetails?.canRetry && (
               <button
-                className="px-3 py-1.5 text-xs bg-accent-warning text-white rounded font-semibold hover:bg-accent-warning/80 transition-colors disabled:opacity-50 flex items-center gap-1.5"
+                className="btn-primary h-8 px-3 text-[13px]"
                 data-testid="retry-sync"
                 disabled={isLoading}
                 onClick={handleConfirm}
@@ -917,7 +899,7 @@ const SyncUpdateDialog: React.FC<SyncUpdateDialogProps> = ({
           {(syncProgress?.status !== "error" ||
             !syncProgress?.errorDetails?.canRetry) && (
             <button
-              className="px-3 py-1.5 text-xs bg-accent-primary text-white rounded font-semibold hover:bg-accent-primary/80 transition-colors disabled:opacity-50 flex items-center gap-1.5"
+              className="btn-primary h-8 px-3 text-[13px]"
               data-testid="confirm-sync"
               disabled={startBlocked}
               onClick={handleConfirm}

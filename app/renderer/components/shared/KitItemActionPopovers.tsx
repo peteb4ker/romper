@@ -54,7 +54,7 @@ export const DeletePopoverContent: React.FC<DeletePopoverContentProps> = ({
     )}
     <div className="flex gap-2">
       <button
-        className={`px-2 py-1 text-xs text-white rounded font-semibold inline-flex items-center gap-1 disabled:opacity-50 ${sampleCount > 0 ? "bg-accent-danger hover:bg-accent-danger/80" : "bg-accent-primary hover:bg-accent-primary/80"}`}
+        className={`h-7 px-2.5 text-xs ${sampleCount > 0 ? "btn-danger" : "btn-primary"}`}
         data-testid="confirm-delete-button"
         disabled={isDeleting}
         onClick={(e) => {
@@ -66,7 +66,7 @@ export const DeletePopoverContent: React.FC<DeletePopoverContentProps> = ({
         {isDeleting ? "Deleting..." : "Delete"}
       </button>
       <button
-        className="px-2 py-1 text-xs bg-surface-4 text-text-secondary rounded hover:bg-surface-3 font-semibold"
+        className="btn-quiet h-7 px-2.5 text-xs"
         disabled={isDeleting}
         onClick={(e) => {
           e.stopPropagation();
@@ -100,7 +100,7 @@ export const DuplicatePopoverContent: React.FC<
       <label className="text-xs font-semibold text-text-primary">
         Duplicate {kitName} to:
         <input
-          className="ml-2 px-2 py-1 rounded border border-border-default text-sm bg-surface-2 text-text-primary w-16"
+          className="ml-2 h-7 px-2 rounded-md border border-border-default text-[13px] bg-surface-2 text-text-primary w-16"
           data-testid="duplicate-dest-input"
           maxLength={3}
           onChange={(e) => onDestChange(e.target.value.toUpperCase())}
@@ -120,7 +120,7 @@ export const DuplicatePopoverContent: React.FC<
       )}
       <div className="flex gap-2">
         <button
-          className="px-2 py-1 text-xs bg-accent-success text-white rounded hover:bg-accent-success/80 font-semibold"
+          className="btn-primary h-7 px-2.5 text-xs"
           data-testid="confirm-duplicate-button"
           onClick={(e) => {
             e.stopPropagation();
@@ -130,7 +130,7 @@ export const DuplicatePopoverContent: React.FC<
           Duplicate
         </button>
         <button
-          className="px-2 py-1 text-xs bg-surface-4 text-text-secondary rounded hover:bg-surface-3 font-semibold"
+          className="btn-quiet h-7 px-2.5 text-xs"
           onClick={(e) => {
             e.stopPropagation();
             onCancel();

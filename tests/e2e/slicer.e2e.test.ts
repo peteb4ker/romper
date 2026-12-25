@@ -238,9 +238,13 @@ test.describe("[UC-33] Slicer playback", () => {
 
       // The strip shows the slot selected in the voice panel and caches
       // each slot's waveform: select the tone, then the kick again
-      await sample("2_tone.wav", 2).getByText("2_tone.wav").click();
+      await sample("2_tone.wav", 2)
+        .getByRole("gridcell", { name: "2_tone.wav" })
+        .click();
       await expect.poll(showsTone, { timeout: 10000 }).toBe(true);
-      await sample("1_kick.wav", 1).getByText("1_kick.wav").click();
+      await sample("1_kick.wav", 1)
+        .getByRole("gridcell", { name: "1_kick.wav" })
+        .click();
       await expect.poll(showsKick, { timeout: 10000 }).toBe(true);
 
       // Delete the kick beside the open strip: the tone moves up to slot 1

@@ -62,7 +62,7 @@ const SequencerMenu: React.FC<SequencerMenuProps> = ({
   return ReactDOM.createPortal(
     <div
       aria-label={label}
-      className="fixed z-50 bg-surface-2 border border-border-strong rounded-lg shadow-lg py-1 min-w-[200px] text-xs text-text-primary"
+      className="fixed z-50 bg-surface-2 border border-border-default rounded-lg shadow-[0_8px_24px_rgba(0,0,0,0.18)] py-1 min-w-[200px] text-xs text-text-primary"
       data-testid={testId}
       onKeyDown={onKeyDown}
       ref={ref}
@@ -93,11 +93,11 @@ export const SequencerMenuItem: React.FC<{
   </button>
 );
 
-/** A small-caps title over a group of menu items */
+/** A small title over a group of menu items */
 export const SequencerMenuHeading: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => (
-  <div className="px-3 pt-1 pb-1 text-[10px] font-semibold uppercase tracking-wide text-text-tertiary">
+  <div className="px-3 pt-1 pb-1 text-[11px] font-medium text-text-tertiary">
     {children}
   </div>
 );

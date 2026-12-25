@@ -11,7 +11,7 @@ const ALT = isMac ? "⌥" : "Alt";
 
 /** A key, drawn as a keycap. */
 export const Kbd: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <kbd className="inline-flex items-center justify-center min-w-[1.4em] h-[1.4em] px-1 rounded border border-border-default border-b-2 bg-surface-2 font-sans text-[10px] font-semibold leading-none text-text-secondary">
+  <kbd className="inline-flex items-center justify-center min-w-[1.4em] h-[1.4em] px-1 rounded border border-border-default font-sans text-[10px] font-medium leading-none text-text-secondary">
     {children}
   </kbd>
 );
@@ -65,14 +65,13 @@ export const SequencerKeysButton: React.FC<{
 }> = ({ className = "h-7 px-2", onClick }) => (
   <button
     aria-label="Keyboard shortcuts"
-    className={`btn-secondary text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary ${className}`}
+    className={`btn-quiet text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary ${className}`}
     data-testid="sequencer-keys-button"
     onClick={onClick}
     title="Keyboard shortcuts (?)"
     type="button"
   >
-    <KeyboardIcon size={14} weight="bold" />
-    <span className="text-sm leading-none">?</span>
+    <KeyboardIcon size={17} />
   </button>
 );
 
@@ -89,7 +88,7 @@ export const SequencerKeysOverlay: React.FC<{ onClose: () => void }> = ({
   return (
     <div
       aria-label="Sequencer shortcuts"
-      className="absolute right-4 bottom-4 z-40 w-[420px] max-w-[calc(100%-2rem)] rounded-lg border border-border-strong bg-surface-2 shadow-lg p-4 text-xs text-text-primary focus:outline-none"
+      className="absolute right-4 bottom-4 z-40 w-[420px] max-w-[calc(100%-2rem)] dialog-frame p-4 text-xs text-text-primary focus:outline-none"
       data-testid="sequencer-keys-overlay"
       // Keys pressed here are for the overlay, not the grid or the kit;
       // Escape still reaches the dismiss hook
@@ -120,7 +119,7 @@ export const SequencerKeysOverlay: React.FC<{ onClose: () => void }> = ({
       <div className="grid grid-cols-2 gap-4">
         {ALL_SHORTCUTS.map(({ group, items }) => (
           <div key={group}>
-            <div className="mb-1.5 text-[10px] font-semibold uppercase tracking-wide text-text-tertiary">
+            <div className="mb-1.5 text-[11px] font-medium text-text-tertiary">
               {group}
             </div>
             <ul className="flex flex-col gap-1.5">

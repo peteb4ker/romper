@@ -14,7 +14,10 @@ const WizardSummaryStep: React.FC<WizardSummaryStepProps> = ({
   <div className="mb-4">
     <div className="mb-2 text-xs text-text-secondary">
       Source:{" "}
-      <span className="font-semibold" data-testid="wizard-source-name">
+      <span
+        className="font-medium text-text-primary"
+        data-testid="wizard-source-name"
+      >
         {sourceName}
       </span>
     </div>
@@ -29,7 +32,10 @@ const WizardSummaryStep: React.FC<WizardSummaryStepProps> = ({
     {targetUrl && (
       <div className="mb-2 text-xs text-text-secondary">
         Target:{" "}
-        <span className="font-semibold" data-testid="wizard-target-url">
+        <span
+          className="font-medium text-text-primary"
+          data-testid="wizard-target-url"
+        >
           {targetUrl}
         </span>
       </div>

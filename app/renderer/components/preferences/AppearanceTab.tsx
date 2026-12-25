@@ -31,10 +31,10 @@ const AppearanceTab: React.FC<AppearanceTabProps> = ({
       <div>
         <div className="space-y-4">
           <div>
-            <h3 className="text-lg font-medium text-text-primary mb-4">
+            <h3 className="text-sm font-semibold text-text-primary mb-4">
               Appearance
             </h3>
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-3 gap-3">
               {themeOptions.map((option) => {
                 const isSelected = themeMode === option.value;
 
@@ -46,22 +46,22 @@ const AppearanceTab: React.FC<AppearanceTabProps> = ({
                     <button
                       aria-label={`${option.label} theme`}
                       aria-pressed={isSelected}
-                      className={`relative w-16 h-16 rounded-xl border-2 transition-all duration-200 overflow-hidden ${
+                      className={`relative w-full h-16 rounded-lg border transition-all duration-200 overflow-hidden ${
                         isSelected
-                          ? "border-accent-primary ring-2 ring-accent-primary/30"
-                          : "border-border-subtle hover:border-border-default"
+                          ? "border-accent-primary ring-1 ring-accent-primary"
+                          : "border-border-default hover:border-border-strong"
                       }`}
                       onClick={() => onThemeModeChange(option.value)}
                     >
                       {option.value === "light" && (
-                        <div className="w-full h-full bg-surface-1 flex items-center justify-center">
-                          <SunIcon className="text-accent-warning" size={24} />
+                        <div className="w-full h-full bg-neutral-100 flex items-center justify-center">
+                          <SunIcon className="text-neutral-900" size={20} />
                         </div>
                       )}
 
                       {option.value === "dark" && (
-                        <div className="w-full h-full bg-gray-900 flex items-center justify-center">
-                          <MoonIcon className="text-accent-primary" size={24} />
+                        <div className="w-full h-full bg-neutral-900 flex items-center justify-center">
+                          <MoonIcon className="text-neutral-100" size={20} />
                         </div>
                       )}
 
@@ -69,8 +69,8 @@ const AppearanceTab: React.FC<AppearanceTabProps> = ({
                         <>
                           {/* Split background - light left, dark right */}
                           <div className="absolute inset-0 flex">
-                            <div className="w-1/2 bg-surface-1"></div>
-                            <div className="w-1/2 bg-gray-900"></div>
+                            <div className="w-1/2 bg-neutral-100"></div>
+                            <div className="w-1/2 bg-neutral-900"></div>
                           </div>
                           {/* Split monitor icon using two overlapping icons with clipping */}
                           <div className="relative w-full h-full flex items-center justify-center">
@@ -78,14 +78,14 @@ const AppearanceTab: React.FC<AppearanceTabProps> = ({
                               {/* Left half - dark icon on light background */}
                               <div className="absolute inset-0 w-1/2 overflow-hidden">
                                 <MonitorIcon
-                                  className="text-text-primary"
+                                  className="text-neutral-900"
                                   size={24}
                                 />
                               </div>
                               {/* Right half - light icon on dark background */}
                               <div className="absolute inset-0 w-1/2 left-1/2 overflow-hidden">
                                 <MonitorIcon
-                                  className="text-white -ml-3"
+                                  className="text-neutral-100 -ml-3"
                                   size={24}
                                 />
                               </div>
@@ -96,10 +96,8 @@ const AppearanceTab: React.FC<AppearanceTabProps> = ({
                     </button>
 
                     <span
-                      className={`text-sm font-medium ${
-                        isSelected
-                          ? "text-accent-primary"
-                          : "text-text-secondary"
+                      className={`text-[13px] font-medium ${
+                        isSelected ? "text-text-primary" : "text-text-secondary"
                       }`}
                     >
                       {option.label}
@@ -108,7 +106,7 @@ const AppearanceTab: React.FC<AppearanceTabProps> = ({
                 );
               })}
             </div>
-            <p className="text-sm text-text-tertiary mt-2">
+            <p className="text-[13px] text-text-tertiary mt-2">
               Choose how Romper looks. System matches your operating system's
               appearance.
             </p>

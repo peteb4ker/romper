@@ -14,8 +14,7 @@ interface SliceStepEditorProps {
   step: SliceStep;
 }
 
-const smallButton =
-  "w-5 h-5 flex items-center justify-center rounded border border-border-default bg-surface-2 hover:bg-surface-3 text-xs disabled:opacity-40";
+const smallButton = "btn-secondary w-6 h-6 text-xs";
 
 /** Slice section of a step's right-click popover. */
 const SliceStepEditor: React.FC<SliceStepEditorProps> = ({
@@ -31,14 +30,12 @@ const SliceStepEditor: React.FC<SliceStepEditorProps> = ({
       className="px-3 py-1.5 flex flex-col gap-1.5 text-xs text-text-primary min-w-[180px]"
       data-testid="slice-step-editor"
     >
-      <div className="text-[10px] font-semibold uppercase tracking-wide text-text-tertiary">
-        Slice
-      </div>
+      <div className="text-[11px] font-medium text-text-tertiary">Slice</div>
       <label className="flex items-center justify-between gap-2">
         <span>Plays slice</span>
         <input
           aria-label="Slice number"
-          className="w-14 h-5 px-1 rounded border border-border-default bg-surface-1 text-right"
+          className="w-14 h-6 px-1.5 rounded-md border border-border-default bg-surface-1 text-right"
           data-testid="slice-step-start"
           disabled={step.random}
           max={division}

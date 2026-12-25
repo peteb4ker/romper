@@ -55,7 +55,7 @@ describe("AppearanceTab", () => {
 
       const buttons = screen.getAllByRole("button");
       // Light is the first button
-      expect(buttons[0]).toHaveClass("border-accent-primary", "ring-2");
+      expect(buttons[0]).toHaveClass("border-accent-primary", "ring-1");
       expect(buttons[1]).not.toHaveClass("border-accent-primary");
       expect(buttons[2]).not.toHaveClass("border-accent-primary");
     });
@@ -66,7 +66,7 @@ describe("AppearanceTab", () => {
       const buttons = screen.getAllByRole("button");
       // System is the second button
       expect(buttons[0]).not.toHaveClass("border-accent-primary");
-      expect(buttons[1]).toHaveClass("border-accent-primary", "ring-2");
+      expect(buttons[1]).toHaveClass("border-accent-primary", "ring-1");
       expect(buttons[2]).not.toHaveClass("border-accent-primary");
     });
 
@@ -77,7 +77,7 @@ describe("AppearanceTab", () => {
       // Dark is the third button
       expect(buttons[0]).not.toHaveClass("border-accent-primary");
       expect(buttons[1]).not.toHaveClass("border-accent-primary");
-      expect(buttons[2]).toHaveClass("border-accent-primary", "ring-2");
+      expect(buttons[2]).toHaveClass("border-accent-primary", "ring-1");
     });
 
     it("applies selected label styling to the active theme", () => {
@@ -87,9 +87,9 @@ describe("AppearanceTab", () => {
       const systemLabel = screen.getByText("System");
       const darkLabel = screen.getByText("Dark");
 
-      expect(lightLabel).toHaveClass("text-accent-primary");
-      expect(systemLabel).not.toHaveClass("text-accent-primary");
-      expect(darkLabel).not.toHaveClass("text-accent-primary");
+      expect(lightLabel).toHaveClass("text-text-primary");
+      expect(systemLabel).not.toHaveClass("text-text-primary");
+      expect(darkLabel).not.toHaveClass("text-text-primary");
     });
 
     it("applies unselected label styling to inactive themes", () => {
@@ -181,8 +181,8 @@ describe("AppearanceTab", () => {
 
       const buttons = screen.getAllByRole("button");
       // System and Dark should have unselected styling
-      expect(buttons[1]).toHaveClass("border-border-subtle");
-      expect(buttons[2]).toHaveClass("border-border-subtle");
+      expect(buttons[1]).toHaveClass("border-border-default");
+      expect(buttons[2]).toHaveClass("border-border-default");
     });
 
     it("applies transition styling to all buttons", () => {
@@ -199,7 +199,7 @@ describe("AppearanceTab", () => {
 
       const buttons = screen.getAllByRole("button");
       buttons.forEach((button) => {
-        expect(button).toHaveClass("rounded-xl", "border-2");
+        expect(button).toHaveClass("rounded-lg", "border");
       });
     });
   });
@@ -210,7 +210,7 @@ describe("AppearanceTab", () => {
 
       const buttons = screen.getAllByRole("button");
       const grid = buttons[0].parentElement?.parentElement;
-      expect(grid).toHaveClass("grid", "grid-cols-3", "gap-4");
+      expect(grid).toHaveClass("grid", "grid-cols-3", "gap-3");
     });
 
     it("applies correct root container styling", () => {

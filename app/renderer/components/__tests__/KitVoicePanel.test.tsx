@@ -53,8 +53,12 @@ describe("KitVoicePanel", () => {
 
   it("renders samples", () => {
     renderKitVoicePanel();
-    expect(screen.getByText("kick.wav")).toBeInTheDocument();
-    expect(screen.getByText("snare.wav")).toBeInTheDocument();
+    expect(
+      screen.getByRole("gridcell", { name: "kick.wav" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("gridcell", { name: "snare.wav" }),
+    ).toBeInTheDocument();
   });
 
   it.each([
@@ -107,8 +111,12 @@ describe("KitVoicePanel", () => {
 
   it("renders samples with interaction elements when editable", () => {
     renderKitVoicePanel({ isEditable: true });
-    expect(screen.getByText("kick.wav")).toBeInTheDocument();
-    expect(screen.getByText("snare.wav")).toBeInTheDocument();
+    expect(
+      screen.getByRole("gridcell", { name: "kick.wav" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("gridcell", { name: "snare.wav" }),
+    ).toBeInTheDocument();
   });
 
   it("renders voice panel as read-only when not editable", () => {
@@ -156,23 +164,12 @@ describe("KitVoicePanel", () => {
   });
 
   describe("Voice panel styling based on linking status", () => {
-    it("applies standard styling for linked primary voice", () => {
-      const { container } = renderKitVoicePanel({
-        isLinkedPrimary: true,
-        linkedWith: 2,
-        onVoiceUnlink: vi.fn(),
-      });
-      // Panel should render with card-grain class
-      const voicePanel = container.querySelector('[class*="card-grain"]');
-      expect(voicePanel).toBeInTheDocument();
-    });
-
-    it("renders panel content when not linked", () => {
-      const { container } = renderKitVoicePanel({
-        isLinkedPrimary: false,
-      });
-      const voicePanel = container.querySelector('[class*="card-grain"]');
-      expect(voicePanel).toBeInTheDocument();
+    it.each([
+      ["a linked primary voice", { isLinkedPrimary: true, linkedWith: 2 }],
+      ["a voice that isn't linked", { isLinkedPrimary: false }],
+    ])("renders the sample list of %s", (_label, props) => {
+      renderKitVoicePanel({ onVoiceUnlink: vi.fn(), ...props });
+      expect(screen.getByTestId("sample-list-voice-1")).toBeInTheDocument();
     });
   });
 
@@ -209,7 +206,7 @@ describe("KitVoicePanel", () => {
       expect(screen.queryByRole("option")).not.toBeInTheDocument();
     });
 
-    it("[UC-24] puts a row's play button, gain knob and delete button in cells", () => {
+    it("[UC-24] puts a row's play button, delete button and gain knob in cells", () => {
       renderKitVoicePanel();
       const row = sampleRow("kick.wav", 1);
       const cells = within(row).getAllByRole("gridcell");
@@ -224,8 +221,8 @@ describe("KitVoicePanel", () => {
       // Each control is inside a cell of the row, in the order they show
       expect(cells[0]).toContainElement(play);
       expect(cells[1]).toBe(name);
-      expect(cells[2]).toContainElement(gain);
-      expect(cells[3]).toContainElement(remove);
+      expect(cells[2]).toContainElement(remove);
+      expect(cells[3]).toContainElement(gain);
     });
 
     it("gives a locked kit's row its play button and name only", () => {
@@ -276,8 +273,8 @@ describe("KitVoicePanel", () => {
         const kick = sampleRow("kick.wav", 1);
         const order = [
           within(kick).getByRole("button", { name: "Play" }),
-          within(kick).getByRole("slider"),
           within(kick).getByRole("button", { name: "Delete sample" }),
+          within(kick).getByRole("slider"),
           sampleRow("snare.wav", 2),
         ];
         for (const next of order) {
@@ -386,7 +383,9 @@ describe("KitVoicePanel", () => {
       };
 
       renderKitVoicePanel({ sampleMetadata });
-      expect(screen.getByText("kick.wav")).toBeInTheDocument();
+      expect(
+        screen.getByRole("gridcell", { name: "kick.wav" }),
+      ).toBeInTheDocument();
     });
   });
 });

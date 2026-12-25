@@ -26,10 +26,6 @@ vi.mock("../hooks/kit-management/useKitItem", () => ({
   })),
 }));
 
-vi.mock("../shared/KitIconRenderer", () => ({
-  KitIconRenderer: vi.fn(() => <div data-testid="kit-icon">Icon</div>),
-}));
-
 vi.mock("../shared/kitItemUtils", () => ({
   extractVoiceNames: vi.fn(() => ({
     1: "kick",
@@ -67,8 +63,6 @@ describe("KitGridItem", () => {
       render(<KitGridItem {...defaultProps} />);
 
       expect(screen.getByText("A0")).toBeInTheDocument();
-      expect(screen.getByTestId("kit-icon")).toBeInTheDocument();
-      expect(screen.getByText("Icon")).toBeInTheDocument();
     });
 
     it("renders with proper data attributes", () => {
@@ -79,25 +73,18 @@ describe("KitGridItem", () => {
       expect(container).toHaveAttribute("aria-label", "Kit A0 - 10 samples");
     });
 
-    it("renders icon renderer", () => {
-      render(<KitGridItem {...defaultProps} />);
-
-      const icon = screen.getByTestId("kit-icon");
-      expect(icon).toBeInTheDocument();
-    });
-
     it("applies consistent card styling for all states", () => {
       render(<KitGridItem {...defaultProps} />);
 
       const container = screen.getByTestId("kit-item-A0");
-      expect(container).toHaveClass("border-border-subtle", "card-grain");
+      expect(container).toHaveClass("border-border-subtle");
     });
 
     it("applies invalid styling when isValid is false", () => {
       render(<KitGridItem {...defaultProps} isValid={false} />);
 
       const container = screen.getByTestId("kit-item-A0");
-      expect(container).toHaveClass("opacity-70", "cursor-not-allowed");
+      expect(container).toHaveClass("border-accent-danger");
     });
   });
 
@@ -129,7 +116,7 @@ describe("KitGridItem", () => {
       expect(screen.queryByTestId("lock-icon")).not.toBeInTheDocument();
     });
 
-    it("[UC-11] highlights card for modified/unsynced kits", () => {
+    it("[UC-11] marks modified/unsynced kits", () => {
       const props = {
         ...defaultProps,
         kitData: {
@@ -139,19 +126,17 @@ describe("KitGridItem", () => {
       };
       render(<KitGridItem {...props} />);
 
-      const container = screen.getByTestId("kit-item-A0");
-      expect(container).toHaveClass(
-        "border-accent-warning/40",
-        "bg-accent-warning/5",
-      );
+      expect(
+        screen.getByTitle("Changed since it was last written to the card"),
+      ).toBeInTheDocument();
     });
 
-    it("does not highlight card when not modified", () => {
+    it("does not mark a kit that is not modified", () => {
       render(<KitGridItem {...defaultProps} />);
 
-      const container = screen.getByTestId("kit-item-A0");
-      expect(container).not.toHaveClass("border-accent-warning/40");
-      expect(container).toHaveClass("border-border-subtle", "card-grain");
+      expect(
+        screen.queryByTitle("Changed since it was last written to the card"),
+      ).not.toBeInTheDocument();
     });
   });
 
@@ -234,7 +219,7 @@ describe("KitGridItem", () => {
 
       const favoriteButton = screen.getByTitle("Remove from favorites");
       expect(favoriteButton).toBeInTheDocument();
-      expect(favoriteButton).toHaveClass("text-accent-favorite");
+      expect(favoriteButton).toHaveClass("!text-accent-favorite");
     });
 
     it("does not render favorite button when onToggleFavorite is not provided", () => {
@@ -274,7 +259,7 @@ describe("KitGridItem", () => {
 
       const favoriteButton = screen.getByTitle("Remove from favorites");
       expect(favoriteButton).toBeInTheDocument();
-      expect(favoriteButton).toHaveClass("text-accent-favorite");
+      expect(favoriteButton).toHaveClass("!text-accent-favorite");
     });
 
     it("falls back to kitData.is_favorite when isFavorite prop is undefined", () => {
@@ -292,7 +277,7 @@ describe("KitGridItem", () => {
 
       const favoriteButton = screen.getByTitle("Remove from favorites");
       expect(favoriteButton).toBeInTheDocument();
-      expect(favoriteButton).toHaveClass("text-accent-favorite");
+      expect(favoriteButton).toHaveClass("!text-accent-favorite");
     });
 
     it("uses false as default when both isFavorite prop and kitData.is_favorite are undefined", () => {
@@ -307,7 +292,7 @@ describe("KitGridItem", () => {
 
       const favoriteButton = screen.getByTitle("Add to favorites");
       expect(favoriteButton).toBeInTheDocument();
-      expect(favoriteButton).not.toHaveClass("text-accent-favorite");
+      expect(favoriteButton).not.toHaveClass("!text-accent-favorite");
     });
 
     it("handles explicit false isFavorite prop correctly", () => {
@@ -325,7 +310,7 @@ describe("KitGridItem", () => {
 
       const favoriteButton = screen.getByTitle("Add to favorites");
       expect(favoriteButton).toBeInTheDocument();
-      expect(favoriteButton).not.toHaveClass("text-accent-favorite");
+      expect(favoriteButton).not.toHaveClass("!text-accent-favorite");
     });
   });
 
@@ -389,7 +374,7 @@ describe("KitGridItem", () => {
       expect(screen.getByText("1")).toBeInTheDocument();
     });
 
-    it("applies danger color for empty voices (0 samples)", () => {
+    it("dims empty voices (0 samples)", () => {
       const props = {
         ...defaultProps,
         sampleCounts: [0, 3, 2, 1] satisfies ItemProps["sampleCounts"],
@@ -397,10 +382,10 @@ describe("KitGridItem", () => {
       render(<KitGridItem {...props} />);
 
       const countText = screen.getByText("0");
-      expect(countText).toHaveClass("text-accent-danger");
+      expect(countText).toHaveClass("text-text-tertiary");
     });
 
-    it("applies success color and bold for full voices (12 samples)", () => {
+    it("makes full voices bold (12 samples)", () => {
       const props = {
         ...defaultProps,
         sampleCounts: [12, 3, 2, 1] satisfies ItemProps["sampleCounts"],
@@ -408,14 +393,14 @@ describe("KitGridItem", () => {
       render(<KitGridItem {...props} />);
 
       const countText = screen.getByText("12");
-      expect(countText).toHaveClass("text-accent-success", "font-bold");
+      expect(countText).toHaveClass("text-text-primary", "font-semibold");
     });
 
-    it("applies primary color for partial voices", () => {
+    it("keeps partial voices plain", () => {
       render(<KitGridItem {...defaultProps} />);
 
       const countText = screen.getByText("3");
-      expect(countText).toHaveClass("text-accent-primary");
+      expect(countText).toHaveClass("text-text-secondary");
     });
 
     it("does not render voice strip for invalid kits", () => {

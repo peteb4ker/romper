@@ -124,10 +124,11 @@ export function useVoicePanelSlotRendering({
         slotBaseClass,
       } = getSlotStylingProps(slotNumber, sample);
       const sampleName = sample;
-      const displayName =
-        sampleName.length > 20
-          ? sampleName.slice(0, 20) + "\u2026"
-          : sampleName;
+      // A long name loses its middle, not its end: numbered samples differ
+      // only there
+      const shownName = sampleName.replace(/\.wav$/i, "");
+      const nameTail = shownName.slice(-5);
+      const nameHead = shownName.slice(0, -5);
       // Playback and metadata are keyed by slot, not file name (RE-45)
       const sampleKey = slotKey(voice, slotNumber);
       const uiSlotNumber = slotNumber + 1;
@@ -227,18 +228,20 @@ export function useVoicePanelSlotRendering({
               {/* Labels share the row's one line, so a row that has one is as
                   tall as the rows beside it */}
               <div
-                className="flex-1 min-w-0 flex items-center gap-2"
+                aria-label={sampleName}
+                className="flex-1 min-w-0 flex items-center gap-2 relative"
                 role="gridcell"
               >
                 <span
-                  className="truncate text-xs font-mono font-medium text-text-primary"
+                  className="flex min-w-0 text-[13px] text-text-secondary group-hover/row:text-text-primary group-[.is-selected]/row:text-text-primary whitespace-pre"
                   title={sampleName}
                 >
-                  {displayName}
+                  <span className="truncate">{nameHead}</span>
+                  <span className="shrink-0">{nameTail}</span>
                 </span>
                 {monoInPair && (
                   <span
-                    className="flex-shrink-0 text-[10px] text-accent-warning"
+                    className="flex-shrink-0 text-[11px] text-accent-warning"
                     data-testid={`mono-in-pair-label-${voice}-${slotNumber}`}
                     id={monoLabelId}
                   >
@@ -246,6 +249,14 @@ export function useVoicePanelSlotRendering({
                   </span>
                 )}
               </div>
+              {isEditable && (
+                <div
+                  className="absolute right-[106px] rounded-md bg-surface-1 dark:bg-surface-3 group-[.is-selected]/row:bg-surface-3 opacity-0 group-hover/row:opacity-100 group-focus-within/row:opacity-100"
+                  role="gridcell"
+                >
+                  {renderDeleteButton(slotNumber, sampleName)}
+                </div>
+              )}
               {isEditable && (
                 <SlotCell>
                   <GainKnob
@@ -258,11 +269,6 @@ export function useVoicePanelSlotRendering({
                     }
                     value={gainsUnknown ? null : (sampleData?.gain_db ?? 0)}
                   />
-                </SlotCell>
-              )}
-              {isEditable && (
-                <SlotCell>
-                  {renderDeleteButton(slotNumber, sampleName)}
                 </SlotCell>
               )}
               <div className="relative">
@@ -305,7 +311,7 @@ export function useVoicePanelSlotRendering({
                 {/* A file that can't be loaded has no waveform to cover */}
                 {fileLabel && (
                   <span
-                    className={`absolute inset-0 flex items-center justify-center whitespace-nowrap text-[10px] ${
+                    className={`absolute inset-0 flex items-center justify-center whitespace-nowrap text-[11px] ${
                       // Missing is skipped at write; unreadable quarantines
                       fileStatus === "missing"
                         ? "text-accent-warning"
@@ -371,7 +377,7 @@ export function useVoicePanelSlotRendering({
     return (
       <li
         aria-label={`Drop zone for voice ${voice}`}
-        className={`${slotBaseClass} text-text-tertiary italic${dragOverClass} border-2 border-dashed border-border-default hover:border-accent-sync min-h-[28px] mb-1`}
+        className={`${slotBaseClass} text-text-tertiary${dragOverClass}`}
         data-testid={`drop-zone-voice-${voice}`}
         key={`${voice}-drop-zone`}
         role="row"
@@ -383,11 +389,8 @@ export function useVoicePanelSlotRendering({
           return `Drop WAV files here to add to voice ${voice}`;
         })()}
       >
-        <div
-          className="flex-1 flex items-center justify-center"
-          role="gridcell"
-        >
-          <span className="text-sm text-text-tertiary text-center">
+        <div className="flex-1 flex items-center pl-[30px]" role="gridcell">
+          <span className="text-[13px] text-text-tertiary">
             {isLinkedPrimary && linkedWith
               ? `Drop WAV files here (stereo · voices ${voice} + ${linkedWith})`
               : "Drop WAV files here"}
@@ -413,7 +416,7 @@ export function useVoicePanelSlotRendering({
       return (
         <li
           aria-hidden="true"
-          className="min-h-[28px] mb-1 flex items-center text-text-tertiary"
+          className="h-7"
           key={`${voice}-empty-${slotNumber}`}
         >
           {/* Empty slot - maintains height */}

@@ -400,7 +400,7 @@ describe("KitEditor", () => {
         name: /enable editable mode/i,
       });
       expect(toggleButton).toBeInTheDocument();
-      expect(toggleButton).toHaveClass("bg-surface-3");
+      expect(toggleButton).toHaveClass("bg-border-strong");
     });
 
     it("handles null kit gracefully", async () => {

@@ -153,23 +153,19 @@ const FindMissingFiles: React.FC<FindMissingFilesProps> = ({
         aria-busy={phase === "picking" || phase === "searching"}
         aria-disabled={inactive}
         aria-label={describeFindMissingFilesButton(kitName)}
-        className={`shrink-0 px-2 py-1 text-xs bg-accent-primary text-text-inverse rounded font-semibold flex items-center transition duration-150 ${
-          inactive ? "opacity-60 cursor-wait" : "hover:bg-accent-primary/80"
+        className={`shrink-0 btn-secondary h-7 px-2.5 text-xs ${
+          inactive ? "opacity-60 cursor-wait" : ""
         }`}
         data-testid={testId}
         onClick={() => void find()}
         type="button"
       >
-        <MagnifyingGlassIcon
-          aria-hidden="true"
-          className="inline-block mr-1"
-          size={14}
-        />
+        <MagnifyingGlassIcon aria-hidden="true" size={14} />
         {FIND_MISSING_FILES_LABEL}
       </button>
       {phase === "searching" && (
         <button
-          className="shrink-0 px-2 py-1 text-xs bg-surface-4 text-text-secondary rounded hover:bg-surface-3 font-semibold"
+          className="shrink-0 btn-quiet h-7 px-2 text-xs"
           data-testid={`${testId}-cancel`}
           onClick={() =>
             void globalThis.electronAPI?.cancelFindMissingFiles?.()
@@ -359,8 +355,8 @@ const RestoreButton: React.FC<{
     <button
       aria-describedby={describedBy}
       aria-disabled={busy}
-      className={`shrink-0 px-2 py-1 text-xs bg-accent-primary text-text-inverse rounded font-semibold transition duration-150 ${
-        busy ? "opacity-60 cursor-wait" : "hover:bg-accent-primary/80"
+      className={`shrink-0 btn-secondary h-7 px-2.5 text-xs ${
+        busy ? "opacity-60 cursor-wait" : ""
       }`}
       data-testid={testId}
       onClick={() => {

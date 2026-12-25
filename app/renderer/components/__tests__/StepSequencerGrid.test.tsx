@@ -16,12 +16,6 @@ describe("StepSequencerGrid", () => {
       gridRef: React.createRef<HTMLDivElement>(),
       handleStepGridKeyDown: vi.fn<Props["handleStepGridKeyDown"]>(),
       isSeqPlaying: false,
-      LED_GLOWS: [
-        "shadow-glow-red",
-        "shadow-glow-yellow",
-        "shadow-glow-green",
-        "shadow-glow-blue",
-      ],
       NUM_STEPS: 16,
       NUM_VOICES: 4,
       ROW_COLORS: ["bg-voice-1", "bg-voice-2", "bg-voice-3", "bg-voice-4"],
@@ -55,16 +49,16 @@ describe("StepSequencerGrid", () => {
 
     // Beats 1 and 3 share a shade; beats 2 and 4 share the other
     expect(screen.getByTestId("seq-step-0-0").className).toContain(
-      "bg-surface-3",
+      "bg-pad-off ",
     );
     expect(screen.getByTestId("seq-step-0-4").className).toContain(
-      "bg-surface-4",
+      "bg-pad-off-alt",
     );
     expect(screen.getByTestId("seq-step-0-8").className).toContain(
-      "bg-surface-3",
+      "bg-pad-off ",
     );
     expect(screen.getByTestId("seq-step-0-12").className).toContain(
-      "bg-surface-4",
+      "bg-pad-off-alt",
     );
   });
 

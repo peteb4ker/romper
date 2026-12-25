@@ -463,12 +463,17 @@ const SampleWaveform: React.FC<SampleWaveformProps> = ({
   return (
     <div style={{ alignItems: "center", display: "flex" }}>
       <canvas
-        className="rounded bg-surface-3 shadow align-middle"
+        className="align-middle"
         data-testid={`sample-waveform-${voiceNumber}-${slotNumber}`}
-        height={18}
+        height={36}
         ref={canvasRef}
-        style={{ display: "inline-block", verticalAlign: "middle" }}
-        width={80}
+        style={{
+          display: "inline-block",
+          height: 18,
+          verticalAlign: "middle",
+          width: 72,
+        }}
+        width={144}
       />
       {/* Remove inline error message, error is now shown via MessageDisplay */}
     </div>

@@ -58,7 +58,7 @@ const RowSound: React.FC<RowSoundProps> = ({
   return (
     <button
       aria-label={sampleName ? `Play ${name}: ${sampleName}` : `${name}, empty`}
-      className="flex flex-col justify-center gap-px h-[min(40px,var(--seq-pad-h))] px-1.5 rounded-md bg-surface-3 text-left shrink-0 overflow-hidden hover:bg-surface-4 disabled:hover:bg-surface-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary transition-colors"
+      className="flex flex-col justify-center gap-px h-[min(40px,var(--seq-pad-h))] px-1.5 rounded-md text-left shrink-0 overflow-hidden hover:bg-surface-3 disabled:hover:bg-transparent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary transition-colors"
       data-testid={`seq-row-sound-${voiceNumber - 1}`}
       disabled={!sampleName}
       onClick={onPlay}
@@ -66,8 +66,8 @@ const RowSound: React.FC<RowSoundProps> = ({
       title={sampleName ? `Play ${sampleName}` : "No samples on this voice"}
       type="button"
     >
-      <span className="flex items-baseline gap-1 w-full text-[11px] leading-tight">
-        <span className="flex-1 truncate font-semibold text-text-primary">
+      <span className="flex items-baseline gap-1 w-full text-xs leading-tight">
+        <span className="flex-1 truncate font-medium text-text-primary">
           {name}
         </span>
         {trying && (
@@ -80,10 +80,10 @@ const RowSound: React.FC<RowSoundProps> = ({
         )}
       </span>
       <canvas
-        className="block w-full h-3.5"
-        height={28}
+        className="block w-full h-3"
+        height={24}
         ref={canvasRef}
-        width={208}
+        width={224}
       />
     </button>
   );

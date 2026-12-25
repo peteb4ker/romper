@@ -19,20 +19,34 @@ const TYPE_STYLES: Record<
   { className: string; icon: React.ReactNode }
 > = {
   error: {
-    className: "bg-accent-danger/10 border-accent-danger text-accent-danger",
-    icon: <WarningCircleIcon size={16} weight="fill" />,
+    className: "border-accent-danger/40",
+    icon: (
+      <WarningCircleIcon
+        className="text-accent-danger"
+        size={16}
+        weight="fill"
+      />
+    ),
   },
   info: {
-    className: "bg-surface-2 border-border-default text-text-primary",
-    icon: <InfoIcon size={16} weight="fill" />,
+    className: "border-border-default",
+    icon: <InfoIcon className="text-text-tertiary" size={16} weight="fill" />,
   },
   success: {
-    className: "bg-accent-success/10 border-accent-success text-accent-success",
-    icon: <CheckCircleIcon size={16} weight="fill" />,
+    className: "border-border-default",
+    icon: (
+      <CheckCircleIcon
+        className="text-accent-success"
+        size={16}
+        weight="fill"
+      />
+    ),
   },
   warning: {
-    className: "bg-accent-warning/10 border-accent-warning text-accent-warning",
-    icon: <WarningIcon size={16} weight="fill" />,
+    className: "border-accent-warning/40",
+    icon: (
+      <WarningIcon className="text-accent-warning" size={16} weight="fill" />
+    ),
   },
 };
 
@@ -43,7 +57,7 @@ const MessageToast: React.FC<{
   const style = TYPE_STYLES[message.type];
   return (
     <div
-      className={`flex items-start gap-2 px-3 py-2 rounded-md border shadow-sm text-sm pointer-events-auto ${style.className}`}
+      className={`flex items-start gap-2.5 px-3 py-2.5 rounded-lg border bg-surface-2 text-text-primary shadow-[0_8px_24px_rgba(0,0,0,0.16)] text-[13px] leading-5 pointer-events-auto ${style.className}`}
       data-testid={`message-${message.type}`}
       role={message.type === "error" ? "alert" : "status"}
     >

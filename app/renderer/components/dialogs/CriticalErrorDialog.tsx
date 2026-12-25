@@ -25,7 +25,7 @@ const ExitButton: React.FC<Readonly<{ onConfirm: () => void }>> = ({
 
   return (
     <button
-      className="rounded bg-accent-danger px-6 py-2 text-white font-medium hover:bg-accent-danger/80 focus:outline-none focus:ring-2 focus:ring-accent-danger focus:ring-offset-2"
+      className="btn-danger h-8 px-3 text-[13px] focus:outline-none focus:ring-2 focus:ring-accent-danger focus:ring-offset-2"
       onClick={onConfirm}
       ref={buttonRef}
     >
@@ -51,14 +51,14 @@ const CriticalErrorDialog: React.FC<CriticalErrorDialogProps> = ({
     <ModalDialog
       aria-describedby="critical-error-message"
       aria-labelledby="critical-error-title"
-      className="mx-4 w-full max-w-md rounded-lg bg-surface-2 p-6 shadow-lg border-2 border-accent-danger"
+      className="mx-4 w-full max-w-md dialog-frame p-5"
       data-testid="critical-error-dialog"
       overlayClassName="fixed inset-0 z-50 flex items-center justify-center bg-black/90"
     >
-      <div className="mb-4 flex items-center space-x-3">
-        <WarningIcon className="text-accent-danger" size={32} />
+      <div className="mb-4 flex items-center gap-2">
+        <WarningIcon className="text-accent-danger" size={18} />
         <h2
-          className="text-xl font-bold text-accent-danger"
+          className="text-[15px] font-semibold text-text-primary"
           id="critical-error-title"
         >
           {title}
@@ -67,7 +67,7 @@ const CriticalErrorDialog: React.FC<CriticalErrorDialogProps> = ({
 
       <div className="mb-6">
         <p
-          className="text-sm text-text-secondary leading-relaxed"
+          className="text-[13px] text-text-secondary leading-relaxed"
           id="critical-error-message"
         >
           {message}

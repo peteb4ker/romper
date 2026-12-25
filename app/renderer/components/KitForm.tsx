@@ -82,7 +82,7 @@ const KitForm: React.FC<KitFormProps> = ({
                 value={tagInput}
               />
               <button
-                className="ml-2 px-2 py-0.5 bg-accent-primary text-white rounded text-xs"
+                className="ml-2 px-2 py-0.5 bg-accent-primary text-text-inverse rounded text-xs"
                 onClick={() => {
                   setEditingTags(false);
                   onSave(kit?.alias || "", "", tags);
@@ -120,7 +120,7 @@ const KitForm: React.FC<KitFormProps> = ({
                 </span>
               )}
               <button
-                className="ml-2 px-2 py-0.5 bg-accent-primary text-white rounded text-xs"
+                className="ml-2 px-2 py-0.5 bg-accent-primary text-text-inverse rounded text-xs"
                 onClick={() => setEditingTags(true)}
                 type="button"
               >

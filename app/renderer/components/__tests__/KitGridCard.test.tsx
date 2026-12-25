@@ -69,7 +69,7 @@ describe("[UC-08] KitGridCard", () => {
       const wrapper = container.firstChild as HTMLElement;
       expect(wrapper).toBeInTheDocument();
       expect(wrapper.tagName).toBe("DIV");
-      expect(wrapper.style.height).toBe("104px");
+      expect(wrapper.style.height).toBe("84px");
     });
 
     it("renders the KitGridItem child", () => {

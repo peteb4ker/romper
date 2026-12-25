@@ -39,22 +39,22 @@ const StatusBar: React.FC<StatusBarProps> = ({ progress = null }) => {
 
   const getThemeIcon = () => {
     if (themeMode === "system") {
-      return <MonitorIcon size={16} />;
+      return <MonitorIcon size={14} />;
     }
     if (isDarkMode) {
-      return <SunIcon size={16} />;
+      return <SunIcon size={14} />;
     }
-    return <MoonIcon size={16} />;
+    return <MoonIcon size={14} />;
   };
   return (
     <div
-      className="fixed bottom-0 left-0 w-full flex items-center justify-between px-4 py-1.5 bg-surface-1 text-xs text-text-secondary border-t border-border-subtle z-20"
+      className="fixed bottom-0 left-0 w-full flex items-center justify-between px-3 h-7 bg-surface-1 text-xs text-text-tertiary border-t border-border-subtle z-20"
       data-testid="status-bar"
     >
       <div className="flex items-center gap-3">
         <span className="flex items-center gap-1">
-          <DatabaseIcon size={16} /> Local Store:{" "}
-          <span className="font-mono">
+          <DatabaseIcon size={14} /> Local Store:{" "}
+          <span className="text-text-secondary">
             {localStorePath || "Not configured"}
           </span>
         </span>
@@ -83,7 +83,7 @@ const StatusBar: React.FC<StatusBarProps> = ({ progress = null }) => {
       </div>
       <div className="flex items-center gap-4">
         <a
-          className="underline hover:text-accent-primary transition-colors"
+          className="hover:text-text-primary transition-colors"
           href="https://peteb4ker.github.io/romper/manual/"
           rel="noopener noreferrer"
           target="_blank"
@@ -91,7 +91,7 @@ const StatusBar: React.FC<StatusBarProps> = ({ progress = null }) => {
           Romper Manual
         </a>
         <a
-          className="underline hover:text-accent-primary transition-colors"
+          className="hover:text-text-primary transition-colors"
           href="https://squarp.net/rample/manual/"
           rel="noopener noreferrer"
           target="_blank"
@@ -100,7 +100,7 @@ const StatusBar: React.FC<StatusBarProps> = ({ progress = null }) => {
         </a>
         <button
           aria-label="Toggle theme mode"
-          className="flex items-center gap-1 px-2 py-1 rounded text-xs bg-surface-3 hover:bg-surface-4 transition duration-150"
+          className="btn-quiet w-6 h-6"
           onClick={() => {
             // Cycle through: light -> dark -> system
             if (themeMode === "light") {

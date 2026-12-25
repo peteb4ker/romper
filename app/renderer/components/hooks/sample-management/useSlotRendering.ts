@@ -63,26 +63,21 @@ export function useSlotRendering({
 
       if (params.isDropZone) {
         if (params.dropMode === "insert") {
-          dragOverClass =
-            " bg-green-100 dark:bg-green-800 ring-2 ring-green-400 dark:ring-green-300 border-t-4 border-green-500";
+          dragOverClass = " shadow-[0_-2px_0_0_var(--text-primary)]";
           dropHintTitle = "Insert sample here (other samples will shift down)";
         } else if (params.dropMode === "append") {
-          dragOverClass =
-            " bg-blue-100 dark:bg-blue-800 ring-2 ring-blue-400 dark:ring-blue-300";
+          dragOverClass = " bg-surface-3";
           dropHintTitle = "Add sample to end of voice";
         } else if (params.dropMode === "blocked") {
-          dragOverClass =
-            " bg-red-100 dark:bg-red-800 ring-2 ring-red-400 dark:ring-red-300";
+          dragOverClass = " ring-1 ring-accent-danger";
           dropHintTitle = "Voice is full (12 samples maximum)";
         } else {
           // Fallback for unknown modes
-          dragOverClass =
-            " bg-gray-100 dark:bg-gray-800 ring-2 ring-gray-400 dark:ring-gray-300";
+          dragOverClass = " bg-surface-3";
           // dropHintTitle keeps its initial value "Drop to assign sample"
         }
       } else {
-        dragOverClass =
-          " bg-orange-100 dark:bg-orange-800 ring-2 ring-orange-400 dark:ring-orange-300";
+        dragOverClass = " bg-surface-3";
         // dropHintTitle keeps its initial value "Drop to assign sample"
       }
 
@@ -94,7 +89,8 @@ export function useSlotRendering({
   // Helper function to calculate slot styling and drag feedback
   const getSlotStyling = useCallback(
     (slotNumber: number, sample: string | undefined) => {
-      const slotBaseClass = "flex items-center gap-2 mb-1 min-h-[28px] min-w-0";
+      const slotBaseClass =
+        "group/row relative flex items-center gap-1.5 h-7 pl-0.5 pr-1.5 min-w-0 rounded-md focus:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-accent-primary";
       const isDragOver = dragOverSlot === slotNumber;
       const isDropZone = dropZone?.slot === slotNumber;
 
@@ -121,10 +117,8 @@ export function useSlotRendering({
   const getSampleSlotClassName = useCallback(
     (slotNumber: number, slotBaseClass: string, dragOverClass: string) => {
       const isSelected = selectedIdx === slotNumber && isActive;
-      const selectedClass = isSelected
-        ? " bg-blue-100 dark:bg-blue-800 text-blue-800 dark:text-blue-100 font-bold ring-2 ring-blue-400 dark:ring-blue-300"
-        : "";
-      return `${slotBaseClass}${selectedClass}${dragOverClass}`;
+      const selectedClass = isSelected ? " is-selected bg-surface-3" : "";
+      return `${slotBaseClass}${selectedClass || " hover:bg-surface-1 dark:hover:bg-surface-3/60"}${dragOverClass}`;
     },
     [selectedIdx, isActive],
   );

@@ -188,7 +188,8 @@ fill 2 mono voices."
   macOS-only failure, or a Windows-only e2e failure, shows up on `main`
   after the merge: fix it forward like any red check on `main`. (macOS
   stays off pull requests because GitHub sometimes has no macOS runner
-  for 15 minutes, and a check waiting on one blocks the merge; #745.)
+  for 15 minutes, and a check waiting on one blocks the merge; #745. On
+  `main`, `retry-lost-runners.yml` reruns such a job once.)
   `e2e-tests-check` passes only when every shard on every platform that
   ran passed, and its job summary adds the shards up.
 - A new commit on a pull request cancels the CI runs still going for its
@@ -198,6 +199,12 @@ fill 2 mono voices."
   are per head commit, so the second run waits for the first and its
   result stands, and no required check is left cancelled (#695). A push
   to `main` never cancels the run in progress; it queues behind it.
+- A pull request doesn't have to be up to date with `main` to merge, so
+  each merge doesn't make every open pull request rerun CI. `ship-pr`
+  rebases and typechecks it against the latest `main` first, without
+  pushing. Two pull requests can still pass alone and fail together; the
+  runs on `main` catch that, so fix a red `main` before merging anything
+  else.
 - On CI, Playwright retries a failed e2e test once (`retries` in
   `playwright.config.ts`), so one flaky test doesn't fail the run; locally
   it doesn't retry. A test that passed only on retry is flaky, not
@@ -244,7 +251,7 @@ fill 2 mono voices."
   `getAllBanks` as unused while #512, in a parallel batch split by files,
   started using it.)
 - A PR that deletes an API, IPC channel or exported function re-checks its
-  callers against current main when it's rebased to merge
+  callers against current main before it merges
   (`git grep <name> origin/main`), not only when it was written.
 
 ## Performance budgets

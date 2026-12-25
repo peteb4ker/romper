@@ -25,7 +25,7 @@ import {
   isDependabot,
   linkNodeModules,
   type Memory,
-  nextCleanPolls,
+  mergeable,
   nextGapPolls,
   noAnalysisExpected,
   nodeModulesProblem,
@@ -45,8 +45,6 @@ import {
 } from "../ship-pr.mjs";
 
 const memory = (overrides: Partial<Memory> = {}): Memory => ({
-  armed: true,
-  cleanPolls: 0,
   gapPolls: 0,
   headPushed: false,
   rerunJobs: [],
@@ -294,13 +292,10 @@ describe("[Q-07] ship-pr, the shepherd's merge script", () => {
 
     it("leaves an older analysis to the early exit, and waits for the head's", () => {
       expect(
-        decide(
-          snapshot({ sonar: { code: 1, head: false } }),
-          memory({ armed: false }),
-        ),
+        decide(snapshot({ sonar: { code: 1, head: false } }), memory()),
       ).toEqual({
         action: "wait",
-        reason: "waiting for SonarCloud to analyze the head before arming",
+        reason: "waiting for SonarCloud to analyze the head before merging",
       });
     });
 
@@ -347,62 +342,57 @@ describe("[Q-07] ship-pr, the shepherd's merge script", () => {
       ).toMatchObject({ action: "stop", outcome: "conflict" });
     });
 
-    it("rebases when behind", () => {
+    it("rebases when branch protection says the branch is behind", () => {
       expect(
         decide(snapshot({ mergeStateStatus: "BEHIND" }), memory()),
       ).toEqual({ action: "rebase" });
     });
 
-    it("arms only once SonarCloud reports 0 issues on the pushed head", () => {
-      const unarmed = memory({ armed: false });
-      expect(decide(snapshot(), unarmed)).toEqual({ action: "arm" });
+    it("merges a green PR at once, without a rebase or another CI round", () => {
+      for (const mergeStateStatus of ["CLEAN", "HAS_HOOKS", "UNSTABLE"]) {
+        expect(decide(snapshot({ mergeStateStatus }), memory())).toEqual({
+          action: "merge",
+        });
+      }
+    });
+
+    it("merges only once SonarCloud reports 0 issues on the head", () => {
+      const green = { mergeStateStatus: "CLEAN" };
       // Not analyzed at all, or only an older commit analyzed, even if clean
       for (const sonar of [
         { code: 2, head: false },
         { code: 0, head: false },
       ]) {
-        expect(decide(snapshot({ sonar }), unarmed).action).toBe("wait");
+        expect(decide(snapshot({ ...green, sonar }), memory()).action).toBe(
+          "wait",
+        );
       }
-    });
-
-    it("doesn't arm a head with new issues", () => {
       expect(
-        decide(
-          snapshot({ sonar: { code: 1, head: true } }),
-          memory({ armed: false }),
-        ).action,
+        decide(snapshot({ ...green, sonar: { code: 1, head: true } }), memory())
+          .action,
       ).toBe("stop");
     });
 
-    it("waits once armed until auto-merge fires", () => {
+    it("doesn't merge over a failed check that isn't required", () => {
+      expect(
+        decide(
+          snapshot({
+            checks: [check({ bucket: "fail", name: "extra" })],
+            mergeStateStatus: "UNSTABLE",
+          }),
+          memory(),
+        ),
+      ).toMatchObject({ action: "stop", outcome: "check-failed" });
+    });
+
+    it("waits while GitHub doesn't allow the merge", () => {
       expect(decide(snapshot(), memory())).toEqual({
         action: "wait",
         reason: "merge state BLOCKED",
       });
-    });
-
-    it("merges directly after two clean polls, once the head is analyzed", () => {
-      const clean = snapshot({ mergeStateStatus: "CLEAN" });
-      expect(decide(clean, memory({ cleanPolls: 1 })).action).toBe("wait");
-      expect(decide(clean, memory({ cleanPolls: 2 }))).toEqual({
-        action: "merge",
-      });
-      // Green before arming (the analysis finished last): merge, don't arm
-      expect(decide(clean, memory({ armed: false, cleanPolls: 2 }))).toEqual({
-        action: "merge",
-      });
-      expect(
-        decide(
-          { ...clean, sonar: { code: 0, head: false } },
-          memory({ cleanPolls: 2 }),
-        ).action,
-      ).toBe("wait");
-    });
-
-    it("counts clean polls in a row", () => {
-      expect(nextCleanPolls("CLEAN", 1)).toBe(2);
-      expect(nextCleanPolls("HAS_HOOKS", 0)).toBe(1);
-      expect(nextCleanPolls("BLOCKED", 3)).toBe(0);
+      for (const state of ["BLOCKED", "BEHIND", "DIRTY", "UNKNOWN", ""]) {
+        expect(mergeable(state)).toBe(false);
+      }
     });
   });
 
@@ -430,9 +420,9 @@ describe("[Q-07] ship-pr, the shepherd's merge script", () => {
     });
 
     it("plans a fresh head once the analysis job is done and nothing was analyzed", () => {
-      expect(
-        decide(noAnalysis(), memory({ armed: false, ...seenTwice })),
-      ).toEqual({ action: "recreate" });
+      expect(decide(noAnalysis(), memory(seenTwice))).toEqual({
+        action: "recreate",
+      });
       // The analysis job skipped, or missing with every other check done
       const skipped = noAnalysis({ checks: [analysis("skipping")] });
       expect(decide(skipped, memory(seenTwice)).action).toBe("recreate");
@@ -449,15 +439,16 @@ describe("[Q-07] ship-pr, the shepherd's merge script", () => {
         decide(noAnalysis({ dependabot: false }), memory(seenTwice)),
       ).toEqual({
         action: "wait",
-        reason: "waiting for SonarCloud to analyze the head before arming",
+        reason: "waiting for SonarCloud to analyze the head before merging",
       });
     });
 
     it("doesn't, when the head already has an analysis", () => {
-      const analyzed = noAnalysis({ sonar: { code: 0, head: true } });
-      expect(decide(analyzed, memory({ armed: false, ...seenTwice }))).toEqual({
-        action: "arm",
+      const analyzed = noAnalysis({
+        mergeStateStatus: "CLEAN",
+        sonar: { code: 0, head: true },
       });
+      expect(decide(analyzed, memory(seenTwice))).toEqual({ action: "merge" });
       expect(noAnalysisExpected(analyzed)).toBe(false);
     });
 

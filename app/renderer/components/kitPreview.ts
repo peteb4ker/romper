@@ -48,6 +48,7 @@ type PreviewState = {
 interface SlotSample {
   buffer: AudioBuffer;
   gainDb: number;
+  isStereo: boolean;
 }
 
 const VOICES = [1, 2, 3, 4];
@@ -158,9 +159,11 @@ async function loadSounds(
           ctx,
         );
         if (!buffer) return;
+        const playsStereo = links.includes(voice);
         sounds.set(slotKey(voice, slot), {
-          buffer: bufferForVoice(ctx, buffer, links.includes(voice)),
+          buffer: bufferForVoice(ctx, buffer, playsStereo),
           gainDb: sample.gain_db,
+          isStereo: playsStereo && buffer.numberOfChannels >= 2,
         });
       } catch (err) {
         console.warn(

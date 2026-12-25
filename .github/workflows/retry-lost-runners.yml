@@ -2,8 +2,7 @@ name: Retry Lost Runners
 
 # GitHub sometimes has no macOS runner for 15 minutes and then cancels the
 # job without starting it, which leaves main red although nothing failed.
-# When that happens to a Test or End-to-End Tests run on main, rerun its
-# failed jobs, once. ship-pr.mjs does the same for a pull request's checks.
+# When that happens to a test run on main, rerun its failed jobs, once. ship-pr.mjs does the same for a pull request's checks.
 #
 # Only while the run's commit is still main's latest: a newer push has its
 # own runs, and a rerun of the older commit would replace SonarCloud's and
@@ -16,7 +15,7 @@ name: Retry Lost Runners
 
 on:
   workflow_run:
-    workflows: [Test, End-to-End Tests]
+    workflows: [Test, End-to-End Tests, macOS Tests]
     types: [completed]
     branches: [main]
 

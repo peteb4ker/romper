@@ -109,7 +109,7 @@ export function showWrite(progress: null | SyncProgressState): void {
       display.write = null;
       return;
     case "completed":
-      if (display.write && display.write.doneAt === null) {
+      if (display.write?.doneAt === null) {
         display.write = { doneAt: seconds(), progress: 1 };
       }
       return;

@@ -1,7 +1,11 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { resetLedDisplay, showBeat } from "../../led-matrix/ledDisplay";
+import {
+  type LedBeat,
+  resetLedDisplay,
+  showBeat,
+} from "../../led-matrix/ledDisplay";
 import {
   loadPadSounds,
   type PadSound,
@@ -16,6 +20,17 @@ vi.mock("../../led-matrix/padSounds", () => ({
 }));
 
 const EMPTY = Array.from({ length: 4 }, () => new Array<number>(16).fill(0));
+/** The open kit's beat, at two seconds a bar */
+const showKitBeat = (steps: number[][], change: Partial<LedBeat> = {}) =>
+  showBeat({
+    bpm: 120,
+    kitName: "A0",
+    playing: false,
+    step: 0,
+    steps,
+    stop: vi.fn(),
+    ...change,
+  });
 const withStep = (voice: number, step: number) =>
   EMPTY.map((row, v) =>
     row.map((_, s) => (v === voice && s === step ? 127 : 0)),
@@ -71,14 +86,7 @@ describe("[UC-37] AboutPads", () => {
 
   it("stays quiet until it's touched, then loops the open kit's beat", async () => {
     const stop = vi.fn();
-    showBeat({
-      bpm: 120, // two seconds a bar
-      kitName: "A0",
-      playing: true,
-      step: 0,
-      steps: withStep(1, 0),
-      stop,
-    });
+    showKitBeat(withStep(1, 0), { playing: true, stop });
     const grid = await open();
     run(500);
     expect(playPad).not.toHaveBeenCalled();
@@ -92,14 +100,7 @@ describe("[UC-37] AboutPads", () => {
   });
 
   it("draws along a drag, and erases from a lit light", async () => {
-    showBeat({
-      bpm: 120,
-      kitName: "A0",
-      playing: false,
-      step: 0,
-      steps: withStep(0, 0),
-      stop: vi.fn(),
-    });
+    showKitBeat(withStep(0, 0));
     const grid = await open();
     fireEvent.pointerDown(grid, pad(1, 6));
     fireEvent.pointerMove(grid, pad(2, 6));
@@ -121,14 +122,7 @@ describe("[UC-37] AboutPads", () => {
   });
 
   it("plays one sound for each voice", async () => {
-    showBeat({
-      bpm: 120,
-      kitName: "A0",
-      playing: false,
-      step: 0,
-      steps: withStep(0, 0),
-      stop: vi.fn(),
-    });
+    showKitBeat(withStep(0, 0));
     const grid = await open();
     fireEvent.pointerDown(grid, pad(0, 1));
     run(500);

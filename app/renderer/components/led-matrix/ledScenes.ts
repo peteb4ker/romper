@@ -343,19 +343,26 @@ function paintWrite({ frame }: LedScene, input: SceneInput): void {
   }
 }
 
+/** What shows for a moment in place of the kit's beat */
+function pickKitNews(
+  kit: NonNullable<LedDisplay["kit"]>,
+  { calm, display, now }: SceneInput,
+): null | Painter {
+  if (now - display.tempoAt < TEMPO_SECONDS) return paintTempo;
+  const scrolls = !display.beat?.playing && !calm;
+  return scrolls && now < nameEndsAt(kit) ? paintKitName : null;
+}
+
 function pickPainter(scene: LedScene, input: SceneInput): Painter {
   const { calm, display, lastInputAt, levels, now } = input;
   const { beat, kit, write } = display;
-  if (write && write.doneAt === null) return paintWrite;
-  if (write?.doneAt != null && now - write.doneAt < DONE_SECONDS) {
-    return paintDone;
-  }
-  if (display.snakeSince !== null && !kit) return paintSnake;
+  if (write?.doneAt === null) return paintWrite;
+  if (write && now - write.doneAt < DONE_SECONDS) return paintDone;
 
-  const isPlaying = beat?.playing ?? false;
-  if (kit && now - display.tempoAt < TEMPO_SECONDS) return paintTempo;
-  if (kit && !isPlaying && !calm && now < nameEndsAt(kit)) return paintKitName;
-  const isQuiet = !isPlaying && levels.size === 0;
+  const news = kit ? pickKitNews(kit, input) : null;
+  if (news) return news;
+  if (display.snakeSince !== null && !kit) return paintSnake;
+  const isQuiet = !beat?.playing && levels.size === 0;
   if (isQuiet && !calm && now - lastInputAt > LIFE_AFTER_SECONDS) {
     return paintLife;
   }

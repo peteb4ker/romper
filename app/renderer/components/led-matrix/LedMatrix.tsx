@@ -53,7 +53,7 @@ const LedMatrix: React.FC = React.memo(() => {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const direction = ARROWS[event.key];
-      if (!direction || !scene.snake || scene.snake.endedAt !== null) return;
+      if (!direction || scene.snake?.endedAt !== null) return;
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       event.preventDefault();
       event.stopPropagation();
@@ -129,11 +129,7 @@ const LedMatrix: React.FC = React.memo(() => {
       }}
       type="button"
     >
-      <canvas
-        aria-hidden="true"
-        className="block h-[33px] w-[126px]"
-        ref={canvasRef}
-      />
+      <canvas className="block h-[33px] w-[126px]" ref={canvasRef} />
     </button>
   );
 });

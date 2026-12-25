@@ -88,9 +88,7 @@ describe("useSlotRendering", () => {
 
       const styling = result.current.getSlotStyling(0, "kick.wav");
 
-      expect(styling.slotBaseClass).toBe(
-        "flex items-center gap-2 mb-1 min-h-[28px] min-w-0",
-      );
+      expect(styling.slotBaseClass).toContain("h-7");
       expect(styling.dragOverClass).toBe("");
       expect(styling.isDragOver).toBe(false);
       expect(styling.isDropZone).toBe(false);
@@ -104,7 +102,7 @@ describe("useSlotRendering", () => {
       const styling = result.current.getSlotStyling(0, "kick.wav");
 
       expect(styling.isDragOver).toBe(true);
-      expect(styling.dragOverClass).toContain("bg-orange-100");
+      expect(styling.dragOverClass).toContain("bg-surface-3");
     });
 
     it("applies drop zone styling for insert mode", () => {
@@ -118,7 +116,7 @@ describe("useSlotRendering", () => {
       const styling = result.current.getSlotStyling(0, "kick.wav");
 
       expect(styling.isDropZone).toBe(true);
-      expect(styling.dragOverClass).toContain("bg-green-100");
+      expect(styling.dragOverClass).toContain("shadow-");
       expect(styling.dropHintTitle).toBe(
         "Insert sample here (other samples will shift down)",
       );
@@ -135,7 +133,7 @@ describe("useSlotRendering", () => {
       const styling = result.current.getSlotStyling(0, "kick.wav");
 
       expect(styling.isDropZone).toBe(true);
-      expect(styling.dragOverClass).toContain("bg-blue-100");
+      expect(styling.dragOverClass).toContain("bg-surface-3");
       expect(styling.dropHintTitle).toBe("Add sample to end of voice");
     });
 
@@ -150,7 +148,7 @@ describe("useSlotRendering", () => {
       const styling = result.current.getSlotStyling(0, "kick.wav");
 
       expect(styling.isDropZone).toBe(true);
-      expect(styling.dragOverClass).toContain("bg-red-100");
+      expect(styling.dragOverClass).toContain("ring-accent-danger");
       expect(styling.dropHintTitle).toBe("Voice is full (12 samples maximum)");
     });
   });
@@ -165,9 +163,7 @@ describe("useSlotRendering", () => {
         "",
       );
 
-      expect(className).toContain("bg-blue-100");
-      expect(className).toContain("font-bold");
-      expect(className).toContain("ring-2");
+      expect(className).toContain("is-selected");
     });
 
     it("does not apply selected styling when not active", () => {
@@ -181,8 +177,7 @@ describe("useSlotRendering", () => {
         "",
       );
 
-      expect(className).not.toContain("bg-blue-100");
-      expect(className).not.toContain("font-bold");
+      expect(className).not.toContain("is-selected");
     });
 
     it("does not apply selected styling when different slot is selected", () => {
@@ -196,8 +191,7 @@ describe("useSlotRendering", () => {
         "",
       );
 
-      expect(className).not.toContain("bg-blue-100");
-      expect(className).not.toContain("font-bold");
+      expect(className).not.toContain("is-selected");
     });
 
     it("includes drag over class when provided", () => {

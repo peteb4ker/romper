@@ -66,12 +66,6 @@ describe("KitStepSequencer", () => {
       handleStepGridKeyDown: vi.fn<Logic["handleStepGridKeyDown"]>(),
       heldKit: undefined,
       isSeqPlaying: false,
-      LED_GLOWS: [
-        "shadow-glow-red",
-        "shadow-glow-yellow",
-        "shadow-glow-green",
-        "shadow-glow-blue",
-      ],
       NUM_STEPS: 16,
       NUM_VOICES: 4,
       paintSteps: vi.fn<Logic["paintSteps"]>(),

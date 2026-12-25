@@ -37,11 +37,11 @@ export function useVoicePanelButtons({
         return (
           <button
             aria-label="Stop"
-            className="p-1 rounded hover:bg-surface-3 text-xs text-accent-danger"
+            className="rounded hover:bg-surface-4 text-transport-play"
             onClick={() => onStop(voice, slotNumber)}
             style={buttonStyle}
           >
-            <StopIcon size={14} />
+            <StopIcon size={11} weight="fill" />
           </button>
         );
       }
@@ -49,11 +49,11 @@ export function useVoicePanelButtons({
       return (
         <button
           aria-label="Play"
-          className="p-1 rounded hover:bg-surface-3 text-xs"
+          className="rounded text-text-tertiary group-hover/row:text-text-primary hover:bg-surface-4 transition-colors"
           onClick={() => onPlay(voice, slotNumber)}
           style={buttonStyle}
         >
-          <PlayIcon size={14} />
+          <PlayIcon size={11} weight="fill" />
         </button>
       );
     },

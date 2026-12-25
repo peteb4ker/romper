@@ -224,9 +224,9 @@ function useWaveformPeaks(
 }
 
 const selectClass =
-  "h-6 px-1 text-xs rounded border border-border-default bg-surface-2 text-text-primary focus:outline-none focus:ring-1 focus:ring-accent-primary";
+  "h-7 px-1.5 text-xs rounded-md border border-border-default bg-surface-2 text-text-primary focus:outline-none focus:ring-1 focus:ring-accent-primary";
 const buttonClass =
-  "btn-secondary h-6 px-2 text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary";
+  "btn-secondary h-7 px-2.5 text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary";
 
 /** Roll settings, behind a small menu next to Roll: how much a roll
  * changes and whether it varies slice length. */
@@ -257,7 +257,7 @@ const RollOptions: React.FC<{
       </button>
       {open && (
         <div
-          className="absolute right-0 top-full mt-1 z-50 flex flex-col gap-2 p-3 rounded-lg border border-border-strong bg-surface-2 shadow-lg text-xs whitespace-nowrap"
+          className="absolute right-0 top-full mt-1 z-50 flex flex-col gap-2 p-3 bg-surface-2 border border-border-default rounded-lg shadow-[0_8px_24px_rgba(0,0,0,0.18)] text-xs whitespace-nowrap"
           data-testid="slice-roll-options-menu"
           role="dialog"
         >
@@ -427,11 +427,11 @@ const SliceStrip: React.FC<SliceStripProps> = (props) => {
 
   return (
     <div
-      className="w-full mb-3 rounded-md border border-border-subtle bg-surface-1/60 px-2 py-1.5"
+      className="w-full mb-3 pb-2 border-b border-border-subtle"
       data-testid="slice-strip"
     >
       {/* Header */}
-      <div className="flex flex-wrap items-center gap-2 mb-1.5 text-xs">
+      <div className="flex flex-wrap items-center gap-2 mb-1.5 pr-9 text-xs">
         <span
           className="flex items-center gap-1 font-semibold text-text-primary"
           title="Slice mode: each step plays part of this sample"
@@ -459,7 +459,7 @@ const SliceStrip: React.FC<SliceStripProps> = (props) => {
           )}
         </span>
         <span
-          className="truncate max-w-[180px] font-mono text-text-secondary"
+          className="truncate max-w-[180px] text-text-secondary"
           data-testid="slice-strip-sample"
           title={sampleName ?? undefined}
         >
@@ -515,7 +515,7 @@ const SliceStrip: React.FC<SliceStripProps> = (props) => {
         </button>
         <button
           aria-label="Close slicer"
-          className="p-0.5 rounded text-text-tertiary hover:text-text-primary hover:bg-surface-3"
+          className="btn-quiet w-7 h-7"
           data-testid="slice-close"
           onClick={onClose}
           title="Close the slicer. Sliced voices keep playing their slices; click a step on a sliced row to edit again."
@@ -528,7 +528,7 @@ const SliceStrip: React.FC<SliceStripProps> = (props) => {
       {/* Waveform with slice grid, and slice numbers */}
       <div style={waveformStyle}>
         <div
-          className="relative h-16 rounded bg-surface-3 overflow-hidden cursor-pointer select-none touch-none"
+          className="relative h-16 rounded-md bg-pad-off overflow-hidden cursor-pointer select-none touch-none"
           data-testid="slice-waveform"
           onPointerCancel={() => setDrag(null)}
           onPointerDown={onPointerDown}
@@ -544,7 +544,7 @@ const SliceStrip: React.FC<SliceStripProps> = (props) => {
           />
           {hoverView && !dragView && (
             <div
-              className="absolute inset-y-0 border-2 border-dashed rounded-sm pointer-events-none"
+              className="absolute inset-y-0 border border-dashed rounded-sm pointer-events-none"
               data-testid="slice-hover"
               style={{
                 borderColor: voiceColor,
@@ -560,7 +560,7 @@ const SliceStrip: React.FC<SliceStripProps> = (props) => {
               style={{
                 background: voiceColor,
                 left: pct(highlightView.startSlice),
-                opacity: 0.35,
+                opacity: 0.22,
                 width: pct(highlightView.lengthSlices),
               }}
             />
@@ -570,9 +570,9 @@ const SliceStrip: React.FC<SliceStripProps> = (props) => {
               className="absolute inset-y-0 pointer-events-none"
               data-testid="slice-playing"
               style={{
-                background: "#fff",
+                background: "var(--text-primary)",
                 left: pct(playingView.startSlice),
-                opacity: 0.25,
+                opacity: 0.12,
                 width: pct(playingView.lengthSlices),
               }}
             />
@@ -582,7 +582,7 @@ const SliceStrip: React.FC<SliceStripProps> = (props) => {
             {Array.from({ length: division }, (_, i) => (
               <button
                 aria-label={`Slice ${i + 1}`}
-                className={`relative flex-1 h-full focus:outline-none focus-visible:ring-1 focus-visible:ring-accent-primary ${i > 0 ? "border-l border-text-tertiary/25" : ""}`}
+                className={`relative flex-1 h-full focus:outline-none focus-visible:ring-1 focus-visible:ring-accent-primary ${i > 0 ? "border-l border-text-tertiary/15" : ""}`}
                 data-testid={`slice-${i}`}
                 key={i}
                 onClick={(e) => {
@@ -607,7 +607,7 @@ const SliceStrip: React.FC<SliceStripProps> = (props) => {
 
         {/* Slice numbers */}
         <div
-          className="flex mt-0.5 text-[9px] leading-none text-text-tertiary select-none"
+          className="flex mt-0.5 text-[10px] tabular-nums leading-none text-text-tertiary select-none"
           data-testid="slice-labels"
         >
           {Array.from({ length: division }, (_, i) => (

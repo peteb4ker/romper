@@ -22,7 +22,6 @@ import { type SliceView } from "../shared/sliceConstants";
 import {
   ensureValidStepPattern,
   type FocusedStep,
-  LED_GLOWS,
   NUM_STEPS,
   NUM_VOICES,
   ROW_COLORS,
@@ -628,7 +627,6 @@ export function useKitStepSequencerLogic(
     // State
     isSeqPlaying,
 
-    LED_GLOWS,
     NUM_STEPS,
     NUM_VOICES,
     paintSteps,

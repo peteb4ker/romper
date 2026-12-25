@@ -85,12 +85,7 @@ describe("useVoicePanelButtons", () => {
       );
 
       const button = container.querySelector('button[aria-label="Play"]');
-      expect(button).toHaveClass(
-        "p-1",
-        "rounded",
-        "hover:bg-surface-3",
-        "text-xs",
-      );
+      expect(button).toHaveClass("rounded", "text-text-tertiary");
     });
 
     it("applies correct CSS classes for stop button", () => {
@@ -101,13 +96,7 @@ describe("useVoicePanelButtons", () => {
       );
 
       const button = container.querySelector('button[aria-label="Stop"]');
-      expect(button).toHaveClass(
-        "p-1",
-        "rounded",
-        "hover:bg-surface-3",
-        "text-xs",
-        "text-accent-danger",
-      );
+      expect(button).toHaveClass("rounded", "text-transport-play");
     });
 
     it("applies correct inline styles", () => {
@@ -259,14 +248,7 @@ describe("useVoicePanelButtons", () => {
       );
 
       const button = container.querySelector("button");
-      expect(button).toHaveClass(
-        "p-1",
-        "rounded",
-        "hover:bg-accent-danger/15",
-        "text-xs",
-        "text-accent-danger",
-        "ml-2",
-      );
+      expect(button).toHaveClass("rounded", "hover:text-accent-danger");
     });
 
     it("applies correct inline styles", () => {
@@ -282,7 +264,7 @@ describe("useVoicePanelButtons", () => {
         display: "flex",
         justifyContent: "center",
         minHeight: "24px",
-        minWidth: "24px",
+        minWidth: "20px",
       });
     });
 

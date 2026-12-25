@@ -285,7 +285,7 @@ const GainKnob: React.FC<GainKnobProps> = ({
 
   return (
     <div
-      className="relative flex items-center"
+      className={`relative flex items-center transition-opacity ${localDb === 0 && !active ? "opacity-30 group-hover/row:opacity-100" : ""}`}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => {
         setIsHovered(false);
@@ -304,7 +304,7 @@ const GainKnob: React.FC<GainKnobProps> = ({
         aria-valuenow={unknown ? undefined : localDb}
         aria-valuetext={shownDb}
         className="transition-transform duration-150 ease-out rounded-full focus:outline-none focus-visible:outline focus-visible:outline-1 focus-visible:outline-accent-primary"
-        height={20}
+        height={18}
         onBlur={() => {
           setIsFocused(false);
           commit();
@@ -319,11 +319,11 @@ const GainKnob: React.FC<GainKnobProps> = ({
         role="slider"
         style={{
           cursor: disabled ? "default" : "ns-resize",
-          transform: active ? "scale(1.6)" : "scale(1)",
+          transform: active ? "scale(1.35)" : "scale(1)",
         }}
         tabIndex={disabled ? -1 : 0}
         viewBox="0 0 20 20"
-        width={20}
+        width={18}
       >
         {/* Background arc */}
         <path

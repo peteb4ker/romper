@@ -270,12 +270,7 @@ describe("useVoicePanelUI", () => {
       const voiceNameSpan = container.querySelector(
         '[data-testid="voice-name-2"]',
       );
-      expect(voiceNameSpan).toHaveClass(
-        "text-sm",
-        "text-text-secondary",
-        "font-medium",
-        "tracking-wide",
-      );
+      expect(voiceNameSpan).toHaveClass("text-text-primary", "font-medium");
     });
 
     it("applies correct CSS classes for no voice name", () => {
@@ -288,11 +283,7 @@ describe("useVoicePanelUI", () => {
       const voiceNameSpan = container.querySelector(
         '[data-testid="voice-name-2"]',
       );
-      expect(voiceNameSpan).toHaveClass(
-        "text-sm",
-        "text-text-tertiary",
-        "italic",
-      );
+      expect(voiceNameSpan).toHaveClass("text-text-tertiary");
     });
   });
 

@@ -146,9 +146,8 @@ describe("SampleWaveform", () => {
     });
     const canvas = document.querySelector("canvas");
     expect(canvas).toBeInTheDocument();
-    expect(canvas).toHaveAttribute("width", "80");
-    expect(canvas).toHaveAttribute("height", "18");
-    expect(canvas).toHaveClass("rounded", "bg-surface-3");
+    expect(canvas).toHaveAttribute("width", "144");
+    expect(canvas).toHaveAttribute("height", "36");
   });
 
   it("loads and decodes audio buffer on mount", async () => {

@@ -121,10 +121,10 @@ test.describe("[Q-06] Keyboard and assistive technology", () => {
       "  gridcell Play",
       "    button Play",
       "  gridcell 1_kick.wav",
-      "  gridcell 0 dB",
-      "    slider Gain: 0 dB",
       "  gridcell Delete sample",
       "    button Delete sample",
+      "  gridcell 0 dB",
+      "    slider Gain: 0 dB",
     ]);
 
     // Tab still goes from the row through its controls to the next voice
@@ -136,8 +136,8 @@ test.describe("[Q-06] Keyboard and assistive technology", () => {
       );
     };
     expect(await tabTo()).toBe("Play");
-    expect(await tabTo()).toBe("Gain: 0 dB");
     expect(await tabTo()).toBe("Delete sample");
+    expect(await tabTo()).toBe("Gain: 0 dB");
   });
 
   test("[UC-30] C sets a step's strength from the keyboard", async () => {

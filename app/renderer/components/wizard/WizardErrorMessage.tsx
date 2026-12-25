@@ -9,7 +9,10 @@ const WizardErrorMessage: React.FC<WizardErrorMessageProps> = ({
 }) => {
   if (!errorMessage) return null;
   return (
-    <div className="mb-2 text-accent-danger" data-testid="wizard-error">
+    <div
+      className="mb-2 text-[13px] text-accent-danger"
+      data-testid="wizard-error"
+    >
       {errorMessage}
     </div>
   );

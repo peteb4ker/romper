@@ -60,7 +60,7 @@ const KitEditor: React.FC<KitEditorAllProps> = (props) => {
 
   return (
     <div
-      className="flex flex-col flex-1 min-h-0 h-full bg-surface-0 text-text-primary rounded-sm shadow"
+      className="flex flex-col flex-1 min-h-0 h-full bg-surface-0 text-text-primary"
       data-testid="kit-editor"
     >
       <KitHeader
@@ -125,7 +125,7 @@ const KitEditor: React.FC<KitEditorAllProps> = (props) => {
         </div>
       )}
 
-      <div className="px-2">
+      <div className="px-3 empty:hidden [&>*]:!m-0 [&>*]:!p-0">
         <KitForm
           error={null} // error now handled by centralized message display
           kit={logic.kit}
@@ -134,7 +134,7 @@ const KitEditor: React.FC<KitEditorAllProps> = (props) => {
           tagsEditable={false} // Remove tag editing
         />
       </div>
-      <div className="flex-1 min-h-0 overflow-y-auto px-2">
+      <div className="flex-1 min-h-0 overflow-y-auto px-3 pt-3">
         <KitVoicePanels
           flashVoices={logic.flashVoices}
           isEditable={logic.kit?.editable ?? false}

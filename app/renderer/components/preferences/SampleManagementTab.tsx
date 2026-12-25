@@ -12,7 +12,7 @@ const SampleManagementTab: React.FC<SampleManagementTabProps> = ({
   return (
     <div className="space-y-6">
       <div>
-        <h3 className="text-lg font-medium text-text-primary mb-4">
+        <h3 className="text-sm font-semibold text-text-primary mb-4">
           Sample Assignment
         </h3>
 
@@ -20,12 +20,12 @@ const SampleManagementTab: React.FC<SampleManagementTabProps> = ({
           <div className="flex items-start justify-between">
             <div className="flex-1">
               <label
-                className="text-sm font-medium text-text-primary"
+                className="text-[13px] font-medium text-text-primary"
                 htmlFor="confirm-destructive-checkbox"
               >
                 Confirm destructive actions
               </label>
-              <p className="text-sm text-text-tertiary mt-1">
+              <p className="text-[13px] text-text-tertiary mt-1">
                 Show confirmation prompts before deleting samples
               </p>
             </div>

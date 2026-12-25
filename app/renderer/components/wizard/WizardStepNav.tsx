@@ -15,10 +15,10 @@ const WizardStepNav: React.FC<WizardStepNavProps> = ({
 
     if (isComplete) {
       return (
-        <div className="group flex items-center w-full">
-          <span className="flex items-center justify-center w-8 h-8 rounded-full bg-accent-primary group-hover:bg-accent-primary/80 p-2 text-sm">
+        <div className="flex items-center shrink-0">
+          <span className="flex items-center justify-center w-6 h-6 rounded-full bg-accent-primary text-xs">
             <svg
-              className="w-5 h-5 text-white"
+              className="w-3.5 h-3.5 text-text-inverse"
               fill="currentColor"
               viewBox="0 0 24 24"
             >
@@ -29,32 +29,28 @@ const WizardStepNav: React.FC<WizardStepNavProps> = ({
               />
             </svg>
           </span>
-          <span className="ml-2 text-accent-primary group-hover:text-accent-primary/80 py-1">
-            {label}
-          </span>
+          <span className="ml-2 text-text-secondary py-1">{label}</span>
         </div>
       );
     }
 
     if (isCurrent) {
       return (
-        <div aria-current="step" className="flex items-center w-full">
-          <span className="flex items-center justify-center w-8 h-8 rounded-full border-2 border-accent-primary p-2 text-sm">
-            <span className="text-accent-primary">
-              {String(idx + 1).padStart(2, "0")}
-            </span>
+        <div aria-current="step" className="flex items-center shrink-0">
+          <span className="flex items-center justify-center w-6 h-6 rounded-full border border-accent-primary text-xs tabular-nums">
+            <span className="text-accent-primary">{idx + 1}</span>
           </span>
-          <span className="ml-2 text-accent-primary py-1">{label}</span>
+          <span className="ml-2 font-medium text-text-primary py-1">
+            {label}
+          </span>
         </div>
       );
     }
 
     return (
-      <div className="flex items-center w-full">
-        <span className="flex items-center justify-center w-8 h-8 rounded-full border-2 border-border-default p-2 text-sm">
-          <span className="text-text-tertiary">
-            {String(idx + 1).padStart(2, "0")}
-          </span>
+      <div className="flex items-center shrink-0">
+        <span className="flex items-center justify-center w-6 h-6 rounded-full border border-border-default text-xs tabular-nums">
+          <span className="text-text-tertiary">{idx + 1}</span>
         </span>
         <span className="ml-2 text-text-tertiary py-1">{label}</span>
       </div>
@@ -62,36 +58,19 @@ const WizardStepNav: React.FC<WizardStepNavProps> = ({
   };
 
   return (
-    <nav
-      aria-label="Progress"
-      className="mb-6 border border-border-default rounded-xl bg-surface-1"
-    >
-      <ol className="flex items-center relative text-sm">
+    <nav aria-label="Progress" className="mb-6">
+      <ol className="flex items-center gap-3 text-[13px]">
         {stepLabels.map((label, idx) => (
-          <li className="relative flex-1 flex items-center pl-4" key={label}>
+          <li
+            className="flex items-center gap-3 last:flex-none flex-1"
+            key={label}
+          >
             {renderStepContent(label, idx)}
             {idx < stepLabels.length - 1 && (
               <div
                 aria-hidden="true"
-                className="flex items-center justify-center h-12 -mx-2 z-10"
-                style={{ minWidth: 0 }}
-              >
-                <svg
-                  className="w-4 h-12 text-border-default"
-                  fill="none"
-                  height={48}
-                  preserveAspectRatio="none"
-                  viewBox="0 0 16 120"
-                  width={16}
-                >
-                  <path
-                    d="M0 -2L14 60L0 122"
-                    stroke="currentColor"
-                    strokeLinejoin="round"
-                    vectorEffect="non-scaling-stroke"
-                  />
-                </svg>
-              </div>
+                className="h-px flex-1 min-w-6 bg-border-default"
+              />
             )}
           </li>
         ))}

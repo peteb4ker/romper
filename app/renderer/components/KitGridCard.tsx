@@ -30,7 +30,7 @@ interface KitGridCardProps {
   setFocus: (index: number) => void;
 }
 
-const CARD_HEIGHT = 104;
+const CARD_HEIGHT = 84;
 
 function hasSearchSampleMatches(
   kitDataItem: KitWithSearchMatch | null,

@@ -189,7 +189,7 @@ const KitBrowser: React.FC<KitBrowserProps> = (props) => {
 
   return (
     <div
-      className="h-full min-h-0 flex-1 flex flex-col bg-surface-1 rounded"
+      className="h-full min-h-0 flex-1 flex flex-col bg-surface-0"
       ref={scrollContainerRef}
     >
       <KitBrowserHeader

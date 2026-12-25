@@ -48,7 +48,7 @@ const BeatMenu: React.FC<BeatMenuProps> = ({
       <button
         aria-expanded={position !== null}
         aria-haspopup="dialog"
-        className={`btn-secondary text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary ${className}`}
+        className={`btn-quiet text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary ${className}`}
         data-testid="beat-menu-button"
         onClick={toggle}
         // Closing is this button's job, not the outside click's

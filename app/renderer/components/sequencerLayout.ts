@@ -12,8 +12,8 @@ import { KIT_SWING_MAX, KIT_SWING_MIN } from "@romper/shared/kitSettingLimits";
  */
 
 /** Row number chip, the voice's sound, and the buttons after it. */
-export const LABEL_WIDTH = 36;
-export const SOUND_WIDTH = 116;
+export const LABEL_WIDTH = 28;
+export const SOUND_WIDTH = 124;
 export const TRY_WIDTH = 24;
 export const MUTE_WIDTH = 28;
 export const SOLO_WIDTH = 28;
@@ -23,8 +23,8 @@ export const PADS_GAP = 12;
 /** Height of the grid's header (step ruler and column titles). */
 export const HEADER_HEIGHT = 18;
 /** Space between pads, and between rows. */
-export const PAD_GAP = 6;
-export const ROW_GAP = 8;
+export const PAD_GAP = 5;
+export const ROW_GAP = 6;
 
 /** From the sequencer block's left edge to the first pad. */
 export const PADS_LEFT =
@@ -44,9 +44,9 @@ export const PADS_LEFT =
  */
 export const SEQUENCER_VARS = {
   "--seq-gap": `${PAD_GAP}px`,
-  "--seq-pad": "clamp(32px, calc((100vw - 712px) / 16 - 6px), 56px)",
+  "--seq-pad": "clamp(32px, calc((100vw - 592px) / 16 - 5px), 56px)",
   "--seq-pad-h":
-    "clamp(32px, calc(var(--seq-pad) + 4px), clamp(40px, calc(40px + (100vh - 860px) / 2), 60px))",
+    "clamp(32px, calc(var(--seq-pad) + 4px), clamp(40px, calc(40px + (100vh - 860px) / 2), 44px))",
   "--seq-pitch": "calc(var(--seq-pad) + var(--seq-gap))",
 } as React.CSSProperties;
 

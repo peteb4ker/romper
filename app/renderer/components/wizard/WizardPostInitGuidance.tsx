@@ -31,19 +31,19 @@ const WizardPostInitGuidance: React.FC<WizardPostInitGuidanceProps> =
 
       return (
         <div data-testid="wizard-post-init-guidance">
-          <h3 className="text-lg font-semibold text-text-primary mb-3">
+          <h3 className="text-[15px] font-semibold text-text-primary mb-3">
             Local Store Initialized
           </h3>
 
           {hasWarnings && (
             <div
-              className="bg-accent-warning/15 border border-accent-warning text-text-primary px-4 py-3 rounded mb-4"
+              className="bg-accent-warning/10 border border-accent-warning/30 text-text-primary px-3 py-2.5 rounded-md mb-4"
               data-testid="truncation-warnings"
             >
               <p className="font-medium mb-2">
                 Some samples were skipped (max 12 per voice):
               </p>
-              <ul className="text-sm space-y-1">
+              <ul className="text-[13px] space-y-1">
                 {truncationWarnings.map((w) => (
                   <li
                     data-testid="truncation-warning"
@@ -70,7 +70,7 @@ const WizardPostInitGuidance: React.FC<WizardPostInitGuidanceProps> =
 
           {rampleSaveNotice && (
             <p
-              className="bg-accent-warning/15 border border-accent-warning text-text-primary text-sm px-4 py-3 rounded mb-4"
+              className="bg-accent-warning/10 border border-accent-warning/30 text-text-primary text-[13px] px-3 py-2.5 rounded-md mb-4"
               data-testid="rample-save-notice"
             >
               {rampleSaveNotice}
@@ -79,7 +79,7 @@ const WizardPostInitGuidance: React.FC<WizardPostInitGuidanceProps> =
 
           {hasStereoNotices && (
             <ul
-              className="text-sm text-text-primary space-y-1 mb-4"
+              className="text-[13px] text-text-primary space-y-1 mb-4"
               data-testid="stereo-summary"
             >
               {stereoNotices.map((n) => (
@@ -94,7 +94,7 @@ const WizardPostInitGuidance: React.FC<WizardPostInitGuidanceProps> =
                 Your local store is ready. To get started, you can:
               </p>
               <div className="space-y-2">
-                <p className="text-text-tertiary text-sm">
+                <p className="text-text-tertiary text-[13px]">
                   Add kits later by using the Kit Browser to create new kits, or
                   use the Preferences menu to change your local store to an SD
                   card location.
@@ -104,7 +104,7 @@ const WizardPostInitGuidance: React.FC<WizardPostInitGuidanceProps> =
           )}
 
           <button
-            className="bg-accent-primary text-white px-4 py-2 rounded mt-4"
+            className="btn-primary h-8 px-3 text-[13px] mt-4"
             data-testid="post-init-continue-btn"
             onClick={onDismiss}
           >

@@ -15,7 +15,7 @@ const WizardProgressBar: React.FC<WizardProgressBarProps> = ({ progress }) => {
   if (progress?.percent == null) return null;
   return (
     <div className="mb-4">
-      <label className="block font-semibold mb-1">
+      <label className="block text-sm font-medium mb-1.5">
         {progress.phase || "Working..."}
       </label>
       <div className="relative h-3 w-full rounded-full bg-surface-3 overflow-hidden">

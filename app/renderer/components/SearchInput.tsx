@@ -65,7 +65,7 @@ const SearchInput: React.FC<SearchInputProps> = ({
         {/* Search Icon */}
         <MagnifyingGlassIcon
           aria-hidden="true"
-          className="absolute left-3 text-text-tertiary pointer-events-none z-10"
+          className="absolute left-2.5 text-text-tertiary pointer-events-none z-10"
           size={16}
         />
 
@@ -73,10 +73,10 @@ const SearchInput: React.FC<SearchInputProps> = ({
         <input
           aria-label="Search kits"
           className={`
-            pl-10 pr-10 py-2 text-sm border border-border-default
+            pl-9 pr-10 h-8 text-[13px] border border-transparent
             rounded-md bg-surface-3 text-text-primary
             placeholder-text-tertiary
-            focus:outline-none focus:ring-2 focus:ring-accent-primary focus:border-accent-primary
+            hover:border-border-default focus:outline-none focus:border-border-strong focus:bg-surface-2
             transition-all duration-150
             w-full
           `}

@@ -162,7 +162,7 @@ const LocalStoreWizardUI: React.FC<LocalStoreWizardUIProps> = React.memo(
     }, [chooseExistingStore, onSuccess]);
 
     return (
-      <div className="p-0 bg-surface-1" data-testid="local-store-wizard">
+      <div className="p-0" data-testid="local-store-wizard">
         {!showExistingStoreSelector && (
           <>
             <WizardStepNav currentStep={currentStep} stepLabels={stepLabels} />
@@ -182,25 +182,25 @@ const LocalStoreWizardUI: React.FC<LocalStoreWizardUIProps> = React.memo(
         {showExistingStoreSelector && (
           <div className="mb-4">
             <label
-              className="block font-semibold mb-1"
+              className="block text-sm font-medium mb-1"
               htmlFor="existing-store-selector"
             >
               Choose Existing Local Store
             </label>
-            <p className="text-text-tertiary text-sm mb-3">
+            <p className="text-text-tertiary text-[13px] mb-3">
               Select a folder that contains an existing Romper database
               (.romperdb directory).
             </p>
 
             {existingStoreError && (
-              <div className="bg-accent-danger/15 border border-accent-danger text-accent-danger px-4 py-3 rounded mb-4">
+              <div className="bg-accent-danger/10 border border-accent-danger/30 text-accent-danger text-[13px] px-3 py-2 rounded-md mb-4">
                 {existingStoreError}
               </div>
             )}
 
             <div className="flex gap-2">
               <FilePickerButton
-                className="bg-accent-primary text-white px-4 py-2 rounded"
+                className="btn-primary h-8 px-3 text-[13px]"
                 data-testid="browse-existing-store-btn"
                 icon={<MagnifyingGlassIcon size={14} />}
                 isSelecting={isSelectingExisting}
@@ -210,7 +210,7 @@ const LocalStoreWizardUI: React.FC<LocalStoreWizardUIProps> = React.memo(
               </FilePickerButton>
 
               <button
-                className="bg-surface-4 text-text-primary px-4 py-2 rounded"
+                className="btn-secondary h-8 px-3 text-[13px]"
                 onClick={() => {
                   setShowExistingStoreSelector(false);
                   clearExistingStoreError();
@@ -284,21 +284,21 @@ const LocalStoreWizardUI: React.FC<LocalStoreWizardUIProps> = React.memo(
             <div className="flex justify-between items-end mt-4">
               <div className="flex gap-2">
                 <button
-                  className="bg-accent-primary text-white px-4 py-2 rounded disabled:opacity-50 flex items-center justify-center gap-2"
+                  className="btn-primary h-8 px-3 text-[13px]"
                   data-testid="wizard-initialize-btn"
                   disabled={!canInitialize || state.isInitializing}
                   onClick={handleInitialize}
                 >
                   {state.isInitializing ? (
                     <>
-                      <Spinner className="mr-2" size={18} /> Initializing...
+                      <Spinner size={14} /> Initializing...
                     </>
                   ) : (
                     "Initialize Local Store"
                   )}
                 </button>
                 <button
-                  className="bg-surface-4 text-text-primary px-4 py-2 rounded disabled:opacity-50"
+                  className="btn-secondary h-8 px-3 text-[13px]"
                   data-testid="wizard-cancel-btn"
                   disabled={isCancelling}
                   onClick={() => {
@@ -321,7 +321,7 @@ const LocalStoreWizardUI: React.FC<LocalStoreWizardUIProps> = React.memo(
 
               {/* Choose Existing Local Store button - bottom right */}
               <button
-                className="bg-accent-success text-white px-4 py-2 rounded text-sm flex items-center gap-2 hover:bg-accent-success/80"
+                className="btn-quiet h-8 px-3 text-[13px]"
                 data-testid="choose-existing-store-btn"
                 onClick={() => setShowExistingStoreSelector(true)}
               >

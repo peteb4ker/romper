@@ -6,7 +6,7 @@ const Spinner: React.FC<{
   size?: number;
 }> = ({ className = "", "data-testid": testId, size = 20 }) => (
   <svg
-    className={`animate-spin text-white ${className}`}
+    className={`animate-spin ${className}`}
     data-testid={testId}
     fill="none"
     height={size}

@@ -49,20 +49,23 @@ const WizardSourceStep: React.FC<WizardSourceStepProps> = ({
 
   return (
     <div className="mb-4">
-      <label className="block font-semibold mb-1" htmlFor="source-options">
+      <label
+        className="block text-sm font-medium mb-2"
+        htmlFor="source-options"
+      >
         Choose source
       </label>
-      <div className="flex gap-4" id="source-options" role="radiogroup">
+      <div className="flex gap-3" id="source-options" role="radiogroup">
         {sourceOptions.map((opt) => {
           const isSdCard = opt.value === "sdcard";
           const isSelected = stateSource === opt.value;
           return (
             <button
               aria-pressed={isSelected}
-              className={`flex flex-col items-center border rounded-lg px-4 py-3 flex-1 transition-colors focus:outline-none focus:ring-2 focus:ring-accent-primary ${
+              className={`flex flex-col items-center border rounded-lg px-4 py-4 flex-1 text-text-secondary transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary ${
                 isSelected
-                  ? "border-accent-primary bg-accent-primary/15"
-                  : "border-border-default bg-surface-1"
+                  ? "border-accent-primary ring-1 ring-accent-primary text-text-primary"
+                  : "border-border-default hover:border-border-strong hover:text-text-primary"
               }`}
               data-testid={`wizard-source-${opt.value}`}
               key={opt.value}
@@ -74,7 +77,7 @@ const WizardSourceStep: React.FC<WizardSourceStepProps> = ({
               type="button"
             >
               {opt.icon}
-              <span className="mt-1 text-sm font-medium text-center">
+              <span className="mt-2 text-[13px] font-medium text-center">
                 {opt.label}
               </span>
             </button>

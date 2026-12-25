@@ -104,8 +104,12 @@ describe("useVoicePanelSlots", () => {
 
     render(<TestComponent />);
 
-    expect(screen.getByText("sample1.wav")).toBeInTheDocument();
-    expect(screen.getByText("sample2.wav")).toBeInTheDocument();
+    expect(
+      screen.getByRole("gridcell", { name: "sample1.wav" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("gridcell", { name: "sample2.wav" }),
+    ).toBeInTheDocument();
   });
 
   it("renders drop zone when voice is not full", () => {
@@ -203,7 +207,9 @@ describe("useVoicePanelSlots", () => {
     render(<TestComponent />);
 
     // Should not have drag handlers attached when not editable
-    const sampleSlot = screen.getByText("sample.wav").closest("li");
+    const sampleSlot = screen
+      .getByRole("gridcell", { name: "sample.wav" })
+      .closest("li");
     expect(sampleSlot).not.toHaveAttribute("draggable", "true");
   });
 
@@ -228,7 +234,9 @@ describe("useVoicePanelSlots", () => {
 
     render(<TestComponent />);
 
-    expect(screen.getByText("sample1.wav")).toBeInTheDocument();
+    expect(
+      screen.getByRole("gridcell", { name: "sample1.wav" }),
+    ).toBeInTheDocument();
     // Verify that getSampleSlotTitle was called with the metadata
     expect(mockSlotRenderingHook.getSampleSlotTitle).toHaveBeenCalledWith(
       0,
@@ -248,7 +256,9 @@ describe("useVoicePanelSlots", () => {
 
     render(<TestComponent />);
 
-    const firstSample = screen.getByText("sample1.wav").closest("li");
+    const firstSample = screen
+      .getByRole("gridcell", { name: "sample1.wav" })
+      .closest("li");
     expect(firstSample).toBeInTheDocument();
 
     // Test click selection
@@ -354,7 +364,9 @@ describe("useVoicePanelSlots", () => {
 
     render(<TestComponent />);
 
-    const firstSample = screen.getByText("sample1.wav").closest("li");
+    const firstSample = screen
+      .getByRole("gridcell", { name: "sample1.wav" })
+      .closest("li");
     fireEvent.contextMenu(firstSample!);
 
     expect(mockSampleActionsHook.handleSampleContextMenu).toHaveBeenCalled();
@@ -425,7 +437,9 @@ describe("useVoicePanelSlots", () => {
 
     render(<TestComponent />);
 
-    const firstSample = screen.getByText("sample1.wav").closest("li");
+    const firstSample = screen
+      .getByRole("gridcell", { name: "sample1.wav" })
+      .closest("li");
     expect(firstSample).toHaveAttribute("role", "row");
     expect(firstSample).toHaveAttribute(
       "aria-label",

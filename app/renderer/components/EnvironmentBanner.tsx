@@ -13,20 +13,17 @@ export const EnvironmentBanner: React.FC<EnvironmentBannerProps> = ({
   localStorePath,
   onDismiss,
 }) => (
-  <div className="bg-accent-warning/10 border-l-4 border-accent-warning p-3 mb-2">
+  <div className="bg-surface-3 border-b border-border-subtle px-4 py-1.5">
     <div className="flex items-center justify-between">
       <div className="flex items-center">
-        <span className="text-accent-warning text-sm font-medium">
-          🧪 Test Mode: Using ROMPER_LOCAL_PATH environment override
+        <span className="text-accent-warning text-xs font-medium">
+          Test Mode: Using ROMPER_LOCAL_PATH environment override
         </span>
-        <span className="ml-2 text-accent-warning/70 text-xs font-mono">
+        <span className="ml-2 text-text-tertiary text-xs font-mono">
           {localStorePath}
         </span>
       </div>
-      <button
-        className="text-accent-warning/70 hover:text-accent-warning text-sm"
-        onClick={onDismiss}
-      >
+      <button className="btn-quiet h-6 px-2 text-xs" onClick={onDismiss}>
         Dismiss
       </button>
     </div>

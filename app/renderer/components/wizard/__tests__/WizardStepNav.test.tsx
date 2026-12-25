@@ -11,6 +11,6 @@ describe("WizardStepNav", () => {
     expect(screen.getByText("Target")).toBeInTheDocument();
     expect(screen.getByText("Initialize")).toBeInTheDocument();
     // Current step should be highlighted
-    expect(screen.getByText("Target").className).toMatch(/accent-primary/);
+    expect(screen.getByText("Target").className).toMatch(/text-primary/);
   });
 });

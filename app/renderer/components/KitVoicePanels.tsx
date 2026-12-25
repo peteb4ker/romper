@@ -720,13 +720,13 @@ const KitVoicePanels: React.FC<KitVoicePanelsProps> = (props) => {
     <div className="flex flex-col w-full">
       {stereoPlan.quarantine.length > 0 && (
         <div
-          className="mb-2 px-3 py-2 rounded border border-accent-danger/40 bg-accent-danger/10 text-xs text-text-primary"
+          className="mb-2 px-3 py-2 rounded-lg border border-accent-danger/30 bg-accent-danger/10 text-xs text-text-primary"
           data-testid="kit-quarantine-notice"
           role="status"
         >
           <p className="font-medium">
             <span
-              className="mr-2 px-1.5 py-0.5 rounded bg-accent-danger text-white"
+              className="mr-2 px-1.5 py-0.5 rounded bg-accent-danger text-text-inverse"
               data-testid="kit-quarantined-label"
             >
               {STEREO_LABELS.quarantined}
@@ -754,7 +754,7 @@ const KitVoicePanels: React.FC<KitVoicePanelsProps> = (props) => {
         >
           {({ button, results }) => (
             <div
-              className="mb-2 px-3 py-2 rounded border border-accent-warning/40 bg-accent-warning/10 text-xs text-text-primary"
+              className="mb-2 px-3 py-2 rounded-lg border border-accent-warning/30 bg-accent-warning/10 text-xs text-text-primary"
               data-testid="kit-missing-files-notice"
               role="status"
             >
@@ -775,10 +775,10 @@ const KitVoicePanels: React.FC<KitVoicePanelsProps> = (props) => {
                       aria-busy={props.scanning === true}
                       aria-disabled={props.scanning === true || finding}
                       aria-label={describeScanKit(hookProps.kitName)}
-                      className={`shrink-0 px-2 py-1 text-xs bg-accent-primary text-text-inverse rounded font-semibold flex items-center transition duration-150 ${
+                      className={`shrink-0 btn-secondary h-7 px-2.5 text-xs ${
                         props.scanning || finding
                           ? "opacity-60 cursor-wait"
-                          : "hover:bg-accent-primary/80"
+                          : ""
                       }`}
                       data-testid="kit-missing-files-scan"
                       onClick={() => {
@@ -786,11 +786,7 @@ const KitVoicePanels: React.FC<KitVoicePanelsProps> = (props) => {
                       }}
                       type="button"
                     >
-                      <ArrowsClockwiseIcon
-                        aria-hidden="true"
-                        className="inline-block mr-1"
-                        size={14}
-                      />
+                      <ArrowsClockwiseIcon aria-hidden="true" size={14} />
                       {SCAN_KIT_LABEL}
                     </button>
                   )}
@@ -812,21 +808,22 @@ const KitVoicePanels: React.FC<KitVoicePanelsProps> = (props) => {
           )}
         </FindMissingFiles>
       )}
-      <div className="flex w-full relative" data-testid="voice-panels-row">
+      <div
+        className="flex w-full relative rounded-lg border border-border-subtle bg-surface-2 overflow-hidden"
+        data-testid="voice-panels-row"
+      >
         {/* Global slot numbers column. Its top padding is what sits above a
             panel's first row (the voice header and its margin, then the
             panel's border and padding), so each number lines up with its row */}
-        <div className="flex flex-col justify-start pt-[41px] pr-3">
+        <div className="flex flex-col justify-start pt-[43px] w-9 flex-shrink-0">
           {Array.from({ length: 12 }, (_, i) => i + 1).map((slotNumber) => (
             <div
-              className="min-h-[28px] flex items-center justify-end"
+              className="h-7 flex items-center justify-center"
               key={`global-slot-${slotNumber}`}
-              style={{ marginBottom: 4 }}
             >
               <span
-                className="text-xs font-mono text-text-tertiary select-none bg-surface-3 px-1.5 py-0.5 rounded text-center w-8 h-5 flex items-center justify-center inline-block"
+                className="text-[11px] tabular-nums text-text-tertiary select-none"
                 data-testid={`global-slot-number-${slotNumber - 1}`}
-                style={{ display: "inline-block", width: "32px" }}
               >
                 {slotNumber}
               </span>
@@ -835,10 +832,7 @@ const KitVoicePanels: React.FC<KitVoicePanelsProps> = (props) => {
         </div>
 
         {/* Voice panels flex layout */}
-        <div
-          className="flex gap-1.5 flex-1 min-w-0"
-          data-testid="voice-panels-flex"
-        >
+        <div className="flex flex-1 min-w-0" data-testid="voice-panels-flex">
           {[1, 2, 3, 4].map((voice) => {
             // Get voice linking status
             const linkingStatus = stereoHandling.getVoiceLinkingStatus(
@@ -863,7 +857,7 @@ const KitVoicePanels: React.FC<KitVoicePanelsProps> = (props) => {
             return (
               <div
                 className={[
-                  "group/panel relative transition-all duration-300 ease-in-out overflow-hidden",
+                  "group/panel relative border-l border-border-subtle transition-all duration-300 ease-in-out overflow-hidden",
                   isSecondary ? "opacity-0" : "flex-1 w-0 opacity-100",
                 ].join(" ")}
                 data-testid={`voice-panel-${voice}`}
@@ -936,11 +930,11 @@ const KitVoicePanels: React.FC<KitVoicePanelsProps> = (props) => {
                 {/* Chain icon — right edge of panel, always visible */}
                 {showChainIcon && (
                   <div
-                    className="absolute right-0 top-0 z-10"
+                    className="absolute right-2 top-1.5 z-10"
                     data-testid={`chain-icon-${voice}-${voice + 1}`}
                   >
                     <button
-                      className="opacity-80 hover:opacity-100 transition-opacity text-text-secondary"
+                      className="btn-quiet w-6 h-6 !text-text-tertiary hover:!text-text-primary"
                       data-testid={`link-button-${voice}-${voice + 1}`}
                       onClick={() => handleVoiceLink(voice)}
                       title="Click to link stereo channels"
@@ -957,12 +951,15 @@ const KitVoicePanels: React.FC<KitVoicePanelsProps> = (props) => {
         {stereoPrompt && (
           <ModalDialog
             aria-labelledby={stereoPromptId}
-            className="bg-surface-2 rounded-lg shadow-[0_8px_40px_rgba(0,0,0,0.4)] border border-border-subtle p-6 w-full max-w-md"
+            className="dialog-frame p-5 w-full max-w-md"
             data-testid="stereo-drop-prompt"
             // Escape keeps the voice as it is
             onClose={() => answerStereoPrompt(false)}
           >
-            <p className="text-sm text-text-primary" id={stereoPromptId}>
+            <p
+              className="text-[13px] leading-5 text-text-primary"
+              id={stereoPromptId}
+            >
               {describeStereoDropPrompt(
                 stereoPrompt.fileName,
                 stereoPrompt.voice,
@@ -970,7 +967,7 @@ const KitVoicePanels: React.FC<KitVoicePanelsProps> = (props) => {
             </p>
             <div className="flex justify-end gap-2 mt-4">
               <button
-                className="bg-surface-4 text-text-primary px-4 py-2 rounded"
+                className="btn-secondary h-8 px-3 text-[13px]"
                 data-testid="stereo-drop-keep-mono"
                 onClick={() => answerStereoPrompt(false)}
                 type="button"
@@ -978,7 +975,7 @@ const KitVoicePanels: React.FC<KitVoicePanelsProps> = (props) => {
                 Keep mono
               </button>
               <button
-                className="bg-accent-primary text-white px-4 py-2 rounded"
+                className="btn-primary h-8 px-3 text-[13px]"
                 data-testid="stereo-drop-link"
                 onClick={() => answerStereoPrompt(true)}
                 ref={stereoLinkButtonRef}

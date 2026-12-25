@@ -36,22 +36,22 @@
 
 :root {
   /* Surfaces */
-  --surface-0: #f0f1f3;
-  --surface-1: #f7f8f9;
+  --surface-0: #f5f5f4;
+  --surface-1: #fafaf9;
   --surface-2: #ffffff;
-  --surface-3: #ebedf0;
-  --surface-4: #dfe2e6;
+  --surface-3: #f0f0ee;
+  --surface-4: #e3e3e0;
 
   /* Text */
-  --text-primary: #1a1d23;
-  --text-secondary: #4b5563;
-  --text-tertiary: #9ca3af;
+  --text-primary: #1b1b19;
+  --text-secondary: #55554f;
+  --text-tertiary: #76756e;
   --text-inverse: #ffffff;
 
   /* Borders */
-  --border-subtle: #e5e7eb;
-  --border-default: #d1d5db;
-  --border-strong: #9ca3af;
+  --border-subtle: #e7e7e4;
+  --border-default: #d8d8d4;
+  --border-strong: #b5b4ad;
 
   /* 4-Voice Colors: Red, Yellow, Green, Blue, after the Rample Turbo's
      livery (unverified on hardware; the manual doesn't describe them) */
@@ -73,42 +73,46 @@
   --voice-4-muted: rgba(40, 137, 190, 0.08);
 
   /* Accent Colors (mapped from voices) */
-  --accent-primary: #2889be;
-  --accent-sync: #d44950;
-  --accent-success: #2d9668;
-  --accent-warning: #d4b63c;
+  --accent-primary: #1b1b19;
+  --accent-sync: #1b1b19;
+  --accent-success: #2b7a56;
+  --accent-warning: #a36a00;
   --accent-danger: #c93c42;
-  --accent-favorite: #e8714a;
+  --accent-favorite: #dd6236;
 
   /* Transport */
   --transport-play: #d97706;
 
   /* Sequencer: the lit playhead column behind the pads */
-  --seq-playhead-band: rgba(26, 29, 35, 0.09);
+  --seq-playhead-band: rgba(27, 27, 25, 0.07);
+
+  /* Sequencer: off pads, shaded by beat so each group of four reads */
+  --pad-off: #f0f0ee;
+  --pad-off-alt: #e6e6e3;
 
   /* Interactive */
-  --focus-ring: #2889be;
+  --focus-ring: #1b1b19;
   --hover-overlay: rgba(0, 0, 0, 0.04);
 }
 
 .dark {
   /* Surfaces */
-  --surface-0: #0d0f11;
-  --surface-1: #151719;
-  --surface-2: #1c1f23;
-  --surface-3: #252830;
-  --surface-4: #2e323a;
+  --surface-0: #121212;
+  --surface-1: #161616;
+  --surface-2: #1b1b1b;
+  --surface-3: #242423;
+  --surface-4: #323230;
 
   /* Text */
-  --text-primary: #e8eaed;
-  --text-secondary: #9ca3af;
-  --text-tertiary: #6b7280;
-  --text-inverse: #0d0f11;
+  --text-primary: #ecebe8;
+  --text-secondary: #aaa9a3;
+  --text-tertiary: #85847e;
+  --text-inverse: #161616;
 
   /* Borders */
-  --border-subtle: #2e323a;
-  --border-default: #3a3f4a;
-  --border-strong: #4b5563;
+  --border-subtle: #272726;
+  --border-default: #363634;
+  --border-strong: #51504d;
 
   /* 4-Voice Colors: Red, Yellow, Green, Blue, after the Rample Turbo's
      livery (unverified on hardware; the manual doesn't describe them) */
@@ -130,21 +134,25 @@
   --voice-4-muted: rgba(58, 159, 212, 0.12);
 
   /* Accent Colors */
-  --accent-primary: #3a9fd4;
-  --accent-sync: #e05a60;
-  --accent-success: #3daa78;
-  --accent-warning: #e8c846;
+  --accent-primary: #ecebe8;
+  --accent-sync: #ecebe8;
+  --accent-success: #5bb58a;
+  --accent-warning: #d9a94a;
   --accent-danger: #e05a60;
-  --accent-favorite: #f08c6a;
+  --accent-favorite: #ef8460;
 
   /* Transport */
   --transport-play: #f59e0b;
 
   /* Sequencer: the lit playhead column behind the pads */
-  --seq-playhead-band: rgba(232, 234, 237, 0.1);
+  --seq-playhead-band: rgba(236, 235, 232, 0.08);
+
+  /* Sequencer: off pads, shaded by beat so each group of four reads */
+  --pad-off: #222221;
+  --pad-off-alt: #2c2c2a;
 
   /* Interactive */
-  --focus-ring: #3a9fd4;
+  --focus-ring: #ecebe8;
   --hover-overlay: rgba(255, 255, 255, 0.04);
 }
 
@@ -202,6 +210,11 @@
 
   /* Transport */
   --color-transport-play: var(--transport-play);
+  --color-transport-ink: #1b1b19;
+
+  /* Sequencer pads that are off */
+  --color-pad-off: var(--pad-off);
+  --color-pad-off-alt: var(--pad-off-alt);
 
   /* Hover overlay */
   --color-hover-overlay: var(--hover-overlay);
@@ -236,11 +249,11 @@
   align-items: center;
   justify-content: center;
   gap: 0.25rem;
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--border-default);
   border-radius: 0.375rem;
   background: var(--surface-2);
   color: var(--text-primary);
-  font-weight: 600;
+  font-weight: 500;
   transition: background-color 150ms;
   &:hover:not(:disabled) {
     background: var(--surface-3);
@@ -249,6 +262,79 @@
     cursor: not-allowed;
     opacity: 0.4;
   }
+}
+
+/* A quiet control: no box until the pointer or focus is on it */
+@utility btn-quiet {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  border-radius: 0.375rem;
+  color: var(--text-secondary);
+  font-weight: 500;
+  transition:
+    background-color 120ms,
+    color 120ms;
+  &:hover:not(:disabled) {
+    background: var(--surface-3);
+    color: var(--text-primary);
+  }
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.35;
+  }
+}
+
+/* The one main action of a view or dialog */
+@utility btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  border-radius: 0.375rem;
+  background: var(--accent-primary);
+  color: var(--text-inverse);
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background-color 150ms;
+  &:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--accent-primary) 85%, transparent);
+  }
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.4;
+  }
+}
+
+/* An action that deletes or can't be undone */
+@utility btn-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  border-radius: 0.375rem;
+  background: var(--accent-danger);
+  color: var(--text-inverse);
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background-color 150ms;
+  &:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--accent-danger) 85%, transparent);
+  }
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.4;
+  }
+}
+
+/* A dialog's frame; the caller sets its width and padding */
+@utility dialog-frame {
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.75rem;
+  background: var(--surface-2);
+  color: var(--text-primary);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.28);
 }
 
 /* ───────────────────────────────────────────────────────────
@@ -261,25 +347,16 @@ body {
   overflow: hidden;
 }
 
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--accent-primary);
+}
+
 html {
   font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
-}
-
-/* ───────────────────────────────────────────────────────────
-   Card Grain Texture — Subtle noise overlay for kit cards
-   ─────────────────────────────────────────────────────────── */
-
-.card-grain {
-  background-color: var(--surface-2);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4'%3E%3Ccircle cx='2' cy='2' r='0.5' fill='%23000' opacity='0.07'/%3E%3C/svg%3E");
-  background-repeat: repeat;
-}
-
-.dark .card-grain {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4'%3E%3Ccircle cx='2' cy='2' r='0.5' fill='%23fff' opacity='0.07'/%3E%3C/svg%3E");
 }
 
 /* ───────────────────────────────────────────────────────────
@@ -398,14 +475,34 @@ html {
 }
 
 ::-webkit-scrollbar-track {
-  background: var(--surface-1);
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--border-strong);
+  background: var(--border-default);
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
   background: var(--text-tertiary);
+}
+
+/* A level: a hairline track filled in the voice's color, a small thumb */
+.level-range {
+  appearance: none;
+  height: 16px;
+  background: linear-gradient(
+      to right,
+      var(--fill) var(--level),
+      var(--surface-4) var(--level)
+    )
+    center / 100% 2px no-repeat;
+}
+.level-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 9999px;
+  background: var(--text-primary);
+  box-shadow: 0 0 0 2px var(--surface-1);
 }

@@ -200,7 +200,7 @@ describe("StepSequencerControls", () => {
       );
       const button = screen.getByTestId("sequencer-keys-button");
       // Styled from the palette as a secondary button, not a label
-      expect(button.className).toContain("btn-secondary");
+      expect(button.className).toContain("btn-quiet");
       fireEvent.click(button);
       expect(onShowKeys).toHaveBeenCalled();
     });

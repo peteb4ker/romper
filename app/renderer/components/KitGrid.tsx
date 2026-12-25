@@ -62,15 +62,15 @@ interface KitGridProps {
 }
 
 // Grid layout constants
-const CARD_WIDTH = 300; // Optimal card width from UX analysis
-const CARD_HEIGHT = 104; // Must match KitGridCard / AddKitCard
-const GAP = 12; // Gap between cards
+const MIN_CARD_WIDTH = 270; // Cards share the window's width equally
+const CARD_HEIGHT = 84; // Must match KitGridCard / AddKitCard
+const GAP = 10; // Gap between cards
 const MIN_COLUMNS = 2;
 const MAX_COLUMNS = 6;
 
 // Virtualized row heights
 const KIT_ROW_HEIGHT = CARD_HEIGHT + GAP; // card + bottom gap
-const BANK_HEADER_HEIGHT = 60; // header content + bottom gap
+const BANK_HEADER_HEIGHT = 40; // header content + bottom gap
 const BANK_SPACING = 16; // extra top spacing before non-first banks
 const HINT_ROW_HEIGHT = 40; // empty-library hint above the first bank
 const MATCH_LINE_HEIGHT = 20; // per matched-sample line when a card expands
@@ -80,7 +80,10 @@ const OVERSCAN_ROW_COUNT = 2;
 const useResponsiveColumns = (containerWidth: number) => {
   return Math.max(
     MIN_COLUMNS,
-    Math.min(MAX_COLUMNS, Math.floor(containerWidth / (CARD_WIDTH + GAP))),
+    Math.min(
+      MAX_COLUMNS,
+      Math.floor((containerWidth + GAP) / (MIN_CARD_WIDTH + GAP)),
+    ),
   );
 };
 
@@ -125,6 +128,7 @@ const useContainerSize = () => {
 // Props threaded through react-window's itemData to the row renderer
 interface GridRowData {
   bankNames: Record<string, string>;
+  cardWidth: number;
   focusedIdx: null | number;
   gridWidth: number;
   isCreatingKit?: boolean;
@@ -181,7 +185,7 @@ const GridRowRenderer = React.memo(function GridRowRenderer({
   if (!row) return null;
 
   const innerStyle: React.CSSProperties = {
-    margin: "0 auto",
+    marginLeft: 8,
     width: data.gridWidth,
   };
 
@@ -224,7 +228,7 @@ const GridRowRenderer = React.memo(function GridRowRenderer({
   }
 
   const addKitCard = data.onCreateKitInBank ? (
-    <div role="gridcell" style={{ flexShrink: 0, width: CARD_WIDTH }}>
+    <div role="gridcell" style={{ flexShrink: 0, width: data.cardWidth }}>
       <AddKitCard
         bankLetter={row.bank}
         isCreating={!!data.isCreatingKit}
@@ -247,7 +251,7 @@ const GridRowRenderer = React.memo(function GridRowRenderer({
     <div role="row" style={style}>
       <div style={{ ...innerStyle, display: "flex", gap: GAP }}>
         {row.kits.map((kit) => (
-          <div key={kit.name} style={{ flexShrink: 0, width: CARD_WIDTH }}>
+          <div key={kit.name} style={{ flexShrink: 0, width: data.cardWidth }}>
             <KitGridCard
               focusedIdx={data.focusedIdx}
               isNew={kit.name === data.newlyAnimatedKit}
@@ -312,6 +316,9 @@ const KitGrid = forwardRef<KitGridHandle, KitGridProps>(
     const { kitsToDisplay } = useKitListLogic(kits);
     const { containerRef, size } = useContainerSize();
     const columnCount = useResponsiveColumns(size.width);
+    const cardWidth = Math.floor(
+      (size.width - 28 - (columnCount - 1) * GAP) / columnCount,
+    );
     const listRef = useRef<VariableSizeList>(null);
 
     // Navigation logic adapted for grid
@@ -433,8 +440,9 @@ const KitGrid = forwardRef<KitGridHandle, KitGridProps>(
     const itemData = useMemo<GridRowData>(
       () => ({
         bankNames,
+        cardWidth,
         focusedIdx,
-        gridWidth: columnCount * CARD_WIDTH + (columnCount - 1) * GAP,
+        gridWidth: columnCount * cardWidth + (columnCount - 1) * GAP,
         isCreatingKit,
         kitData,
         kitsToDisplay,
@@ -456,6 +464,7 @@ const KitGrid = forwardRef<KitGridHandle, KitGridProps>(
       [
         bankNames,
         columnCount,
+        cardWidth,
         focusedIdx,
         isCreatingKit,
         kitData,
@@ -480,7 +489,7 @@ const KitGrid = forwardRef<KitGridHandle, KitGridProps>(
     return (
       <div
         aria-label="Kit grid"
-        className="h-full w-full bg-surface-1 rounded pt-2 pb-2 pl-2 pr-2 overflow-hidden"
+        className="h-full w-full pt-2 pl-1 overflow-hidden focus:outline-none"
         data-testid="kit-grid"
         onKeyDown={handleKeyDown}
         ref={containerRef}

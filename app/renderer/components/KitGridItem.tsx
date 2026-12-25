@@ -24,7 +24,6 @@ import { useTimeouts } from "./hooks/shared/useTimeouts";
 import StereoIcon from "./icons/StereoIcon";
 import { KitVoiceStrip } from "./KitVoiceStrip";
 import ActionPopover from "./shared/ActionPopover";
-import { KitIconRenderer } from "./shared/KitIconRenderer";
 import {
   DeletePopoverContent,
   DuplicatePopoverContent,
@@ -45,12 +44,6 @@ interface KitGridItemProps extends BaseKitItemProps {
   onDuplicateKit?: DuplicateKitFn; // NOSONAR
   onRequestDeleteSummary?: RequestDeleteSummaryFn; // NOSONAR
 }
-
-const getBorderStyle = (isValid: boolean, modifiedSinceSync?: boolean) => {
-  if (!isValid) return "border-border-subtle opacity-70 cursor-not-allowed";
-  if (modifiedSinceSync) return "border-accent-warning/40 bg-accent-warning/5";
-  return "border-border-subtle";
-};
 
 const KitGridItem = React.memo(
   React.forwardRef<HTMLDivElement, KitGridItemProps & KitItemRenderProps>(
@@ -75,8 +68,7 @@ const KitGridItem = React.memo(
       ref,
     ) => /* NOSONAR - S3776 accepted: the item renders a branch for each kit state */ {
       const voiceNames = extractVoiceNames(kitData);
-      const { iconLabel, iconType } = useKitItem(voiceNames);
-      const icon = <KitIconRenderer iconType={iconType} size="md" />;
+      const { iconLabel } = useKitItem(voiceNames);
       const isFavorite = isFavoriteProp ?? kitData?.is_favorite ?? false;
 
       // Favorite pulse animation state
@@ -126,7 +118,7 @@ const KitGridItem = React.memo(
           aria-describedby={kitData?.quarantined ? quarantineId : undefined}
           aria-label={ariaLabel}
           aria-selected={isSelected ? "true" : "false"}
-          className={`card-grain relative flex flex-col p-2 rounded-md border text-sm h-full w-full ${getBorderStyle(isValid, kitData?.modified_since_sync)} cursor-pointer hover:bg-surface-2 hover:shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary ${animationClasses}`}
+          className={`group/card relative flex flex-col justify-between px-3 pt-2 pb-2.5 rounded-lg border bg-surface-2 text-sm h-full w-full ${isValid ? "border-border-subtle hover:border-border-strong" : "border-accent-danger"} cursor-pointer transition-colors duration-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary ${animationClasses}`}
           data-kit={kit}
           data-testid={`kit-item-${kit}`}
           onClick={(e) => {
@@ -151,28 +143,48 @@ const KitGridItem = React.memo(
           {...rest}
         >
           {/* Top row: icon, kit name, status icons, actions */}
-          <div className="flex items-center justify-between w-full">
-            <div className="flex items-center gap-2 flex-1 min-w-0">
-              <span title={iconLabel}>{icon}</span>
+          <div className="flex items-center justify-between w-full h-6">
+            <div
+              className="flex items-center gap-2 flex-1 min-w-0"
+              title={iconLabel}
+            >
               <div className="flex items-center gap-1.5 flex-1 min-w-0">
                 <span
-                  className={`font-mono text-[15px] font-semibold tracking-wide flex-shrink-0 ${
+                  className={`text-[15px] font-semibold tabular-nums flex-shrink-0 ${
                     isValid ? "text-text-primary" : "text-accent-danger"
                   }`}
                 >
                   {kit}
                 </span>
+                {kitData?.alias && (
+                  <>
+                    <span
+                      className="text-[15px] text-text-secondary truncate"
+                      title={`Kit alias: ${kitData.alias}`}
+                    >
+                      {kitData.searchMatch?.matchedAlias &&
+                      kitData.searchMatch.searchTerm
+                        ? highlightMatch(
+                            kitData.alias,
+                            kitData.searchMatch.searchTerm,
+                          )
+                        : kitData.alias}
+                    </span>
+                  </>
+                )}
+                {kitData?.modified_since_sync && (
+                  <span
+                    className="flex-shrink-0 w-1.5 h-1.5 mx-0.5 rounded-full bg-transport-play"
+                    title="Changed since it was last written to the card"
+                  />
+                )}
                 {isValid && !kitData?.editable && (
                   <span
                     className="flex-shrink-0"
                     data-testid="lock-icon"
                     title="Factory kit (read-only)"
                   >
-                    <LockSimpleIcon
-                      className="text-text-secondary"
-                      size={15}
-                      weight="bold"
-                    />
+                    <LockSimpleIcon className="text-text-tertiary" size={13} />
                   </span>
                 )}
                 {kitData?.quarantined && (
@@ -207,23 +219,6 @@ const KitGridItem = React.memo(
                     <StereoIcon size={15} />
                   </span>
                 )}
-                {kitData?.alias && (
-                  <>
-                    <span className="text-text-tertiary flex-shrink-0">·</span>
-                    <span
-                      className="text-[15px] text-text-secondary truncate"
-                      title={`Kit alias: ${kitData.alias}`}
-                    >
-                      {kitData.searchMatch?.matchedAlias &&
-                      kitData.searchMatch.searchTerm
-                        ? highlightMatch(
-                            kitData.alias,
-                            kitData.searchMatch.searchTerm,
-                          )
-                        : kitData.alias}
-                    </span>
-                  </>
-                )}
               </div>
             </div>
 
@@ -241,13 +236,13 @@ const KitGridItem = React.memo(
             )}
 
             {/* Actions */}
-            <div className="flex items-center gap-1">
+            <div className="flex flex-row-reverse items-center -mr-1.5">
               {onToggleFavorite && (
                 <button
-                  className={`p-1 text-xs ml-1 transition-colors duration-150 ${
+                  className={`btn-quiet w-6 h-6 ${
                     isFavorite
-                      ? "text-accent-favorite hover:brightness-110"
-                      : "text-text-tertiary hover:text-accent-favorite"
+                      ? "!text-accent-favorite"
+                      : "!text-text-tertiary hover:!text-accent-favorite opacity-0 group-hover/card:opacity-100 group-focus-within/card:opacity-100"
                   }`}
                   onClick={(e) => {
                     e.stopPropagation();
@@ -264,15 +259,15 @@ const KitGridItem = React.memo(
                   }
                 >
                   <BookmarkSimpleIcon
-                    className={`${isFavorite ? "" : "opacity-30"} ${isPulsing ? "animate-favorite-pulse" : ""}`}
-                    size={17}
-                    weight="fill"
+                    className={`${isPulsing ? "animate-favorite-pulse" : ""}`}
+                    size={15}
+                    weight={isFavorite ? "fill" : "regular"}
                   />
                 </button>
               )}
               {isValid && (
                 <button
-                  className="p-1 text-xs text-text-tertiary hover:text-accent-success ml-1"
+                  className="btn-quiet w-6 h-6 !text-text-tertiary hover:!text-text-primary opacity-0 group-hover/card:opacity-100 group-focus-within/card:opacity-100"
                   onClick={actions.handleDuplicateClick}
                   ref={actions.duplicateButtonRef}
                   title="Duplicate kit"
@@ -282,7 +277,7 @@ const KitGridItem = React.memo(
               )}
               {canDelete && (
                 <button
-                  className="p-1 text-xs text-text-tertiary hover:text-accent-danger"
+                  className="btn-quiet w-6 h-6 !text-text-tertiary hover:!text-accent-danger opacity-0 group-hover/card:opacity-100 group-focus-within/card:opacity-100"
                   data-testid="delete-kit-button"
                   onClick={actions.handleDeleteClick}
                   ref={actions.deleteButtonRef}
@@ -298,7 +293,7 @@ const KitGridItem = React.memo(
                 kitData?.editable &&
                 !kitData?.locked && (
                   <button
-                    className="p-1 text-xs text-text-tertiary hover:text-accent-danger"
+                    className="btn-quiet w-6 h-6 !text-text-tertiary hover:!text-accent-danger opacity-0 group-hover/card:opacity-100 group-focus-within/card:opacity-100"
                     data-testid="delete-kit-button"
                     onClick={(e) => {
                       e.stopPropagation();
@@ -358,11 +353,10 @@ const KitGridItem = React.memo(
             voiceNames &&
             Object.keys(voiceNames).length > 0 && (
               <>
-                <div className="border-t border-border-subtle mt-1.5 mb-1" />
                 <div className="flex items-center gap-1 flex-wrap">
                   {Object.entries(voiceNames).map(([voiceNum, name]) => (
                     <span
-                      className="text-[11px] text-text-secondary font-mono truncate"
+                      className="text-xs text-text-secondary truncate"
                       key={`voice-name-${voiceNum}`}
                     >
                       {typeof name === "string" ? toCapitalCase(name) : name}

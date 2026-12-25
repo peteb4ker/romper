@@ -74,8 +74,7 @@ const SLICE_COLUMN_WIDTH = 30;
 const MODE_COLUMN_WIDTH = 132;
 const LEVEL_COLUMN_WIDTH = 112;
 
-const headerClass =
-  "text-[10px] font-semibold uppercase tracking-wide text-text-tertiary";
+const headerClass = "text-[11px] leading-none text-text-tertiary";
 
 /** What a step on a slice-mode row shows. */
 export interface StepSliceDisplay {
@@ -91,7 +90,6 @@ interface StepButtonProps {
   isFocused: boolean;
   isOn: boolean;
   isPlayhead: boolean;
-  ledGlow: string;
   onClick: (e: React.MouseEvent) => void;
   onColor: string;
   onContextMenu: (e: React.MouseEvent) => void;
@@ -111,8 +109,8 @@ interface StepButtonProps {
 /** Off pads alternate shade by beat, like the TR-808's step groups. */
 function offPadClass(stepIdx: number): string {
   return Math.floor(stepIdx / 4) % 2 === 0
-    ? "bg-surface-3 border-border-default"
-    : "bg-surface-4 border-border-default";
+    ? "bg-pad-off hover:bg-surface-4"
+    : "bg-pad-off-alt hover:bg-border-default";
 }
 
 function sliceAriaSuffix(slice?: StepSliceDisplay): string {
@@ -180,7 +178,6 @@ const StepButton: React.FC<StepButtonProps> = ({
   isFocused,
   isOn,
   isPlayhead,
-  ledGlow,
   onClick,
   onColor,
   onContextMenu,
@@ -195,14 +192,14 @@ const StepButton: React.FC<StepButtonProps> = ({
   voiceNumber,
 }) => {
   const showSlice = slice && isOn;
-  // The voice's color, or for a soft step a dim cap outlined in it
+  // The voice's color, or for a soft step a paler one
   const isSoft = strength === "soft";
 
   return (
     <button
       aria-label={`${voiceName}, step ${stepIdx + 1}, ${strength ?? "off"}${isOn ? sliceAriaSuffix(slice) : ""}`}
       aria-pressed={isOn}
-      className={`relative shrink-0 rounded-md border-2 focus:outline-none transition-colors ${onColor} ${ledGlow}${slice?.flash ? " ring-2 ring-white" : ""}`}
+      className={`relative shrink-0 rounded-[5px] focus:outline-none transition-colors ${onColor}${slice?.flash ? " ring-2 ring-white" : ""}`}
       data-firing={isFiring || undefined}
       data-playhead={isPlayhead || undefined}
       data-slice-step={slice ? `${voiceIdx}:${stepIdx}` : undefined}
@@ -215,8 +212,10 @@ const StepButton: React.FC<StepButtonProps> = ({
       role="gridcell"
       style={{
         backgroundColor: isSoft
-          ? `color-mix(in srgb, var(--voice-${voiceNumber}) 28%, var(--surface-2))`
-          : undefined,
+          ? `color-mix(in srgb, var(--voice-${voiceNumber}) 32%, var(--surface-2))`
+          : isOn
+            ? `color-mix(in oklab, var(--voice-${voiceNumber}) 88%, var(--surface-2))`
+            : undefined,
         color: isOn && !isSoft ? `var(--voice-${voiceNumber}-ink)` : undefined,
         height: "var(--seq-pad-h)",
         left: shift || undefined,
@@ -227,7 +226,7 @@ const StepButton: React.FC<StepButtonProps> = ({
       {/* A hard step has a bright bar along its top, unless it's all lit */}
       {strength === "hard" && !isFiring && (
         <span
-          className="absolute inset-x-1 top-1 h-1 rounded-full bg-white pointer-events-none"
+          className="absolute inset-x-1.5 top-1.5 h-[3px] rounded-full bg-white/90 pointer-events-none"
           data-testid={`seq-hard-${voiceIdx}-${stepIdx}`}
         />
       )}
@@ -235,7 +234,7 @@ const StepButton: React.FC<StepButtonProps> = ({
           reduced */}
       {isFiring && (
         <span
-          className="absolute -inset-0.5 rounded-md bg-white/70 pointer-events-none motion-safe:animate-seq-flash"
+          className="absolute inset-0 rounded-[5px] bg-white/60 pointer-events-none motion-safe:animate-seq-flash"
           data-testid={`seq-fire-${voiceIdx}-${stepIdx}`}
         />
       )}
@@ -244,10 +243,10 @@ const StepButton: React.FC<StepButtonProps> = ({
       )}
       {isFocused && (
         <span
-          className="absolute -inset-[3px] rounded-lg pointer-events-none"
+          className="absolute -inset-[2px] rounded-[7px] pointer-events-none"
           data-testid="seq-step-focus-ring"
           style={{
-            boxShadow: "0 0 0 2px var(--focus-ring)",
+            boxShadow: "0 0 0 1.5px var(--focus-ring)",
             zIndex: 2,
           }}
         />
@@ -320,7 +319,7 @@ const StepOptions: React.FC<StepOptionsProps> = ({
   return (
     <div
       aria-label="Step options"
-      className="fixed z-50 bg-surface-2 border border-border-strong rounded-lg shadow-lg py-1 min-w-[220px]"
+      className="fixed z-50 bg-surface-2 border border-border-default rounded-lg shadow-[0_8px_24px_rgba(0,0,0,0.18)] py-1 min-w-[220px]"
       data-testid="step-options"
       // Keep typing in the popover from reaching the grid's shortcuts
       // (portals still bubble React events); Escape must reach the dismiss hook.
@@ -394,12 +393,12 @@ const StepRuler: React.FC<{ isSeqPlaying: boolean; playheadStep: number }> = ({
           style={{ width: "var(--seq-pad)" }}
         >
           <span
-            className={`text-[10px] leading-none tabular-nums ${step % 4 === 0 ? "font-bold text-text-secondary" : "text-text-tertiary"}`}
+            className={`text-[10px] leading-none tabular-nums ${step % 4 === 0 ? "font-medium text-text-primary" : "text-text-tertiary"}`}
           >
             {step + 1}
           </span>
           <span
-            className={`block h-[3px] w-1/2 rounded-full ${lit ? "bg-transport-play" : "bg-border-subtle"}`}
+            className={`block h-[2px] w-1/2 rounded-full ${lit ? "bg-transport-play" : "bg-transparent"}`}
             data-lit={lit || undefined}
             data-testid={`seq-ruler-led-${step}`}
           />
@@ -423,7 +422,6 @@ interface StepSequencerGridProps {
   isSeqPlaying: boolean;
   /** Whether the sequence on screen is the one playing; its pads flash */
   isShownPlaying?: boolean;
-  LED_GLOWS: string[];
   NUM_STEPS: number;
   NUM_VOICES: number;
   /** The row menu's actions; the row numbers open no menu without them */
@@ -511,7 +509,6 @@ const StepSequencerGrid: React.FC<StepSequencerGridProps> = ({
   heldKit,
   isSeqPlaying,
   isShownPlaying = true,
-  LED_GLOWS,
   NUM_STEPS: _NUM_STEPS,
   NUM_VOICES,
   onClearRow,
@@ -750,7 +747,7 @@ const StepSequencerGrid: React.FC<StepSequencerGridProps> = ({
         </span>
         <StepRuler isSeqPlaying={isSeqPlaying} playheadStep={currentSeqStep} />
         <div
-          className="flex items-end gap-2.5"
+          className="flex items-end gap-2.5 pb-1"
           style={{ marginLeft: SETTINGS_GAP }}
         >
           {onSliceToggle && (
@@ -819,7 +816,7 @@ const StepSequencerGrid: React.FC<StepSequencerGridProps> = ({
               <button
                 aria-haspopup="dialog"
                 aria-label={`Voice ${voiceLabel}: copy or clear the row`}
-                className="relative flex items-center justify-center h-[min(36px,var(--seq-pad-h))] text-sm font-bold rounded-md shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
+                className="relative flex items-center justify-center h-[min(28px,var(--seq-pad-h))] text-[13px] font-semibold rounded-md shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
                 data-testid={`seq-voice-label-${voiceIdx}`}
                 disabled={isLinkedSecondary || !onClearRow}
                 onClick={(e) => {
@@ -833,8 +830,8 @@ const StepSequencerGrid: React.FC<StepSequencerGridProps> = ({
                   chipRefs.current[voiceIdx] = el;
                 }}
                 style={{
-                  background: `var(--voice-${voiceNumber})`,
-                  color: `var(--voice-${voiceNumber}-ink)`,
+                  background: `color-mix(in oklab, var(--voice-${voiceNumber}) 16%, transparent)`,
+                  color: `color-mix(in oklab, var(--voice-${voiceNumber}) 78%, var(--text-primary))`,
                   marginRight: LABEL_GAP,
                   width: LABEL_WIDTH,
                 }}
@@ -863,7 +860,7 @@ const StepSequencerGrid: React.FC<StepSequencerGridProps> = ({
               />
               <button
                 aria-label={`Try the next sample on ${voiceName}`}
-                className="flex items-center justify-center h-[min(30px,var(--seq-pad-h))] rounded-md border border-border-default bg-surface-2 text-text-tertiary shrink-0 hover:text-text-primary hover:bg-surface-3 disabled:opacity-40 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary transition-colors"
+                className="btn-quiet h-[min(28px,var(--seq-pad-h))] !text-text-tertiary hover:!text-text-primary shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary transition-colors"
                 data-testid={`try-next-${voiceIdx}`}
                 disabled={sampleCount < 2}
                 onClick={() => onTryNext?.(voiceNumber)}
@@ -878,7 +875,7 @@ const StepSequencerGrid: React.FC<StepSequencerGridProps> = ({
               <button
                 aria-label={`${isMuted ? "Unmute" : "Mute"} voice ${voiceNumber}`}
                 aria-pressed={isMuted}
-                className={`flex items-center justify-center h-[min(30px,var(--seq-pad-h))] rounded-md border text-xs font-bold shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary transition-colors ${isMuted ? "bg-accent-warning border-accent-warning text-[#1a1d23]" : "bg-surface-2 border-border-default text-text-tertiary hover:text-text-primary hover:bg-surface-3"}`}
+                className={`flex items-center justify-center h-[min(28px,var(--seq-pad-h))] rounded-md text-xs font-medium shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary transition-colors ${isMuted ? "bg-surface-4 text-text-primary" : "text-text-tertiary hover:text-text-primary hover:bg-surface-3"}`}
                 data-testid={`voice-mute-${voiceIdx}`}
                 onClick={() => onMuteToggle?.(voiceNumber)}
                 style={{ marginRight: LABEL_GAP, width: MUTE_WIDTH }}
@@ -895,7 +892,7 @@ const StepSequencerGrid: React.FC<StepSequencerGridProps> = ({
               <button
                 aria-label={`${isSoloed ? "Stop soloing" : "Solo"} voice ${voiceNumber}`}
                 aria-pressed={isSoloed}
-                className={`flex items-center justify-center h-[min(30px,var(--seq-pad-h))] rounded-md border text-xs font-bold shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary transition-colors ${isSoloed ? "bg-transport-play border-transport-play text-[#1a1d23]" : "bg-surface-2 border-border-default text-text-tertiary hover:text-text-primary hover:bg-surface-3"}`}
+                className={`flex items-center justify-center h-[min(28px,var(--seq-pad-h))] rounded-md text-xs font-medium shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary transition-colors ${isSoloed ? "bg-transport-play text-[#1b1b19]" : "text-text-tertiary hover:text-text-primary hover:bg-surface-3"}`}
                 data-testid={`voice-solo-${voiceIdx}`}
                 onClick={() => onSoloToggle?.(voiceNumber)}
                 style={{ marginRight: PADS_GAP, width: SOLO_WIDTH }}
@@ -930,11 +927,6 @@ const StepSequencerGrid: React.FC<StepSequencerGridProps> = ({
                       isOn={isOn}
                       isPlayhead={isPlayhead}
                       key={`seq-step-voice-${voiceIdx}-step-${stepIdx}`}
-                      ledGlow={
-                        strengthOf(velocity) === "hard" && isOn
-                          ? LED_GLOWS[voiceIdx]
-                          : ""
-                      }
                       onClick={(e) => handleStepClick(e, voiceIdx, stepIdx)}
                       onColor={
                         isOn ? ROW_COLORS[voiceIdx] : offPadClass(stepIdx)
@@ -971,7 +963,7 @@ const StepSequencerGrid: React.FC<StepSequencerGridProps> = ({
                   <button
                     aria-label={`Slice mode for voice ${voiceNumber}`}
                     aria-pressed={sliceEnabled[voiceNumber] ?? false}
-                    className={`flex items-center justify-center h-[min(30px,var(--seq-pad-h))] rounded-md border focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${sliceEnabled[voiceNumber] ? "bg-surface-3 border-border-strong" : "bg-surface-2 border-border-default text-text-tertiary hover:text-text-primary hover:bg-surface-3"}`}
+                    className={`flex items-center justify-center h-[min(28px,var(--seq-pad-h))] rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${sliceEnabled[voiceNumber] ? "bg-surface-4" : "text-text-tertiary hover:text-text-primary hover:bg-surface-3"}`}
                     data-testid={`slice-toggle-${voiceIdx}`}
                     disabled={
                       !sliceEnabled[voiceNumber] &&
@@ -990,14 +982,14 @@ const StepSequencerGrid: React.FC<StepSequencerGridProps> = ({
                     )}
                     type="button"
                   >
-                    <ScissorsIcon size={15} weight="bold" />
+                    <ScissorsIcon size={15} />
                   </button>
                 )}
 
                 {/* Sample mode: which of the voice's samples each hit plays */}
                 <div
                   aria-label={`Sample mode for voice ${voiceNumber}`}
-                  className="flex h-[min(30px,var(--seq-pad-h))] rounded-md border border-border-default bg-surface-2 p-0.5"
+                  className="flex h-[min(28px,var(--seq-pad-h))] rounded-md bg-surface-3 p-0.5"
                   data-testid={`sample-mode-${voiceIdx}`}
                   role="group"
                   style={{ width: MODE_COLUMN_WIDTH }}
@@ -1005,7 +997,7 @@ const StepSequencerGrid: React.FC<StepSequencerGridProps> = ({
                   {SAMPLE_MODES.map((m) => (
                     <button
                       aria-pressed={m === mode}
-                      className={`flex-1 rounded text-[11px] font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary transition-colors ${m === mode ? "bg-surface-4 text-text-primary" : "text-text-tertiary hover:text-text-primary"}`}
+                      className={`flex-1 rounded text-xs font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary transition-colors ${m === mode ? "bg-surface-2 dark:bg-border-strong/60 shadow-[0_0_0_1px_var(--border-subtle),0_1px_2px_rgba(0,0,0,0.06)] text-text-primary" : "text-text-tertiary hover:text-text-primary"}`}
                       data-testid={`sample-mode-${voiceIdx}-${m}`}
                       key={m}
                       onClick={() => {
@@ -1027,7 +1019,7 @@ const StepSequencerGrid: React.FC<StepSequencerGridProps> = ({
                 >
                   <input
                     aria-label={`Volume for voice ${voiceNumber}`}
-                    className="flex-1 min-w-0 h-1 cursor-pointer"
+                    className="level-range flex-1 min-w-0 cursor-pointer"
                     data-testid={`voice-volume-${voiceIdx}`}
                     max={100}
                     min={0}
@@ -1037,11 +1029,16 @@ const StepSequencerGrid: React.FC<StepSequencerGridProps> = ({
                         Number.parseInt(e.target.value, 10),
                       )
                     }
-                    style={{ accentColor: `var(--voice-${voiceNumber})` }}
+                    style={
+                      {
+                        "--fill": `var(--voice-${voiceNumber})`,
+                        "--level": `${volume}%`,
+                      } as React.CSSProperties
+                    }
                     type="range"
                     value={volume}
                   />
-                  <span className="w-7 text-right text-[11px] tabular-nums text-text-secondary">
+                  <span className="w-6 text-right text-xs tabular-nums text-text-secondary">
                     {volume}
                   </span>
                 </label>

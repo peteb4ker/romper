@@ -72,14 +72,12 @@ describe("Spinner", () => {
       const { container } = render(<Spinner />);
       const svg = container.querySelector("svg");
       expect(svg).toHaveClass("animate-spin");
-      expect(svg).toHaveClass("text-white");
     });
 
     it("should combine default and custom classes", () => {
       const { container } = render(<Spinner className="text-blue-500 ml-2" />);
       const svg = container.querySelector("svg");
       expect(svg).toHaveClass("animate-spin");
-      expect(svg).toHaveClass("text-white");
       expect(svg).toHaveClass("text-blue-500");
       expect(svg).toHaveClass("ml-2");
     });
@@ -115,7 +113,6 @@ describe("Spinner", () => {
       const { container } = render(<Spinner className="" />);
       const svg = container.querySelector("svg");
       expect(svg).toHaveClass("animate-spin");
-      expect(svg).toHaveClass("text-white");
     });
 
     it("should handle undefined props gracefully", () => {

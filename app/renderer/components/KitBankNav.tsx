@@ -112,13 +112,13 @@ const KitBankNav: React.FC<KitBankNavProps> = ({
             aria-label={`Jump to bank ${bank}`}
             className={`
               relative flex items-center justify-center
-              rounded text-xs font-mono font-bold leading-none
+              rounded text-xs font-medium leading-none
               origin-left
               ${(() => {
-                if (isSelected) return "bg-accent-primary text-text-inverse";
+                if (isSelected) return "bg-surface-4 text-text-primary";
                 if (isNearest && isHovering) return "text-accent-primary";
                 if (enabled) return "text-text-secondary";
-                if (isEmptyClickable) return "text-text-tertiary/50";
+                if (isEmptyClickable) return "text-text-tertiary/45";
                 return "text-text-tertiary/30 cursor-default";
               })()}
             `}
@@ -146,7 +146,7 @@ const KitBankNav: React.FC<KitBankNavProps> = ({
             {isNearest && isHovering && label && (
               <div
                 className="absolute left-full ml-2 px-2.5 py-1
-                  bg-surface-3 border border-border-subtle rounded-md shadow-lg
+                  bg-surface-3 border border-border-subtle rounded-md shadow-[0_8px_24px_rgba(0,0,0,0.18)]
                   pointer-events-none whitespace-nowrap z-50"
               >
                 <span className="text-sm text-text-secondary">{label}</span>

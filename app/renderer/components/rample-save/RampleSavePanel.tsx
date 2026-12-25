@@ -32,8 +32,7 @@ const VOICE_TEXT = [
 ];
 const VOICE_DOT = ["bg-voice-1", "bg-voice-2", "bg-voice-3", "bg-voice-4"];
 
-const subheading =
-  "mt-3 mb-1 text-[10px] font-semibold uppercase tracking-wide text-text-tertiary";
+const subheading = "mt-3 mb-1 text-[11px] font-medium text-text-tertiary";
 const note = "text-text-secondary";
 const cell = "px-1.5 py-0.5 text-left font-normal";
 
@@ -54,14 +53,14 @@ const RampleSavePanel: React.FC<{ kitName: string }> = ({ kitName }) => {
   return (
     <section
       aria-labelledby={titleId}
-      className="mt-3 mb-2 rounded-sm border border-border-subtle bg-surface-1"
+      className="mt-2 mb-2"
       data-testid="rample-save-panel"
     >
-      <h2 className="m-0 text-xs font-semibold" id={titleId}>
+      <h2 className="m-0 text-[13px] font-medium" id={titleId}>
         <button
           aria-controls={bodyId}
           aria-expanded={open}
-          className="flex w-full items-center gap-1.5 rounded-sm px-2.5 py-1.5 text-left text-text-primary hover:bg-surface-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
+          className="flex w-full items-center gap-1.5 rounded-sm px-2.5 py-1.5 text-left text-text-secondary hover:text-text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
           data-testid="rample-save-toggle"
           onClick={() => setOpen((wasOpen) => !wasOpen)}
           type="button"

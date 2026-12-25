@@ -298,7 +298,7 @@ describe("KitHeader", () => {
       const toggleButton = screen.getByRole("button", {
         name: /enable editable mode/i,
       });
-      expect(toggleButton).toHaveClass("bg-surface-3");
+      expect(toggleButton).toHaveClass("bg-border-strong");
     });
 
     it("shows correct visual state when editable mode is on", () => {
@@ -315,7 +315,7 @@ describe("KitHeader", () => {
       const toggleButton = screen.getByRole("button", {
         name: /disable editable mode/i,
       });
-      expect(toggleButton).toHaveClass("bg-accent-sync");
+      expect(toggleButton).toHaveClass("bg-text-primary");
     });
 
     it("calls onToggleEditableMode when toggle button is clicked", () => {
@@ -410,9 +410,7 @@ describe("KitHeader", () => {
       render(<KitHeader {...baseProps} kit={kit} onToggleFavorite={vi.fn()} />);
 
       const favoriteButton = screen.getByTitle("Add to favorites");
-      expect(favoriteButton).toHaveClass("text-text-tertiary");
-      const icon = favoriteButton.querySelector("svg");
-      expect(icon).toHaveClass("opacity-30");
+      expect(favoriteButton).toHaveClass("!text-text-tertiary");
     });
 
     it("shows correct visual state when kit is favorited", () => {
@@ -424,9 +422,7 @@ describe("KitHeader", () => {
       render(<KitHeader {...baseProps} kit={kit} onToggleFavorite={vi.fn()} />);
 
       const favoriteButton = screen.getByTitle("Remove from favorites");
-      expect(favoriteButton).toHaveClass("text-accent-favorite");
-      const icon = favoriteButton.querySelector("svg");
-      expect(icon).not.toHaveClass("opacity-30");
+      expect(favoriteButton).toHaveClass("!text-accent-favorite");
     });
 
     it("calls onToggleFavorite when clicked", () => {

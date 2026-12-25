@@ -32,6 +32,10 @@ const ORDER_TITLES: Record<SequenceOrder, string> = {
   B: "Play B every bar",
 };
 
+/** The raised half of a segmented control */
+const SELECTED =
+  "bg-surface-2 dark:bg-border-strong/60 shadow-[0_0_0_1px_var(--border-subtle),0_1px_2px_rgba(0,0,0,0.06)]";
+
 const FOCUS_CLASS =
   "focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary";
 
@@ -39,7 +43,7 @@ const FOCUS_CLASS =
 const StepPicture = React.memo<{ pattern: number[][] }>(({ pattern }) => (
   <svg
     aria-hidden
-    className="block w-20 h-5"
+    className="block w-16 h-4"
     preserveAspectRatio="none"
     viewBox="0 0 160 40"
   >
@@ -77,7 +81,7 @@ const SequenceBar: React.FC<SequenceBarProps> = ({
   <div className="flex items-center gap-3" data-testid="sequence-bar">
     <div
       aria-label="Sequence shown in the grid"
-      className="flex items-center gap-1.5"
+      className="flex items-center gap-0.5 rounded-md bg-surface-3 p-0.5"
       role="group"
     >
       {SEQUENCES.map((id) => {
@@ -87,7 +91,7 @@ const SequenceBar: React.FC<SequenceBarProps> = ({
           <button
             aria-label={`Show sequence ${id}${isPlaying ? ", playing" : ""}`}
             aria-pressed={isShown}
-            className={`flex items-center gap-2 h-10 px-2.5 rounded-lg border-2 transition-colors ${FOCUS_CLASS} ${isShown ? "bg-surface-3 border-text-primary" : "bg-surface-1 border-border-subtle hover:bg-surface-3"}`}
+            className={`flex items-center gap-2 h-7 px-2.5 rounded-[5px] transition-colors ${FOCUS_CLASS} ${isShown ? SELECTED : "opacity-60 hover:opacity-100"}`}
             data-playing={isPlaying || undefined}
             data-testid={`show-sequence-${id}`}
             key={id}
@@ -96,7 +100,7 @@ const SequenceBar: React.FC<SequenceBarProps> = ({
             type="button"
           >
             <span
-              className={`text-lg font-bold leading-none ${isPlaying ? "text-transport-play" : "text-text-primary"}`}
+              className={`text-[13px] font-semibold leading-none ${isPlaying ? "text-transport-play" : "text-text-primary"}`}
             >
               {id}
             </span>
@@ -104,60 +108,59 @@ const SequenceBar: React.FC<SequenceBarProps> = ({
           </button>
         );
       })}
-      <button
-        className={`btn-secondary h-8 px-2 text-xs whitespace-nowrap ${FOCUS_CLASS}`}
-        data-testid="copy-sequence"
-        onClick={onCopy}
-        title={`Replace sequence ${other(shown)} with a copy of ${shown}`}
-        type="button"
-      >
-        Copy {shown} to {other(shown)}
-      </button>
     </div>
+    <button
+      className={`btn-quiet h-8 px-2 -ml-2 text-[13px] whitespace-nowrap ${FOCUS_CLASS}`}
+      data-testid="copy-sequence"
+      onClick={onCopy}
+      title={`Replace sequence ${other(shown)} with a copy of ${shown}`}
+      type="button"
+    >
+      Copy {shown} to {other(shown)}
+    </button>
     <div
       aria-label="Play order"
       className="flex items-center gap-1"
       role="group"
     >
-      <span
-        aria-hidden
-        className="mr-0.5 text-[10px] font-semibold uppercase tracking-wide text-text-tertiary"
-      >
+      <span aria-hidden className="mr-1.5 text-xs text-text-tertiary">
         Order
       </span>
-      {SEQUENCE_ORDERS.map((option) => {
-        const isChosen = option === order;
-        return (
-          <button
-            aria-label={ORDER_TITLES[option]}
-            aria-pressed={isChosen}
-            className={`flex items-center h-8 px-1.5 rounded-md border-2 font-mono text-xs font-bold transition-colors ${FOCUS_CLASS} ${isChosen ? "bg-surface-3 border-text-primary text-text-primary" : "bg-surface-1 border-border-subtle text-text-secondary hover:bg-surface-3"}`}
-            data-testid={`sequence-order-${option}`}
-            key={option}
-            onClick={() => {
-              if (!isChosen) onOrderChange(option);
-            }}
-            title={ORDER_TITLES[option]}
-            type="button"
-          >
-            {[...option].map((letter, bar) => {
-              const isLit = isChosen && playing?.position === bar;
-              return (
-                <span
-                  className={`px-0.5 rounded-sm ${isLit ? "bg-transport-play text-text-inverse" : ""}`}
-                  data-lit={isLit || undefined}
-                  key={option.slice(0, bar + 1)}
-                >
-                  {letter}
-                </span>
-              );
-            })}
-          </button>
-        );
-      })}
+      <span className="flex items-center gap-0.5 rounded-md bg-surface-3 p-0.5">
+        {SEQUENCE_ORDERS.map((option) => {
+          const isChosen = option === order;
+          return (
+            <button
+              aria-label={ORDER_TITLES[option]}
+              aria-pressed={isChosen}
+              className={`flex items-center h-7 px-1.5 rounded-[5px] text-xs font-medium transition-colors ${FOCUS_CLASS} ${isChosen ? `${SELECTED} text-text-primary` : "text-text-tertiary hover:text-text-primary"}`}
+              data-testid={`sequence-order-${option}`}
+              key={option}
+              onClick={() => {
+                if (!isChosen) onOrderChange(option);
+              }}
+              title={ORDER_TITLES[option]}
+              type="button"
+            >
+              {[...option].map((letter, bar) => {
+                const isLit = isChosen && playing?.position === bar;
+                return (
+                  <span
+                    className={`px-px rounded-sm ${isLit ? "bg-transport-play text-text-inverse" : ""}`}
+                    data-lit={isLit || undefined}
+                    key={option.slice(0, bar + 1)}
+                  >
+                    {letter}
+                  </span>
+                );
+              })}
+            </button>
+          );
+        })}
+      </span>
     </div>
     <label
-      className="flex items-center gap-1.5 text-xs text-text-secondary cursor-pointer"
+      className="flex items-center gap-1.5 text-[13px] text-text-secondary cursor-pointer"
       title="Show whichever sequence is playing"
     >
       <input

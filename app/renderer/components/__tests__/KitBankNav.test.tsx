@@ -147,7 +147,7 @@ describe("[UC-07] A-Z hotkey navigation and bank highlighting", () => {
       (btn) => btn.getAttribute("aria-current") === "true",
     );
     expect(selectedBButton).toBeDefined();
-    expect(selectedBButton!.className).toContain("bg-accent-primary");
+    expect(selectedBButton!.className).toContain("bg-surface-4");
     expect(selectedBButton!.getAttribute("aria-current")).toBe("true");
   });
 

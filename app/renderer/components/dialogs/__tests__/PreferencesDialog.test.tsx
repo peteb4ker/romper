@@ -242,7 +242,7 @@ describe("[UC-35] PreferencesDialog", () => {
 
       // Click inside the dialog content area
       const dialogContent = document.querySelector(
-        ".bg-surface-2",
+        ".dialog-frame",
       ) as HTMLElement;
       fireEvent.click(dialogContent);
 

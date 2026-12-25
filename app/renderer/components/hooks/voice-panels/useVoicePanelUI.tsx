@@ -56,11 +56,16 @@ export function useVoicePanelUI({
   // Render voice name section
   const renderVoiceName = React.useCallback(
     (dataTestIdVoiceName?: string) => (
-      <div className="mb-1">
+      <div className="h-9 flex flex-col justify-center pl-2.5 pr-3">
         {/* One line of a fixed height in every voice, so the sample rows
             below stay level across the voices and with the slot numbers */}
-        <div className="h-6 font-semibold text-text-primary pl-1 flex items-center gap-2">
-          <span>
+        <div className="h-6 text-[13px] text-text-primary flex items-center gap-2">
+          <span
+            className="font-semibold tabular-nums"
+            style={{
+              color: `color-mix(in oklab, var(--voice-${voice}) 78%, var(--text-primary))`,
+            }}
+          >
             {isLinkedPrimary && linkedWith ? `${voice}+${linkedWith}` : voice}
           </span>
           {voiceNameEditorHook.editing ? (
@@ -95,8 +100,8 @@ export function useVoicePanelUI({
               <span
                 className={
                   voiceName
-                    ? "text-sm text-text-secondary font-medium tracking-wide"
-                    : "text-sm text-text-tertiary italic"
+                    ? "text-[13px] text-text-primary font-medium truncate"
+                    : "text-[13px] text-text-tertiary"
                 }
                 data-testid={dataTestIdVoiceName || `voice-name-${voice}`}
               >
@@ -104,11 +109,11 @@ export function useVoicePanelUI({
               </span>
               {isEditable && (
                 <button
-                  className="ml-1 text-accent-primary"
+                  className="btn-quiet w-6 h-6 -ml-1 !text-text-tertiary hover:!text-text-primary opacity-0 group-hover/panel:opacity-100 focus-visible:opacity-100"
                   onClick={voiceNameEditorHook.startEditing}
                   title="Edit voice name"
                 >
-                  <PencilSimpleIcon size={16} />
+                  <PencilSimpleIcon size={13} />
                 </button>
               )}
             </>
@@ -121,7 +126,7 @@ export function useVoicePanelUI({
               data-testid={`stereo-note-${voice}`}
               title={stereoNote}
             >
-              <InfoIcon aria-hidden="true" size={16} />
+              <InfoIcon aria-hidden="true" size={14} />
               <span className="sr-only">{stereoNote}</span>
             </span>
           )}
@@ -146,7 +151,7 @@ export function useVoicePanelUI({
               type="button"
             >
               Stereo
-              <StereoIcon size={18} />
+              <StereoIcon size={16} />
             </button>
           )}
           {isLinkedPrimary && !isEditable && (
@@ -156,7 +161,7 @@ export function useVoicePanelUI({
               title="Stereo pair. Make the kit editable to unlink it."
             >
               Stereo
-              <StereoIcon size={18} />
+              <StereoIcon size={16} />
             </span>
           )}
         </div>

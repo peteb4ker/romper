@@ -236,9 +236,7 @@ const KitVoicePanel: React.FC<
 
   // Voice panel styles
   const voicePanelClasses = [
-    "flex-1 p-3 rounded-lg shadow text-text-primary min-h-[80px] border border-border-subtle overflow-hidden",
-    // Default background with grain texture
-    "card-grain",
+    "flex-1 p-1.5 text-text-primary border-t border-border-subtle overflow-hidden",
     // Flash animation after voice name inference
     isFlashing && "animate-voice-flash",
   ]

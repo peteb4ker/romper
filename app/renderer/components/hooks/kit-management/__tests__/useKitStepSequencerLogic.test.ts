@@ -1207,7 +1207,6 @@ describe("useKitStepSequencerLogic", () => {
       expect(result.current.NUM_VOICES).toBe(4);
       expect(result.current.NUM_STEPS).toBe(16);
       expect(result.current.ROW_COLORS).toHaveLength(4);
-      expect(result.current.LED_GLOWS).toHaveLength(4);
     });
 
     it("should return proper row colors", () => {
@@ -1219,16 +1218,6 @@ describe("useKitStepSequencerLogic", () => {
       expect(result.current.ROW_COLORS[1]).toContain("bg-voice-2");
       expect(result.current.ROW_COLORS[2]).toContain("bg-voice-3");
       expect(result.current.ROW_COLORS[3]).toContain("bg-voice-4");
-    });
-
-    it("should return proper LED glow effects", () => {
-      const { result } = renderHook(() =>
-        useKitStepSequencerLogic(getDefaultParams()),
-      );
-
-      result.current.LED_GLOWS.forEach((glow, i) => {
-        expect(glow).toContain(`var(--voice-${i + 1})`);
-      });
     });
   });
 

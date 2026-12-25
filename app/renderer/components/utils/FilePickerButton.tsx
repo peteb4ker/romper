@@ -52,8 +52,7 @@ const FilePickerButton: React.FC<FilePickerButtonProps> = ({
     >
       {isSelecting ? (
         <>
-          <Spinner className="mr-2" data-testid="spinner" size={18} />{" "}
-          {selectingText}
+          <Spinner data-testid="spinner" size={14} /> {selectingText}
         </>
       ) : (
         <>

@@ -4,7 +4,6 @@ import {
   createDefaultStepPattern,
   ensureValidStepPattern,
   isValidStepPattern,
-  LED_GLOWS,
   NUM_STEPS,
   NUM_VOICES,
   ROW_COLORS,
@@ -22,18 +21,10 @@ describe("stepPatternConstants", () => {
 
     it("should have ROW_COLORS with correct length", () => {
       expect(ROW_COLORS).toHaveLength(NUM_VOICES);
-      expect(ROW_COLORS[0]).toBe("bg-voice-1 border-voice-1");
-      expect(ROW_COLORS[1]).toBe("bg-voice-2 border-voice-2");
-      expect(ROW_COLORS[2]).toBe("bg-voice-3 border-voice-3");
-      expect(ROW_COLORS[3]).toBe("bg-voice-4 border-voice-4");
-    });
-
-    it("should have LED_GLOWS with correct length", () => {
-      expect(LED_GLOWS).toHaveLength(NUM_VOICES);
-      // Each glow uses its voice's livery color
-      LED_GLOWS.forEach((glow, i) => {
-        expect(glow).toBe(`shadow-[0_0_10px_-2px_var(--voice-${i + 1})]`);
-      });
+      expect(ROW_COLORS[0]).toBe("bg-voice-1");
+      expect(ROW_COLORS[1]).toBe("bg-voice-2");
+      expect(ROW_COLORS[2]).toBe("bg-voice-3");
+      expect(ROW_COLORS[3]).toBe("bg-voice-4");
     });
   });
 

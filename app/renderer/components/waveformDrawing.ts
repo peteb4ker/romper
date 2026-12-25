@@ -60,12 +60,12 @@ export function drawEnvelope(
   }
   ctx.closePath();
   ctx.fillStyle = color;
-  ctx.globalAlpha = 0.12;
+  ctx.globalAlpha = 0.28;
   ctx.fill();
 
   // Draw edge strokes
   ctx.strokeStyle = color;
-  ctx.globalAlpha = 0.6;
+  ctx.globalAlpha = 0.75;
   ctx.lineWidth = 1;
   ctx.beginPath();
   tracePath(ctx, tops);

@@ -73,9 +73,9 @@ happens to patterns that use them.
 | State  | Looks like                                               |
 | ------ | -------------------------------------------------------- |
 | Off    | Plain cap, alternating shade by beat                     |
-| Soft   | Pale cap with an outline in the voice's color            |
+| Soft   | Pale cap in the voice's color                            |
 | Normal | Full voice color                                         |
-| Hard   | Full voice color, a bright bar along the top, and a glow |
+| Hard   | Full voice color and a bright bar along the top          |
 | Firing | The whole cap flashes                                    |
 
 Every state differs by shape or brightness as well as color. The other

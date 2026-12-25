@@ -38,7 +38,7 @@ const ActionPopover: React.FC<ActionPopoverProps> = ({
 
   return createPortal(
     <div
-      className="fixed z-50 w-[240px] bg-surface-2 border border-border-strong rounded-lg shadow-lg p-3"
+      className="fixed z-50 w-[240px] bg-surface-2 border border-border-default rounded-lg shadow-[0_8px_24px_rgba(0,0,0,0.18)] p-3"
       data-testid="action-popover"
       ref={popoverRef}
       style={{ left: position.x, top: position.y }}

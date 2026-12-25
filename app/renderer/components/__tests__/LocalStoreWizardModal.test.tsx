@@ -76,11 +76,10 @@ describe("LocalStoreWizardModal", () => {
       );
 
       // Check for modal content container
-      const contentContainer = container.querySelector(".bg-surface-1");
+      const contentContainer = container.querySelector(".dialog-frame");
       expect(contentContainer).toBeInTheDocument();
       expect(contentContainer).toHaveClass(
-        "bg-surface-1",
-        "rounded-lg",
+        "dialog-frame",
         "p-6",
         "max-w-2xl",
         "w-full",
@@ -95,7 +94,6 @@ describe("LocalStoreWizardModal", () => {
 
       const title = screen.getByRole("heading", { level: 2 });
       expect(title).toHaveTextContent("Local Store Setup Required");
-      expect(title).toHaveClass("text-xl", "font-bold", "text-text-primary");
     });
 
     it("displays the correct description text", () => {
@@ -105,7 +103,6 @@ describe("LocalStoreWizardModal", () => {
         /The local store must be set up before the app can be used/,
       );
       expect(description).toBeInTheDocument();
-      expect(description).toHaveClass("text-text-secondary", "mt-2");
     });
 
     it("renders LocalStoreWizardUI with correct props", () => {

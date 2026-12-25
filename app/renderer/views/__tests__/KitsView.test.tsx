@@ -1148,7 +1148,9 @@ describe("KitsView", () => {
       // In its panel, and on its sequencer row
       expect((await screen.findAllByText("Kick")).length).toBeGreaterThan(0);
       // Its samples stay on screen
-      expect(screen.getAllByText("kick.wav").length).toBeGreaterThan(0);
+      expect(
+        screen.getByRole("row", { name: "Sample kick.wav in slot 1" }),
+      ).toBeInTheDocument();
       expect(window.electronAPI.getKit).not.toHaveBeenCalled();
       expect(window.electronAPI.getKits).not.toHaveBeenCalled();
     });

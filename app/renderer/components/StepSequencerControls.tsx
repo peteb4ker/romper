@@ -37,8 +37,7 @@ interface SwingLogic {
   validateSwing: (swing: number) => boolean;
 }
 
-const LABEL_CLASS =
-  "text-[10px] font-semibold uppercase tracking-wide text-text-tertiary";
+const LABEL_CLASS = "text-xs text-text-tertiary";
 
 interface NumberDialProps {
   /** Said to assistive technology */
@@ -110,7 +109,7 @@ const NumberDial: React.FC<NumberDialProps> = ({
       <input
         {...drag}
         aria-label={label}
-        className="w-14 h-8 rounded-md text-sm font-semibold text-center border border-border-strong bg-surface-2 tabular-nums cursor-ns-resize focus:cursor-text focus:outline-none focus:ring-2 focus:ring-accent-primary [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+        className="w-11 h-8 rounded-md text-[13px] font-medium text-center bg-surface-3 hover:bg-surface-4 transition-colors tabular-nums cursor-ns-resize focus:cursor-text focus:outline-none focus:ring-2 focus:ring-accent-primary [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
         data-testid={testId}
         max={max}
         min={min}
@@ -149,10 +148,10 @@ const StepSequencerControls: React.FC<StepSequencerControlsProps> = ({
   >
     <button
       aria-label={isSeqPlaying ? "Stop sequencer" : "Play sequencer"}
-      className={`flex items-center justify-center w-20 h-10 rounded-lg border-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary transition-all ${
+      className={`flex items-center justify-center w-14 h-8 rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-offset-surface-1 focus-visible:ring-accent-primary transition-all ${
         isSeqPlaying
-          ? "bg-transport-play/25 border-transport-play text-transport-play shadow-[0_0_14px_-2px_var(--transport-play)]"
-          : "bg-surface-2 border-border-strong hover:bg-surface-3 text-text-primary"
+          ? "bg-transport-play text-transport-ink"
+          : "bg-text-primary text-text-inverse hover:opacity-85"
       }`}
       data-testid={isSeqPlaying ? "stop-step-sequencer" : "play-step-sequencer"}
       onClick={() => setIsSeqPlaying(!isSeqPlaying)}
@@ -160,9 +159,9 @@ const StepSequencerControls: React.FC<StepSequencerControlsProps> = ({
       type="button"
     >
       {isSeqPlaying ? (
-        <StopIcon size={20} weight="fill" />
+        <StopIcon size={14} weight="fill" />
       ) : (
-        <PlayIcon size={20} weight="fill" />
+        <PlayIcon size={14} weight="fill" />
       )}
     </button>
     <NumberDial
@@ -189,7 +188,7 @@ const StepSequencerControls: React.FC<StepSequencerControlsProps> = ({
         value={swingLogic.swing}
       />
     )}
-    {beatMenu && <BeatMenu className="h-8 px-2.5" {...beatMenu} />}
+    {beatMenu && <BeatMenu className="h-8 px-2.5 !text-[13px]" {...beatMenu} />}
     {onShowKeys && (
       <SequencerKeysButton className="h-8 px-2" onClick={onShowKeys} />
     )}

@@ -240,7 +240,7 @@ function withRow<T>(rows: T[][], index: number, row: T[]): T[][] {
 /** Says a kit's old loop conditions couldn't be kept exactly */
 const SequenceNote: React.FC<{ onDismiss: () => void }> = ({ onDismiss }) => (
   <div
-    className="flex items-center gap-3 mb-2 px-3 py-1.5 rounded-md border border-border-strong bg-surface-2 text-xs text-text-primary"
+    className="flex items-center gap-3 mb-2 mr-10 px-3 py-1.5 rounded-md border border-border-default bg-surface-2 text-xs text-text-primary"
     data-testid="sequence-note"
     role="status"
   >
@@ -1000,7 +1000,6 @@ const KitStepSequencer: React.FC<KitStepSequencerProps> = (props) => {
             heldKit={logic.heldKit}
             isSeqPlaying={logic.isSeqPlaying}
             isShownPlaying={playingBar.sequence === shown}
-            LED_GLOWS={logic.LED_GLOWS}
             NUM_STEPS={logic.NUM_STEPS}
             NUM_VOICES={logic.NUM_VOICES}
             onClearRow={handleClearRow}

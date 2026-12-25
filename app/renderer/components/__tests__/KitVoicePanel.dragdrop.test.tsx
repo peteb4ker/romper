@@ -65,8 +65,12 @@ describe("KitVoicePanel Drag & Drop Integration", () => {
 
     it("renders samples correctly", () => {
       renderKitVoicePanel();
-      expect(screen.getByText("sample1.wav")).toBeInTheDocument();
-      expect(screen.getByText("sample2.wav")).toBeInTheDocument();
+      expect(
+        screen.getByRole("gridcell", { name: "sample1.wav" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("gridcell", { name: "sample2.wav" }),
+      ).toBeInTheDocument();
     });
   });
 

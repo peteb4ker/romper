@@ -9,7 +9,8 @@
  *   2^(n-1) - 1, so full scale is exactly -1 and 1; 8-bit is unsigned;
  * - stereo to mono is the average of the channels;
  * - gain multiplies by 10^(dB/20) and clamps to [-1, 1];
- * - resampling is linear interpolation, floor(length * ratio) output frames;
+ * - resampling is a Kaiser-windowed sinc (see `resample.ts`),
+ *   floor(length * ratio) output frames, silence beyond the ends;
  * - encoding clamps, then rounds to the nearest step.
  */
 
@@ -242,19 +243,7 @@ export function referenceConversion(
   }
 
   if (source.sampleRate !== 44100) {
-    const ratio = 44100 / source.sampleRate;
-    const outFrames = Math.floor(channels[0].length * ratio);
-    channels = channels.map((input) => {
-      const out = new Float64Array(outFrames);
-      for (let i = 0; i < outFrames; i++) {
-        const pos = i / ratio;
-        const left = Math.floor(pos);
-        const right = Math.min(left + 1, input.length - 1);
-        const fraction = pos - left;
-        out[i] = input[left] * (1 - fraction) + input[right] * fraction;
-      }
-      return out;
-    });
+    channels = channels.map((ch) => resampleTo44100(ch, source.sampleRate));
   }
 
   return channels.map((ch) => Int16Array.from(ch, quantize16));
@@ -323,6 +312,46 @@ function readSample(buffer: Buffer, at: number, format: WavFormat): number {
     default:
       throw new Error(`unsupported PCM depth ${format.bitDepth}`);
   }
+}
+
+/**
+ * The windowed sinc worked out directly for every pair of samples, with none
+ * of the app's tables: slow, but short enough to check by reading.
+ */
+function resampleTo44100(input: Float64Array, rate: number): Float64Array {
+  const crossings = 48;
+  const beta = 0.1102 * (90 - 8.7);
+  const cutoff = 1 / (1 + (90 - 7.95) / (2.285 * 4 * Math.PI * crossings));
+  const scale = cutoff * Math.min(1, 44100 / rate);
+  // I0(beta * sqrt(1 - u^2)) / I0(beta), by its power series
+  const i0 = (x: number) => {
+    let sum = 0;
+    let term = 1;
+    for (let k = 1; k < 40; k++) {
+      sum += term;
+      term *= (x * x) / (4 * k * k);
+    }
+    return sum;
+  };
+  const peak = i0(beta);
+
+  const out = new Float64Array(Math.floor((input.length * 44100) / rate));
+  for (let i = 0; i < out.length; i++) {
+    const at = (i * rate) / 44100;
+    let sum = 0;
+    let weights = 0;
+    const reach = crossings / scale;
+    for (let n = Math.ceil(at - reach); n <= at + reach; n++) {
+      const x = (n - at) * scale;
+      const u = Math.min(1, Math.abs(x) / crossings);
+      const sinc = x === 0 ? 1 : Math.sin(Math.PI * x) / (Math.PI * x);
+      const weight = (sinc * i0(beta * Math.sqrt(1 - u * u))) / peak;
+      weights += weight;
+      sum += weight * (input[n] ?? 0);
+    }
+    out[i] = sum / weights;
+  }
+  return out;
 }
 
 function u32(n: number): Buffer {

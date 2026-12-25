@@ -37,7 +37,10 @@ describe("[UC-34] [Q-08] the bytes convertWav gives", () => {
   // If this fails, converted files have changed: add 1 to CONVERSION_VERSION
   // so that cards get the new ones, and record the new hash under it here
   it("are the ones this conversion version stands for", () => {
-    const bytesOf: Record<number, string> = { 1: "7dcfada7210edb59" };
+    const bytesOf: Record<number, string> = {
+      1: "7dcfada7210edb59",
+      2: "bbe041264252ac3c",
+    };
     expect(converted()).toBe(bytesOf[CONVERSION_VERSION]);
   });
 });

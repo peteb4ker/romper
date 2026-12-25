@@ -12,7 +12,7 @@ vi.mock("node:fs", async (importOriginal) => ({
   existsSync: vi.fn(),
 }));
 vi.mock("node:worker_threads", () => ({ Worker: vi.fn() }));
-vi.mock("../wavConversion", () => ({ convertWav: vi.fn() }));
+vi.mock("../wavConversion", () => ({ convertSample: vi.fn() }));
 
 class FakeThread extends EventEmitter {
   postMessage = vi.fn<(r: ConversionRequest, transfer: unknown[]) => void>();
@@ -25,7 +25,7 @@ const converted: ConvertedWav = { bytes: new Uint8Array(4), frames: 2 };
 describe("[UC-34] converting in a worker", () => {
   let threads: FakeThread[];
   let client: typeof import("../conversionWorkerClient");
-  let convertWav: typeof import("../wavConversion").convertWav;
+  let convertSample: typeof import("../wavConversion").convertSample;
 
   beforeEach(async () => {
     vi.useFakeTimers();
@@ -38,7 +38,7 @@ describe("[UC-34] converting in a worker", () => {
     });
     vi.mocked(fs.existsSync).mockReturnValue(true);
     client = await import("../conversionWorkerClient");
-    ({ convertWav } = await import("../wavConversion"));
+    ({ convertSample } = await import("../wavConversion"));
   });
 
   afterEach(() => {
@@ -61,7 +61,7 @@ describe("[UC-34] converting in a worker", () => {
     await expect(first).resolves.toBe(converted);
     await expect(second).resolves.toBe(other);
     expect(threads).toHaveLength(1);
-    expect(convertWav).not.toHaveBeenCalled();
+    expect(convertSample).not.toHaveBeenCalled();
   });
 
   it("hands over a file's memory, but copies one that shares it", () => {
@@ -120,8 +120,8 @@ describe("[UC-34] converting in a worker", () => {
     vi.mocked(fs.existsSync).mockReturnValue(false);
     vi.resetModules();
     client = await import("../conversionWorkerClient");
-    ({ convertWav } = await import("../wavConversion"));
-    vi.mocked(convertWav).mockReturnValue(converted);
+    ({ convertSample } = await import("../wavConversion"));
+    vi.mocked(convertSample).mockResolvedValue(converted);
 
     await expect(
       client.convertInBackground(Buffer.from("a"), to),

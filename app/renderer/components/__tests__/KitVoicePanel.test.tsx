@@ -244,7 +244,7 @@ describe("KitVoicePanel", () => {
         "Drop zone for voice 1",
       ]);
       expect(
-        within(rows[2]).getByRole("gridcell", { name: "Drop WAV files here" }),
+        within(rows[2]).getByRole("gridcell", { name: "Drop samples here" }),
       ).toBeInTheDocument();
       // The empty slots still hold the panel's height
       expect(grid().querySelectorAll("li")).toHaveLength(12);

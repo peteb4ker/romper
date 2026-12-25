@@ -6,10 +6,13 @@
  * from @romper/shared, but not from @romper/electron.
  */
 
+import type { SampleFileType } from "./sampleFiles.js";
+
 /**
- * Audio file metadata extracted from a WAV header.
+ * Audio file metadata extracted from a sample file's header.
  */
 export interface AudioMetadata {
+  /** Not known for an MP3, which has none */
   bitDepth?: number;
   channels?: number;
   duration?: number;
@@ -18,7 +21,9 @@ export interface AudioMetadata {
   /** WAVE_FORMAT_EXTENSIBLE header (sync rewrites it as plain PCM) */
   extensible?: boolean;
   fileSize?: number;
-  /** Sample frames in the data chunk (bytes / bytes per frame) */
+  /** The kind of file; a write converts any but a WAV */
+  fileType?: SampleFileType;
+  /** Sample frames in the file; close to it for some MP3s */
   frames?: number;
   sampleRate?: number;
 }

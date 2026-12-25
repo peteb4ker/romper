@@ -53,5 +53,4 @@ you can do. Problems and ideas are
   Explorer or another app.
 - **Sync to a cloud, have accounts or share a library** between people.
 - **Keep versions of samples**, beyond undo and redo.
-- **Take formats other than WAV.**
 - **Put its database on the card.**

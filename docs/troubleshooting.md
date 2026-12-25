@@ -66,7 +66,7 @@ If samples do not produce sound when you click play or use the step sequencer:
 
 - **Check system volume** -- Ensure your system volume is not muted and is turned up.
 - **Check audio output device** -- In your operating system's sound settings, verify the correct output device is selected.
-- **Try a different sample** -- The file may be corrupted or in an unsupported format. Romper supports WAV files.
+- **Try a different sample** -- The file may be corrupted or in an unsupported format. Romper plays WAV, AIFF, FLAC and MP3 files.
 - **Restart Romper** -- If audio worked previously but stopped, restarting the application can resolve transient audio system issues.
 - **Check file paths** -- If you moved or deleted the original sample file after assigning it to a kit, Romper cannot play it. Reassign the sample from its new location.
 

@@ -38,7 +38,7 @@ export function rejectionForIssues(
   const critical = issues.filter((issue) => CRITICAL_ISSUES.has(issue.type));
   if (critical.length === 0) return null;
   return critical.some((issue) => issue.type === "extension")
-    ? "notWav"
+    ? "unsupported"
     : "unreadable";
 }
 

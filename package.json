@@ -140,8 +140,10 @@
     "node-gyp": "$node-gyp"
   },
   "dependencies": {
+    "@wasm-audio-decoders/flac": "^0.2.12",
     "better-sqlite3": "^13.2.0",
     "drizzle-orm": "^0.45.4",
+    "mpg123-decoder": "^1.0.3",
     "unzipper": "^0.12.5",
     "update-electron-app": "^3.3.0"
   }

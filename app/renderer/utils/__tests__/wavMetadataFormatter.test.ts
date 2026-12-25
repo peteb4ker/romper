@@ -1,3 +1,4 @@
+import { WAV_FORMAT_TAGS } from "@romper/shared/rampleFormat";
 import { describe, expect, it } from "vitest";
 
 import type { SampleData } from "../../components/kitTypes";
@@ -266,6 +267,21 @@ describe("wavMetadataFormatter", () => {
       const result = formatTooltip(metadata, "/path/test.wav", "test.wav");
       expect(result).toBe(
         "test.wav\n/path/test.wav\n► 44.1kHz • 16-bit • 6ch • 🟡 Convertible",
+      );
+    });
+
+    it("names the format of a file that isn't a WAV", () => {
+      const metadata: SampleData = {
+        filename: "test.mp3",
+        source_path: "/path/test.mp3",
+        wav_channels: 1,
+        wav_format_tag: WAV_FORMAT_TAGS.mp3,
+        wav_sample_rate: 44100,
+      };
+
+      const result = formatTooltip(metadata, "/path/test.mp3", "test.mp3");
+      expect(result).toBe(
+        "test.mp3\n/path/test.mp3\n► MP3 • 44.1kHz • Mono • 🟡 Convertible",
       );
     });
 

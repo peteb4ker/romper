@@ -5,15 +5,17 @@ import type {
   ConversionRequest,
 } from "./conversionWorkerClient.js";
 
-import { convertWav } from "./wavConversion.js";
+import { convertSample } from "./wavConversion.js";
 
 /**
  * The worker thread that converts samples (`convertInBackground`). It's
  * built as its own file beside the main bundle (vite.main.config.ts).
  */
-parentPort?.on("message", ({ id, input, to }: ConversionRequest) => {
+parentPort?.on("message", (request: ConversionRequest) => void answer(request));
+
+async function answer({ id, input, to }: ConversionRequest): Promise<void> {
   try {
-    const converted = convertWav(
+    const converted = await convertSample(
       Buffer.from(input.buffer, input.byteOffset, input.byteLength),
       to,
     );
@@ -24,7 +26,7 @@ parentPort?.on("message", ({ id, input, to }: ConversionRequest) => {
       id,
     });
   }
-});
+}
 
 function reply(message: ConversionReply, transfer?: ArrayBuffer[]): void {
   parentPort?.postMessage(message, transfer);

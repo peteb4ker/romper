@@ -19,13 +19,14 @@ Think of Romper as a working copy for your Rample kits. You experiment freely, t
 
 ## What audio formats are supported?
 
-**WAV is the primary format.** The Squarp Rample reads WAV files from the SD card, so Romper is built around WAV workflow.
+You can add WAV, AIFF, FLAC and MP3 files to a kit:
 
-When you assign samples to a kit:
-- **WAV files** (.wav) can be any uncompressed sample rate or bit depth. You don't need to convert them first.
-- When you write the SD card, Romper converts the ones the Rample can't play as they are. Your original files don't change.
+- **WAV** (`.wav`) and **AIFF** (`.aif`, `.aiff`, `.aifc`) files must be uncompressed. Any sample rate or bit depth works.
+- **FLAC** (`.flac`) and **MP3** (`.mp3`) files are decoded for you.
 
-If you have samples in other formats (AIFF, MP3, FLAC, etc.), convert them to WAV before importing into Romper.
+The Rample plays only WAV files, so that's all Romper puts on the card. It converts anything the Rample can't play as it is while it writes, and your original files don't change.
+
+An MP3 has already lost some detail, and converting it doesn't bring that back. If you have the same sample as a WAV, AIFF or FLAC, use that.
 
 ## Will Romper modify my original sample files?
 

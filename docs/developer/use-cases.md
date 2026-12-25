@@ -480,9 +480,9 @@ on, and the new kit's sounds start at the next bar line. See
 
 ## Samples
 
-### UC-19 Drop WAVs onto a voice
+### UC-19 Drop samples onto a voice
 
-Drag WAV files from Finder or Explorer onto a voice in an editable kit. Each
+Drag WAV, AIFF, FLAC or MP3 files from Finder or Explorer onto a voice in an editable kit. Each
 file is checked and added to the voice's next free slot, up to 12. A
 stereo sample on a mono voice that would be linked automatically asks
 **Link** or **Keep mono**, and the answer is remembered; a mono sample on a

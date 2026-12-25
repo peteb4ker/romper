@@ -79,7 +79,7 @@ describe("KitVoicePanel Drag & Drop Integration", () => {
       renderKitVoicePanel();
       const dropZone = screen.getByTestId("drop-zone-voice-1");
       expect(dropZone).toBeInTheDocument();
-      expect(dropZone).toHaveTextContent("Drop WAV files here");
+      expect(dropZone).toHaveTextContent("Drop samples here");
     });
   });
 });

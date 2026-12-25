@@ -381,7 +381,7 @@ describe("useExternalDragHandlers", () => {
       );
 
       mockFileValidation.validateDroppedFile.mockResolvedValue({
-        rejection: "notWav",
+        rejection: "unsupported",
       });
 
       const mockEvent = createMockEvent([createMockFile("invalid.txt")]);
@@ -732,9 +732,9 @@ describe("useExternalDragHandlers", () => {
       );
     });
 
-    it("names a file that isn't a WAV", async () => {
+    it("names a file of a kind Romper doesn't take", async () => {
       mockFileValidation.validateDroppedFile.mockResolvedValue({
-        rejection: "notWav",
+        rejection: "unsupported",
       });
       const { result } = renderHook(() =>
         useExternalDragHandlers(defaultProps),
@@ -743,7 +743,7 @@ describe("useExternalDragHandlers", () => {
       await result.current.handleDrop(createMockEvent(files("notes.txt")), 0);
 
       expect(onMessage).toHaveBeenCalledWith(
-        "notes.txt wasn't added: only WAV files can be added.",
+        "notes.txt wasn't added: only WAV, AIFF, FLAC and MP3 files can be added.",
         "warning",
       );
     });
@@ -755,7 +755,9 @@ describe("useExternalDragHandlers", () => {
       );
       mockFileValidation.validateDroppedFile.mockImplementation(
         async (filePath: string) =>
-          filePath.endsWith(".txt") ? { rejection: "notWav" } : validFile(),
+          filePath.endsWith(".txt")
+            ? { rejection: "unsupported" }
+            : validFile(),
       );
       const { result } = renderHook(() =>
         useExternalDragHandlers(defaultProps),
@@ -770,7 +772,7 @@ describe("useExternalDragHandlers", () => {
       expect(onMessage).toHaveBeenCalledTimes(1);
       expect(onMessage).toHaveBeenCalledWith(
         "kick.wav wasn't added: it's already in voice 2. " +
-          "notes.txt and a.txt weren't added: only WAV files can be added.",
+          "notes.txt and a.txt weren't added: only WAV, AIFF, FLAC and MP3 files can be added.",
         "warning",
       );
     });

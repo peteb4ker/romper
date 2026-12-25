@@ -196,14 +196,14 @@ describe("audioUtils integration tests", () => {
       expect(result.error).toContain("does not exist");
     });
 
-    it("should return error for non-WAV extension", () => {
+    it("should return error for an MP3 with no audio in it", () => {
       const filePath = path.join(TEST_DIR, "audio.mp3");
       fs.writeFileSync(filePath, "fake mp3");
 
       const result = getAudioMetadata(filePath);
 
       expect(result.success).toBe(false);
-      expect(result.error).toContain("Only WAV files are supported");
+      expect(result.error).toContain("Not an MP3 file");
     });
 
     it("should return error for .ogg extension", () => {
@@ -213,7 +213,9 @@ describe("audioUtils integration tests", () => {
       const result = getAudioMetadata(filePath);
 
       expect(result.success).toBe(false);
-      expect(result.error).toContain("Only WAV files are supported");
+      expect(result.error).toContain(
+        "Only WAV, AIFF, FLAC and MP3 files are supported",
+      );
     });
 
     it("should return error for truncated file (less than 44 bytes)", () => {
@@ -354,8 +356,8 @@ describe("audioUtils integration tests", () => {
       expect(sampleRateIssue!.current).toBe(48000);
     });
 
-    it("should flag non-WAV extension without reading content", () => {
-      const filePath = path.join(TEST_DIR, "sample.mp3");
+    it("should flag an unsupported extension without reading content", () => {
+      const filePath = path.join(TEST_DIR, "sample.ogg");
       fs.writeFileSync(filePath, "fake content");
 
       const result = validateSampleFormat(filePath);
@@ -529,23 +531,18 @@ describe("audioUtils integration tests", () => {
       expect(validateFileExtension("/path/to/file.Wav")).toBeNull();
     });
 
-    it("should reject .mp3", () => {
-      const issue = validateFileExtension("/path/to/file.mp3");
-      expect(issue).not.toBeNull();
-      expect(issue!.type).toBe("extension");
-      expect(issue!.current).toBe(".mp3");
-    });
+    it.each([".aif", ".aifc", ".aiff", ".flac", ".mp3", ".MP3"])(
+      "should accept %s",
+      (ext) => {
+        expect(validateFileExtension(`/path/to/file${ext}`)).toBeNull();
+      },
+    );
 
-    it("should reject .aiff", () => {
-      const issue = validateFileExtension("/path/to/file.aiff");
+    it("should reject .ogg", () => {
+      const issue = validateFileExtension("/path/to/file.ogg");
       expect(issue).not.toBeNull();
       expect(issue!.type).toBe("extension");
-    });
-
-    it("should reject .flac", () => {
-      const issue = validateFileExtension("/path/to/file.flac");
-      expect(issue).not.toBeNull();
-      expect(issue!.type).toBe("extension");
+      expect(issue!.current).toBe(".ogg");
     });
 
     it("should reject files without extension", () => {

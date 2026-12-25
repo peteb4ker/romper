@@ -10,6 +10,7 @@
 // firmware orders a voice's layers by sorting the names. See
 // docs/developer/sd-card-layout.md.
 
+import { withoutSampleExtension } from "./sampleFiles.js";
 import { trimTrailing } from "./trimTrailing.js";
 
 /**
@@ -24,8 +25,6 @@ export const DEVICE_SAVE_FOLDER = "_save";
 
 /** Longest file name sync writes, extension included. */
 export const MAX_CARD_FILE_NAME_LENGTH = 64;
-
-const WAV_EXTENSION = /\.wav$/i;
 
 // Kit names and bank letters (#573). The Rample manual (How to make your own
 // sample kits) names a kit folder by its bank, a letter "from A to Z", and a
@@ -110,9 +109,10 @@ export function cardNameKey(name: string): string {
  * - `slotNumber` is the 0-based slot in the database; it is written 1-based
  *   and zero-padded (01-12) so the firmware's sort keeps Romper's layer
  *   order whether it sorts naturally or by character.
- * - `originalFileName` supplies the readable part. A leading voice prefix is
- *   dropped (so a re-imported card file isn't prefixed twice), characters
- *   FAT32 forbids become `_`, and the whole name is kept to
+ * - `originalFileName` supplies the readable part, without its extension:
+ *   whatever the sample's format, a write makes a WAV of it. A leading
+ *   voice prefix is dropped (so a re-imported card file isn't prefixed
+ *   twice), characters FAT32 forbids become `_`, and the whole name is kept to
  *   {@link MAX_CARD_FILE_NAME_LENGTH} UTF-16 units, the unit FAT32 counts
  *   names in. A name is never cut in the middle of a character, and half a
  *   character in the source name becomes `_` (#881).
@@ -136,8 +136,7 @@ export function cardSampleFileName(
   const name = trimName(
     sliceWholeCharacters(
       trimName(
-        originalFileName
-          .replace(WAV_EXTENSION, "")
+        withoutSampleExtension(originalFileName)
           .replace(VOICE_PREFIX, "")
           .replaceAll(FAT_FORBIDDEN, "_")
           .replaceAll(LONE_SURROGATE, "_"),

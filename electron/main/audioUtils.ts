@@ -5,18 +5,17 @@ import type {
 } from "@romper/shared/audioTypes.js";
 import type { DbResult } from "@romper/shared/db/schema.js";
 
+import { formatIssues } from "@romper/shared/rampleFormat.js";
 import {
-  formatIssues,
-  RAMPLE_FORMAT_REQUIREMENTS,
-} from "@romper/shared/rampleFormat.js";
+  SAMPLE_FILE_EXTENSIONS,
+  SAMPLE_FORMATS_TEXT,
+  sampleFileType,
+} from "@romper/shared/sampleFiles.js";
 import fs from "node:fs";
 import path from "node:path";
 
-import {
-  parseWavHeader,
-  parseWavHeaderAsync,
-  type WavHeader,
-} from "./wavHeader.js";
+import { runHeaderParser, runHeaderParserAsync } from "./headerParser.js";
+import { type SampleHeader, sampleHeaderParser } from "./sampleHeader.js";
 
 // Re-export shared audio types for callers that still import them from here.
 // The canonical definitions live in shared/audioTypes.ts so the renderer
@@ -30,18 +29,21 @@ export {
   type RampleFormatRequirements,
 } from "@romper/shared/rampleFormat.js";
 
+const UNSUPPORTED_FILE: DbResult<AudioMetadata> = {
+  error: `Only ${SAMPLE_FORMATS_TEXT} files are supported`,
+  success: false,
+};
+
 /**
- * Reads a WAV file's format from its header, wherever its `fmt ` and `data`
- * chunks sit (see wavHeader.ts).
+ * Reads a sample file's format from its header (see sampleHeader.ts).
  */
 export function getAudioMetadata(filePath: string): DbResult<AudioMetadata> {
   try {
     if (!fs.existsSync(filePath)) {
       return { error: "File does not exist", success: false };
     }
-    if (path.extname(filePath).toLowerCase() !== ".wav") {
-      return { error: "Only WAV files are supported", success: false };
-    }
+    const type = sampleFileType(filePath);
+    if (!type) return UNSUPPORTED_FILE;
 
     const fileSize = fs.statSync(filePath).size;
     const fd = fs.openSync(filePath, "r");
@@ -51,7 +53,10 @@ export function getAudioMetadata(filePath: string): DbResult<AudioMetadata> {
         const bytesRead = fs.readSync(fd, buffer, 0, length, offset);
         return buffer.subarray(0, bytesRead);
       };
-      return toAudioMetadata(parseWavHeader(read, fileSize), fileSize);
+      return toAudioMetadata(
+        runHeaderParser(sampleHeaderParser(type, fileSize), read),
+        fileSize,
+      );
     } finally {
       fs.closeSync(fd);
     }
@@ -68,9 +73,8 @@ export function getAudioMetadata(filePath: string): DbResult<AudioMetadata> {
 export async function getAudioMetadataAsync(
   filePath: string,
 ): Promise<DbResult<AudioMetadata>> {
-  if (path.extname(filePath).toLowerCase() !== ".wav") {
-    return { error: "Only WAV files are supported", success: false };
-  }
+  const type = sampleFileType(filePath);
+  if (!type) return UNSUPPORTED_FILE;
   let file: fs.promises.FileHandle;
   try {
     file = await fs.promises.open(filePath, "r");
@@ -87,7 +91,10 @@ export async function getAudioMetadataAsync(
       const { bytesRead } = await file.read(buffer, 0, length, offset);
       return buffer.subarray(0, bytesRead);
     };
-    return toAudioMetadata(await parseWavHeaderAsync(read, fileSize), fileSize);
+    return toAudioMetadata(
+      await runHeaderParserAsync(sampleHeaderParser(type, fileSize), read),
+      fileSize,
+    );
   } catch (error) {
     return metadataReadError(error);
   } finally {
@@ -117,16 +124,16 @@ export function validateAudioFormat(metadata: AudioMetadata): FormatIssue[] {
 }
 
 /**
- * Validates file extension against Rample requirements
+ * Checks that a file is of a kind Romper takes, by its extension
  */
 export function validateFileExtension(filePath: string): FormatIssue | null {
   const ext = path.extname(filePath).toLowerCase();
 
-  if (!RAMPLE_FORMAT_REQUIREMENTS.fileExtensions.includes(ext)) {
+  if (!sampleFileType(filePath)) {
     return {
       current: ext,
-      message: `File extension '${ext}' is not supported. Rample only supports .wav files.`,
-      required: RAMPLE_FORMAT_REQUIREMENTS.fileExtensions,
+      message: `File extension '${ext}' is not supported. Romper takes ${SAMPLE_FORMATS_TEXT} files.`,
+      required: SAMPLE_FILE_EXTENSIONS,
       type: "extension",
     };
   }
@@ -179,25 +186,19 @@ function metadataReadError(error: unknown): DbResult<AudioMetadata> {
 }
 
 function toAudioMetadata(
-  header: DbResult<WavHeader>,
+  header: DbResult<SampleHeader>,
   fileSize: number,
 ): DbResult<AudioMetadata> {
   if (!header.success || !header.data) {
     return { error: header.error, success: false };
   }
-  const { bitDepth, blockAlign, channels, dataSize, encoding, extensible } =
-    header.data;
-  const { sampleRate } = header.data;
+  const { frames, sampleRate } = header.data;
   return {
     data: {
-      bitDepth,
-      channels,
-      duration: dataSize / (sampleRate * blockAlign),
-      encoding,
-      extensible,
+      ...header.data,
+      duration:
+        frames === undefined || !sampleRate ? undefined : frames / sampleRate,
       fileSize,
-      frames: Math.floor(dataSize / blockAlign),
-      sampleRate,
     },
     success: true,
   };

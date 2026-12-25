@@ -10,6 +10,7 @@ import {
 import type { ElectronAPI } from "../../shared/electronApi";
 
 import { appEnv } from "../utils/e2e-app-env";
+import { dropFiles } from "../utils/e2e-drop";
 import { expect, test } from "../utils/e2e-error-guard";
 import {
   cleanupE2EFixture,
@@ -130,5 +131,43 @@ test.describe("[UC-19] Dropping a file on a filled slot", () => {
         { timeout: 10000 },
       )
       .toEqual([expect.any(String), "1 snare.wav"]);
+  });
+
+  test("takes AIFF, FLAC and MP3 files, and plays them", async () => {
+    const files = ["mono-8bit.aif", "mono.flac", "stereo.mp3"].map((name) =>
+      path.resolve("tests/fixtures/formats", name),
+    );
+    const refused = path.join(sourceDir, "notes.txt");
+    await fs.writeFile(refused, "not a sample");
+    // Voice 4 is empty and never pairs, so the stereo file asks nothing
+    await dropFiles(window, 4, [...files, refused]);
+
+    await expect(
+      window.getByText(
+        "notes.txt wasn't added: only WAV, AIFF, FLAC and MP3 files can be added.",
+      ),
+    ).toBeVisible();
+    // Decoded in the built app's worker
+    const heard = await window.evaluate(async () => {
+      const api = (globalThis as ApiWindow).electronAPI;
+      const context = new OfflineAudioContext(1, 1, 44100);
+      const seconds: number[] = [];
+      for (const slot of [0, 1, 2]) {
+        const audio = await api.getSampleAudioBuffer("A0", 4, slot);
+        if (!audio.data?.bytes) throw new Error(audio.error ?? "no audio");
+        seconds.push(
+          (await context.decodeAudioData(audio.data.bytes)).duration,
+        );
+      }
+      return seconds;
+    });
+    for (const seconds of heard) expect(seconds).toBeCloseTo(0.2, 2);
+
+    const row = window.getByRole("row", {
+      name: "Sample stereo.mp3 in slot 3",
+    });
+    await expect(row).toHaveAttribute("title", /MP3 • 48\.0kHz • Stereo/);
+    await expect(row).toHaveAttribute("title", /Convertible/);
+    await expect(window.getByText("Can't be read")).toHaveCount(0);
   });
 });

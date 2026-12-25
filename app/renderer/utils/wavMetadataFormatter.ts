@@ -1,4 +1,5 @@
 import {
+  fileTypeOfTag,
   formatOfStoredSample,
   planConversion,
 } from "@romper/shared/rampleFormat";
@@ -56,11 +57,14 @@ export function formatTooltip(
 /**
  * Formats WAV metadata for display in tooltips
  * @param metadata Sample metadata containing WAV properties
- * @returns Formatted string like "44.1kHz • 16-bit • Stereo"
+ * @returns Formatted string like "44.1kHz • 16-bit • Stereo", with the file's
+ * type first when it isn't a WAV: "MP3 • 44.1kHz • Stereo"
  */
 export function formatWavMetadata(metadata: SampleData): string {
   const parts: string[] = [];
 
+  const fileType = fileTypeOfTag(metadata.wav_format_tag);
+  if (fileType !== "wav") parts.push(fileType.toUpperCase());
   if (metadata.wav_sample_rate) {
     parts.push(formatSampleRate(metadata.wav_sample_rate));
   }

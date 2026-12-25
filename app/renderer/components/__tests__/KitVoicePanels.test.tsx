@@ -225,10 +225,10 @@ describe("KitVoicePanels", () => {
 
     // Check that drop zones have proper labels
     expect(screen.getByTestId("drop-zone-voice-1")).toHaveTextContent(
-      "Drop WAV files here",
+      "Drop samples here",
     );
     expect(screen.getByTestId("drop-zone-voice-2")).toHaveTextContent(
-      "Drop WAV files here",
+      "Drop samples here",
     );
   });
 
@@ -1568,7 +1568,7 @@ describe("KitVoicePanels", () => {
         screen.getByRole("row", { name: "Sample kick.wav in slot 1" }),
       ).toHaveAccessibleDescription("Can't be read");
       expect(screen.getByTestId("kit-quarantine-notice")).toHaveTextContent(
-        "Romper can't read kick.wav. Replace it with a WAV Romper can read, or remove it.",
+        "Romper can't read kick.wav. Replace it with a file Romper can read, or remove it.",
       );
     });
 

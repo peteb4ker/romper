@@ -5,6 +5,8 @@ import { parseWavHeader, parseWavHeaderAsync } from "../wavHeader";
 
 interface Format {
   bits: number;
+  /** Bytes per frame, when it isn't channels x bytes per sample */
+  blockAlign?: number;
   channels?: number;
   fmtSize?: 16 | 18 | 40;
   rate?: number;
@@ -25,7 +27,7 @@ function chunk(id: string, body: Buffer): Buffer {
 function fmtChunk(format: Format): Buffer {
   const { bits, channels = 1, fmtSize = 16, rate = 44100, tag } = format;
   const body = Buffer.alloc(fmtSize);
-  const blockAlign = channels * (bits / 8);
+  const blockAlign = format.blockAlign ?? channels * (bits / 8);
   body.writeUInt16LE(tag, 0);
   body.writeUInt16LE(channels, 2);
   body.writeUInt32LE(rate, 4);
@@ -184,6 +186,30 @@ describe("parseWavHeader", () => {
     const header = parse(buffer);
     expect(header.success).toBe(false);
     expect(header.error).toContain(error);
+  });
+
+  // Nothing says which of the four bytes are the sample, so decoding them
+  // could write noise to the card (#910)
+  it.each([
+    ["24-bit samples in 4 bytes", { bits: 24, blockAlign: 4, tag: 1 }],
+    ["16-bit samples in 4 bytes", { bits: 16, blockAlign: 4, tag: 1 }],
+    [
+      "24-bit stereo samples in 4 bytes each",
+      { bits: 24, blockAlign: 8, channels: 2, tag: 1 },
+    ],
+  ])("[UC-34] refuses padded frames: %s", (_label, format) => {
+    const padded = riff(fmtChunk(format), chunk("data", Buffer.alloc(16)));
+    expect(parse(padded).error).toBe(
+      `Its header doesn't add up: ${format.bits}-bit samples stored in 4 bytes each. Export it again as a 16-bit or 24-bit WAV`,
+    );
+  });
+
+  it("[UC-34] corrects a frame size too small to hold the samples (#910)", () => {
+    const wrong = riff(
+      fmtChunk({ bits: 16, blockAlign: 1, tag: 1 }),
+      chunk("data", pcm16),
+    );
+    expect(parse(wrong)).toEqual(parse(PLAIN));
   });
 
   it("reads only the samples a truncated file has", () => {

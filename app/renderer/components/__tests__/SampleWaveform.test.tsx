@@ -976,6 +976,32 @@ describe("SampleWaveform", () => {
         expect(sources[1].stop).toHaveBeenCalled();
       });
 
+      it("[UC-29] says it's silent only when there's nothing to play (#910)", async () => {
+        const { player } = await register();
+        expect(player().isSilent()).toBe(false);
+
+        vi.mocked(
+          globalThis.electronAPI.getSampleAudioBuffer,
+        ).mockRejectedValue(new Error("Sample file not found"));
+        let missing!: SlotPlayer;
+        render(
+          <SampleWaveform
+            kitName="A1"
+            playsStereo={false}
+            playTrigger={0}
+            registerPlayer={(registered) => {
+              missing = registered;
+              return () => {};
+            }}
+            slotNumber={2}
+            voiceNumber={1}
+          />,
+        );
+        // Still loading: it may have a sample yet
+        expect(missing.isSilent()).toBe(false);
+        await vi.waitFor(() => expect(missing.isSilent()).toBe(true));
+      });
+
       it("cancels one scheduled sound and leaves the others", async () => {
         const { play, sources } = await register();
         act(() => {

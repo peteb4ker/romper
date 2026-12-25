@@ -40,6 +40,11 @@ export interface SlotPlaybackStore {
   /** Whether the slot's waveform has loaded that kit's sample, or can't */
   isLoaded: (key: string, kitName: string) => boolean;
   /**
+   * Whether playing the slot would make no sound: its waveform has found
+   * nothing to play. False while the sample still loads.
+   */
+  isSilent: (key: string) => boolean;
+  /**
    * Another kit is about to take the slots: let every sound play on, and
    * return what plays the leaving kit's slots, by key.
    */
@@ -61,6 +66,11 @@ export interface SlotPlaybackStore {
 
 /** What a slot's waveform offers the sequencer while it's mounted */
 export interface SlotPlayer {
+  /**
+   * There's nothing to play: the file is missing or can't be read, or its
+   * gain couldn't be read. False while the sample still loads.
+   */
+  isSilent: () => boolean;
   /**
    * Give up the sounds it started, so they play on, and return a player for
    * its sample that works once the slot holds another one. Undefined when
@@ -87,6 +97,7 @@ export function createSlotPlaybackStore(): SlotPlaybackStore {
   return {
     get: (key) => slots.get(key) ?? IDLE_SLOT,
     isLoaded: (key, kitName) => players.get(key)?.loadedKit() === kitName,
+    isSilent: (key) => players.get(key)?.isSilent() ?? false,
     letGo: () => {
       const leaving = new Map(
         [...players].map(([key, player]) => [key, player.letGo()] as const),

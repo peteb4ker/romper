@@ -124,6 +124,8 @@ const SampleWaveform: React.FC<SampleWaveformProps> = ({
   const audioCtxRef = useRef<AudioContext | null>(null);
   // The kit whose sample here has loaded, or turned out not to
   const settledKitRef = useRef<null | string>(null);
+  // The sample couldn't be loaded, or the slot is empty
+  const nothingLoadedRef = useRef(false);
   const gainNodeRef = useRef<GainNode | null>(null);
   const analyserLRef = useRef<AnalyserNode | null>(null);
   const analyserRRef = useRef<AnalyserNode | null>(null);
@@ -160,6 +162,7 @@ const SampleWaveform: React.FC<SampleWaveformProps> = ({
   // Load the slot's audio, decoded once and shared through the cache (#478)
   useEffect(() => {
     let cancelled = false;
+    nothingLoadedRef.current = false;
 
     // Use secure API with kit/voice/slot identifiers
     if (!globalThis.electronAPI?.getSampleAudioBuffer) {
@@ -191,6 +194,7 @@ const SampleWaveform: React.FC<SampleWaveformProps> = ({
           console.warn(`[SampleWaveform] Sample not found: ${where}:`, err);
         }
         settledKitRef.current = kitName;
+        nothingLoadedRef.current = true;
         setLoaded(null);
         onAudio?.(null);
         return;
@@ -200,6 +204,7 @@ const SampleWaveform: React.FC<SampleWaveformProps> = ({
       onAudio?.(buf);
       // Null for an empty slot
       if (!buf) {
+        nothingLoadedRef.current = true;
         setLoaded(null);
         return;
       }
@@ -429,14 +434,16 @@ const SampleWaveform: React.FC<SampleWaveformProps> = ({
   // The sequencer plays through this, without a render (#900)
   const playRef = useLatestRef(play);
   const letGoRef = useLatestRef(letGo);
+  const gainUnreadableRef = useLatestRef(gainDb === null);
   useEffect(
     () =>
       registerPlayer?.({
+        isSilent: () => nothingLoadedRef.current || gainUnreadableRef.current,
         letGo: () => letGoRef.current(),
         loadedKit: () => settledKitRef.current,
         play: (...args) => playRef.current(...args),
       }),
-    [letGoRef, registerPlayer, playRef],
+    [gainUnreadableRef, letGoRef, registerPlayer, playRef],
   );
 
   // Stop playback when stopTrigger changes (voice choke or manual stop)

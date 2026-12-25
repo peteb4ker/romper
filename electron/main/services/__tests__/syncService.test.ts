@@ -36,6 +36,10 @@ vi.mock("../../audioUtils.js", async (importOriginal) => ({
 
 vi.mock("../../db/romperDbCoreORM.js", () => ({
   getSyncPlanData: vi.fn(),
+  // Nothing is edited while these writes run
+  getSyncPlanDataTx: vi.fn(
+    () => mockGetSyncPlanData.mock.results.at(-1)?.value.data,
+  ),
   linkVoicesAutomaticallyTx: vi.fn(),
   // A completed write is recorded in one transaction (#537)
   markAllKitsAsSyncedExceptTx: vi.fn(() => 0),

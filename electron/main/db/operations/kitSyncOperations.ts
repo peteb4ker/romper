@@ -78,7 +78,12 @@ export function flagKitModified(
  * kit's samples and voices separately, about two connections per kit.
  */
 export function getSyncPlanData(dbDir: string): DbResult<SyncPlanData> {
-  return withDb(dbDir, (db) => ({
+  return withDb(dbDir, getSyncPlanDataTx);
+}
+
+/** getSyncPlanData on the caller's transaction */
+export function getSyncPlanDataTx(db: RomperDb): SyncPlanData {
+  return {
     banks: db.select().from(banks).all(),
     kitCount: db.select({ n: count() }).from(kits).get()?.n ?? 0,
     samples: db
@@ -95,7 +100,7 @@ export function getSyncPlanData(dbDir: string): DbResult<SyncPlanData> {
       })
       .from(voices)
       .all(),
-  }));
+  };
 }
 
 /**

@@ -27,6 +27,7 @@ import {
 import { kitService } from "../../electron/main/services/kitService.js";
 import { sampleService } from "../../electron/main/services/sampleService.js";
 import { scanService } from "../../electron/main/services/scanService.js";
+import { syncFileOperationsService } from "../../electron/main/services/syncFileOperations.js";
 import { syncService } from "../../electron/main/services/syncService.js";
 import { createStoreDb } from "./support/storeDb.js";
 import { createTempStore, removeTempStore } from "./support/tempStore.js";
@@ -357,5 +358,89 @@ describe("[UC-11] Edits the next write puts on the card mark a kit modified (#56
     expect(result.success).toBe(true);
     expect(modified("A0")).toBe(false);
     expect(modified("A1")).toBe(true);
+  });
+
+  describe("[Q-04] an edit made while the write runs (#910)", () => {
+    /** Runs `edit` once the write's files are on the card */
+    const writeWithEdit = async (edit: () => void) => {
+      const processAllFiles = syncFileOperationsService.processAllFiles.bind(
+        syncFileOperationsService,
+      );
+      const spy = vi
+        .spyOn(syncFileOperationsService, "processAllFiles")
+        .mockImplementation(async (...args) => {
+          const written = await processAllFiles(...args);
+          edit();
+          return written;
+        });
+      try {
+        const result = await syncService.startKitSync(settings, {
+          sdCardPath,
+        });
+        expect(result.success).toBe(true);
+      } finally {
+        spy.mockRestore();
+      }
+    };
+
+    it("leaves the edited kit modified, and clears the others", async () => {
+      updateVoiceStereoMode(dbDir, "A1", 1, true);
+
+      await writeWithEdit(() => updateSampleGain(dbDir, "A0", 1, 0, -6));
+
+      expect(modified("A0")).toBe(true);
+      expect(modified("A1")).toBe(false);
+
+      // The next write puts the edit on the card
+      await syncService.startKitSync(settings, { sdCardPath });
+      expect(modified("A0")).toBe(false);
+    });
+
+    it("leaves a renamed bank's kits modified", async () => {
+      updateSampleGain(dbDir, "A0", 1, 0, -6);
+
+      await writeWithEdit(() => updateBank(dbDir, "B", { artist: "Boards" }));
+
+      expect(modified("B0")).toBe(true);
+      expect(modified("A0")).toBe(false);
+    });
+
+    it("leaves a sample added to an empty kit for the next write", async () => {
+      await writeWithEdit(() => {
+        addSample(dbDir, {
+          filename: "kick.wav",
+          kit_name: "A1",
+          slot_number: 0,
+          source_path: kickPath,
+          voice_number: 1,
+        });
+        updateSampleGain(dbDir, "A1", 1, 0, -6);
+      });
+
+      expect(modified("A1")).toBe(true);
+    });
+
+    it("doesn't link a voice set to mono while it ran", async () => {
+      const stereo = wavFile(path.join(tempDir, "pad.wav"));
+      const bytes = fs.readFileSync(stereo);
+      bytes.writeUInt16LE(2, 22);
+      bytes.writeUInt16LE(4, 32);
+      fs.writeFileSync(stereo, bytes);
+      addSample(dbDir, {
+        filename: "pad.wav",
+        kit_name: "A1",
+        slot_number: 0,
+        source_path: stereo,
+        voice_number: 1,
+      });
+
+      await writeWithEdit(() => updateVoiceStereoMode(dbDir, "A1", 1, false));
+
+      const voice = getKit(dbDir, "A1").data?.voices?.find(
+        (v) => v.voice_number === 1,
+      );
+      expect(voice?.stereo_mode).toBe(false);
+      expect(modified("A1")).toBe(true);
+    });
   });
 });

@@ -124,7 +124,7 @@ Romper checks a kit's sample files when you open it, so problems show before you
 
   ![A missing file: the notice above the voices, and File not found in place of the waveform]({{ site.baseurl }}/images/manual/missing-file.png)
 
-- **Can't be read** -- The file is there, but it isn't a WAV Romper can read (it may be damaged, or in an unusual format). The slot is labelled **Can't be read**, the kit is **Quarantined**, and the quarantine notice says how to fix it, for example "Romper can't read kick.wav. Replace it with a WAV Romper can read, or remove it." The kit isn't written until you do.
+- **Can't be read** -- The file is there, but it isn't a WAV Romper can read (it may be damaged, in an unusual format, or have a header that doesn't match its samples). The slot is labelled **Can't be read**, the kit is **Quarantined**, and the quarantine notice says how to fix it, for example "Romper can't read kick.wav. Replace it with a WAV Romper can read, or remove it." The kit isn't written until you do.
 
   ![A file Romper can't read: the quarantine notice, and Can't be read in place of the waveform]({{ site.baseurl }}/images/manual/unreadable-file.png)
 

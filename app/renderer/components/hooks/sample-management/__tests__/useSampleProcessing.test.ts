@@ -45,6 +45,14 @@ describe("useSampleProcessing", () => {
       expect(globalThis.electronAPI.getAllSamplesForKit).not.toHaveBeenCalled();
     });
 
+    it("[UC-19] asks main for a fresh read, even with the rows loaded (#910)", async () => {
+      const { result } = renderHook(() =>
+        useSampleProcessing({ ...makeOptions(), kitSamples: [] }),
+      );
+
+      expect(await result.current.getCurrentKitSamples(true)).toHaveLength(2);
+    });
+
     it("returns the kit's samples from main for a kit loaded without them", async () => {
       const { result } = renderHook(() => useSampleProcessing(makeOptions()));
 

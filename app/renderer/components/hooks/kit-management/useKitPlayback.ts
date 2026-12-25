@@ -46,6 +46,10 @@ export function useKitPlayback() {
     (voice: number, slot: number, volume?: number, options?: PlayOptions) => {
       const key = slotKey(voice, slot);
 
+      // A missing or unreadable sample makes no sound, so it mustn't stop
+      // the one that's playing
+      if (slotPlayback.isSilent(key)) return;
+
       // Voice choke: stop any other sample still sounding on this voice
       const voicePrefix = voice + ":";
       const chokeKeys = [...activeSamples.current].filter(

@@ -131,28 +131,29 @@ test("[UC-02] cancelling setup stops it, cleans up, and the same folder can be s
 
     await step("Start setup and cancel it during extraction", async () => {
       const p = await launch(archive.fileUrl);
-      const exited = new Promise<void>((resolve) =>
-        app?.process().once("exit", () => resolve()),
-      );
       await startSetup(p);
       // Cancel once kit folders are appearing, so there is work to undo
       await expect
         .poll(async () => (await storeEntries()).length, { timeout: 120_000 })
         .toBeGreaterThan(3);
       const before = (await storeEntries()).length;
-      report.note(`${before} entries in the store when Cancel was pressed`);
+      report.note(`${before} entries in the store when Stop was pressed`);
       await p.locator('[data-testid="wizard-cancel-btn"]').click();
 
-      // On first run, closing the wizard quits the app
-      const outcome = await Promise.race([
-        exited.then(() => "quit"),
-        new Promise<string>((resolve) =>
-          setTimeout(() => resolve("still running"), 60_000),
-        ),
-      ]);
-      report.check("the app stops setup and quits", outcome === "quit", {
-        details: outcome,
-      });
+      // Stopping goes back to the setup screen, ready to try again
+      const outcome = await p
+        .locator('[data-testid="wizard-quit-btn"]')
+        .waitFor({ timeout: 60_000 })
+        .then(
+          () => "back on the setup screen",
+          () => "still stopping",
+        );
+      report.check(
+        "setup stops and goes back to its screen",
+        outcome === "back on the setup screen",
+        { details: outcome },
+      );
+      await app?.close();
       page = undefined;
       app = undefined;
     });

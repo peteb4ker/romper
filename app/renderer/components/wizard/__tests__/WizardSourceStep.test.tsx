@@ -2,62 +2,55 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
-import WizardSourceStep from "../WizardSourceStep";
+import WizardSourceStep, { type SourceOption } from "../WizardSourceStep";
 
-describe("WizardSourceStep", () => {
-  const sourceOptions = [
-    { icon: <span>SD</span>, label: "SD Card", value: "sdcard" },
-    { icon: <span>SQ</span>, label: "Squarp", value: "squarp" },
+describe("[UC-01] [UC-02] WizardSourceStep", () => {
+  const options: SourceOption[] = [
+    { detail: "3 kits", icon: <span />, label: "Card", value: "sdcard" },
+    { detail: "Download", icon: <span />, label: "Factory", value: "squarp" },
   ];
-  it("renders all source options and highlights selected", () => {
+
+  it("shows each option with its detail, and which one is chosen", () => {
     render(
       <WizardSourceStep
-        handleSourceSelect={() => {}}
-        sourceOptions={sourceOptions}
-        stateSource={"sdcard"}
+        disabled={false}
+        onSelect={vi.fn()}
+        options={options}
+        selected="sdcard"
       />,
     );
-    expect(screen.getByTestId("wizard-source-sdcard")).toBeInTheDocument();
-    expect(screen.getByTestId("wizard-source-squarp")).toBeInTheDocument();
-    expect(screen.getByTestId("wizard-source-sdcard")).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    const card = screen.getByRole("button", { name: /^Card\s*3 kits$/ });
+    expect(card).toHaveAttribute("aria-pressed", "true");
+    expect(
+      screen.getByRole("button", { name: /^Factory\s*Download$/ }),
+    ).toHaveAttribute("aria-pressed", "false");
   });
-  it("calls handleSourceSelect when a non-sdcard source is clicked", async () => {
-    const user = userEvent.setup();
-    const handleSourceSelect = vi.fn();
+
+  it("reports the option clicked, the chosen one included", async () => {
+    const onSelect = vi.fn();
     render(
       <WizardSourceStep
-        handleSourceSelect={handleSourceSelect}
-        sourceOptions={sourceOptions}
-        stateSource={null}
+        disabled={false}
+        onSelect={onSelect}
+        options={options}
+        selected="sdcard"
       />,
     );
-    const squarpButton = screen.getByTestId("wizard-source-squarp");
-    await user.click(squarpButton);
-    expect(handleSourceSelect).toHaveBeenCalledWith("squarp");
+    await userEvent.click(screen.getByTestId("wizard-source-squarp"));
+    // The chosen card again: the way to pick a different one
+    await userEvent.click(screen.getByTestId("wizard-source-sdcard"));
+    expect(onSelect.mock.calls).toEqual([["squarp"], ["sdcard"]]);
   });
-  it("calls picker and sets path and confirms when sdcard is clicked and no env var", async () => {
-    const user = userEvent.setup();
-    const setSdCardPath = vi.fn();
-    const setSourceConfirmed = vi.fn();
-    vi.mocked(window.electronAPI.selectSdCard).mockResolvedValue(
-      "/mock/sdcard",
-    );
+
+  it("can't be changed while setup runs", () => {
     render(
       <WizardSourceStep
-        handleSourceSelect={() => {}}
-        setSdCardPath={setSdCardPath}
-        setSourceConfirmed={setSourceConfirmed}
-        sourceOptions={sourceOptions}
-        stateSource={"sdcard"}
+        disabled
+        onSelect={vi.fn()}
+        options={options}
+        selected="sdcard"
       />,
     );
-    const sdCardBtn = screen.getByTestId("wizard-source-sdcard");
-    await user.click(sdCardBtn);
-    expect(window.electronAPI.selectSdCard).toHaveBeenCalled();
-    expect(setSdCardPath).toHaveBeenCalledWith("/mock/sdcard");
-    expect(setSourceConfirmed).toHaveBeenCalledWith(true);
+    expect(screen.getByTestId("wizard-source-squarp")).toBeDisabled();
   });
 });

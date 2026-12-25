@@ -240,7 +240,7 @@ export async function canonicalizePath(p: unknown): Promise<string> {
   return withCardWatchdog(resolveCanonical(path.resolve(p), p, []));
 }
 
-/** Where the wizard's "Use Default" button puts a new local store. */
+/** Where the wizard suggests putting a new local store. */
 export function getDefaultLocalStorePath(): string {
   return path.join(os.homedir(), "Documents", "romper");
 }

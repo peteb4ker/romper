@@ -68,7 +68,9 @@ the [website's testing page](https://peteb4ker.github.io/romper/testing/)
 ### UC-01 Set up from an SD card
 
 On first launch, the setup wizard copies the kit folders from a Rample SD
-card into a new local store and imports them. A voice with more than 12
+card into a new local store and imports them. It is one screen: the source
+and the target folder stay open to change, a chosen card is read at once for
+its kit count, and stopping goes back to the same screen. A voice with more than 12
 samples keeps the first 12, and the wizard names the files it left out. A
 voice whose samples are all stereo is linked with the next voice
 automatically when that voice is free, and the setup summary lists each
@@ -82,8 +84,8 @@ pair it linked (#537, stereo rule 2). See
   `app/renderer/components/LocalStoreWizardModal.tsx`, `app/renderer/components/LocalStoreWizardUI.tsx`;
   `app/renderer/components/wizard/WizardSourceStep.tsx`, `app/renderer/components/wizard/WizardTargetStep.tsx`,
   `app/renderer/components/wizard/WizardPostInitGuidance.tsx`; `app/renderer/components/hooks/wizard/useLocalStoreWizard.ts`
-  (`initialize`), `app/renderer/components/hooks/wizard/useLocalStoreWizardFileOps.ts`
-  (`validateAndCopySdCardKits`, `createAndPopulateDb`),
+  (`handleSourceSelect`, `initialize`), `app/renderer/components/hooks/wizard/useLocalStoreWizardFileOps.ts`
+  (`readCard`, `validateAndCopySdCardKits`, `createAndPopulateDb`),
   `app/renderer/components/hooks/wizard/wizardInitUtils.ts` (`runPreChecks`).
 - **IPC:** `select-sd-card`, `select-local-store-path`,
   `check-existing-local-store`, `check-path-writable`, `check-disk-space`,
@@ -128,28 +130,28 @@ and [Factory Samples](../manual/syncing.md#factory-samples).
 
 ### UC-03 Set up an empty library
 
-The wizard's blank option creates an empty local store and opens the
-browser on bank A with an Add Kit card. See
+The wizard's **No kits yet** option creates an empty local store and opens the
+browser on bank A with an Add Kit card, with no summary in between. See
 [Choosing a Local Store](../manual/getting-started.md#choosing-a-local-store)
 and [Creating Kits](../manual/kit-browser.md#creating-kits).
 
 **Concepts:** [Local store](domain-model.md#local-store-library), [Settings](domain-model.md#settings).
 
-- **Renderer:** the UC-01 wizard with the blank source;
-  `app/renderer/components/wizard/WizardPostInitGuidance.tsx`; then `app/renderer/components/KitBrowser.tsx` (UC-14).
+- **Renderer:** the UC-01 wizard with the blank source; then
+  `app/renderer/components/KitBrowser.tsx` (UC-14).
 - **IPC:** as UC-01, without `copy-dir` and `check-disk-space`.
 - **Main:** `electron/main/services/localStoreSetupService.ts` (`createSetupDatabase`).
 
 ### UC-04 Choose an existing local store
 
-On first launch, **Choose Existing Store** in the wizard points Romper at a
+On first launch, **Open an Existing Library** in the wizard points Romper at a
 folder that already holds a local store (one containing `.romperdb`). See
 [Recovering an Existing Store](../manual/getting-started.md#recovering-an-existing-store).
 
 **Concepts:** [Local store](domain-model.md#local-store-library), [Settings](domain-model.md#settings).
 
 - **Renderer:** `app/renderer/components/LocalStoreWizardUI.tsx` (`choose-existing-store-btn`,
-  `handleChooseExistingStore`); `app/renderer/utils/SettingsContext.tsx`
+  `handleOpenExisting`); `app/renderer/utils/SettingsContext.tsx`
   (`setLocalStorePath`); `app/renderer/components/hooks/kit-management/useLocalStoreSetupFlow.ts`.
 - **IPC:** `select-existing-local-store`, `write-settings`,
   `get-local-store-status`.
@@ -226,7 +228,7 @@ a local store is refused with the reason. See
   `app/renderer/components/hooks/kit-management/useKitViewMenuHandlers.ts` →
   `app/renderer/components/dialogs/ChangeLocalStoreDirectoryDialog.tsx`;
   `app/renderer/components/preferences/AdvancedTab.tsx` → `app/renderer/components/dialogs/PreferencesDialog.tsx` →
-  `app/renderer/components/hooks/shared/useChooseExistingLocalStore.ts` (shared with the wizard's Choose Existing Store);
+  `app/renderer/components/hooks/shared/useChooseExistingLocalStore.ts` (shared with the wizard's Open an Existing Library);
   `app/renderer/utils/SettingsContext.tsx` (`setLocalStorePath`);
   `app/renderer/components/hooks/kit-management/useKitDataManager.ts` (`loadKitsData`).
 - **IPC:** push `menu-change-local-store-directory`;

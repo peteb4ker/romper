@@ -68,12 +68,17 @@ export function useLocalStoreWizardFileOps({
   throwIfCancelled = () => {},
 }: UseLocalStoreWizardFileOpsOptions) {
   // --- Kit folder validation ---
-  const validateSdCardFolder = useCallback(
-    async (sdCardSourcePath: string) => {
-      if (!sdCardSourcePath) return null;
-      if (!api.listFilesInRoot) return "Cannot access filesystem.";
+  /** How many kits a card holds, or why it can't be used */
+  const readCard = useCallback(
+    async (
+      sdCardSourcePath: string,
+    ): Promise<{ kitCount: number; problem: null | string }> => {
+      if (!api.listFilesInRoot) {
+        return { kitCount: 0, problem: "Cannot access filesystem." };
+      }
       const files = await listFolder(api, sdCardSourcePath);
-      if (cardKitFolders(files).length === 0) {
+      const kitCount = cardKitFolders(files).length;
+      if (kitCount === 0) {
         const nonHidden = files.filter((f) => !f.startsWith("."));
         const overflow =
           nonHidden.length > 5 ? ` (+${nonHidden.length - 5} more)` : "";
@@ -81,9 +86,12 @@ export function useLocalStoreWizardFileOps({
           nonHidden.length > 0
             ? `Found: ${nonHidden.slice(0, 5).join(", ")}${overflow}`
             : "The folder is empty";
-        return `No kit folders found in ${sdCardSourcePath}. ${foundList}. Expected kit folders named like the Rample's: a bank letter and a number from 0 to 99, such as A0, B1 or Z99.`;
+        return {
+          kitCount,
+          problem: `No kit folders found in ${sdCardSourcePath}. ${foundList}. Expected kit folders named like the Rample's: a bank letter and a number from 0 to 99, such as A0, B1 or Z99.`,
+        };
       }
-      return null;
+      return { kitCount, problem: null };
     },
     [api],
   );
@@ -92,12 +100,9 @@ export function useLocalStoreWizardFileOps({
   const validateAndCopySdCardKits = useCallback(
     async (sdCardSourcePath: string, targetPath: string) => {
       if (!sdCardSourcePath) throw new Error("SD card source path is required");
-      const validationError = await validateSdCardFolder(sdCardSourcePath);
+      const { problem: validationError } = await readCard(sdCardSourcePath);
       if (validationError) {
-        setWizardState({
-          kitFolderValidationError: validationError,
-          source: null,
-        });
+        setWizardState({ kitFolderValidationError: validationError });
         throw new Error(validationError);
       } else {
         setWizardState({ kitFolderValidationError: undefined });
@@ -125,10 +130,10 @@ export function useLocalStoreWizardFileOps({
             );
           }
         },
-        phase: "Copying kits...",
+        phase: "Copying your kits",
       });
     },
-    [api, validateSdCardFolder, reportStepProgress, setWizardState],
+    [api, readCard, reportStepProgress, setWizardState],
   );
 
   const extractSquarpArchive = useCallback(
@@ -229,7 +234,7 @@ export function useLocalStoreWizardFileOps({
             truncationWarnings.push(...voiceFullWarnings(kitName, result));
             stereoNotices.push(...stereoImportNotices(kitName, result));
           },
-          phase: "Writing to database",
+          phase: "Adding kits to your library",
         });
       }
       if (bankNamesPath) {
@@ -250,14 +255,14 @@ export function useLocalStoreWizardFileOps({
     () => ({
       createAndPopulateDb,
       extractSquarpArchive,
+      readCard,
       validateAndCopySdCardKits,
-      validateSdCardFolder,
     }),
     [
       createAndPopulateDb,
       extractSquarpArchive,
+      readCard,
       validateAndCopySdCardKits,
-      validateSdCardFolder,
     ],
   );
 }

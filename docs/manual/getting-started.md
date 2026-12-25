@@ -28,52 +28,51 @@ Romper requires no additional dependencies and works offline. It goes online onl
 
 ## First Launch
 
-When you open Romper for the first time, the setup wizard walks you through choosing where to store your kit data.
+When you open Romper for the first time, the **Set up your library** screen asks what your library starts with and where to keep it.
 
 ### Choosing a Local Store
 
-Romper needs a directory on your computer to keep its database and kits. This is your **local store**. The wizard has three steps: choose a source, choose a target folder, then click **Initialize Local Store**.
+Romper works on a copy of your kits, kept with its database in a folder on your computer. This is your library, called the **local store** elsewhere in Romper. Your card only changes when you click **Write**.
 
-For the target, type a path, click **Choose…** to pick a folder (Romper puts the store in a `romper` folder inside it, unless its name already ends in `romper`), or click **Use Default** for `Documents/romper` in your home folder. If a path wasn't picked with **Choose…**, Romper asks you to confirm it with **Use This Folder**. The folder must not already hold a local store.
+Under **Start with**, choose where your kits come from. **Keep my library in** starts as `Documents/romper` in your home folder. To put the library somewhere else, type a path, or click **Change…** to pick a folder (Romper puts the library in a `romper` folder inside it, unless its name already ends in `romper`). If you typed the path, Romper asks you to confirm it with **Use This Folder**. The folder must not already hold a library. You can change both choices until you click **Set Up**, and again if setup stops.
 
 **Start from an SD Card**
 
 If you already have a Rample SD card with kits on it:
 
 1. Insert your SD card and mount it on your computer
-2. Click **Rample SD Card** in the wizard and choose the mounted SD card volume
-3. Choose a target folder and click **Initialize Local Store**
-4. Romper copies the kit folders at the root of the card (`A0` to `Z99`; a lowercase folder such as `a5` is kit A5) into your local store and imports them, naming each voice from its sample filenames. A voice whose samples are all stereo is linked with the next voice automatically when that voice is empty, so they're written back in stereo (see [Stereo and Mono Handling]({{ site.baseurl }}/manual/kit-editor/#stereo-and-mono-handling)). The card's bank names (its `A - Name.rtf` files) become your banks' names, so writing back to the card keeps them. Romper also keeps a copy of the Rample's `_save` folder (see [Backing Up]({{ site.baseurl }}/manual/syncing/#backing-up)). Other folders on the card are ignored.
+2. Click **My Rample's card** and choose the card. Romper shows how many kits it found. To choose a different card, click **My Rample's card** again.
+3. Click **Set Up**
+4. Romper copies the kit folders at the root of the card (`A0` to `Z99`; a lowercase folder such as `a5` is kit A5) into your library and imports them, naming each voice from its sample filenames. A voice whose samples are all stereo is linked with the next voice automatically when that voice is empty, so they're written back in stereo (see [Stereo and Mono Handling]({{ site.baseurl }}/manual/kit-editor/#stereo-and-mono-handling)). The card's bank names (its `A - Name.rtf` files) become your banks' names, so writing back to the card keeps them. Romper also keeps a copy of the Rample's `_save` folder (see [Backing Up]({{ site.baseurl }}/manual/syncing/#backing-up)). Other folders on the card are ignored.
 
-Your kits then appear in the Kit Browser.
+Your kits then appear in the Kit Browser. If Romper left any samples out or linked any stereo pairs, it tells you first; click **Show My Kits** to go on.
 
-**Start with Factory Samples**
+**Start with Factory Kits**
 
 If you're new to the Rample or want a clean starting point:
 
-1. Click **Squarp.net Factory Samples** in the wizard
-2. Choose a target folder and click **Initialize Local Store**
-3. Romper downloads Squarp's factory sample archive (about 313 MiB, requires internet), checks that it's the file Romper expects, extracts it into your local store and imports the kits. The downloaded archive is deleted afterwards.
+1. Click **Factory kits**
+2. Click **Set Up**
+3. Romper downloads Squarp's factory sample archive (about 313 MiB, requires internet), checks that it's the file Romper expects, extracts it into your library and imports the kits. The downloaded archive is deleted afterwards.
 
 This gives you professionally organized kits to explore and learn from. If the download fails, Romper tries again, up to 3 attempts in all. Each attempt starts the download from the beginning.
 
-**Disk space:** Setup checks for at least **1 GB of free space** at your target location for factory samples, and 500 MB for an SD card import.
+**Disk space:** Setup checks for at least **1 GB of free space** where your library will be for factory kits, and 500 MB for an SD card import.
 
 **Start with an Empty Library**
 
 If you want to build everything from scratch:
 
-1. Click **Blank Folder** in the wizard
-2. Choose a target folder and click **Initialize Local Store**
-3. When setup completes, click **Open Kit Browser**. The browser shows bank A with an **Add Kit** card, which creates your first kit (see [Creating Kits]({{ site.baseurl }}/manual/kit-browser/#creating-kits))
+1. Click **No kits yet**
+2. Click **Set Up**. The Kit Browser opens on bank A with an **Add Kit** card, which creates your first kit (see [Creating Kits]({{ site.baseurl }}/manual/kit-browser/#creating-kits))
 
-### Cancelling Setup
+### Stopping Setup
 
-To stop setup while it runs, click **Cancel** and confirm. Romper stops the download, copy or import, removes what setup wrote to the target folder, and closes the wizard. On first launch, closing the wizard quits Romper; the wizard opens again the next time you start it.
+To stop setup while it runs, click **Stop** and confirm. Romper stops the download, copy or import, removes what setup wrote to the folder, and goes back to the setup screen, so you can change your choices and try again. To leave Romper instead, click **Quit Romper**; the setup screen opens again the next time you start it.
 
 ### Recovering an Existing Store
 
-If you've used Romper before and your settings were lost (reinstall, new machine), you can point Romper at an existing local store to pick up where you left off. Click **Choose Existing Store** in the wizard, then **Browse for Existing Store**, and choose the folder that contains the `.romperdb` folder (not the `.romperdb` folder itself).
+If you've used Romper before and your settings were lost (reinstall, new machine), you can point Romper at your existing library to pick up where you left off. Click **Open an Existing Library…** on the setup screen and choose the folder that contains the `.romperdb` folder (not the `.romperdb` folder itself).
 
 ### Switching to Another Local Store
 
@@ -113,17 +112,17 @@ For full details on the sync process, see [Syncing]({{ site.baseurl }}/manual/sy
 
 **"Cannot write to" the target** -- The target directory isn't writable. Choose a location in your Documents folder or another directory you have write access to.
 
-**"The SD card stopped responding, so setup stopped"** -- The card didn't answer for a minute while Romper was reading it. Setup removes the kits it had copied so far. Eject and reinsert the card, then click **Initialize Local Store** to try again.
+**"The SD card stopped responding, so setup stopped"** -- The card didn't answer for a minute while Romper was reading it. Setup removes the kits it had copied so far. Eject and reinsert the card, then click **Set Up** to try again.
 
 **"Romper couldn't keep a copy of the Rample's saved settings"** -- Setup couldn't copy the card's `_save` folder into your local store (see [Backing Up]({{ site.baseurl }}/manual/syncing/#backing-up)). Your kits were still set up, and the card wasn't changed. To keep a copy, copy that folder from the card yourself.
 
-**"This folder already contains a Romper local store"** -- Choose another folder, or click **Choose Existing Store** to use the store that's there.
+**"This folder already holds a Romper library"** -- Choose another folder, or click **Open an Existing Library…** to use the library that's there.
 
-**"Factory samples download failed after 3 attempts"** -- The connection dropped or stalled each time, and the message says how. Check your internet connection and click **Initialize Local Store** to try again. The factory samples download is about 313 MiB and needs a stable connection.
+**"Factory samples download failed after 3 attempts"** -- The connection dropped or stalled each time, and the message says how. Check your internet connection and click **Set Up** to try again. The factory samples download is about 313 MiB and needs a stable connection.
 
-**"Didn't match the expected checksum"** -- Romper refuses an archive that isn't the exact file it expects, and doesn't download it again on its own. The download may have been damaged on the way, or Squarp changed the file on its server. Click **Initialize Local Store** to try once more; if it fails the same way, update Romper, or set up from an SD card instead.
+**"Didn't match the expected checksum"** -- Romper refuses an archive that isn't the exact file it expects, and doesn't download it again on its own. The download may have been damaged on the way, or Squarp changed the file on its server. Click **Set Up** to try once more; if it fails the same way, update Romper, or set up from an SD card instead.
 
-**Sample limit notice** -- Rample supports a maximum of 12 samples per voice. If a voice on your card has more, Romper keeps the first 12, and after setup it lists each kit and voice with how many samples were skipped and lists the files it left out, so you can move them to another voice or kit. Click **Continue** to open the Kit Browser.
+**Sample limit notice** -- Rample supports a maximum of 12 samples per voice. If a voice on your card has more, Romper keeps the first 12, and after setup it lists each kit and voice with how many samples were left out, and which files, so you can move them to another voice or kit. Click a line to see its files, and **Show My Kits** to open the Kit Browser.
 
 **Stereo voices** -- After setup, Romper also lists each stereo pair it linked automatically, for example "Kit A0: voices 1 and 2 linked automatically as a stereo pair." Any other voice holding stereo samples stays a mono voice, and its stereo samples are mixed down to mono when you write to the card; the kit editor notes it on the voice. What the Rample does with stereo samples on a voice it can't pair is unverified on hardware.
 

@@ -14,11 +14,21 @@ interface WizardProgressBarProps {
 const WizardProgressBar: React.FC<WizardProgressBarProps> = ({ progress }) => {
   if (progress?.percent == null) return null;
   return (
-    <div className="mb-4">
-      <label className="block text-sm font-medium mb-1.5">
+    <div className="mt-4">
+      <div
+        className="text-[13px] font-medium mb-1.5"
+        id="wizard-progress-label"
+      >
         {progress.phase || "Working..."}
-      </label>
-      <div className="relative h-3 w-full rounded-full bg-surface-3 overflow-hidden">
+      </div>
+      <div
+        aria-labelledby="wizard-progress-label"
+        aria-valuemax={100}
+        aria-valuemin={0}
+        aria-valuenow={progress.percent}
+        className="relative h-3 w-full rounded-full bg-surface-3 overflow-hidden"
+        role="progressbar"
+      >
         <div
           className="absolute left-0 top-0 h-full bg-accent-primary transition-all duration-300"
           data-complete={progress.percent === 100 ? "true" : undefined}

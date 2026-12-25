@@ -17,7 +17,7 @@ describe("useDialogState", () => {
 
     // Open wizard
     act(() => {
-      result.current.openWizard();
+      result.current.setShowWizard(true);
     });
     expect(result.current.showWizard).toBe(true);
 
@@ -65,7 +65,7 @@ describe("useDialogState", () => {
 
     // Open all dialogs
     act(() => {
-      result.current.openWizard();
+      result.current.setShowWizard(true);
       result.current.openChangeDirectory();
       result.current.openPreferences();
     });
@@ -109,13 +109,11 @@ describe("useDialogState", () => {
   it("should maintain stable function references", () => {
     const { rerender, result } = renderHook(() => useDialogState());
 
-    const firstOpenWizard = result.current.openWizard;
     const firstCloseWizard = result.current.closeWizard;
 
     // Rerender
     rerender();
 
-    expect(result.current.openWizard).toBe(firstOpenWizard);
     expect(result.current.closeWizard).toBe(firstCloseWizard);
   });
 });

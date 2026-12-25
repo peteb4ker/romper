@@ -129,8 +129,10 @@ export function registerIpcHandlers(inMemorySettings: InMemorySettings) {
 
     const result = await dialog.showOpenDialog({
       defaultPath: getSdCardDialogDefaultPath(),
+      // macOS shows the message, the others the title
+      message: "Choose your Rample's SD card.",
       properties: ["openDirectory"],
-      title: "Select SD Card Path",
+      title: "Choose Your Rample's SD Card",
     });
     if (result.canceled) return null;
     pathAccess.grantRoot(result.filePaths[0]);
@@ -221,9 +223,9 @@ export function registerIpcHandlers(inMemorySettings: InMemorySettings) {
   handle("select-local-store-path", async () => {
     const { dialog } = await import("electron");
     const result = await dialog.showOpenDialog({
-      message: "Choose a folder for your Romper local store.",
+      message: "Choose a folder for your Romper library.",
       properties: ["openDirectory", "createDirectory"],
-      title: "Select Local Store Folder",
+      title: "Choose a Library Folder",
     });
     if (result.canceled || !result.filePaths.length) return undefined;
     pathAccess.grantRoot(result.filePaths[0]);
@@ -232,9 +234,9 @@ export function registerIpcHandlers(inMemorySettings: InMemorySettings) {
 
   handle("select-existing-local-store", async () => {
     const result = await dialog.showOpenDialog({
-      message: "Select a folder that contains a .romperdb directory",
+      message: "Choose the folder your Romper library is in.",
       properties: ["openDirectory"],
-      title: "Choose Existing Local Store",
+      title: "Open an Existing Library",
     });
 
     if (result.canceled || !result.filePaths[0]) {

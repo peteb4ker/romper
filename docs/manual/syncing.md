@@ -74,7 +74,7 @@ If Romper can't make the copy, the write still goes ahead, and when it finishes 
 
 The setup wizard can download the official Squarp factory sample packs into a new local store:
 
-1. Choose **Squarp.net Factory Samples** as the source when you set up a local store
+1. Choose **Factory kits** when you set up a local store
 2. Romper downloads the official sample archive from Squarp (about 313 MiB)
 3. The factory kits appear in your library
 

@@ -4,7 +4,10 @@ import { describe, expect, it, vi } from "vitest";
 import type { ElectronAPI } from "../../../../electron.d";
 
 import {
+  defaultLibraryFolder,
+  folderName,
   getElectronAPI,
+  libraryFolderIn,
   normalizeErrorMessage,
   runPreChecks,
 } from "../wizardInitUtils";
@@ -19,6 +22,42 @@ describe("wizardInitUtils", () => {
 
     it("passes other messages through unchanged", () => {
       expect(normalizeErrorMessage("disk on fire")).toBe("disk on fire");
+    });
+  });
+
+  describe("[UC-01] [UC-02] [UC-03] the library folder", () => {
+    it("is Documents/romper by default, in the platform's own style", () => {
+      expect(defaultLibraryFolder("/Users/me")).toBe(
+        "/Users/me/Documents/romper",
+      );
+      expect(defaultLibraryFolder("C:\\Users\\me")).toBe(
+        "C:\\Users\\me\\Documents\\romper",
+      );
+    });
+
+    it.each([
+      ["/Users/me/Music", "/Users/me/Music/romper"],
+      ["/Users/me/Music//", "/Users/me/Music/romper"],
+      ["/", "/romper"],
+      ["C:\\Music\\", "C:\\Music\\romper"],
+      ["D:\\", "D:\\romper"],
+      // Already the library's own folder, in any case
+      ["/Users/me/romper/", "/Users/me/romper"],
+      ["/Users/me/Romper", "/Users/me/Romper"],
+      ["C:\\Romper", "C:\\Romper"],
+      // Only its name ends the same way
+      ["/Users/me/oldromper", "/Users/me/oldromper/romper"],
+    ])("for %s is %s", (picked, folder) => {
+      expect(libraryFolderIn(picked)).toBe(folder);
+    });
+
+    it.each([
+      ["/Volumes/RAMPLE/", "RAMPLE"],
+      ["E:\\Rample card\\", "Rample card"],
+      ["/", "/"],
+      ["E:\\", "E:"],
+    ])("names the folder %s as %s", (folder, name) => {
+      expect(folderName(folder)).toBe(name);
     });
   });
 
@@ -91,14 +130,14 @@ describe("wizardInitUtils", () => {
       const checkPathWritable = vi.fn();
       const api = {
         checkExistingLocalStore: vi.fn().mockResolvedValue({
-          error: "Use Choose Existing Store",
+          error: "Open an Existing Library",
           exists: true,
         }),
         checkPathWritable,
       } as unknown as ElectronAPI;
 
       await expect(runPreChecks(api, "/target", "blank")).rejects.toThrow(
-        "Use Choose Existing Store",
+        "Open an Existing Library",
       );
       // The writability probe writes a file; it must not run
       expect(checkPathWritable).not.toHaveBeenCalled();
@@ -110,7 +149,7 @@ describe("wizardInitUtils", () => {
       } as unknown as ElectronAPI;
 
       await expect(runPreChecks(api, "/target", "blank")).rejects.toThrow(
-        "already contains a Romper local store",
+        "already holds a Romper library",
       );
     });
 

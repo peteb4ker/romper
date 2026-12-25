@@ -9,7 +9,6 @@ interface UseDialogStateReturn {
 
   openPreferences: () => void;
   // Helper functions
-  openWizard: () => void;
 
   setShowChangeDirectoryDialog: (show: boolean) => void;
   setShowPreferencesDialog: (show: boolean) => void;
@@ -34,7 +33,6 @@ export function useDialogState(): UseDialogStateReturn {
     useState<boolean>(false);
 
   // Helper functions for cleaner API
-  const openWizard = useCallback(() => setShowWizard(true), []);
   const closeWizard = useCallback(() => setShowWizard(false), []);
 
   const openChangeDirectory = useCallback(
@@ -59,7 +57,6 @@ export function useDialogState(): UseDialogStateReturn {
     openChangeDirectory,
     openPreferences,
     // Helper functions
-    openWizard,
 
     setShowChangeDirectoryDialog,
     setShowPreferencesDialog,

@@ -17,7 +17,7 @@ import {
 } from "../utils/e2e-fixture-extractor";
 
 /**
- * Choose Existing Store in the setup wizard: point Romper at a folder that
+ * Open an Existing Library in the setup wizard: point Romper at a folder that
  * already holds a local store, and the library opens. Choosing the
  * `.romperdb` folder itself is refused with a message that says what's
  * wrong. Playwright can't click the native folder picker, so main's
@@ -29,6 +29,10 @@ test.describe("[UC-04] Choose an existing local store", () => {
       "each test starts with no local store, so the wizard opens": {
         pattern: /No local store configured/,
         sources: ["main-stdout"],
+      },
+      "one test picks a folder that isn't a library, and setup says so": {
+        pattern: /does not contain a valid Romper database/,
+        sources: ["ui"],
       },
     },
   });
@@ -69,7 +73,6 @@ test.describe("[UC-04] Choose an existing local store", () => {
   async function browseForExistingStore(folder: string) {
     await chooseFolderInOpenDialog(electronApp!, folder);
     await window.locator('[data-testid="choose-existing-store-btn"]').click();
-    await window.locator('[data-testid="browse-existing-store-btn"]').click();
   }
 
   test("opens the library in a folder that holds a store", async () => {
@@ -107,7 +110,7 @@ test.describe("[UC-04] Choose an existing local store", () => {
     ).toBeVisible();
     // Still choosing: nothing was opened or saved
     await expect(
-      window.locator('[data-testid="browse-existing-store-btn"]'),
+      window.locator('[data-testid="local-store-wizard"]'),
     ).toBeVisible();
     await expect(window.locator('[data-testid="kit-item-A0"]')).toHaveCount(0);
     const settingsFile = path.join(userData, "romper-settings.json");

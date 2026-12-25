@@ -55,7 +55,6 @@ import { SettingsContext } from "../../utils/SettingsContext";
 import KitsView from "../KitsView";
 
 // Mock the hooks used by KitsView
-const mockOpenWizard = vi.fn();
 const mockOpenChangeDirectory = vi.fn();
 const mockOpenPreferences = vi.fn();
 const mockHandleScanAllKits = vi.fn();
@@ -112,7 +111,6 @@ vi.mock("../../components/hooks/shared/useDialogState", () => ({
       closeWizard: () => setShowWizard(false),
       openChangeDirectory: mockOpenChangeDirectory,
       openPreferences: mockOpenPreferences,
-      openWizard: mockOpenWizard,
       setShowChangeDirectory,
       setShowPreferences,
       setShowWizard,
@@ -829,7 +827,7 @@ describe("KitsView", () => {
       // Should show wizard
       await waitFor(() => {
         expect(
-          screen.getByText("Local Store Setup Required"),
+          screen.getByTestId("local-store-wizard-modal"),
         ).toBeInTheDocument();
       });
     });
@@ -1228,7 +1226,7 @@ describe("KitsView", () => {
       // Should show wizard
       await waitFor(() => {
         expect(
-          screen.getByText("Local Store Setup Required"),
+          screen.getByTestId("local-store-wizard-modal"),
         ).toBeInTheDocument();
       });
 

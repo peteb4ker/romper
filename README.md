@@ -15,6 +15,8 @@ tags: documentation
 
 Romper is a desktop app for building sample kits for the [Squarp Rample](https://squarp.net/rample), a four-voice Eurorack sampler. You put kits together on your computer, hear them there, and write them to the Rample's SD card. It runs on macOS, Windows and Linux.
 
+It's for anyone with a Rample who wants to get the most out of it.
+
 ## What it does
 
 ### Kits

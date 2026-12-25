@@ -1710,12 +1710,14 @@ describe("SampleWaveform", () => {
         view.rerender(waveform(false, 1));
       });
 
-      const played = sources[0].buffer;
-      expect(played?.numberOfChannels).toBe(1);
-      // The average of the channels, the same on both sides
-      expect(Array.from(played?.getChannelData(0) ?? [])).toEqual([
-        0.5, 0.5, 0.5, -1,
-      ]);
+      // The voice's output averages the channels as the sample plays, so
+      // nothing is mixed before that
+      expect(sources[0].buffer?.numberOfChannels).toBe(2);
+      expect(ctx.createBuffer).not.toHaveBeenCalled();
+      expect(ctx.createGain.mock.results[0].value).toMatchObject({
+        channelCount: 1,
+        channelCountMode: "explicit",
+      });
       // The meters show what plays: one channel
       expect(ctx.createChannelSplitter).not.toHaveBeenCalled();
       expect(getVoiceLevel(1)?.isStereo).toBe(false);
@@ -1731,6 +1733,9 @@ describe("SampleWaveform", () => {
 
       expect(sources[0].buffer?.numberOfChannels).toBe(2);
       expect(ctx.createBuffer).not.toHaveBeenCalled();
+      expect(ctx.createGain.mock.results[0].value).not.toHaveProperty(
+        "channelCount",
+      );
       expect(ctx.createChannelSplitter).toHaveBeenCalledTimes(1);
       expect(getVoiceLevel(1)?.isStereo).toBe(true);
     });

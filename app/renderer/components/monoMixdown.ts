@@ -5,13 +5,18 @@
  * channel mixed down to one, the way the write does (`convertToMono` in
  * `electron/main/formatConverter.ts`: the average of the channels). The
  * file's channel count only says whether there is anything to mix.
+ *
+ * A stereo sample is mixed down by its output (`mixOutputToMono`) as it
+ * plays, so opening a kit doesn't process samples nobody has played. Only a
+ * file with more than two channels is mixed here: Web Audio has no plain
+ * average for those.
  */
 export function bufferForVoice(
   ctx: BaseAudioContext,
   buffer: AudioBuffer,
   stereo: boolean,
 ): AudioBuffer {
-  if (stereo || buffer.numberOfChannels < 2) return buffer;
+  if (stereo || buffer.numberOfChannels <= 2) return buffer;
   return mixDownToMono(ctx, buffer);
 }
 
@@ -31,4 +36,14 @@ export function mixDownToMono(
     out[i] = sum / channels.length;
   }
   return mono;
+}
+
+/**
+ * Make a voice's output play in mono. Web Audio mixes stereo down to one
+ * channel as 0.5 * (left + right), the average the write uses.
+ */
+export function mixOutputToMono(output: GainNode): void {
+  output.channelCount = 1;
+  output.channelCountMode = "explicit";
+  output.channelInterpretation = "speakers";
 }

@@ -1,10 +1,28 @@
 import { type RefObject, useCallback, useEffect, useRef } from "react";
 
 import { type AppliedTheme, useAppliedTheme } from "../utils/appliedTheme";
+import { sampleAudioVersion } from "../utils/sampleAudioCache";
 import { useLatestRef } from "./hooks/shared/useLatestRef";
 
 /** The playhead line's color (orange-400) */
 export const PLAYHEAD_COLOR = "#f59e42";
+
+/** How many samples' outlines are kept: about 1 KB each */
+const MAX_OUTLINES = 4096;
+
+/** The sample's highest and lowest value (-1..1) in each column */
+interface Outline {
+  highs: Float32Array;
+  lows: Float32Array;
+}
+
+/**
+ * Outlines by file version and width, least recently used first. A long
+ * sample takes a while to scan and its audio may be too big to stay in the
+ * audio cache, so its outline is kept apart from it: a kit you come back to
+ * draws its waveforms without scanning its samples again.
+ */
+const outlines = new Map<string, Outline>();
 
 /** A sample's envelope, drawn once for its buffer, color and size */
 interface EnvelopeImage {
@@ -15,27 +33,9 @@ interface EnvelopeImage {
   width: number;
 }
 
-// Build min/max envelope arrays for waveform rendering
-export function buildEnvelope(
-  data: Float32Array,
-  width: number,
-  step: number,
-  amp: number,
-): { bottoms: Float32Array; tops: Float32Array } {
-  const tops = new Float32Array(width);
-  const bottoms = new Float32Array(width);
-  for (let i = 0; i < width; i++) {
-    let max = -1,
-      min = 1;
-    for (let j = 0; j < step; j++) {
-      const datum = data[i * step + j] || 0;
-      if (datum < min) min = datum;
-      if (datum > max) max = datum;
-    }
-    tops[i] = (1 + max) * amp;
-    bottoms[i] = (1 + min) * amp;
-  }
-  return { bottoms, tops };
+/** Forget the kept outlines (for tests) */
+export function clearWaveformOutlines(): void {
+  outlines.clear();
 }
 
 /** Draw a sample's envelope (top/bottom outline with fill) */
@@ -46,11 +46,10 @@ export function drawEnvelope(
   w: number,
   h: number,
 ): void {
-  const data = buffer.getChannelData(0);
-  const step = Math.ceil(data.length / w);
   const amp = h / 2;
-
-  const { bottoms, tops } = buildEnvelope(data, w, step, amp);
+  const { highs, lows } = outlineOf(buffer, w);
+  const tops = highs.map((high) => (1 + high) * amp);
+  const bottoms = lows.map((low) => (1 + low) * amp);
 
   // Draw filled envelope
   ctx.beginPath();
@@ -92,6 +91,27 @@ export function resolveWaveformColor(voiceColor?: string): string {
   }
   const style = getComputedStyle(document.documentElement);
   return style.getPropertyValue("--accent-primary").trim() || "#2889be";
+}
+
+/** Find the sample's highest and lowest value in each of `width` columns */
+export function scanOutline(data: Float32Array, width: number): Outline {
+  const highs = new Float32Array(width);
+  const lows = new Float32Array(width);
+  const step = Math.ceil(data.length / width);
+  for (let i = 0; i < width; i++) {
+    const end = Math.min((i + 1) * step, data.length);
+    // Columns past the end of the sample are silent
+    let max = end - i * step < step ? 0 : -1;
+    let min = end - i * step < step ? 0 : 1;
+    for (let j = i * step; j < end; j++) {
+      const datum = data[j];
+      if (datum < min) min = datum;
+      if (datum > max) max = datum;
+    }
+    highs[i] = max;
+    lows[i] = min;
+  }
+  return { highs, lows };
 }
 
 /**
@@ -184,6 +204,23 @@ export function useWaveformPainter(
   }, [paint, theme]);
 
   return paint;
+}
+
+/** A buffer's outline, scanned once per file version and width */
+function outlineOf(buffer: AudioBuffer, width: number): Outline {
+  const version = sampleAudioVersion(buffer);
+  if (version === undefined)
+    return scanOutline(buffer.getChannelData(0), width);
+  const key = `${width}:${version}`;
+  const outline =
+    outlines.get(key) ?? scanOutline(buffer.getChannelData(0), width);
+  outlines.delete(key);
+  outlines.set(key, outline);
+  if (outlines.size > MAX_OUTLINES) {
+    const [oldest] = outlines.keys();
+    outlines.delete(oldest);
+  }
+  return outline;
 }
 
 /** Draw the envelope into a new offscreen canvas of the waveform's size */

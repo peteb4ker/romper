@@ -41,7 +41,8 @@ export function playFood(sound: FoodSound): void {
   const { buffer, gain, gainDb, voice, volume } = sound;
   const ctx = getSharedAudioContext();
   if (ctx.state === "suspended") void ctx.resume();
-  playWithoutSlot({ buffer, ctx, gainDb }, voice, volume, { gain });
+  const isStereo = buffer.numberOfChannels >= 2;
+  playWithoutSlot({ buffer, ctx, gainDb, isStereo }, voice, volume, { gain });
 }
 
 /** A kick, snare, hat or blip */

@@ -72,7 +72,7 @@ describe("[UC-37] snake sounds", () => {
     const [kick] = await loadFoodSounds(kit);
     playFood(kick);
     expect(playWithoutSlot).toHaveBeenCalledWith(
-      { buffer: kick.buffer, ctx, gainDb: -3 },
+      { buffer: kick.buffer, ctx, gainDb: -3, isStereo: false },
       1,
       80,
       { gain: 1 },

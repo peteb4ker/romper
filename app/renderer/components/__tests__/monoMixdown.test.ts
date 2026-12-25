@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { bufferForVoice, mixDownToMono } from "../monoMixdown";
+import { bufferForVoice, mixDownToMono, mixOutputToMono } from "../monoMixdown";
 
 function buffer(channels: number[][]) {
   return {
@@ -56,14 +56,39 @@ describe("[UC-29] a voice's mono mix (#569)", () => {
     expect(Array.from(mono.getChannelData(0))).toEqual([0.25, 0.25]);
   });
 
-  it("mixes a stereo sample down on a mono voice", () => {
+  it("leaves a stereo sample for a mono voice's output to mix as it plays", () => {
     const ctx = context();
     const stereo = buffer([
       [1, 0],
       [0, 1],
     ]);
 
-    const played = bufferForVoice(ctx, stereo, false);
+    expect(bufferForVoice(ctx, stereo, false)).toBe(stereo);
+    expect(ctx.createBuffer).not.toHaveBeenCalled();
+  });
+
+  it("sets an output to mix everything down to one channel", () => {
+    const output = {} as GainNode;
+
+    mixOutputToMono(output);
+
+    expect(output).toEqual({
+      channelCount: 1,
+      channelCountMode: "explicit",
+      channelInterpretation: "speakers",
+    });
+  });
+
+  it("mixes a file with more than two channels itself on a mono voice", () => {
+    const played = bufferForVoice(
+      context(),
+      buffer([
+        [0.75, 0],
+        [0, 0.75],
+        [0, 0],
+      ]),
+      false,
+    );
 
     expect(played.numberOfChannels).toBe(1);
   });

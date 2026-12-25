@@ -52,12 +52,14 @@ interface KitGridProps {
     dest: string,
   ) => Promise<{ error?: string }>;
   onFocusKit?: (kit: string) => void;
+  onPreview?: (kitName: string) => void;
   onRequestDeleteSummary?: (
     kitName: string,
   ) => Promise<{ locked: boolean; sampleCount: number } | null>;
   onSelectKit: (kit: string) => void;
   onToggleFavorite?: (kitName: string) => void; // Task 20.1.2: Favorites functionality
   onVisibleBankChange?: (bank: string) => void; // NEW: notify when visible bank changes during scroll
+  previewingKit?: null | string; // the kit whose beat is playing
   sampleCounts?: Record<string, [number, number, number, number]>;
 }
 
@@ -145,11 +147,13 @@ interface GridRowData {
     dest: string,
   ) => Promise<{ error?: string }>;
   onFocusKit?: (kit: string) => void;
+  onPreview?: (kitName: string) => void;
   onRequestDeleteSummary?: (
     kitName: string,
   ) => Promise<{ locked: boolean; sampleCount: number } | null>;
   onSelectKit: (kit: string) => void;
   onToggleFavorite?: (kitName: string) => void;
+  previewingKit?: null | string;
   rows: GridRow[];
   sampleCounts?: Record<string, [number, number, number, number]>;
   setFocus: (index: number) => void;
@@ -255,6 +259,7 @@ const GridRowRenderer = React.memo(function GridRowRenderer({
             <KitGridCard
               focusedIdx={data.focusedIdx}
               isNew={kit.name === data.newlyAnimatedKit}
+              isPreviewing={kit.name === data.previewingKit}
               kit={kit}
               kitData={data.kitData}
               kitsToDisplay={data.kitsToDisplay}
@@ -263,6 +268,7 @@ const GridRowRenderer = React.memo(function GridRowRenderer({
               onDuplicate={data.onDuplicate}
               onDuplicateKit={data.onDuplicateKit}
               onFocusKit={data.onFocusKit}
+              onPreview={data.onPreview}
               onRequestDeleteSummary={data.onRequestDeleteSummary}
               onSelectKit={data.onSelectKit}
               onToggleFavorite={data.onToggleFavorite}
@@ -305,10 +311,12 @@ const KitGrid = forwardRef<KitGridHandle, KitGridProps>(
       onDuplicate,
       onDuplicateKit,
       onFocusKit,
+      onPreview,
       onRequestDeleteSummary,
       onSelectKit,
       onToggleFavorite,
       onVisibleBankChange,
+      previewingKit,
       sampleCounts,
     },
     ref,
@@ -454,9 +462,11 @@ const KitGrid = forwardRef<KitGridHandle, KitGridProps>(
         onDuplicate,
         onDuplicateKit,
         onFocusKit,
+        onPreview,
         onRequestDeleteSummary,
         onSelectKit,
         onToggleFavorite,
+        previewingKit,
         rows,
         sampleCounts,
         setFocus,
@@ -477,9 +487,11 @@ const KitGrid = forwardRef<KitGridHandle, KitGridProps>(
         onDuplicate,
         onDuplicateKit,
         onFocusKit,
+        onPreview,
         onRequestDeleteSummary,
         onSelectKit,
         onToggleFavorite,
+        previewingKit,
         rows,
         sampleCounts,
         setFocus,

@@ -4,13 +4,15 @@ import {
   FileXIcon,
   LockSimpleIcon,
   MusicNoteIcon,
+  PlayIcon,
+  StopIcon,
   TrashIcon,
   WarningOctagonIcon,
 } from "@phosphor-icons/react";
 import { toCapitalCase } from "@romper/shared/kitUtilsShared";
 import { QUARANTINE_ICON_LABEL } from "@romper/shared/stereoLinkRules";
 import { describeKitBadge } from "@romper/shared/storeCheckWording";
-import React, { useId, useState } from "react";
+import React, { useId, useMemo, useState } from "react";
 
 import type {
   DuplicateKitFn,
@@ -22,6 +24,7 @@ import { useKitItem } from "./hooks/kit-management/useKitItem";
 import { useKitItemActions } from "./hooks/kit-management/useKitItemActions";
 import { useTimeouts } from "./hooks/shared/useTimeouts";
 import StereoIcon from "./icons/StereoIcon";
+import { canPreviewKit } from "./kitPreview";
 import { KitVoiceStrip } from "./KitVoiceStrip";
 import ActionPopover from "./shared/ActionPopover";
 import {
@@ -40,8 +43,12 @@ interface KitGridItemProps extends BaseKitItemProps {
   // one of these props is destructured and referenced multiple times
   // in the body. SonarTS's TS analyser misses the usage.
   isNew?: boolean; // NOSONAR
+  /** Its beat is playing */
+  isPreviewing?: boolean; // NOSONAR
   onDeleteKit?: (kitName: string) => Promise<void>; // NOSONAR
   onDuplicateKit?: DuplicateKitFn; // NOSONAR
+  /** Plays the kit's beat, or stops it */
+  onPreview?: (kitName: string) => void; // NOSONAR
   onRequestDeleteSummary?: RequestDeleteSummaryFn; // NOSONAR
 }
 
@@ -51,6 +58,7 @@ const KitGridItem = React.memo(
       {
         isFavorite: isFavoriteProp,
         isNew,
+        isPreviewing,
         isSelected,
         isValid,
         kit,
@@ -59,6 +67,7 @@ const KitGridItem = React.memo(
         onDeleteKit,
         onDuplicate,
         onDuplicateKit,
+        onPreview,
         onRequestDeleteSummary,
         onSelect,
         onToggleFavorite,
@@ -106,6 +115,11 @@ const KitGridItem = React.memo(
 
       const canDelete =
         isValid && onDeleteKit && kitData?.editable && !kitData?.locked;
+
+      const canPreview = useMemo(
+        () => isValid && !!kitData && canPreviewKit(kitData),
+        [isValid, kitData],
+      );
 
       // Build animation classes
       let animationClasses = "";
@@ -261,6 +275,28 @@ const KitGridItem = React.memo(
                     size={15}
                     weight={isFavorite ? "fill" : "regular"}
                   />
+                </button>
+              )}
+              {onPreview && (canPreview || isPreviewing) && (
+                <button
+                  className={`btn-quiet w-6 h-6 ${
+                    isPreviewing
+                      ? "!text-text-primary"
+                      : "!text-text-tertiary hover:!text-text-primary opacity-0 group-hover/card:opacity-100 group-focus-within/card:opacity-100"
+                  }`}
+                  data-testid="preview-kit-button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onPreview(kit);
+                  }}
+                  title={isPreviewing ? "Stop preview" : "Preview kit"}
+                  type="button"
+                >
+                  {isPreviewing ? (
+                    <StopIcon size={14} weight="fill" />
+                  ) : (
+                    <PlayIcon size={14} weight="fill" />
+                  )}
                 </button>
               )}
               {isValid && (

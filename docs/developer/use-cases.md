@@ -700,7 +700,9 @@ cut off (#909). See
 A 16-step grid per voice previews a kit's pattern at a set BPM and swing.
 Steps are soft, normal or hard. Patterns, BPM and swing are saved with the
 kit. A beat can be drawn by dragging, copied from row to row, started from a
-starter beat, or kept from kit to kit without saving it there. Stop
+starter beat, or kept from kit to kit without saving it there. A kit's card
+plays its saved beat without opening the kit
+([Previewing Kits](../manual/kit-browser.md#previewing-kits)). Stop
 silences every voice at once (#908). See
 [Step Sequencer](../manual/step-sequencer.md#grid-basics).
 
@@ -710,8 +712,9 @@ silences every voice at once (#908). See
   `app/renderer/components/StepSequencerGrid.tsx`, `app/renderer/components/StepSequencerControls.tsx`,
   `app/renderer/components/StepSequencerDrawer.tsx`,
   `app/renderer/components/sequencerLayout.ts`;
-  `app/renderer/components/hooks/kit-management/useKitStepSequencerLogic.ts` (step worker),
+  `app/renderer/components/hooks/kit-management/useKitStepSequencerLogic.ts`, `app/renderer/components/sequencerClock.ts` (step worker),
   `app/renderer/components/sequencerEngine.ts` (schedules the sounds, #900), `app/renderer/components/audioClock.ts`,
+  `app/renderer/components/kitPreview.ts`, `app/renderer/components/hooks/kit-management/useKitPreview.ts` (the preview on a kit's card),
   `app/renderer/components/hooks/kit-management/useCarriedBeat.ts`, `app/renderer/components/CarriedBeatBar.tsx`,
   `app/renderer/components/BeatMenu.tsx`, `app/renderer/components/hooks/shared/starterBeats.ts`,
   `app/renderer/components/hooks/shared/stepStrength.ts`,

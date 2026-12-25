@@ -8,6 +8,7 @@ import LiveSyncUpdateDialog from "./dialogs/LiveSyncUpdateDialog";
 import { useKitBrowser } from "./hooks/kit-management/useKitBrowser";
 import { useKitDeletion } from "./hooks/kit-management/useKitDeletion";
 import { useKitKeyboardNav } from "./hooks/kit-management/useKitKeyboardNav";
+import { useKitPreview } from "./hooks/kit-management/useKitPreview";
 import { useKitSync } from "./hooks/kit-management/useKitSync";
 import KitBankNav from "./KitBankNav";
 import KitBrowserHeader from "./KitBrowserHeader";
@@ -152,6 +153,13 @@ const KitBrowser: React.FC<KitBrowserProps> = (props) => {
     onRefreshKits: handleRefreshKits,
   });
 
+  // Plays a kit's beat from its card
+  const { previewingKit, togglePreview } = useKitPreview({
+    kits,
+    localStorePath: props.localStorePath,
+    onMessage,
+  });
+
   // Sync functionality hook
   const sync = useKitSync({ onMessage, onRefreshKits });
   const {
@@ -232,10 +240,12 @@ const KitBrowser: React.FC<KitBrowserProps> = (props) => {
           onDuplicate={noop}
           onDuplicateKit={duplicateKitDirect}
           onFocusKit={setFocusedKit}
+          onPreview={togglePreview}
           onRequestDeleteSummary={deletion.requestDeleteSummary}
           onSelectKit={props.onSelectKit}
           onToggleFavorite={handleToggleFavorite}
           onVisibleBankChange={handleVisibleBankChange}
+          previewingKit={previewingKit}
           ref={kitGridRef}
           sampleCounts={props.sampleCounts}
         />

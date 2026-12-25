@@ -33,6 +33,9 @@ sequence from a snapshot the hook gives it on every commit.
   sound alike instead of eating into the lookahead.
 - Sounds still belong to the slot's waveform, which registers a player in the
   slot playback store. A slot sounds only while it's mounted.
+- The preview on a kit's card (`kitPreview.ts`) runs the same engine and clock
+  on the kit's saved beat, with no slots: it loads the samples the beat can
+  play, and shows the beat on the LED matrix only.
 
 ## Step strength
 

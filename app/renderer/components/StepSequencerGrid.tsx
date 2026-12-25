@@ -11,7 +11,7 @@ import ReactDOM from "react-dom";
 
 import type { SlotPlaybackStore } from "./hooks/kit-management/slotPlaybackStore";
 import type { RolledSteps } from "./hooks/kit-management/useSlicerEditor";
-import type { StereoLinks } from "./KitStepSequencer";
+import type { StereoLinks } from "./kitVoiceSettings";
 
 import { isContextMenuKey } from "../utils/keyboardShortcuts";
 import { slotKey } from "../utils/slotKey";

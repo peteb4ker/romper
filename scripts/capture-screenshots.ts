@@ -415,6 +415,37 @@ const SCREENSHOT_TARGETS = [
     selector: '[data-testid^="kit-item-"]:first-of-type',
   },
   {
+    // The header's matrix, and the top left of the grid with the kit playing
+    captureOverride: async (window, outputPath) => {
+      const card = await window
+        .locator(`[data-testid="kit-item-${BEAT_KITS[0]}"]`)
+        .boundingBox();
+      if (!card) throw new Error("The playing kit's card isn't visible");
+      await window.screenshot({
+        clip: {
+          height: card.y + card.height + 12,
+          width: card.x + card.width + 12,
+          x: 0,
+          y: 0,
+        },
+        path: outputPath,
+      });
+    },
+    description: "A kit's beat playing from its card, and on the LED matrix",
+    name: "manual-kit-preview",
+    navigate: async (window) => {
+      await window
+        .locator(
+          `[data-testid="kit-item-${BEAT_KITS[0]}"] [data-testid="preview-kit-button"]`,
+        )
+        .click({ timeout: 10000 });
+      await window.waitForTimeout(1000);
+      await blurAll(window);
+    },
+    output: "manual/kit-preview.png",
+    store: "beats",
+  },
+  {
     captureOverride: async (window, outputPath) => {
       const nav = window.locator('[data-testid="bank-nav"]');
       const navBox = await nav.boundingBox();

@@ -101,7 +101,7 @@ romper/
 ### Developer docs
 
 - **[Contributing](CONTRIBUTING.md)**: Setup, workflow, commit conventions
-- **[Product Requirements](docs/developer/product-requirements.md)**: Users, journeys, and requirements
+- **[What Romper is for](docs/developer/product-requirements.md)**: Principles, and what it won't do
 - **[Architecture](docs/developer/architecture.md)**: Process split, IPC, playback pipeline
 - **[Coding Guide](docs/developer/coding-guide.md)**: Conventions for TypeScript, components, and tests
 - **[Database Schema](docs/developer/romper-db.md)**

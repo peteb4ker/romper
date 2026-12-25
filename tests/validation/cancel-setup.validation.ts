@@ -1,5 +1,5 @@
 /**
- * Cancelling setup (RE-66; plan: docs/developer/validation-fix-plan.md item 4).
+ * Cancelling setup (docs/developer/validation-and-traceability.md).
  *
  * From nothing: start a factory setup, cancel it while the archive is being
  * extracted, and check the app stopped and cleaned up after itself (no kit

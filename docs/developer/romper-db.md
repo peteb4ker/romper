@@ -63,7 +63,7 @@ Per-voice settings within a kit. Each kit always has exactly 4 voice records.
 | slice_max_length | INTEGER | NOT NULL, default 2 | Longest random slice length when varying length (1, 2, 4, 8) |
 | slice_roll_amount | INTEGER | NOT NULL, default 100 | Percent of eligible steps a roll changes (25, 50, 75, 100) |
 | slice_vary_length | BOOLEAN | NOT NULL, default false | Rolls and random steps also vary slice length |
-| stereo_mode | BOOLEAN | NOT NULL, default false | Links this voice with the next as a stereo pair. Stereo is a voice setting: samples have no stereo flag (`samples.is_stereo` was dropped in migration `0013`, RE-69) |
+| stereo_mode | BOOLEAN | NOT NULL, default false | Links this voice with the next as a stereo pair. Stereo is a voice setting: samples have no stereo flag (`samples.is_stereo` was dropped in migration `0013`) |
 | stereo_choice | TEXT | nullable | The user's own stereo choice (#537): `stereo` after linking by hand or **Link** on a drop, `mono` after **Keep mono** or an unlink; null lets setup and the write link the voice automatically. Migration `0014` set it to `stereo` on voices already linked |
 | voice_volume | INTEGER | NOT NULL, default 100 | Per-voice volume (0-100) |
 
@@ -94,6 +94,8 @@ Individual sample file assignments to voice slots.
 | wav_sample_rate | INTEGER | nullable | WAV metadata: e.g., 44100 Hz |
 | wav_bitrate | INTEGER | nullable | WAV metadata: bits per second |
 | wav_frames | INTEGER | nullable | The file's length in sample frames when its header was last read; null until then. With the other details it lets a write be planned without reading the file |
+| wav_format_tag | INTEGER | nullable | WAV metadata: the `fmt ` chunk's format tag, 1 for PCM, 3 for float, 0xFFFE for extensible (#576) |
+| source_status | TEXT | nullable | What Romper found when it last read the file: `readable`, `unreadable` or `missing`; null until it's checked (#537) |
 | source_size | INTEGER | nullable | The file's size in bytes when its header was last read; null until then (#793) |
 | source_mtime_ms | INTEGER | nullable | The file's modification time in whole milliseconds when its header was last read; null until then (#793) |
 
@@ -155,7 +157,7 @@ called from `connect` in `dbUtilities.ts`). A new store
 - **All or nothing.** The history repair (below) and every pending migration
   run in one `BEGIN IMMEDIATE` transaction. If a statement fails or the app
   is interrupted, SQLite rolls the whole upgrade back, so the store stays at
-  its old version and the next launch tries again (RE-33). This does what
+  its old version and the next launch tries again. This does what
   Drizzle's migrator does (pending means journal entries newer than the
   newest row in `__drizzle_migrations`; each migration's statements run,
   then a row with its hash is recorded), but in a transaction the repair can
@@ -194,6 +196,3 @@ upgrades to the current schema with its kits intact, that a failure part way
 through (in the repair or a later migration) leaves the store unchanged, and
 that the copy is made.
 
----
-
-_Last updated: 2026-10-03_

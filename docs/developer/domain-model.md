@@ -1,7 +1,7 @@
 <!--
 title: Domain model
-status: living map; checked against origin/main 3612a5be on 2026-10-03
-updated: 2026-10-08
+status: living map; the "Disagreements on main" lists were rechecked against the code on 2026-12-25
+updated: 2026-12-25
 context_size: large
 -->
 
@@ -40,9 +40,8 @@ copies of the same fact:
 The remedy is one owner per concept: one table and column, one file, one
 setting or one piece of main-process state that every reader and writer
 goes through, with every other copy derived from it and refreshed by a
-known event. This document names that owner for each concept, lists every
-copy that exists today, and links an issue for each place `main` still
-disagrees.
+known event. This document names that owner for each concept, and lists
+every copy that exists today and each place `main` still disagrees.
 
 ## The chain
 
@@ -129,7 +128,13 @@ Renderer paths are under `app/renderer/components/` unless they start with
    write and a bank rename reload every kit (`refreshAllKitsAndSamples`).
    Reads are numbered so an older response can't land over a newer one. A BPM, gain, favorite, name or editable
    save patches its kit in `kits` instead, and stays over a read sent
-   before it (#452; plan in [`kit-refresh.md`](kit-refresh.md)).
+   before it (#452). While a sequencer save is on its way, the sequencer
+   keeps the latest edit over any kit that arrives (`useSettingSave`'s
+   `pending`, #778). If one kit can't be read again, it stays on screen
+   with "Couldn't load the samples for kit X. Try reopening it."; if a
+   full reload fails, the kits stay on screen. Only a load at startup or
+   after a store change empties the list, since the kits on screen may
+   belong to another store.
 2. **The kit editor isn't remounted between kits.** `KitsView` renders
    `KitEditorContainer` without a `key`, and the error boundary's
    `resetKey` only clears its error. Every `useState` and `useRef` in the
@@ -179,17 +184,18 @@ Renderer paths are under `app/renderer/components/` unless they start with
     (`validateLocalStoreAndDb`). Nothing reads the store until its status
     says it's valid (`isLocalStoreReady`, #553).
   - One connection per store, closed when the setting changes, before a
-    database file is moved or deleted, and at quit (RE-81).
+    database file is moved or deleted, and at quit.
   - Romper writes only its database and the bank name files into the store,
     and a found file copied back to a missing sample's old place there
     ("Find missing files…", #823: never over a file, and undo deletes only
     an unchanged copy). Samples you add are referenced, never copied.
 - **Disagreements on main:**
-  - `validate-local-store-basic` and `validate-local-store-opens` take `ROMPER_LOCAL_PATH` before their
-    argument, so with the override set the folder you pick is never the one validated. `ServicePathManager` and
-    `getLocalStoreStatus` ignore a blank override; `readSettings`, the
-    preload and the `validate-*` handlers don't. Test-only today; part of
-    the precedence that should live in one function.
+  - The precedence lives in several functions, with different rules for a
+    blank `ROMPER_LOCAL_PATH`: `ServicePathManager` and
+    `getLocalStoreStatus` ignore one made only of spaces; `readSettings`
+    and the `validate-local-store-*` handlers
+    (`localStorePathToValidate`, where a path passed as the argument wins
+    over the override) don't.
 
 ## Settings
 
@@ -209,6 +215,7 @@ separate file (`window-state.json`), not a setting.
 | `sdCardPath` | The card folder you last wrote to | none | `useKitSync.handleSdCardPathChange` | `useKitSync` state (read once at mount), `SyncUpdateDialog`'s `localSdCardPath`; main reads it only to allow the path (`pathAccess.getRoots`). A write always takes the path as an argument |
 | `themeMode` | Light, dark or system | `system` (renderer) | `SettingsContext.setThemeMode` | `SettingsContext`, applied as the `dark` class |
 | `confirmDestructiveActions` | Ask before deleting a sample | `true` (renderer) | `SettingsContext.setConfirmDestructiveActions` | `SettingsContext`; read by `SampleDeleteButton`. Main never reads it |
+| `keepBeat` | Keep this beat when I change kits, in the sequencer | `false` | `SettingsContext` | `SettingsContext`. Main only validates it (`settingsFile.ts`) |
 
 Environment overrides (launch-time, never saved): `ROMPER_LOCAL_PATH`,
 `ROMPER_SDCARD_PATH`, `ROMPER_USER_DATA_DIR`, `ROMPER_HEADLESS`,
@@ -225,17 +232,16 @@ reads them through `app/renderer/config.ts`.
   in-memory owner (main). Path settings are checked against the allowed
   roots before they're saved, so the renderer can't grant itself access.
 - **Disagreements on main:**
-  - `ROMPER_LOCAL_PATH` is applied four times (main `readSettings`, the
-    preload's `SettingsManager.readSettings`, `config.localStorePath` in
-    `SettingsContext`, and `ServicePathManager`) with different rules for a
-    blank value. With the override set, `SettingsContext.localStorePath`
-    follows what you pick while main keeps the override.
+  - `ROMPER_LOCAL_PATH` is applied in main's `readSettings` and
+    `ServicePathManager`, and again in the renderer
+    (`config.localStorePath` in `SettingsContext`). With the override set,
+    `SettingsContext.localStorePath` follows what you pick while main
+    keeps the override.
   - `ROMPER_SDCARD_PATH` is honoured by `select-sd-card` only in test mode,
     but always by the wizard (`config.sdCardPath`), `readSettings` and
     `pathAccess`.
   - `SettingsData` in `shared/electronApi.ts` allows a `theme` key nothing
-    uses and types `localStorePath` as `string`, where main uses
-    `null | string` (#472).
+    uses.
   - The renderer reads settings twice (`SettingsContext.initializeSettings`
     and `useKitSync`), so `sdCardPath` lives outside the context, read once
     at mount.
@@ -309,9 +315,6 @@ names) and an optional name (the "artist").
   - Every reader of a bank name file uses one pattern,
     `BANK_NAME_FILE_PATTERN` (`parseBankNameFile`) in
     `shared/rampleCardLayout.ts`: a letter A to Z, either case.
-- **Disagreements on main:**
-  - Comments in `rtfFileService` state that the Rample shows these files,
-    which the manual doesn't say (#571).
 
 ## Kit
 
@@ -387,20 +390,14 @@ Kit fields, each owned by a column of `kits`:
   - A kit the Rample can open has a voice-1 sample; a write warns when it
     doesn't (`kitsWithoutVoiceOne`).
   - Only an editable kit takes sample, gain, voice-name and stereo-link
-    edits; sequencer edits are allowed on any kit (`applyUndoRedo`: "the
+    edits, and only an editable, unlocked kit can be deleted; main refuses
+    the rest (`requireEditableKitTx`, `kitService.deleteKit`, #572).
+    Sequencer edits are allowed on any kit (`applyUndoRedo`: "the
     sequencer works on locked kits too", where "locked" means not
     editable).
 - **Disagreements on main:**
-  - Main enforces `editable` only for stereo links (RE-71). Sample add,
-    delete and move, gain, voice names and kit delete are refused
-    only by the renderer (#572).
-  - The step pattern reloads its kit on every
-    save, undebounced. An older reload can't land over a newer one, but a
-    reload that returns while the next toggle is still saving shows the
-    pattern without it for a moment (#452).
   - `updateKit` still accepts `name` and `bank_letter`; only
-    `parseKitMetadataUpdates` stops a renderer rename
-    (RE-22). Six channels reach it with different validation.
+    `parseKitMetadataUpdates` stops a renderer rename. Six channels reach it with different validation.
   - "Locked" is used in comments and the UI vocabulary for "not editable",
     while `kits.locked` is a different, unused flag.
 
@@ -421,15 +418,16 @@ voice number):
 | Field | Meaning | Rample | Writers | Renderer copies |
 |---|---|---|---|---|
 | `voice_number` | 1 to 4; the first character of a card file | writes | created with the kit (`addKitTx`, `copyKit`); `ensureVoiceRow` can insert one | key for everything below |
-| `voice_alias` | Your name for the voice, or one inferred from a file name | none | `updateVoiceAlias` (`update-voice-alias`, flags the kit); scan and setup (`inferMissingVoiceAliases`, only unnamed voices); the editor's `handleInferVoiceNames` | `kits[i].voices`; `useKitEditorLogic.voiceNames`; `KitVoicePanels.voiceData`; `useVoiceNameEditor` `editValue`; grid icon (`extractVoiceNames`) |
+| `voice_alias` | Your name for the voice, or one inferred from a file name | none | `updateVoiceAlias` (`update-voice-alias`); scan and setup (`inferMissingVoiceAliases`, only unnamed voices); the editor's `handleInferVoiceNames` | `kits[i].voices`; `useKitEditorLogic.voiceNames`; `KitVoicePanels.voiceData`; `useVoiceNameEditor` `editValue`; grid icon (`extractVoiceNames`) |
 | `stereo_mode` | Links this voice with the next as a stereo pair | writes (see [Stereo](#stereo)) | `updateVoiceStereoMode` (`update-voice-stereo-mode`, refused for a read-only kit, flags the kit) | `KitVoicePanels.voiceData` → `useStereoHandling`; `KitStepSequencer.stereoLinks`; grid badge; search |
 | `voice_volume` | Preview level, 0 to 100 | mirrors [Levels/Drive effect](https://squarp.net/rample/manual/#zPtALyJ) loosely; never written to the card | `updateVoiceVolume` (`update-voice-volume`) | `KitStepSequencer` `voiceVolumes` |
 | `sample_mode` | Which layer plays: first, random, round-robin, velocity | mirrors [Layers](https://squarp.net/rample/manual/#e+hlH+Q) and the LAYER setting, with different modes | `updateVoiceSampleMode` (`update-voice-sample-mode`) | `KitStepSequencer` `sampleModes`; `sequencerEngine.ts` `rotation`, cleared on a kit change |
 | `slice_enabled`, `slice_max_length`, `slice_roll_amount`, `slice_vary_length` | Slicer settings | mirrors | `updateVoiceSliceSettings` (`update-voice-slice-settings`) | `useVoiceSliceSettings` state and ref |
-| mute | Silence a voice in the sequencer | none ([Mute groups](https://squarp.net/rample/manual/#qdSsFkF) is a different feature) | not saved | `KitStepSequencer` `voiceMutes`, cleared when you step to another kit |
+| mute, solo | Silence a voice in the sequencer, or every voice but the soloed ones | none ([Mute groups](https://squarp.net/rample/manual/#qdSsFkF) is a different feature) | not saved | `useSequencerSession` `voiceMutes` and `soloed` |
 
 - **Invariants:**
-  - Exactly one row per kit and voice number (not enforced: #510).
+  - Exactly one row per kit and voice number (the `unique_voice`
+    constraint, #510).
   - Voice data is keyed by voice number, never by position.
   - A sample mode is one of `first`, `random`, `round-robin`, `velocity`
     (`sampleModeError`); a level is 0 to 100 (`volumeError`).
@@ -441,10 +439,6 @@ voice number):
     to the card,
     since the Rample keeps layer modes in its own STORE data. A parity gap
     (Layers in the [Rample manual index](rample-manual-index.md)), not a bug.
-  - `updateVoiceAlias` reports success when the voice row doesn't exist,
-    so the editor's `handleInferVoiceNames` counts that voice as named.
-  - The voice level, sample mode and slicer settings don't flag the kit,
-    and neither does a kit alias, but a voice name does (#566).
 
 ### Stereo
 
@@ -458,8 +452,8 @@ voice number):
   Relationship: **writes**. The manual says nothing about voice 4, about a
   stereo file whose next voice has samples, or about a voice that mixes
   types: Romper's rules for those are unverified on hardware.
-- **Samples carry no stereo flag** (`samples.is_stereo` was dropped,
-  RE-69); a sample's channel count comes from its WAV header.
+- **Samples carry no stereo flag** (`samples.is_stereo` was
+  dropped); a sample's channel count comes from its WAV header.
 - **Canonical owners:** `voices.stereo_mode` on the left-hand voice (the
   link), and `voices.stereo_choice` (the user's own choice: `stereo` after
   linking by hand or **Link** on a drop, `mono` after **Keep mono** or an
@@ -499,7 +493,7 @@ voice number):
      kit editor's check when a kit opens, and a completed write, and
      `isKitQuarantined` reads it, so a kit with an unreadable file shows
      as quarantined in the kit browser and the kit editor. The write
-     reads every file itself, then records the problems it found. A quarantined kit shows a `WarningOctagon` icon in
+     reads every file itself, then records the problems it found. A quarantined kit shows a `WarningOctagonIcon` in
      `--accent-danger` on its kit card, with the accessible name and
      tooltip `QUARANTINE_ICON_LABEL`, and the icon and "Quarantined" in the
      kit editor's header. A missing file never quarantines.
@@ -535,10 +529,9 @@ voice number):
   renderer copies listed under [Voice](#voice).
 - **Invariants:** nothing is ever copied onto N+1 because a file is stereo;
   a scan never changes a link; Romper never unlinks; a quarantined kit's
-  card folder is never written or removed.
-- **Disagreements on main:**
-  - Preview plays a stereo file in stereo on an unlinked voice, though the
-    card gets a mono mix (#569).
+  card folder is never written or removed; the preview plays what the card
+  gets, so an unlinked voice's stereo sample plays mixed to mono
+  (`bufferForVoice` in `monoMixdown.ts`, #569).
 
 ## Sample
 
@@ -601,8 +594,8 @@ voice and slot):
 - **Readers and copies:** besides the table above, `kits[i].samples` (from
   `get-all-kits` and `get-kit`); `selectedKitSamples`, an effect-driven
   mirror one render behind; `SampleWaveform`'s decoded buffer (reloads when
-  kit, voice, slot or file name change); `SliceStrip`'s peaks cache (keyed
-  by kit, voice and slot, never invalidated); the card file
+  kit, voice, slot or file name change); `SliceStrip`'s peaks cache (kept
+  with the slot's file, so a new file redraws it, #575); the card file
   `<kit>/<voice>-<slot> <name>.wav`.
 - **Invariants:**
   - At most 12 per voice; one per slot; one row per source per voice
@@ -614,12 +607,11 @@ voice and slot):
 - **Disagreements on main:**
   - `kits[i].samples` and `allKitSamples` refresh together (`refreshKit`),
     and `sampleMetadata` is built from `kits[i].samples` with the gains
-    being turned on top (#452); it's still a separate copy until step 8.
+    being turned on top (#452); it's still a separate copy until
+    there is one kits store (see [Target ownership](#target-ownership)).
   - Search reads `allKitSamples` as objects, but its values are file-name
     strings, so that input matches nothing; search works from
     `kit.samples` only.
-  - The slicer's waveform cache and `SampleWaveform` don't notice a slot's
-    file changing (#575).
 
 ## The card and a write
 
@@ -683,8 +675,6 @@ voice and slot):
   - A file is never copied unconverted when its conversion fails.
   - Names are compared ignoring case (FAT32).
 - **Disagreements on main:**
-  - `SyncProgress` is defined four times with different status values, and
-    `useSyncUpdate` casts `"complete"` to `"completed"` (#472).
   - Without a card path the plan names files under `<store>/sync_output`
     (`getDestinationPath`), and `handleSyncFailure` deletes that folder. A
     write always has a card path, so only a summary without one uses it.
@@ -727,11 +717,9 @@ voice and slot):
   moves a sample, and never changes a stereo link (it reports what the
   stereo rules will do); a user-set voice name survives a scan.
 - **Disagreements on main:**
-  - `planKitScanMerge`'s comment still lists a "stereo flag" on rows.
   - Voice names are inferred twice: in main (`inferMissingVoiceAliases`,
     from database rows) and in the renderer (`handleInferVoiceNames`, from
     `allKitSamples`, where slot 0 may be a `""` gap).
-  - Scan All reports a partial failure as success (#540).
 
 ## Undo history
 
@@ -788,8 +776,9 @@ voice and slot):
   audition calls `claimVoice`); `useKitPlayback` (play and stop triggers).
 - **Readers and copies:** `useKitPlayback` state (its per-slot store,
   `slotPlaybackStore.ts`, and `activeSamples`, keyed by
-  `slotKey(voice, slot)`, never reset); `useKitStepSequencerLogic` (`isSeqPlaying` and
-  `roundRobinIndexRef`, both reset on a kit change, and the worker); the decoded buffers fetched by kit, voice and slot
+  `slotKey(voice, slot)`, never reset); `useKitStepSequencerLogic` (`isSeqPlaying`, reset
+  on a kit change, and the clock worker); `sequencerEngine.ts` (`rotation`,
+  each voice's round-robin position); the decoded buffers fetched by kit, voice and slot
   (`get-sample-audio-buffer`), cached by file version in
   `sampleAudioCache.ts` (#478).
 - **Invariants:** starting a sound on a voice stops every other sound on it
@@ -797,11 +786,6 @@ voice and slot):
   sound cut off fades, so it doesn't click (#909); a preview plays at its
   voice's level (#895); audio comes from main by kit, voice and slot,
   never by path.
-- **Disagreements on main:**
-  - Preview doesn't apply the voice's stereo setting (#569).
-  - `voiceChoke.ts` says "a Rample voice is monophonic" as fact, and that
-    `useKitPlayback` is keyed by file name and resets on refresh; neither
-    holds (#571).
 
 ## Use cases, qualities and issues
 
@@ -816,13 +800,10 @@ voice and slot):
   from the issues (`npm run trace`), never written.
 - **Readers and copies:** `scripts/traceability.mjs` (the generated
   `traceability.md` and the Lint job summary), test titles tagged
-  `[UC-NN]`, the website's testing page. The `RE-` IDs in older
-  text come from a deleted findings register.
+  `[UC-NN]`, the website's testing page.
 - **Invariants:** every issue carries an entry's label; an entry is
   partial while any issue with its label is open; a supported entry has a
   test above unit level or a declared gap.
-- **Disagreements on main:** this document links an issue for each
-  disagreement it lists.
 
 ## The IPC contract
 
@@ -844,7 +825,7 @@ voice and slot):
 - **Invariants (target):** one result shape (`DbResult`) for every call
   that can fail; a missing result is a failure; main validates every
   argument; every write returns what changed, so the renderer can patch
-  instead of reload (architecture review steps 5 and 7).
+  instead of reload.
 - **Disagreements on main** (#472 bound main to the contract and fixed
   the return shapes and throws it listed):
   - several result families (`DbResult`, `{ isValid }`, `{ exists }`,
@@ -889,69 +870,24 @@ alias, editable, favourites and the modified flag.
 
 ## Target ownership
 
-Which owners to change, in order. Each step is one or more PRs, ties into
-the plan in [`architecture-review.md`](architecture-review.md), and closes
-the issues it names.
+What's left of the ownership changes this map called for in October 2026,
+in order. Why the last three matter, and how to measure them, is in
+[`architecture-review.md`](architecture-review.md).
 
-1. **Main is the guard for every rule** (small, now). Main refuses what the
-   renderer refuses: read-only kits (#572) and stereo links (#541). Kit and
-   bank names have one pattern each, in `shared/` (#573, done). These are
-   preconditions for everything below: once main enforces the rules, the
-   renderer's copies can be dropped without losing a check.
-2. **One owner per stored concept in main** (small, alongside 1).
-   - Bank names: `banks.artist` only. The store's RTF files are output,
-     like the card's; setup reads a card's or the factory archive's files
-     once (#564, #567, done).
-   - Stereo: `voices.stereo_mode`, plus the user's own choice in
-     `voices.stereo_choice` (#537).
-   - Modified: one written definition, set in one place per writer
-     (#566, done).
-   - Settings: one function for the store path and its override.
-3. **Typed channel map, one result shape** (architecture review step 7,
-   #472). `handle(name, impl)` in main against `ElectronAPI`; every
-   fallible call returns `DbResult`; a missing result is a failure; the
-   mock `satisfies ElectronAPI`. This removes the class of #543 and #570
-   instead of fixing each caller. (Channel map, typed handlers and mock
-   done in #472; one result shape and a missing result as a failure are
-   not.)
-4. **Edits return the changed kit** (step 5, #452). Each intent-level
-   operation returns the kit (with its bank, voices and samples) it changed,
-   in the transaction that changed it.
-5. **One renderer kits store** (step 8). A `useSyncExternalStore` store
-   holding kits by name, voices by kit and number, samples by kit, voice
-   and slot, and banks by letter, patched from step 4's results. It
-   replaces `kits`, `allKitSamples`, `selectedKitSamples`, `sampleMetadata`,
-   `bankNames`, the two `useBpm` copies and the per-hook mirrors; per-kit
-   editor state (mutes, play state, undo) is keyed by store and kit and
-   resets with them (#565, #568, #575). `getKits` runs only at startup,
-   after scan and write, and after a bank rename; creating, copying or
-   deleting a kit adds or removes that kit (#452).
-6. **Undo as transactional intents** (step 9). Undo operations go through
-   main as one call each (`restore-kit-voices` for samples, one call for a
-   sequencer snapshot) and the stack lives with the kits store, keyed by
-   store and kit (#568, #570).
-7. **Preview mirrors the card** (any time after 2). Playback reads the
-   voice's stereo setting and the same format rules the write uses, from
-   one module in `shared/` (#569, #574, #576).
+1. **One function for the store path and its override.** Every reader of
+   `localStorePath` and `ROMPER_LOCAL_PATH` goes through it, so a blank
+   override means the same everywhere (see [Settings](#settings)).
+2. **One result shape.** Every call that can fail returns `DbResult`, and a
+   missing result is a failure (see [The IPC contract](#the-ipc-contract)).
+3. **One renderer kits store.** A `useSyncExternalStore` store holds kits by
+   name, voices by kit and number, samples by kit, voice and slot, and banks
+   by letter, patched from the kit each edit returns. It replaces `kits`,
+   `allKitSamples`, `selectedKitSamples`, `sampleMetadata`, `bankNames` and
+   the per-hook mirrors. Per-kit editor state (mutes, play state, undo) is
+   keyed by store and kit and resets with them.
+4. **Undo as transactional intents.** Each undo or redo goes through main as
+   one call, and the stack lives with the kits store instead of in the
+   keyboard-shortcut hook.
 
-## Issues this map raised
-
-Filed or commented on 2026-10-03 against `origin/main` 3612a5be. The
-issues are the record; this list is a snapshot.
-
-| Issue | Concept | Summary |
-|---|---|---|
-| #564 | Bank, card | SD-card setup leaves bank names behind; the first write deletes them from the card |
-| #565 | Kit, voice | Stepping to another kit carries over BPM, mutes and sequencer state |
-| #566 | Kit | "Modified since last write" has no single meaning |
-| #567 | Bank | Bank names have three sources |
-| #568 | Local store, undo | Changing the store keeps the open kit and its undo stack |
-| #569 | Stereo, playback | Preview plays stereo on an unlinked voice; the card gets mono |
-| #570 | Saves, undo | Remaining edits that fail without telling you; half-done sequencer undo |
-| #571 | Rample claims | Code comments state Rample behaviour the manual doesn't |
-| #572 | Kit | Main enforces `editable` only for stereo links |
-| #573 | Kit, bank | Kit names and bank letters are checked by different patterns |
-| #574 | Stereo, card | A linked voice with mono layers is written mixed, without a warning |
-| #575 | Sample | The slicer waveform can show a slot's old sample |
-| #576 | Sample, card | Format badge, write summary and the 50 ms minimum disagree with the write |
-| #472, #452, #538, #543, #554 | IPC, reloads, parity, saves | Comments with the siblings found here |
+A move between kits (UC-22) can't be reached from the UI. If it's built, it
+must patch both kits.

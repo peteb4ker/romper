@@ -78,7 +78,7 @@ describe("[UC-34] [Q-04] resample", () => {
     const input = new Float32Array(9600);
     input[4800] = 1; // 50 ms at 96 kHz
     const [output] = resample([input], 96000, 44100);
-    expect(output.length).toBe(4410);
+    expect(output).toHaveLength(4410);
     expect(output.indexOf(Math.max(...output))).toBe(2205);
   });
 
@@ -109,8 +109,8 @@ describe("[UC-34] [Q-04] resample", () => {
   });
 
   it("handles files shorter than the filter, and empty ones", () => {
-    expect(resample([new Float32Array(3)], 48000, 44100)[0].length).toBe(2);
-    expect(resample([new Float32Array(0)], 48000, 44100)[0].length).toBe(0);
+    expect(resample([new Float32Array(3)], 48000, 44100)[0]).toHaveLength(2);
+    expect(resample([new Float32Array(0)], 48000, 44100)[0]).toHaveLength(0);
   });
 
   it("gives the same result every time", () => {

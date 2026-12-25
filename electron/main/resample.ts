@@ -95,9 +95,11 @@ export function resample(
 function besselI0(x: number): number {
   let sum = 1;
   let term = 1;
-  for (let k = 1; term > sum * 1e-16; k++) {
+  let k = 1;
+  while (term > sum * 1e-16) {
     term *= (x / (2 * k)) ** 2;
     sum += term;
+    k++;
   }
   return sum;
 }

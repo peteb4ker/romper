@@ -62,11 +62,11 @@ If a kit has a sequence, you can hear it without opening the kit. Point at its c
 
 ![Kit A0 playing from its card: the card shows a stop button, and the LED matrix shows A0 and its sequence]({{ site.baseurl }}/images/manual/kit-preview.png)
 
-It sounds as it does in the [Step Sequencer](step-sequencer): the kit's own tempo, swing, play order, strengths, sample modes, slices and voice levels. A sample whose file can't be read is silent.
+It sounds as it does in the [Step Sequencer]({{ site.baseurl }}/manual/step-sequencer/): the kit's own tempo, swing, play order, strengths, sample modes, slices and voice levels. A sample whose file can't be read is silent.
 
 To stop, click **Stop preview** on the card or press `Escape`. Previewing another kit switches to it. Opening a kit, or hiding the playing one with a search or a filter, stops it too.
 
-The button isn't there when a kit has no steps, or none on a voice with samples. Add some in the [Step Sequencer](step-sequencer).
+The button isn't there when a kit has no steps, or none on a voice with samples. Add some in the [Step Sequencer]({{ site.baseurl }}/manual/step-sequencer/).
 
 ## Creating Kits
 

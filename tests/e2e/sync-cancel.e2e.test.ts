@@ -176,4 +176,48 @@ test.describe("[UC-34] Cancel a write to the card", () => {
       [...expected, path.join("_save", "A0.rpl")].sort(),
     );
   });
+
+  test("Closing the window during a write asks first", async () => {
+    test.setTimeout(30000);
+    await openWriteDialog();
+    await holdSecondCopy(electronApp);
+    // Answer the system dialog, which the test can't click: keep, then stop
+    await electronApp.evaluate(({ dialog }) => {
+      let asked = 0;
+      dialog.showMessageBox = (async () => ({
+        checkboxChecked: false,
+        response: asked++,
+      })) as typeof dialog.showMessageBox;
+    });
+    await window.locator('[data-testid="confirm-sync"]').click();
+    await expect
+      .poll(() =>
+        electronApp.evaluate(
+          () => (globalThis as GateGlobal).__copyGate.copies,
+        ),
+      )
+      .toBe(2);
+    const closeWindow = () =>
+      electronApp.evaluate(({ BrowserWindow }) =>
+        BrowserWindow.getAllWindows()[0].close(),
+      );
+
+    // Keep Writing: the window and the write are still there
+    await closeWindow();
+    await expect(window.locator('[data-testid="cancel-write"]')).toBeEnabled();
+
+    // Stop and Quit: the app quits once the file in progress is written
+    const quit = electronApp.waitForEvent("close");
+    await closeWindow();
+    await electronApp.evaluate(() =>
+      (globalThis as GateGlobal).__copyGate.open(),
+    );
+    await quit;
+
+    const kits = (await listCard(card)).filter((f) => /^(A0|B1)/.test(f));
+    expect(kits).toHaveLength(2);
+    expect(await fs.pathExists(path.join(card, "Z9", "1-01 gone.wav"))).toBe(
+      true,
+    );
+  });
 });

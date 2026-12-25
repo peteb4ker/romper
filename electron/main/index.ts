@@ -17,6 +17,7 @@ import {
   registerAppSchemePrivileges,
 } from "./appProtocol.js";
 import { initAutoUpdater } from "./autoUpdater.js";
+import { askBeforeStoppingWrite } from "./closeDuringWrite.js";
 import { closeAllDbConnections } from "./db/utils/dbConnections.js";
 import { registerDbIpcHandlers } from "./dbIpcHandlers.js";
 import { registerIpcHandlers } from "./ipcHandlers.js";
@@ -134,7 +135,8 @@ function createWindow() {
     win.maximize();
   }
 
-  win.on("close", () => {
+  win.on("close", (event) => {
+    if (askBeforeStoppingWrite(win, event)) return;
     if (isHeadless) return;
     const windowStatePath = getWindowStatePath();
     if (win.isMaximized()) {

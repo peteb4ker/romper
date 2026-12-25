@@ -96,24 +96,7 @@ export function* aiffHeaderParser(fileSize: number): HeaderParser<AiffHeader> {
   if (!data) {
     return { error: "No sample data (no SSND chunk)", success: false };
   }
-  // A truncated file holds less than its header says
-  const frameSize = format.channels * (format.bitDepth / 8);
-  const frames = Math.floor(
-    Math.min(
-      format.frames * frameSize,
-      data.size,
-      Math.max(0, fileSize - data.offset),
-    ) / frameSize,
-  );
-  return {
-    data: {
-      ...format,
-      dataOffset: data.offset,
-      dataSize: frames * frameSize,
-      frames,
-    },
-    success: true,
-  };
+  return { data: withData(format, data, fileSize), success: true };
 }
 
 function parseCommonChunk(
@@ -135,7 +118,7 @@ function parseCommonChunk(
   const channels = comm.readUInt16BE(0);
   const sampleSize = comm.readUInt16BE(6);
   const sampleRate = readExtendedFloat(comm, 8);
-  if (channels === 0 || !(sampleRate >= 1) || !Number.isFinite(sampleRate)) {
+  if (channels === 0 || sampleRate < 1 || !Number.isFinite(sampleRate)) {
     return { error: "The COMM chunk has no channels or rate", success: false };
   }
   if (sampleSize < 1 || sampleSize > 64) {
@@ -172,4 +155,27 @@ function readExtendedFloat(buffer: Buffer, offset: number): number {
     buffer.readUInt32BE(offset + 2) * 2 ** (exponent - 31) +
     buffer.readUInt32BE(offset + 6) * 2 ** (exponent - 63)
   );
+}
+
+/** The header of a file whose samples start at `data.offset` */
+function withData(
+  format: AiffFormat,
+  data: { offset: number; size: number },
+  fileSize: number,
+): AiffHeader {
+  // A truncated file holds less than its header says
+  const frameSize = format.channels * (format.bitDepth / 8);
+  const frames = Math.floor(
+    Math.min(
+      format.frames * frameSize,
+      data.size,
+      Math.max(0, fileSize - data.offset),
+    ) / frameSize,
+  );
+  return {
+    ...format,
+    dataOffset: data.offset,
+    dataSize: frames * frameSize,
+    frames,
+  };
 }

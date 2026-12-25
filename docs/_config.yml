@@ -12,4 +12,5 @@ plugins:
 exclude:
   - developer/
   - templates/
+  - release-notes/
   - audits/

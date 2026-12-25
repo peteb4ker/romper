@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+// The real setup service runs here; its record isn't written to disk
+vi.mock("../services/setupRecord.js", () => ({
+  hasSetupRecord: vi.fn(() => false),
+  writeSetupRecord: vi.fn(),
+}));
+
 // Mock electron
 vi.mock("electron", () => ({
   ipcMain: {

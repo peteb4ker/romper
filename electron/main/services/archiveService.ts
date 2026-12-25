@@ -15,6 +15,7 @@ import {
   CardNotRespondingError,
   withCardWatchdog,
 } from "./cardWatchdog.js";
+import { SetupTargetInUseError } from "./setupRecord.js";
 
 /**
  * The Squarp factory sample pack. Main owns this URL: the renderer only names
@@ -65,14 +66,16 @@ export class ArchiveService {
    * card watchdog (#724): a card whose driver stopped responding (#653)
    * fails the copy with setup's card-not-responding message instead of
    * blocking the main process. Once an operation times out the copy starts
-   * no more; whatever it made in `dest` is left for setup's cleanup.
+   * no more, nor once `signal` aborts; whatever it made in `dest` is left
+   * for setup's cleanup.
    */
   async copyDirectory(
     src: string,
     dest: string,
+    signal?: AbortSignal,
   ): Promise<{ error?: string; success: boolean }> {
     try {
-      await this.copyRecursive(src, dest);
+      await this.copyRecursive(src, dest, signal);
       return { success: true };
     } catch (e) {
       if (e instanceof CardNotRespondingError) {
@@ -94,6 +97,8 @@ export class ArchiveService {
       phase: string;
     }) => void,
     signal?: AbortSignal,
+    /** Called with each top-level name before it's made; throws to refuse */
+    claimEntry?: (name: string) => void,
   ): Promise<ArchiveInstallResult> {
     let tmpZipPath: string | undefined;
     let phase: "download" | "extract" = "download";
@@ -106,6 +111,7 @@ export class ArchiveService {
         destDir,
         progressCallback,
         signal,
+        claimEntry,
       );
       progressCallback?.({ percent: 100, phase: "Done" });
       return { success: true };
@@ -168,10 +174,15 @@ export class ArchiveService {
    * copyDirectory's walk, one operation at a time, each under the card
    * watchdog
    */
-  private async copyRecursive(src: string, dest: string): Promise<void> {
+  private async copyRecursive(
+    src: string,
+    dest: string,
+    signal?: AbortSignal,
+  ): Promise<void> {
     await withCardWatchdog(fs.promises.mkdir(dest));
     const items = await withCardWatchdog(fs.promises.readdir(src));
     for (const item of items) {
+      signal?.throwIfAborted();
       const srcItem = path.join(src, item);
       const destItem = path.join(dest, item);
       // Use lstat (no symlink following) and skip symlinks entirely: following
@@ -182,7 +193,7 @@ export class ArchiveService {
         continue;
       }
       if (stats.isDirectory()) {
-        await this.copyRecursive(srcItem, destItem); // NOSONAR: sequential on purpose (#724)
+        await this.copyRecursive(srcItem, destItem, signal); // NOSONAR: sequential on purpose (#724)
       } else if (stats.isFile()) {
         await withCardWatchdog(fs.promises.copyFile(srcItem, destItem)); // NOSONAR: sequential on purpose (#724)
       }
@@ -237,6 +248,7 @@ export class ArchiveService {
     phase: "download" | "extract",
     retryable: boolean,
   ): string {
+    if (e instanceof SetupTargetInUseError) return e.message;
     if (e instanceof ArchiveChecksumError) {
       console.error("[ArchiveService]", e.message);
       return (
@@ -290,6 +302,7 @@ export class ArchiveService {
       phase: string;
     }) => void,
     signal?: AbortSignal,
+    claimEntry?: (name: string) => void,
   ): Promise<void> {
     // Count entries for progress tracking
     let entryCount = 0;
@@ -313,6 +326,7 @@ export class ArchiveService {
       },
       undefined,
       signal,
+      claimEntry,
     );
   }
 

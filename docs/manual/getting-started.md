@@ -34,7 +34,7 @@ When you open Romper for the first time, the **Set up your library** screen asks
 
 Romper works on a copy of your kits, kept with its database in a folder on your computer. This is your library, called the **local store** elsewhere in Romper. Your card only changes when you click **Write**.
 
-Under **Start with**, choose where your kits come from. **Keep my library in** starts as `Documents/romper` in your home folder. To put the library somewhere else, type a path, or click **Change…** to pick a folder (Romper puts the library in a `romper` folder inside it, unless its name already ends in `romper`). If you typed the path, Romper asks you to confirm it with **Use This Folder**. The folder must not already hold a library. You can change both choices until you click **Set Up**, and again if setup stops.
+Under **Start with**, choose where your kits come from. **Keep my library in** starts as `Documents/romper` in your home folder. To put the library somewhere else, type a path, or click **Change…** to pick a folder (Romper puts the library in a `romper` folder inside it, unless its name already ends in `romper`). If you typed the path, Romper asks you to confirm it with **Use This Folder**. The folder must not already hold a library or kit folders, or be on the card you're copying from. You can change both choices until you click **Set Up**, and again if setup stops.
 
 **Start from an SD Card**
 
@@ -69,6 +69,8 @@ If you want to build everything from scratch:
 ### Stopping Setup
 
 To stop setup while it runs, click **Stop** and confirm. Romper stops the download, copy or import, removes what setup wrote to the folder, and goes back to the setup screen, so you can change your choices and try again. To leave Romper instead, click **Quit Romper**; the setup screen opens again the next time you start it.
+
+If you close the window while setup runs, Romper asks first. **Stop and Quit** removes what it had copied; **Keep Setting Up** carries on. If Romper or your computer stops part way, choose the same folder next time: Romper removes the unfinished kits it copied there, leaves your other files alone, and starts again.
 
 ### Recovering an Existing Store
 
@@ -117,6 +119,10 @@ For full details on the sync process, see [Syncing]({{ site.baseurl }}/manual/sy
 **"Romper couldn't keep a copy of the Rample's saved settings"** -- Setup couldn't copy the card's `_save` folder into your local store (see [Backing Up]({{ site.baseurl }}/manual/syncing/#backing-up)). Your kits were still set up, and the card wasn't changed. To keep a copy, copy that folder from the card yourself.
 
 **"This folder already holds a Romper library"** -- Choose another folder, or click **Open an Existing Library…** to use the library that's there.
+
+**"This folder already holds kit folders"** -- Romper won't mix your library with kits that are already there. Choose another folder. To start your library from those kits, click **My Rample's card** and choose that folder.
+
+**"Romper didn't finish setting up the library in this folder"** -- Setup stopped part way, so kits are missing. Set up a new library in the same folder to start again.
 
 **"Factory samples download failed after 3 attempts"** -- The connection dropped or stalled each time, and the message says how. Check your internet connection and click **Set Up** to try again. The factory samples download is about 313 MiB and needs a stable connection.
 

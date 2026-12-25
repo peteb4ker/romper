@@ -177,9 +177,9 @@ const electronAPI = {
       console.debug("[IPC] checkDiskSpace invoked", targetPath, requiredBytes);
     return invoke("check-disk-space", targetPath, requiredBytes);
   },
-  checkExistingLocalStore: (targetPath: string) => {
+  checkExistingLocalStore: (targetPath: string, cardPath?: string) => {
     isDev && console.debug("[IPC] checkExistingLocalStore invoked", targetPath);
-    return invoke("check-existing-local-store", targetPath);
+    return invoke("check-existing-local-store", targetPath, cardPath);
   },
   checkKitSampleFiles: (kitName: string) => {
     isDev && console.debug("[IPC] checkKitSampleFiles invoked", kitName);

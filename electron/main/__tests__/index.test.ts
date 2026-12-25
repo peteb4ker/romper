@@ -116,7 +116,10 @@ vi.mock("../security/ipcSender.js", () => ({
   enforceTrustedIpcSenders: vi.fn(),
 }));
 vi.mock("../services/localStoreSetupService.js", () => ({
-  localStoreSetupService: { cleanupUnfinishedSetups: vi.fn(() => []) },
+  localStoreSetupService: {
+    cleanupUnfinishedSetups: vi.fn(() => []),
+    isSetupRunning: vi.fn(() => false),
+  },
 }));
 vi.mock("../services/storeCheckService.js", () => ({
   storeCheckService: { cancel: vi.fn(), refreshIfStale: vi.fn() },
@@ -165,11 +168,12 @@ describe("main/index.ts", () => {
       await new Promise((resolve) => setTimeout(resolve, 0));
 
       const win = vi.mocked(BrowserWindow).mock.results[0].value;
-      const closeHandler = vi
+      const closeHandlers = vi
         .mocked(win.on)
-        .mock.calls.find(([event]: unknown[]) => event === "close")?.[1];
+        .mock.calls.filter(([event]: unknown[]) => event === "close")
+        .map(([, handler]: unknown[]) => handler as (event: object) => void);
       writeSpy.mockClear();
-      closeHandler?.();
+      for (const handler of closeHandlers) handler({ defaultPrevented: false });
 
       const options = vi.mocked(BrowserWindow).mock.calls[0][0];
       if (!options)

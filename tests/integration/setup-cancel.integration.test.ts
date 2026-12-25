@@ -69,7 +69,7 @@ describe("[UC-02] Cancelling setup", () => {
 
     const archive = new ArchiveService();
     let cancelled = false;
-    const result = await setup.trackCreatedEntries(target, () =>
+    const result = await setup.trackCreatedEntries(target, (claim, signal) =>
       archive.downloadAndExtractArchive(
         pathToFileURL(zipPath).href,
         target,
@@ -79,7 +79,8 @@ describe("[UC-02] Cancelling setup", () => {
             setup.cancelSetup();
           }
         },
-        setup.setupSignal,
+        signal,
+        claim,
       ),
     );
 
@@ -90,7 +91,7 @@ describe("[UC-02] Cancelling setup", () => {
     });
     const extracted = fs
       .readdirSync(target)
-      .filter((name) => name !== "notes.txt");
+      .filter((name) => /^A\d+$/.test(name));
     expect(extracted.length).toBeGreaterThan(0);
     expect(extracted.length).toBeLessThan(40);
 
@@ -107,7 +108,8 @@ describe("[UC-02] Cancelling setup", () => {
   });
 
   it("cleans up a copied kit and the database, and nothing else", async () => {
-    await setup.trackCreatedEntries(target, () => {
+    await setup.trackCreatedEntries(target, (claim) => {
+      claim("A0");
       fs.mkdirSync(path.join(target, "A0"));
       fs.writeFileSync(path.join(target, "A0", "1 kick.wav"), "x");
     });
@@ -124,9 +126,40 @@ describe("[UC-02] Cancelling setup", () => {
     );
   });
 
+  it("won't unpack the archive over a file that was already there", async () => {
+    const zip = new AdmZip();
+    zip.addFile("A0/1 kick.wav", Buffer.alloc(1024, 1));
+    zip.addFile("notes.txt", Buffer.from("theirs"));
+    const zipPath = path.join(tempDir, "clash.zip");
+    zip.writeZip(zipPath);
+
+    const result = await setup.trackCreatedEntries(target, (claim, signal) =>
+      new ArchiveService().downloadAndExtractArchive(
+        pathToFileURL(zipPath).href,
+        target,
+        undefined,
+        signal,
+        claim,
+      ),
+    );
+
+    expect(result).toEqual({
+      error:
+        'This folder already holds "notes.txt", and setup won\'t write over it. Choose another folder.',
+      retryable: false,
+      success: false,
+    });
+    setup.cleanupFailedSetup(target);
+    expect(fs.readdirSync(target)).toEqual(["notes.txt"]);
+    expect(fs.readFileSync(path.join(target, "notes.txt"), "utf8")).toBe(
+      "mine",
+    );
+  });
+
   it("records what work created even when the work fails", async () => {
     await expect(
-      setup.trackCreatedEntries(target, () => {
+      setup.trackCreatedEntries(target, (claim) => {
+        claim("B1");
         fs.mkdirSync(path.join(target, "B1"));
         throw new Error("copy failed");
       }),
@@ -137,7 +170,8 @@ describe("[UC-02] Cancelling setup", () => {
   });
 
   it("leaves a finished store alone", async () => {
-    await setup.trackCreatedEntries(target, () => {
+    await setup.trackCreatedEntries(target, (claim) => {
+      claim("A0");
       fs.mkdirSync(path.join(target, "A0"));
     });
     setup.markSetupComplete(target);
@@ -148,7 +182,8 @@ describe("[UC-02] Cancelling setup", () => {
   });
 
   it("cleans up an unfinished setup on quit, but not the configured store", async () => {
-    await setup.trackCreatedEntries(target, () => {
+    await setup.trackCreatedEntries(target, (claim) => {
+      claim("A0");
       fs.mkdirSync(path.join(target, "A0"));
     });
 
@@ -201,7 +236,8 @@ describe("[UC-01] Quitting after setup built the store (#616)", () => {
 
   /** What the wizard does before the settings save: copy a kit, build the db */
   async function buildStore() {
-    await setup.trackCreatedEntries(target, () => {
+    await setup.trackCreatedEntries(target, (claim) => {
+      claim("A0");
       fs.mkdirSync(path.join(target, "A0"));
       fs.writeFileSync(
         path.join(target, "A0", "1 kick.wav"),
@@ -241,7 +277,8 @@ describe("[UC-01] Quitting after setup built the store (#616)", () => {
   });
 
   it("still cleans up a store whose build failed part way", async () => {
-    await setup.trackCreatedEntries(target, () => {
+    await setup.trackCreatedEntries(target, (claim) => {
+      claim("A0");
       fs.mkdirSync(path.join(target, "A0"));
     });
     expect(setup.createSetupDatabase(dbDir).success).toBe(true);

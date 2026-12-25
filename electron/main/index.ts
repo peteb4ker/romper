@@ -40,6 +40,7 @@ import { preventDictionaryDownload } from "./security/spellchecker.js";
 import { localStoreSetupService } from "./services/localStoreSetupService.js";
 import { storeCheckService } from "./services/storeCheckService.js";
 import { createSettings } from "./settingsFile.js";
+import { guardSetupOnClose } from "./setupQuitGuard.js";
 import { ServicePathManager } from "./utils/fileSystemUtils.js";
 import { logger } from "./utils/logger.js";
 
@@ -141,7 +142,10 @@ function createWindow() {
     win.maximize();
   }
 
+  guardSetupOnClose(win);
+
   win.on("close", (event) => {
+    if (event.defaultPrevented) return;
     if (askBeforeStoppingWrite(win, event)) return;
     if (isHeadless) return;
     const windowStatePath = getWindowStatePath();

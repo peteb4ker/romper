@@ -47,7 +47,7 @@ export function normalizeErrorMessage(msg: string) {
 }
 
 /**
- * Verify the target is approved, holds no local store yet, is writable, and
+ * Verify the target is approved, holds no library or kits, is writable, and
  * has enough space for the chosen source. Runs before setup writes anything.
  * Main only lets the wizard use a folder the user picked or confirmed, so a
  * typed path is confirmed first; main won't even probe it before.
@@ -56,6 +56,7 @@ export async function runPreChecks(
   api: ElectronAPI,
   targetPath: string,
   source: LocalStoreSource,
+  cardPath?: string,
 ) {
   if (api.requestLocalStoreAccess) {
     const access = await api.requestLocalStoreAccess(targetPath);
@@ -67,10 +68,10 @@ export async function runPreChecks(
     }
   }
 
-  // Setting up over an existing store would clash with it; send the user to
-  // "Open an Existing Library" instead
+  // Main says why the folder can't be used: it holds a library or kits, or
+  // it's on the card
   if (api.checkExistingLocalStore) {
-    const existing = await api.checkExistingLocalStore(targetPath);
+    const existing = await api.checkExistingLocalStore(targetPath, cardPath);
     if (existing.exists) {
       throw new Error(
         existing.error ?? "This folder already holds a Romper library.",

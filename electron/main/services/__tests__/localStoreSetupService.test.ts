@@ -11,6 +11,7 @@ import {
   EXISTING_LOCAL_STORE_MESSAGE,
   LocalStoreSetupService,
 } from "../localStoreSetupService";
+import { hasSetupRecord, SETUP_RECORD_FILE } from "../setupRecord.js";
 
 // Stand-in for the real database creation: writes a file so the directory
 // looks like a store. The real path is covered by the integration test.
@@ -79,6 +80,19 @@ describe("[UC-01] [UC-02] [UC-03] LocalStoreSetupService", () => {
       expect(service.hasExistingLocalStore(target)).toEqual({ exists: false });
     });
 
+    it("counts kit folders, which setup would mix its own with", () => {
+      fs.mkdirSync(path.join(target, "b7"));
+      const result = service.hasExistingLocalStore(target);
+      expect(result.exists).toBe(true);
+      expect(result.error).toContain("such as b7");
+    });
+
+    it("doesn't count other folders, or a file named like a kit", () => {
+      fs.mkdirSync(path.join(target, "Photos"));
+      fs.writeFileSync(path.join(target, "A0"), "");
+      expect(service.hasExistingLocalStore(target)).toEqual({ exists: false });
+    });
+
     it("counts a .romperdb that is a file, not a directory", () => {
       fs.writeFileSync(dbDir, "not a dir");
       expect(service.hasExistingLocalStore(target).exists).toBe(true);
@@ -118,7 +132,7 @@ describe("[UC-01] [UC-02] [UC-03] LocalStoreSetupService", () => {
       expect(closeDbConnection).toHaveBeenCalledWith(dbDir);
       expect(
         vi.mocked(closeDbConnection).mock.invocationCallOrder[0],
-      ).toBeLessThan(vi.mocked(fs.renameSync).mock.invocationCallOrder[0]);
+      ).toBeLessThan(vi.mocked(fs.renameSync).mock.invocationCallOrder.at(-1)!);
       expect(result.movedTo).toMatch(/\.romperdb\.failed-\d+$/);
       expect(fs.existsSync(dbDir)).toBe(false);
       expect(fs.existsSync(path.join(result.movedTo!, "romper.sqlite"))).toBe(
@@ -198,6 +212,165 @@ describe("[UC-01] [UC-02] [UC-03] LocalStoreSetupService", () => {
         removed: false,
       });
       expect(fs.existsSync(dbDir)).toBe(true);
+    });
+  });
+
+  describe("a setup that was killed", () => {
+    /** Setup got part way, then the process went away without cleaning up */
+    async function killedSetup() {
+      const killed = new LocalStoreSetupService();
+      await killed.trackCreatedEntries(target, (claim) => {
+        claim("A0");
+        fs.mkdirSync(path.join(target, "A0"));
+        fs.writeFileSync(path.join(target, "A0", "1.wav"), "part");
+        // Recorded, but killed before it was made
+        claim("A1");
+      });
+      killed.createSetupDatabase(dbDir);
+    }
+
+    it("is told from a finished library", async () => {
+      await killedSetup();
+      expect(hasSetupRecord(target)).toBe(true);
+    });
+
+    it("leaves no record once setup finishes", async () => {
+      service.createSetupDatabase(dbDir);
+      expect(hasSetupRecord(target)).toBe(true);
+      service.markSetupComplete(target);
+      expect(fs.readdirSync(target)).toEqual([".romperdb"]);
+      expect(service.isSetupRunning()).toBe(false);
+    });
+
+    it("is removed before setup starts there again, and nothing else is", async () => {
+      fs.writeFileSync(path.join(target, "notes.txt"), "mine");
+      await killedSetup();
+
+      expect(service.removeInterruptedSetup(target)).toEqual({});
+
+      const left = fs.readdirSync(target);
+      expect(left).toHaveLength(2);
+      expect(left).toEqual(
+        expect.arrayContaining([
+          "notes.txt",
+          expect.stringMatching(/^\.romperdb\.failed-/),
+        ]),
+      );
+      expect(service.hasExistingLocalStore(target)).toEqual({ exists: false });
+    });
+
+    it("isn't assumed of a library without a record", () => {
+      makeExistingStore();
+      expect(service.removeInterruptedSetup(target)).toEqual({});
+      expect(fs.existsSync(dbDir)).toBe(true);
+    });
+
+    it("never removes the configured library", async () => {
+      await killedSetup();
+      expect(service.removeInterruptedSetup(target, target).error).toMatch(
+        /configured local store/,
+      );
+      expect(fs.existsSync(path.join(target, "A0"))).toBe(true);
+      expect(service.isSetupRunning()).toBe(false);
+    });
+
+    it("can't be made to remove anything outside the folder", async () => {
+      const outside = path.join(tmpRoot, "outside");
+      fs.mkdirSync(outside);
+      fs.writeFileSync(
+        path.join(target, SETUP_RECORD_FILE),
+        JSON.stringify({ created: ["../outside", "..", ".", "", 7, "A0"] }),
+      );
+      fs.mkdirSync(path.join(target, "A0"));
+
+      service.removeInterruptedSetup(target);
+
+      expect(fs.existsSync(outside)).toBe(true);
+      expect(fs.readdirSync(target)).toEqual([]);
+    });
+
+    it("with a record that can't be read, loses only the database", () => {
+      fs.writeFileSync(path.join(target, SETUP_RECORD_FILE), "{");
+      fs.mkdirSync(path.join(target, "A0"));
+      expect(service.removeInterruptedSetup(target)).toEqual({});
+      expect(fs.readdirSync(target)).toEqual(["A0"]);
+    });
+  });
+
+  describe("trackCreatedEntries", () => {
+    it("refuses a name that's already in the folder, and leaves it", async () => {
+      fs.writeFileSync(path.join(target, "A - Mine.rtf"), "mine");
+
+      await expect(
+        service.trackCreatedEntries(target, (claim) => claim("A - Mine.rtf")),
+      ).rejects.toThrow('already holds "A - Mine.rtf"');
+
+      service.cleanupFailedSetup(target);
+      expect(fs.readdirSync(target)).toEqual(["A - Mine.rtf"]);
+    });
+
+    it("lets the same setup go on with an entry it made", async () => {
+      await service.trackCreatedEntries(target, (claim) => {
+        claim("A0");
+        fs.mkdirSync(path.join(target, "A0"));
+        claim("A0");
+      });
+      expect(service.cleanupFailedSetup(target)).toEqual({
+        removed: true,
+        removedEntries: 1,
+      });
+      expect(fs.readdirSync(target)).toEqual([]);
+    });
+  });
+
+  describe("stopForQuit", () => {
+    it("waits for the copy to stop, so cleanup removes all of it", async () => {
+      const copy = service.trackCreatedEntries(
+        target,
+        async (claim, signal) => {
+          claim("A0");
+          fs.mkdirSync(path.join(target, "A0"));
+          await new Promise((resolve) =>
+            signal.addEventListener("abort", resolve),
+          );
+          // The file being copied when setup stopped still lands
+          fs.writeFileSync(path.join(target, "A0", "1.wav"), "late");
+        },
+      );
+      expect(service.isSetupRunning()).toBe(true);
+
+      await service.stopForQuit();
+      await copy;
+      service.cleanupUnfinishedSetups(null);
+
+      expect(fs.readdirSync(target)).toEqual([]);
+      expect(service.isSetupRunning()).toBe(false);
+    });
+
+    it("refuses new work", async () => {
+      await service.stopForQuit();
+      await expect(
+        service.trackCreatedEntries(target, (claim) => claim("A0")),
+      ).rejects.toThrow("Setup cancelled");
+      expect(service.createSetupDatabase(dbDir).success).toBe(false);
+      expect(fs.readdirSync(target)).toEqual([]);
+    });
+
+    it("leaves a copy that won't stop to the next setup", async () => {
+      let finish = () => {};
+      const copy = service.trackCreatedEntries(target, async (claim) => {
+        claim("A0");
+        await new Promise<void>((resolve) => {
+          finish = resolve;
+        });
+      });
+
+      await service.stopForQuit(1);
+
+      expect(service.cleanupUnfinishedSetups(null)).toEqual([]);
+      expect(hasSetupRecord(target)).toBe(true);
+      finish();
+      await copy;
     });
   });
 

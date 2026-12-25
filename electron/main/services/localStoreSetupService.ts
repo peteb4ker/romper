@@ -5,7 +5,10 @@ import {
   groupSamplesByVoice,
   isValidKit,
 } from "@romper/shared/kitUtilsShared.js";
-import { parseBankNameFile } from "@romper/shared/rampleCardLayout.js";
+import {
+  cardKitFolders,
+  parseBankNameFile,
+} from "@romper/shared/rampleCardLayout.js";
 import * as fs from "node:fs";
 import * as path from "node:path";
 
@@ -30,11 +33,24 @@ import {
 } from "./cardWatchdog.js";
 import { bankRtfFileName } from "./rtfFileService.js";
 import { readWavMetadata, statFileSync } from "./scanService.js";
+import {
+  hasSetupRecord,
+  readSetupRecord,
+  removeSetupRecord,
+  SetupTargetInUseError,
+  writeSetupRecord,
+} from "./setupRecord.js";
 
 const ROMPER_DB_DIR = ".romperdb";
 
+/** How long quitting waits for a copy to stop before leaving it for later */
+const STOP_TIMEOUT_MS = 5000;
+
 export const EXISTING_LOCAL_STORE_MESSAGE =
   'This folder already holds a Romper library. To use it, click "Open an Existing Library". To set up a new one, choose another folder.';
+
+export const TARGET_ON_CARD_MESSAGE =
+  "Your library can't go on the card your kits are copied from. Choose a folder on this computer.";
 
 /**
  * Guards the first-run setup wizard's database lifecycle.
@@ -61,7 +77,13 @@ export const EXISTING_LOCAL_STORE_MESSAGE =
  * Setup can be cancelled: `cancelSetup` aborts the download or
  * extraction in progress, and the wizard stops between steps. Cleanup also
  * removes the kit folders this setup extracted or copied into the target
- * (only entries that weren't there before), so a retry starts clean.
+ * (it refuses to write over an entry that was already there), so a retry
+ * starts clean.
+ *
+ * A setup that was killed can't clean up after itself, so until the library
+ * is finished its folder holds a record of what setup made there
+ * (`setupRecord.ts`). Such a folder isn't opened as a library, and setting
+ * up in it again first removes what the record names.
  */
 export class LocalStoreSetupService {
   /**
@@ -71,9 +93,13 @@ export class LocalStoreSetupService {
   get setupSignal(): AbortSignal {
     return this.setupAbort.signal;
   }
+  /** Copies, extractions and backups running now */
+  private readonly activeWork = new Set<Promise<unknown>>();
   private readonly createdDbDirs = new Set<string>();
-  /** Target folder → top-level entries this process's setup created in it */
+  /** Target folder → names of the entries this process's setup makes in it */
   private readonly createdEntries = new Map<string, Set<string>>();
+
+  private isQuitting = false;
 
   private setupAbort = new AbortController();
 
@@ -103,11 +129,9 @@ export class LocalStoreSetupService {
         success: false,
       };
     }
-    const result = await backupRampleSaveFolder({
-      cardPath,
-      dbDir: resolved,
-      reason: "setup",
-    });
+    const result = await this.whileActive(
+      backupRampleSaveFolder({ cardPath, dbDir: resolved, reason: "setup" }),
+    );
     logRampleSaveBackup(result, "Setup");
     if (result.status === "failed" && result.cardNotResponding) {
       return { error: CARD_NOT_RESPONDING_SETUP_MESSAGE, success: false };
@@ -172,16 +196,18 @@ export class LocalStoreSetupService {
       // Kit folders this setup extracted or copied: they came from the
       // archive or the card, so they can simply be made again
       for (const entry of entries ?? []) {
-        fs.rmSync(entry, { force: true, recursive: true });
+        fs.rmSync(path.join(target, entry), { force: true, recursive: true });
       }
       const removed = entries ? { removedEntries: entries.size } : {};
-      if (!createdDb || !fs.existsSync(dbDir)) {
-        return { removed: true, ...removed };
+      let movedTo: string | undefined;
+      if (createdDb && fs.existsSync(dbDir)) {
+        movedTo = `${dbDir}.failed-${Date.now()}`;
+        fs.renameSync(dbDir, movedTo);
+        logger.log(`[Setup] Moved failed setup database aside to ${movedTo}`);
       }
-      const movedTo = `${dbDir}.failed-${Date.now()}`;
-      fs.renameSync(dbDir, movedTo);
-      logger.log(`[Setup] Moved failed setup database aside to ${movedTo}`);
-      return { movedTo, removed: true, ...removed };
+      // Last, so a cleanup that fails can be finished by the next setup
+      removeSetupRecord(target);
+      return { ...(movedTo && { movedTo }), removed: true, ...removed };
     } catch (error) {
       return {
         error: `Failed to clean up the partial local store: ${error instanceof Error ? error.message : String(error)}`,
@@ -192,7 +218,9 @@ export class LocalStoreSetupService {
 
   /**
    * Clean up every store this process's setup created and never finished,
-   * except the configured local store. Runs when the app quits.
+   * except the configured local store. Runs when the app quits. A copy that
+   * still hasn't stopped would write after the cleanup, so its folder is
+   * left with its record for the next setup to clean up.
    */
   cleanupUnfinishedSetups(configuredLocalStorePath?: null | string): Array<{
     error?: string;
@@ -200,6 +228,10 @@ export class LocalStoreSetupService {
     removed: boolean;
     targetPath: string;
   }> {
+    if (this.activeWork.size > 0) {
+      logger.log("[Setup] Still copying; leaving cleanup to the next setup");
+      return [];
+    }
     const configured = configuredLocalStorePath
       ? path.resolve(configuredLocalStorePath)
       : null;
@@ -226,6 +258,9 @@ export class LocalStoreSetupService {
     success: boolean;
   } {
     const resolved = path.resolve(dbDir);
+    if (this.isQuitting) {
+      return { error: new SetupCancelledError().message, success: false };
+    }
     if (!isEmptyOrMissingDirectory(resolved)) {
       // Whatever is there is not ours; never let a later cleanup touch it
       this.createdDbDirs.delete(resolved);
@@ -233,22 +268,37 @@ export class LocalStoreSetupService {
     }
     // Record before creating so a half-created database is still cleanable
     this.createdDbDirs.add(resolved);
+    const target = path.dirname(resolved);
+    try {
+      writeSetupRecord(target, this.createdEntries.get(target) ?? []);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      return { error: message, success: false };
+    }
     return createRomperDbFile(resolved);
   }
 
   /**
-   * Whether `targetPath` already contains a local store. An empty `.romperdb`
-   * directory holds no data and does not count.
+   * Whether something already in `targetPath` stops setup using it: a local
+   * store (an empty `.romperdb` directory holds no data and does not
+   * count), or kit folders, which setup would mix its own with.
    */
   hasExistingLocalStore(targetPath: string): {
     error?: string;
     exists: boolean;
   } {
-    const dbDir = path.resolve(targetPath, ROMPER_DB_DIR);
-    if (isEmptyOrMissingDirectory(dbDir)) {
-      return { exists: false };
+    const target = path.resolve(targetPath);
+    if (!isEmptyOrMissingDirectory(path.join(target, ROMPER_DB_DIR))) {
+      return { error: EXISTING_LOCAL_STORE_MESSAGE, exists: true };
     }
-    return { error: EXISTING_LOCAL_STORE_MESSAGE, exists: true };
+    const [kit] = cardKitFolders(folderNames(target));
+    if (kit) {
+      return {
+        error: `This folder already holds kit folders, such as ${kit.folder}. Choose another folder, so your library doesn't mix with them.`,
+        exists: true,
+      };
+    }
+    return { exists: false };
   }
 
   /**
@@ -395,35 +445,115 @@ export class LocalStoreSetupService {
   }
 
   /**
+   * Whether setup has work running or a library it hasn't finished, which
+   * quitting now would throw away
+   */
+  isSetupRunning(): boolean {
+    return (
+      this.activeWork.size > 0 ||
+      this.createdDbDirs.size > 0 ||
+      this.createdEntries.size > 0
+    );
+  }
+
+  /**
    * The store at `targetPath` is fully built (or already the local store):
    * its setup finished, so nothing may clean it up any more (#616).
    */
   markSetupComplete(targetPath: string): void {
-    this.createdDbDirs.delete(path.resolve(targetPath, ROMPER_DB_DIR));
-    this.createdEntries.delete(path.resolve(targetPath));
+    const target = path.resolve(targetPath);
+    try {
+      removeSetupRecord(target);
+    } catch (error) {
+      // The library is complete either way
+      console.warn("[Setup] Couldn't remove setup's record:", error);
+    }
+    this.forget(target);
+  }
+
+  /**
+   * Remove what a setup that was killed left in `targetPath`, so setup can
+   * start there again. Only acts on a folder holding setup's record, and
+   * never on the configured local store.
+   */
+  removeInterruptedSetup(
+    targetPath: string,
+    configuredLocalStorePath?: null | string,
+  ): { error?: string } {
+    const target = path.resolve(targetPath);
+    if (!hasSetupRecord(target)) return {};
+    logger.log(`[Setup] Removing an unfinished setup from ${target}`);
+    this.createdDbDirs.add(path.join(target, ROMPER_DB_DIR));
+    this.createdEntries.set(target, new Set(readSetupRecord(target)));
+    const { error } = this.cleanupFailedSetup(target, configuredLocalStorePath);
+    if (error) this.forget(target);
+    return { error };
+  }
+
+  /**
+   * Stop setup because the app is quitting: abort what's running, refuse
+   * anything new, and wait for it to stop, so the cleanup that follows
+   * removes everything. Gives up after `timeoutMs` (a card that stopped
+   * responding).
+   */
+  async stopForQuit(timeoutMs = STOP_TIMEOUT_MS): Promise<void> {
+    this.isQuitting = true;
+    this.cancelSetup();
+    let timer: NodeJS.Timeout | undefined;
+    await Promise.race([
+      Promise.allSettled(this.activeWork),
+      new Promise((resolve) => {
+        timer = setTimeout(resolve, timeoutMs);
+      }),
+    ]);
+    clearTimeout(timer);
   }
 
   /**
    * Run setup work that writes into `targetPath` (extracting the archive,
-   * copying a kit from the card) and record the top-level entries it
-   * created, even when it fails part way, so cleanup can remove them.
-   * Entries that were there before are never recorded.
+   * copying a kit from the card). The work calls `claim` with the name of
+   * each top-level entry before it makes it: a name that's already there is
+   * refused, so setup never writes over anyone's files, and the rest are
+   * recorded for cleanup, on disk too.
    */
   async trackCreatedEntries<T>(
     targetPath: string,
-    work: () => Promise<T> | T,
+    work: (
+      claim: (name: string) => void,
+      signal: AbortSignal,
+    ) => Promise<T> | T,
   ): Promise<T> {
+    if (this.isQuitting) throw new SetupCancelledError();
     const target = path.resolve(targetPath);
-    const before = new Set(listEntries(target));
+    const { setupSignal } = this;
+    return this.whileActive(
+      (async () => work((name) => this.claim(target, name), setupSignal))(),
+    );
+  }
+
+  private claim(target: string, name: string): void {
+    const claimed = this.createdEntries.get(target);
+    if (claimed?.has(name)) return;
+    if (fs.existsSync(path.join(target, name))) {
+      throw new SetupTargetInUseError(name);
+    }
+    const names = new Set(claimed).add(name);
+    writeSetupRecord(target, names);
+    this.createdEntries.set(target, names);
+  }
+
+  private forget(target: string): void {
+    this.createdDbDirs.delete(path.join(target, ROMPER_DB_DIR));
+    this.createdEntries.delete(target);
+  }
+
+  /** Counts `work` as running until it settles */
+  private async whileActive<T>(work: Promise<T>): Promise<T> {
+    this.activeWork.add(work);
     try {
-      return await work();
+      return await work;
     } finally {
-      const created = listEntries(target).filter((name) => !before.has(name));
-      if (created.length > 0) {
-        const record = this.createdEntries.get(target) ?? new Set<string>();
-        for (const name of created) record.add(path.join(target, name));
-        this.createdEntries.set(target, record);
-      }
+      this.activeWork.delete(work);
     }
   }
 }
@@ -436,6 +566,18 @@ export class SetupCancelledError extends Error {
   }
 }
 
+/** The folders in `dirPath`; none if it isn't there yet */
+function folderNames(dirPath: string): string[] {
+  try {
+    return fs
+      .readdirSync(dirPath, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => entry.name);
+  } catch {
+    return [];
+  }
+}
+
 // Anything we cannot inspect counts as occupied, so setup refuses it
 function isEmptyOrMissingDirectory(dirPath: string): boolean {
   try {
@@ -443,14 +585,6 @@ function isEmptyOrMissingDirectory(dirPath: string): boolean {
     return stats.isDirectory() && fs.readdirSync(dirPath).length === 0;
   } catch (error) {
     return (error as NodeJS.ErrnoException).code === "ENOENT";
-  }
-}
-
-function listEntries(dirPath: string): string[] {
-  try {
-    return fs.readdirSync(dirPath);
-  } catch {
-    return [];
   }
 }
 

@@ -624,7 +624,7 @@ describe("preload/index.tsx", () => {
       },
       { args: ["/path/to/dir"], ipcChannel: "ensure-dir", method: "ensureDir" },
       {
-        args: ["/target"],
+        args: ["/target", "/card"],
         ipcChannel: "check-existing-local-store",
         method: "checkExistingLocalStore",
       },

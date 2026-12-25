@@ -17,6 +17,8 @@ vi.mock("node:path", () => ({
   join: vi.fn((...args) => args.join("/")),
 }));
 
+vi.mock("../setupRecord.js", () => ({ hasSetupRecord: vi.fn(() => false) }));
+
 // Mock local store validator
 vi.mock("../../localStoreValidator.js", () => ({
   validateLocalStoreAndDb: vi.fn(),
@@ -32,7 +34,11 @@ import {
   CARD_OPERATION_TIMEOUT_MS,
   cardWatchdogSettings,
 } from "../cardWatchdog.js";
-import { LocalStoreService } from "../localStoreService.js";
+import {
+  LocalStoreService,
+  UNFINISHED_SETUP_MESSAGE,
+} from "../localStoreService.js";
+import { hasSetupRecord } from "../setupRecord.js";
 
 const mockFs = vi.mocked(fs);
 const mockPath = vi.mocked(path);
@@ -247,6 +253,19 @@ describe("LocalStoreService", () => {
   });
 
   describe("[UC-04] validateExistingLocalStore", () => {
+    it("refuses a library whose setup never finished", () => {
+      vi.mocked(hasSetupRecord).mockReturnValueOnce(true);
+      mockValidateAndDb.mockReturnValue({ isValid: true });
+
+      expect(
+        localStoreService.validateExistingLocalStore("/half/built"),
+      ).toEqual({
+        error: UNFINISHED_SETUP_MESSAGE,
+        path: null,
+        success: false,
+      });
+    });
+
     it("returns success for valid local store", () => {
       mockValidateAndDb.mockReturnValue({
         isValid: true,

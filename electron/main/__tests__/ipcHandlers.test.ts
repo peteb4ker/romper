@@ -15,6 +15,7 @@ type IpcHandler = (
 // Mocks for Electron and Node APIs
 const ipcMainHandlers: Record<string, IpcHandler> = {};
 const mockWindowSend = vi.fn();
+const mockClaim = vi.hoisted(() => vi.fn());
 vi.mock("electron", () => ({
   app: {
     getPath: vi.fn(() => "/mock/userData"),
@@ -60,6 +61,7 @@ vi.mock("node:fs", () => {
 });
 vi.mock("node:path", () => {
   const mock = {
+    basename: vi.fn((file: string) => file.slice(file.lastIndexOf("/") + 1)),
     dirname: vi.fn(() => "/mock/dirname"),
     join: vi.fn((...args) => args.join("/")),
     resolve: vi.fn((...args) => args.join("/")),
@@ -94,12 +96,16 @@ vi.mock("../services/localStoreSetupService.js", () => ({
     cleanupFailedSetup: vi.fn(() => ({ removed: false })),
     hasExistingLocalStore: vi.fn(() => ({ exists: true })),
     markSetupComplete: vi.fn(),
-    setupSignal: new AbortController().signal,
+    removeInterruptedSetup: vi.fn(() => ({})),
     // Runs the work, as the real one does around recording what it created
-    trackCreatedEntries: vi.fn((_target: string, work: () => unknown) =>
-      Promise.resolve(work()),
+    trackCreatedEntries: vi.fn(
+      async (
+        _target: string,
+        work: (claim: (name: string) => void, signal: AbortSignal) => unknown,
+      ) => work(mockClaim, new AbortController().signal),
     ),
   },
+  TARGET_ON_CARD_MESSAGE: "on the card",
 }));
 
 vi.mock("../services/kitService.js", () => ({
@@ -134,7 +140,12 @@ vi.mock("../services/archiveService.js", () => ({
 // Path authorization is unit-tested in security/__tests__; here it is a
 // switch so each guarded channel can be checked allowed and denied.
 vi.mock("../security/pathAccess.js", () => ({
+  canonicalizePath: vi.fn((p: string) => Promise.resolve(p)),
   checkSetupPathAccess: vi.fn(() => Promise.resolve({ ok: true })),
+  isSameOrInside: vi.fn(
+    (child: string, parent: string) =>
+      child === parent || child.startsWith(`${parent}/`),
+  ),
   pathAccess: {
     assertAllowed: vi.fn(() => Promise.resolve()),
     grantRead: vi.fn(() => Promise.resolve()),
@@ -669,6 +680,7 @@ describe("registerIpcHandlers", () => {
       "/mock/dest",
       expect.any(Function),
       expect.any(AbortSignal),
+      mockClaim,
     );
     expect(mockEvent.sender.send).toHaveBeenCalledWith(
       "archive-progress",
@@ -764,6 +776,55 @@ describe("registerIpcHandlers", () => {
     );
     expect(result).toEqual({ exists: true });
   });
+
+  it("[UC-01] check-existing-local-store refuses a folder on the card", async () => {
+    const { localStoreSetupService } =
+      await import("../services/localStoreSetupService.js");
+    vi.mocked(localStoreSetupService.removeInterruptedSetup).mockClear();
+    const { registerIpcHandlers } = await import("../ipcHandlers");
+    registerIpcHandlers({ localStorePath: null });
+
+    const result = await ipcMainHandlers["check-existing-local-store"](
+      {},
+      "/Volumes/RAMPLE/romper",
+      "/Volumes/RAMPLE",
+    );
+
+    expect(result).toEqual({ error: "on the card", exists: true });
+    expect(
+      localStoreSetupService.removeInterruptedSetup,
+    ).not.toHaveBeenCalled();
+  });
+
+  it("[UC-01] check-existing-local-store says why a killed setup couldn't be removed", async () => {
+    const { localStoreSetupService } =
+      await import("../services/localStoreSetupService.js");
+    vi.mocked(
+      localStoreSetupService.removeInterruptedSetup,
+    ).mockReturnValueOnce({ error: "EBUSY" });
+    const { registerIpcHandlers } = await import("../ipcHandlers");
+    registerIpcHandlers({ localStorePath: null });
+
+    expect(
+      await ipcMainHandlers["check-existing-local-store"](
+        {},
+        "/store",
+        "/Volumes/RAMPLE",
+      ),
+    ).toEqual({ error: "EBUSY", exists: true });
+  });
+
+  it("[UC-01] copy-dir says why the folder can't be copied into", async () => {
+    mockClaim.mockImplementationOnce(() => {
+      throw new Error('already holds "A0"');
+    });
+    const { registerIpcHandlers } = await import("../ipcHandlers");
+    registerIpcHandlers({ localStorePath: null });
+
+    expect(
+      await ipcMainHandlers["copy-dir"]({}, "/sd/A0", "/store/A0"),
+    ).toEqual({ error: 'already holds "A0"', success: false });
+  });
 });
 
 describe("registerIpcHandlers - path authorization", () => {
@@ -816,7 +877,9 @@ describe("registerIpcHandlers - path authorization", () => {
     expect(archiveService.copyDirectory).toHaveBeenCalledWith(
       "/sd/A0",
       "/store/A0",
+      expect.any(AbortSignal),
     );
+    expect(mockClaim).toHaveBeenCalledWith("A0");
 
     vi.mocked(archiveService.copyDirectory).mockClear();
     checkSetupPathAccess.mockResolvedValueOnce(DENIED); // source
@@ -901,7 +964,7 @@ describe("registerIpcHandlers - path authorization", () => {
     expect(localStoreSetupService.markSetupComplete).not.toHaveBeenCalled();
   });
 
-  it("check-existing-local-store needs read access and fails closed", async () => {
+  it("check-existing-local-store needs write access and fails closed", async () => {
     const { checkSetupPathAccess } = await setup();
     checkSetupPathAccess.mockResolvedValueOnce(DENIED);
     const { localStoreSetupService } =
@@ -910,7 +973,9 @@ describe("registerIpcHandlers - path authorization", () => {
       {},
       "/Users/me",
     );
-    expect(checkSetupPathAccess).toHaveBeenCalledWith("/Users/me");
+    expect(checkSetupPathAccess).toHaveBeenCalledWith("/Users/me", {
+      write: true,
+    });
     // Can't confirm the folder is free, so the wizard is told to stop
     expect(result).toEqual({ error: DENIED.error, exists: true });
     expect(localStoreSetupService.hasExistingLocalStore).not.toHaveBeenCalled();

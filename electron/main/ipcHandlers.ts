@@ -11,7 +11,12 @@ import {
 import { handle, sendEvent } from "./ipcHandle.js";
 import { isAllowedExternalUrl } from "./navigationPolicy.js";
 import { requestLocalStoreAccess } from "./security/localStoreAccessPrompt.js";
-import { checkSetupPathAccess, pathAccess } from "./security/pathAccess.js";
+import {
+  canonicalizePath,
+  checkSetupPathAccess,
+  isSameOrInside,
+  pathAccess,
+} from "./security/pathAccess.js";
 import { checkSampleSourceAccess } from "./security/sampleSourceAccess.js";
 import {
   archiveService,
@@ -19,7 +24,10 @@ import {
 } from "./services/archiveService.js";
 import { kitService } from "./services/kitService.js";
 import { localStoreService } from "./services/localStoreService.js";
-import { localStoreSetupService } from "./services/localStoreSetupService.js";
+import {
+  localStoreSetupService,
+  TARGET_ON_CARD_MESSAGE,
+} from "./services/localStoreSetupService.js";
 import { sampleService } from "./services/sampleService.js";
 import { getSdCardDialogDefaultPath } from "./services/sdCardSafety.js";
 import { settingsService } from "./services/settingsService.js";
@@ -272,14 +280,15 @@ export function registerIpcHandlers(inMemorySettings: InMemorySettings) {
       // setup can remove it
       const result = await localStoreSetupService.trackCreatedEntries(
         destDir,
-        () =>
+        (claim, signal) =>
           archiveService.downloadAndExtractArchive(
             getFactorySamplesArchiveUrl(),
             destDir,
             (progress) => {
               sendEvent(event.sender, "archive-progress", progress);
             },
-            localStoreSetupService.setupSignal,
+            signal,
+            claim,
           ),
       );
 
@@ -310,9 +319,17 @@ export function registerIpcHandlers(inMemorySettings: InMemorySettings) {
     if (!destAccess.ok) return { error: destAccess.error, success: false };
     // Setup copies each kit from the card into the new store; record the
     // folder so a cancelled or failed setup can remove it
-    return localStoreSetupService.trackCreatedEntries(path.dirname(dest), () =>
-      archiveService.copyDirectory(src, dest),
-    );
+    try {
+      return await localStoreSetupService.trackCreatedEntries(
+        path.dirname(dest),
+        (claim, signal) => {
+          claim(path.basename(dest));
+          return archiveService.copyDirectory(src, dest, signal);
+        },
+      );
+    } catch (error) {
+      return { error: getErrorMessage(error), success: false };
+    }
   });
 
   // Stop the setup download or extraction in progress
@@ -363,12 +380,32 @@ export function registerIpcHandlers(inMemorySettings: InMemorySettings) {
     );
   });
 
-  // Read-only probe, but it still reveals whether a folder holds a store, so
-  // it is confined too. Fails closed: if Romper may not look, the wizard is
-  // told to stop (with the access error) rather than that the folder is free.
-  handle("check-existing-local-store", async (_event, targetPath: string) => {
-    const access = await checkSetupPathAccess(targetPath);
-    if (!access.ok) return { error: access.error, exists: true };
-    return localStoreSetupService.hasExistingLocalStore(targetPath);
-  });
+  // Setup's first look at its target, before it writes anything: is there
+  // something in the way? What a killed setup left there isn't, and is
+  // removed. Fails closed: if Romper may not look, the wizard is told to
+  // stop (with the access error) rather than that the folder is free.
+  handle(
+    "check-existing-local-store",
+    async (_event, targetPath: string, cardPath?: string) => {
+      const access = await checkSetupPathAccess(targetPath, { write: true });
+      if (!access.ok) return { error: access.error, exists: true };
+      if (typeof cardPath === "string") {
+        const cardAccess = await checkSetupPathAccess(cardPath);
+        if (!cardAccess.ok) return { error: cardAccess.error, exists: true };
+        const [target, card] = await Promise.all([
+          canonicalizePath(targetPath),
+          canonicalizePath(cardPath),
+        ]);
+        if (isSameOrInside(target, card)) {
+          return { error: TARGET_ON_CARD_MESSAGE, exists: true };
+        }
+      }
+      const { error } = localStoreSetupService.removeInterruptedSetup(
+        targetPath,
+        ServicePathManager.getLocalStorePath(inMemorySettings),
+      );
+      if (error) return { error, exists: true };
+      return localStoreSetupService.hasExistingLocalStore(targetPath);
+    },
+  );
 }

@@ -15,6 +15,10 @@ import {
   CardNotRespondingError,
   withCardWatchdog,
 } from "./cardWatchdog.js";
+import { hasSetupRecord } from "./setupRecord.js";
+
+export const UNFINISHED_SETUP_MESSAGE =
+  "Romper didn't finish setting up the library in this folder, so kits are missing from it. To start again, set up a new library in the same folder.";
 
 /**
  * Service for local store validation and management operations
@@ -121,6 +125,10 @@ export class LocalStoreService {
       "[LocalStoreService] Validating existing local store:",
       selectedPath,
     );
+
+    if (hasSetupRecord(selectedPath)) {
+      return { error: UNFINISHED_SETUP_MESSAGE, path: null, success: false };
+    }
 
     // Validate that the selected path contains a .romperdb directory and database schema
     // but don't validate all kits and their files - that's done separately

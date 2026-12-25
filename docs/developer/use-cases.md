@@ -97,7 +97,10 @@ pair it linked (#537, stereo rule 2). See
   `electron/main/services/localStoreSetupService.ts` (`createSetupDatabase`,
   `hasExistingLocalStore`, `importSetupKit`, `importSetupBankNames`,
   `backupSetupRampleSave`, `cleanupFailedSetup`, `cleanupUnfinishedSetups` on quit,
-  `markSetupComplete`), which imports
+  `markSetupComplete`, `removeInterruptedSetup`), with
+  `electron/main/services/setupRecord.ts` (the record that marks a library
+  unfinished on disk) and `electron/main/setupQuitGuard.ts` (closing the
+  window asks first), which imports
   each kit with `electron/main/db/operations/kitScanOperations.ts`
   (`mergeKitScan`): up to 12 samples per voice, WAV metadata, voice names
   and stereo links (`planKitStereo` in `shared/stereoLinkRules.ts`), in one

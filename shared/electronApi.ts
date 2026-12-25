@@ -79,9 +79,14 @@ export interface ElectronAPI {
     requiredBytes: number;
     sufficient: boolean;
   }>;
-  // Whether the folder already holds a local store; setup refuses it
+  /**
+   * Whether setup can't use the folder, and why: it holds a library or kits
+   * already, or it's on the card (`cardPath`) the kits come from. What a
+   * setup that was killed left there is removed first.
+   */
   checkExistingLocalStore: (
     targetPath: string,
+    cardPath?: string,
   ) => Promise<{ error?: string; exists: boolean }>;
   /**
    * Check the files of a kit's samples that aren't known to be readable

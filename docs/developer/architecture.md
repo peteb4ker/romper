@@ -193,6 +193,12 @@ in `electron/main/security/`, `navigationPolicy.ts` and `appProtocol.ts`.
   each SD-card kit copy); cleanup after a cancelled or failed setup, or on
   quit, removes only those and moves the database aside, so the same folder
   can be set up again. Entries that were there before are never touched.
+- Until the library is finished, its folder also holds a record of those
+  entries (`.romper-setup.json`, `setupRecord.ts`), written before each is
+  made, so a setup that was killed isn't opened as a whole library. Setting
+  up in that folder again removes what the record names first. Closing the
+  window during setup asks, then waits for the copy to stop before cleaning
+  up (`setupQuitGuard.ts`).
 
 ## Data
 

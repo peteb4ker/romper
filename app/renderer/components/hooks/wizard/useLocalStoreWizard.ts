@@ -217,7 +217,12 @@ export function useLocalStoreWizard(
       if (!state.targetPath) throw new Error("No target path specified");
       if (!state.source) throw new Error("No source selected");
 
-      await runPreChecks(api, state.targetPath, state.source);
+      await runPreChecks(
+        api,
+        state.targetPath,
+        state.source,
+        state.source === "sdcard" ? state.sdCardSourcePath : undefined,
+      );
       throwIfCancelled();
 
       if (api.ensureDir) await api.ensureDir(state.targetPath);

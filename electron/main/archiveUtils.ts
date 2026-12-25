@@ -194,6 +194,7 @@ export async function extractZipEntries(
   onProgress: (info: { file: string; percent: null | number }) => void,
   limits: ArchiveLimits = DEFAULT_ARCHIVE_LIMITS,
   signal?: AbortSignal,
+  claimEntry?: (name: string) => void,
 ): Promise<void> {
   return new Promise((resolve, reject) => {
     let processedCount = 0;
@@ -273,6 +274,13 @@ export async function extractZipEntries(
       onProgress({ file: entry.path, percent });
 
       const destPath = path.join(destDir, entry.path);
+      try {
+        claimEntry?.(path.relative(destDir, destPath).split(path.sep)[0]);
+      } catch (error) {
+        entry.autodrain();
+        fail(error);
+        return;
+      }
       const writePromise =
         entry.type === "Directory"
           ? handleDirectoryEntry(entry, destPath, fail)

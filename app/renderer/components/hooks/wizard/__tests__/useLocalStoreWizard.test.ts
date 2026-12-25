@@ -786,6 +786,7 @@ describe("useLocalStoreWizard", () => {
 
     expect(window.electronAPI.checkExistingLocalStore).toHaveBeenCalledWith(
       "/mock/home/Documents/existing",
+      undefined,
     );
     expect(initResult).toEqual({ error: message, success: false });
     expect(result.current.state.error).toBe(message);

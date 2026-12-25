@@ -43,11 +43,16 @@ vi.mock("node:fs", () => ({
   mkdir: vi.fn((dir, opts, cb) => cb && cb(null)),
   mkdirSync: vi.fn(),
   promises: { unlink: vi.fn() },
+  renameSync: vi.fn(),
+  writeFileSync: vi.fn(),
 }));
 vi.mock("node:path", () => ({
   dirname: vi.fn((p) => p.split("/").slice(0, -1).join("/")),
   isAbsolute: vi.fn((p: string) => p.startsWith("/")),
   join: vi.fn((...args) => args.join("/")),
+  relative: vi.fn((from: string, to: string) =>
+    to.slice(from.length).replace(/^\/+/, ""),
+  ),
   resolve: vi.fn((...args: string[]) => {
     // Minimal resolve: join non-empty segments, keeping leading slash.
     const joined = args.filter(Boolean).join("/").replace(/\/+/g, "/");
@@ -154,7 +159,10 @@ beforeEach(async () => {
   vi.mocked(fs.createReadStream).mockImplementation(
     () => new MockStream() as unknown as fs.ReadStream,
   );
-  vi.mocked(fs.existsSync).mockReturnValue(true);
+  // Everything asked for is there, except in the target folder
+  vi.mocked(fs.existsSync).mockImplementation(
+    (file) => !String(file).startsWith("/mock/dest"),
+  );
   const { downloadArchive } = await import("../../archiveUtils");
   vi.mocked(downloadArchive).mockImplementation(fakeDownload);
   const { registerIpcHandlers } = await import("../../ipcHandlers");
@@ -341,8 +349,6 @@ describe("[UC-02] download-and-extract-archive handler", () => {
   }, 15000);
 
   it("handles file:// URLs for local archive files", async () => {
-    vi.mocked(fs.existsSync).mockReturnValue(true);
-
     const handler = ipcMainHandlers["download-and-extract-archive"];
     const result = await invokeWithArchiveUrl(
       handler,
@@ -650,6 +656,7 @@ describe("getFactorySamplesArchiveUrl", () => {
       "/mock/dest",
       expect.any(Function),
       expect.any(AbortSignal),
+      expect.any(Function),
     );
     spy.mockRestore();
   });

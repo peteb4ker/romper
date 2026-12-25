@@ -146,6 +146,15 @@ test.describe("[UC-31] Sequences A and B", () => {
     await expect(
       window.getByRole("button", { name: "Show sequence B, playing" }),
     ).toBeVisible();
+
+    // The grid has a playhead only while it shows the sequence that plays
+    const playhead = window.getByTestId("seq-playhead-column");
+    await expect(playhead).toHaveCount(1);
+    await window.getByTestId("show-sequence-A").click();
+    await expect(playhead).toHaveCount(0);
+    await expect(
+      window.getByTestId("show-sequence-B").getByTestId("sequence-playhead"),
+    ).toHaveCount(1);
   });
 
   test("says an old beat's conditions didn't fit, once", async () => {

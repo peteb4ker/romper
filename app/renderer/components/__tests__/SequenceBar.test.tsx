@@ -36,7 +36,7 @@ describe("[UC-31] SequenceBar", () => {
   });
 
   it("names the sequence that's playing and lights its letter in the order", () => {
-    show({ playing: { position: 3, sequence: "B" } });
+    show({ playing: { position: 3, sequence: "B", step: 0 } });
     expect(
       screen.getByRole("button", { name: "Show sequence B, playing" }),
     ).toBeInTheDocument();
@@ -52,6 +52,27 @@ describe("[UC-31] SequenceBar", () => {
     expect(
       screen.getByTestId("sequence-order-AAAB").querySelector("[data-lit]"),
     ).toBeNull();
+  });
+
+  it.each([
+    { sequence: "A", shown: "A" },
+    { sequence: "A", shown: "B" },
+    { sequence: "B", shown: "A" },
+  ] as const)(
+    "runs a playhead over $sequence's picture while it plays and $shown is on screen",
+    ({ sequence, shown }) => {
+      show({ playing: { position: 0, sequence, step: 4 }, shown });
+      const playhead = screen.getByTestId("sequence-playhead");
+      expect(screen.getByTestId(`show-sequence-${sequence}`)).toContainElement(
+        playhead,
+      );
+      expect(playhead.style.left).toBe("25%");
+    },
+  );
+
+  it("has no playhead while stopped", () => {
+    show();
+    expect(screen.queryByTestId("sequence-playhead")).not.toBeInTheDocument();
   });
 
   it("changes the play order, but not to the one it has", () => {

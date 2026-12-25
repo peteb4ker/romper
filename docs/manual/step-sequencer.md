@@ -26,7 +26,7 @@ The sequencer is a **4-row, 16-step grid** representing one bar of 16th notes:
 - The pads grow with the window
 - Press `?`, or click the keyboard button above the grid, for every sequencer shortcut
 
-During playback the current step's whole column lights up, a light runs along the ruler, and each step flashes as it plays.
+During playback the current step's whole column lights up, a light runs along the ruler, and each step flashes as it plays. If the grid is showing the sequence that isn't playing, none of this shows; look at the [A and B buttons](#sequences-a-and-b) instead.
 
 ## Rows
 
@@ -62,7 +62,7 @@ Above the grid:
 
 A kit has two sequences, **A** and **B**, and an order to play them in. Use B for a variation or a fill.
 
-- **A** and **B** -- Choose the sequence you see and edit, or press `1` or `2` in the grid. The letter lights up while its sequence plays
+- **A** and **B** -- Choose the sequence you see and edit, or press `1` or `2` in the grid. While a sequence plays, its letter lights up and a small playhead runs across its picture, whichever one you're looking at
 - **Copy A to B** -- Replaces B with a copy of A. While you're looking at B, the button reads **Copy B to A**
 - **Order** -- Each letter is one bar, and the bar that's playing lights up. A new order starts at the next bar
 

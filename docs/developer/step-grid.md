@@ -40,8 +40,9 @@ with one click to make B a copy of A
 that's playing.
 
 - **A** and **B** buttons sit above the grid, each with a small picture of
-  its steps. The one you choose is the one you see and edit. The letter lights
-  up while its sequence plays.
+  its steps. The one you choose is the one you see and edit. While a
+  sequence plays, its letter lights up and a small playhead crosses its picture.
+  The grid has a playhead only when the sequence it shows is the one playing.
 - **Play order** is one of **A**, **B**, **ABAB**, **AABB** and **AAAB**. Each
   letter is one bar, and the bar that's playing lights up. A kit starts on
   **A**, which plays as the sequencer does today.

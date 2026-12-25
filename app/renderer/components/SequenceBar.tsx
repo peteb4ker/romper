@@ -7,6 +7,8 @@ import React from "react";
 
 import type { PlayingBar } from "./sequencerEngine";
 
+import { NUM_STEPS } from "./hooks/shared/stepPatternConstants";
+
 interface SequenceBarProps {
   /** Show the sequence that's playing */
   follow: boolean;
@@ -18,7 +20,7 @@ interface SequenceBarProps {
   /** Each sequence's steps, for its picture */
   patterns: Record<SequenceId, number[][]>;
   /** Unset while stopped */
-  playing?: Pick<PlayingBar, "position" | "sequence">;
+  playing?: { step: number } & Pick<PlayingBar, "position" | "sequence">;
   shown: SequenceId;
 }
 
@@ -66,6 +68,19 @@ const StepPicture = React.memo<{ pattern: number[][] }>(({ pattern }) => (
 ));
 StepPicture.displayName = "StepPicture";
 
+/** Where the beat is, over the picture of the sequence that's playing */
+const PicturePlayhead: React.FC<{ step: number }> = ({ step }) => (
+  <span
+    aria-hidden
+    className="absolute -inset-y-0.5 rounded-[1px] bg-transport-play/45 pointer-events-none"
+    data-testid="sequence-playhead"
+    style={{
+      left: `${(step / NUM_STEPS) * 100}%`,
+      width: `${100 / NUM_STEPS}%`,
+    }}
+  />
+);
+
 /** Which sequence shows, the order they play in, copying and Follow */
 const SequenceBar: React.FC<SequenceBarProps> = ({
   follow,
@@ -91,7 +106,7 @@ const SequenceBar: React.FC<SequenceBarProps> = ({
           <button
             aria-label={`Show sequence ${id}${isPlaying ? ", playing" : ""}`}
             aria-pressed={isShown}
-            className={`flex items-center gap-2 h-7 px-2.5 rounded-[5px] transition-colors ${FOCUS_CLASS} ${isShown ? SELECTED : "opacity-60 hover:opacity-100"}`}
+            className={`flex items-center gap-2 h-7 px-2.5 rounded-[5px] transition-colors ${FOCUS_CLASS} ${buttonTone(isShown, isPlaying)}`}
             data-playing={isPlaying || undefined}
             data-testid={`show-sequence-${id}`}
             key={id}
@@ -104,7 +119,10 @@ const SequenceBar: React.FC<SequenceBarProps> = ({
             >
               {id}
             </span>
-            <StepPicture pattern={patterns[id]} />
+            <span className="relative">
+              <StepPicture pattern={patterns[id]} />
+              {isPlaying && <PicturePlayhead step={playing.step} />}
+            </span>
           </button>
         );
       })}
@@ -177,6 +195,12 @@ const SequenceBar: React.FC<SequenceBarProps> = ({
     </label>
   </div>
 );
+
+/** Raised if it's on screen; dimmed if it's neither that nor playing */
+function buttonTone(isShown: boolean, isPlaying: boolean): string {
+  if (isShown) return SELECTED;
+  return isPlaying ? "" : "opacity-60 hover:opacity-100";
+}
 
 function other(id: SequenceId): SequenceId {
   return id === "A" ? "B" : "A";

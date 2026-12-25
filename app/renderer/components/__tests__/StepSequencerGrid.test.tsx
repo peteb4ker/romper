@@ -800,6 +800,23 @@ describe("StepSequencerGrid", () => {
       expect(screen.getByTestId("seq-voice-fire-0")).toBeInTheDocument();
     });
 
+    it("[UC-31] has no playhead while the other sequence plays", () => {
+      const { rerender } = render(<StepSequencerGrid {...playing()} />);
+      expect(screen.getByTestId("seq-playhead-column")).toBeInTheDocument();
+      rerender(<StepSequencerGrid {...playing()} isShownPlaying={false} />);
+      expect(
+        screen.queryByTestId("seq-playhead-column"),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.getByTestId("seq-step-ruler").querySelector("[data-lit]"),
+      ).toBeNull();
+      expect(
+        screen
+          .getByTestId("kit-step-sequencer-grid")
+          .querySelector("[data-playhead]"),
+      ).toBeNull();
+    });
+
     it("says which kit is still playing", () => {
       render(<StepSequencerGrid {...playing()} heldKit="A0" />);
       expect(screen.getByRole("status")).toHaveTextContent(

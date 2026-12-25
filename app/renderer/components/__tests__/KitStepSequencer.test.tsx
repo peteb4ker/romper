@@ -1363,6 +1363,32 @@ describe("KitStepSequencer", () => {
       expect(screen.getByTestId("follow-sequence")).not.toBeChecked();
     });
 
+    it("has a playhead in the grid only while the sequence on screen plays", async () => {
+      const playB = (heldKit?: string) =>
+        mockUseKitStepSequencerLogic.mockReturnValue(
+          createMockLogic({
+            heldKit,
+            isSeqPlaying: true,
+            playingBar: { position: 1, sequence: "B" },
+          }),
+        );
+      const column = () => screen.queryByTestId("seq-playhead-column");
+      playB();
+      const { update } = show({ stepPatternB: lit(4) });
+      expect(column()).not.toBeInTheDocument();
+      expect(screen.getByTestId("show-sequence-B")).toContainElement(
+        screen.getByTestId("sequence-playhead"),
+      );
+      await click("show-sequence-B");
+      expect(column()).toBeInTheDocument();
+
+      // The kit before this one is still playing its own B
+      playB("A1");
+      update({ stepPatternB: lit(4) });
+      expect(column()).not.toBeInTheDocument();
+      expect(screen.queryByTestId("sequence-playhead")).not.toBeInTheDocument();
+    });
+
     it("[UC-26] shows the sequence an undo changed", () => {
       show({ stepPatternB: lit(4) });
       const restored = (kitName: string) =>

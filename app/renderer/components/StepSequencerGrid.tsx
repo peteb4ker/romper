@@ -378,10 +378,7 @@ function cellsBetween(from: FocusedStep, to: FocusedStep): FocusedStep[] {
 }
 
 /** The step ruler: numbers, beat starts emphasised, and the running light. */
-const StepRuler: React.FC<{ isSeqPlaying: boolean; playheadStep: number }> = ({
-  isSeqPlaying,
-  playheadStep,
-}) => (
+const StepRuler: React.FC<{ playheadStep?: number }> = ({ playheadStep }) => (
   <div
     aria-hidden
     className="flex items-end"
@@ -389,7 +386,7 @@ const StepRuler: React.FC<{ isSeqPlaying: boolean; playheadStep: number }> = ({
     style={{ gap: PAD_GAP, marginLeft: PADS_LEFT }}
   >
     {Array.from({ length: 16 }, (_, step) => {
-      const lit = isSeqPlaying && step === playheadStep;
+      const lit = step === playheadStep;
       return (
         <span
           className="flex flex-col items-center gap-0.5 shrink-0"
@@ -424,7 +421,8 @@ interface StepSequencerGridProps {
   /** The kit still playing while the one on screen waits for the bar line */
   heldKit?: string;
   isSeqPlaying: boolean;
-  /** Whether the sequence on screen is the one playing; its pads flash */
+  /** Whether the sequence on screen is the one playing. If not, the grid has
+   * no playhead and its pads don't flash */
   isShownPlaying?: boolean;
   NUM_STEPS: number;
   NUM_VOICES: number;
@@ -554,6 +552,9 @@ const StepSequencerGrid: React.FC<StepSequencerGridProps> = ({
   voiceNames = {},
   voiceVolumes = {},
 }) => {
+  // Unset unless the steps on screen are the ones playing
+  const playheadStep =
+    isSeqPlaying && isShownPlaying ? currentSeqStep : undefined;
   const [popover, setPopover] = React.useState<{
     stepIdx: number;
     voiceIdx: number;
@@ -725,14 +726,14 @@ const StepSequencerGrid: React.FC<StepSequencerGridProps> = ({
       tabIndex={0}
     >
       {/* Playhead: a lit column across the ruler and all rows */}
-      {isSeqPlaying && (
+      {playheadStep !== undefined && (
         <div
           aria-hidden
           className="absolute -top-1 -bottom-1 rounded-md pointer-events-none"
           data-testid="seq-playhead-column"
           style={{
             background: "var(--seq-playhead-band)",
-            left: `calc(${PADS_LEFT - PAD_GAP / 2}px + ${stepOffset(currentSeqStep)})`,
+            left: `calc(${PADS_LEFT - PAD_GAP / 2}px + ${stepOffset(playheadStep)})`,
             width: "var(--seq-pitch)",
             zIndex: 3,
           }}
@@ -749,7 +750,7 @@ const StepSequencerGrid: React.FC<StepSequencerGridProps> = ({
         >
           {heldKit && `Playing ${heldKit} until the next bar`}
         </span>
-        <StepRuler isSeqPlaying={isSeqPlaying} playheadStep={currentSeqStep} />
+        <StepRuler playheadStep={playheadStep} />
         <div
           className="flex items-end gap-2.5 pb-1"
           style={{ marginLeft: SETTINGS_GAP }}
@@ -918,11 +919,11 @@ const StepSequencerGrid: React.FC<StepSequencerGridProps> = ({
                 {Array.from({ length: 16 }, (_, stepIdx) => {
                   const velocity = safeStepPattern[voiceIdx][stepIdx];
                   const isOn = velocity > 0;
-                  const isPlayhead = isSeqPlaying && currentSeqStep === stepIdx;
+                  const isPlayhead = stepIdx === playheadStep;
 
                   return (
                     <StepButton
-                      isFiring={isPlayhead && isFiring && isShownPlaying}
+                      isFiring={isPlayhead && isFiring}
                       isFocused={
                         hasFocus &&
                         focusedStep.voice === voiceIdx &&

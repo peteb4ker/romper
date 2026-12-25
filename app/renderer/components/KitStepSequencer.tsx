@@ -996,7 +996,9 @@ const KitStepSequencer: React.FC<KitStepSequencerProps> = (props) => {
                 A: sequences.A.stepPattern,
                 B: sequences.B.stepPattern,
               }}
-              playing={shownKitsBar}
+              playing={
+                shownKitsBar && { ...shownKitsBar, step: logic.currentSeqStep }
+              }
               shown={shown}
             />
           </div>
@@ -1010,7 +1012,7 @@ const KitStepSequencer: React.FC<KitStepSequencerProps> = (props) => {
             handleStepGridKeyDown={logic.handleStepGridKeyDown}
             heldKit={logic.heldKit}
             isSeqPlaying={logic.isSeqPlaying}
-            isShownPlaying={playingBar.sequence === shown}
+            isShownPlaying={shownKitsBar?.sequence === shown}
             NUM_STEPS={logic.NUM_STEPS}
             NUM_VOICES={logic.NUM_VOICES}
             onClearRow={handleClearRow}

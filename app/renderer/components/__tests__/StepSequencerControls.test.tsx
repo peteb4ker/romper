@@ -240,4 +240,74 @@ describe("StepSequencerControls", () => {
       expect(mockBpmLogic.setBpm).not.toHaveBeenCalled();
     });
   });
+
+  describe("[UC-30] Dragging the BPM", () => {
+    const Dial = ({ start }: { start: number }) => {
+      const [bpm, setBpm] = React.useState(start);
+      mockBpmLogic.setBpm.mockImplementation(setBpm);
+      return (
+        <StepSequencerControls
+          bpmLogic={{ ...mockBpmLogic, bpm }}
+          isSeqPlaying={false}
+          kitName="TestKit"
+          setIsSeqPlaying={setIsSeqPlaying}
+        />
+      );
+    };
+    const press = (start: number) => {
+      render(<Dial start={start} />);
+      const field = screen.getByTestId("bpm-input");
+      fireEvent.pointerDown(field, { button: 0, clientY: 100 });
+      return field;
+    };
+
+    it("goes up as you drag up and down as you drag down", () => {
+      const field = press(120);
+      fireEvent.pointerMove(field, { clientY: 80 });
+      expect(field).toHaveValue(130);
+      fireEvent.pointerMove(field, { clientY: 110 });
+      expect(field).toHaveValue(115);
+      fireEvent.pointerUp(field, { clientY: 110 });
+      fireEvent.pointerMove(field, { clientY: 50 });
+      expect(field).toHaveValue(115);
+      expect(field).not.toHaveFocus();
+    });
+
+    it("stops at the ends, and comes back at once", () => {
+      const field = press(175);
+      fireEvent.pointerMove(field, { clientY: 0 });
+      expect(field).toHaveValue(180);
+      fireEvent.pointerMove(field, { clientY: 4 });
+      expect(field).toHaveValue(178);
+    });
+
+    it("lets go of a field you were typing in", () => {
+      render(<Dial start={120} />);
+      const field = screen.getByTestId("bpm-input");
+      field.focus();
+      fireEvent.pointerDown(field, { button: 0, clientY: 100 });
+      fireEvent.pointerMove(field, { clientY: 90 });
+      expect(field).not.toHaveFocus();
+    });
+
+    it("takes a press that hardly moves as a click, to type", () => {
+      const field = press(120);
+      const select = vi.spyOn(field as HTMLInputElement, "select");
+      fireEvent.pointerMove(field, { clientY: 98 });
+      fireEvent.pointerUp(field, { clientY: 98 });
+      expect(select).toHaveBeenCalled();
+      expect(mockBpmLogic.setBpm).not.toHaveBeenCalled();
+    });
+
+    it("ignores other buttons and a cancelled drag", () => {
+      render(<Dial start={120} />);
+      const field = screen.getByTestId("bpm-input");
+      fireEvent.pointerDown(field, { button: 2, clientY: 100 });
+      fireEvent.pointerMove(field, { clientY: 50 });
+      fireEvent.pointerDown(field, { button: 0, clientY: 100 });
+      fireEvent.pointerCancel(field);
+      fireEvent.pointerMove(field, { clientY: 50 });
+      expect(mockBpmLogic.setBpm).not.toHaveBeenCalled();
+    });
+  });
 });

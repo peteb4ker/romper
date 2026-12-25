@@ -8,6 +8,7 @@ import {
 import React from "react";
 
 import BeatMenu, { type BeatMenuProps } from "./BeatMenu";
+import { useDragNumber } from "./hooks/shared/useDragNumber";
 import { SequencerKeysButton } from "./SequencerHelp";
 
 interface BpmLogic {
@@ -54,8 +55,8 @@ interface NumberDialProps {
 }
 
 /**
- * A number you type, scroll or nudge with the arrow keys (Shift: by 10),
- * like a hardware encoder.
+ * A number you drag up and down, scroll, nudge with the arrow keys (Shift:
+ * by 10), or click and type, like a hardware encoder.
  */
 const NumberDial: React.FC<NumberDialProps> = ({
   label,
@@ -70,6 +71,8 @@ const NumberDial: React.FC<NumberDialProps> = ({
 }) => {
   const [text, setText] = React.useState(value.toString());
   const inputRef = React.useRef<HTMLInputElement>(null);
+
+  const drag = useDragNumber({ max, min, onChange, value });
 
   // Show the value whenever it changes
   const [shown, setShown] = React.useState(value);
@@ -105,6 +108,7 @@ const NumberDial: React.FC<NumberDialProps> = ({
         {name}
       </span>
       <input
+        {...drag}
         aria-label={label}
         className="w-14 h-8 rounded-md text-sm font-semibold text-center border border-border-strong bg-surface-2 tabular-nums cursor-ns-resize focus:cursor-text focus:outline-none focus:ring-2 focus:ring-accent-primary [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
         data-testid={testId}
@@ -168,7 +172,7 @@ const StepSequencerControls: React.FC<StepSequencerControlsProps> = ({
       name="BPM"
       onChange={bpmLogic.setBpm}
       testId="bpm-input"
-      title="Tempo, 30–180 BPM. Scroll or use the arrow keys to change it (Shift: by 10)."
+      title="Tempo, 30–180 BPM. Drag up or down, scroll, or use the arrow keys to change it (Shift with scroll or arrows: by 10)."
       validate={bpmLogic.validateBpm}
       value={bpmLogic.bpm}
     />
@@ -180,7 +184,7 @@ const StepSequencerControls: React.FC<StepSequencerControlsProps> = ({
         name="Swing"
         onChange={swingLogic.setSwing}
         testId="swing-input"
-        title="Swing: how late every second step plays, from 50 (straight) to 75. Scroll or use the arrow keys to change it (Shift: by 10)."
+        title="Swing: how late every second step plays, from 50 (straight) to 75. Drag up or down, scroll, or use the arrow keys to change it (Shift with scroll or arrows: by 10)."
         validate={swingLogic.validateSwing}
         value={swingLogic.swing}
       />

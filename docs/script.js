@@ -1,125 +1,121 @@
-document.addEventListener("DOMContentLoaded", function () {
-  // --- Theme Toggle ---
-  initTheme();
+// Theme button, download button and the manual's "On this page" list. The
+// theme itself is set in _layouts/default.html, before the page draws.
+(function () {
+  const root = document.documentElement;
+  const darkSystem = matchMedia("(prefers-color-scheme: dark)");
 
-  // --- Platform detection ---
-  var platformSpan = document.getElementById("platform");
-  if (platformSpan) {
-    platformSpan.textContent = detectPlatform();
+  function savedTheme() {
+    try {
+      return localStorage.getItem("romper-theme");
+    } catch {
+      return null; // storage is blocked
+    }
   }
 
-  // --- Smooth scrolling for anchor links ---
-  document.querySelectorAll('a[href^="#"]').forEach(function (anchor) {
-    anchor.addEventListener("click", function (e) {
-      e.preventDefault();
-      var target = document.querySelector(this.getAttribute("href"));
-      if (target) {
-        target.scrollIntoView({ behavior: "smooth", block: "start" });
+  function showTheme(dark) {
+    root.classList.toggle("dark", dark);
+    document
+      .getElementById("theme-toggle")
+      .setAttribute("aria-pressed", String(dark));
+    // Screenshots follow the page's theme, not only the system's
+    for (const source of document.querySelectorAll(".shot-dark")) {
+      source.media = dark ? "all" : "not all";
+    }
+  }
+
+  showTheme(root.classList.contains("dark"));
+  darkSystem.addEventListener("change", () => {
+    if (!savedTheme()) showTheme(darkSystem.matches);
+  });
+  document.getElementById("theme-toggle").addEventListener("click", () => {
+    const dark = !root.classList.contains("dark");
+    showTheme(dark);
+    try {
+      localStorage.setItem("romper-theme", dark ? "dark" : "light");
+    } catch {
+      // The choice lasts until the page closes
+    }
+  });
+
+  // Offer the visitor's own system; phones and others go to the list
+  function visitorOs() {
+    const agent = navigator.userAgent;
+    if (/Android|iPhone|iPad|Mobile/.test(agent)) return null;
+    // An iPad says it's a Mac, but a Mac has no touch screen
+    if (/Mac/.test(agent)) return navigator.maxTouchPoints > 1 ? null : "macOS";
+    if (/Windows/.test(agent)) return "Windows";
+    return /Linux/.test(agent) ? "Linux" : null;
+  }
+
+  const button = document.getElementById("hero-download");
+  const os = button && visitorOs();
+  if (os) {
+    // Linux comes in several packages, so it goes to the list
+    if (os !== "Linux") {
+      button.href = document.querySelector(`[data-os="${os}"]`).href;
+    }
+    button.textContent = `Download for ${os}`;
+  }
+
+  const nav = document.getElementById("manual-nav");
+  if (nav) {
+    const wide = matchMedia("(min-width: 900px)");
+    const fold = () => {
+      nav.open = wide.matches;
+    };
+    fold();
+    wide.addEventListener("change", fold);
+    listHeadings();
+    for (const image of document.querySelectorAll("#prose p > img")) {
+      if (image.complete) widenShot(image);
+      else image.addEventListener("load", () => widenShot(image));
+    }
+  }
+
+  // A screenshot shrunk to under half its size scrolls sideways instead
+  function widenShot(image) {
+    if (image.clientWidth * 2 >= image.naturalWidth) return;
+    image.width = Math.round(image.naturalWidth * 0.75);
+    image.parentElement.classList.add("wide-shot");
+    image.parentElement.tabIndex = 0;
+  }
+
+  function listHeadings() {
+    const toc = document.getElementById("toc");
+    const headings = [...document.querySelectorAll("#prose h2, #prose h3")];
+    if (headings.length < 3) return;
+    const links = headings.map((heading) => {
+      const link = document.createElement("a");
+      link.href = `#${heading.id}`;
+      link.textContent = heading.textContent;
+      if (heading.tagName === "H3") link.className = "toc-sub";
+      return link;
+    });
+    toc.querySelector("nav").append(...links);
+    toc.hidden = false;
+    const beside = matchMedia("(min-width: 1200px)");
+    const fold = () => {
+      toc.open = beside.matches;
+    };
+    fold();
+    beside.addEventListener("change", fold);
+
+    // Mark the section being read
+    let marked = null;
+    const mark = () => {
+      const passed = headings.filter(
+        (heading) => heading.getBoundingClientRect().top < 120,
+      );
+      const link = links[Math.max(0, passed.length - 1)];
+      if (link === marked) return;
+      marked?.removeAttribute("aria-current");
+      link.setAttribute("aria-current", "true");
+      marked = link;
+      if (beside.matches) {
+        toc.scrollTop = link.offsetTop - toc.clientHeight / 2;
       }
-    });
-  });
-
-  // --- Progressive enhancement fade-in ---
-  var observer = new IntersectionObserver(
-    function (entries) {
-      entries.forEach(function (entry) {
-        if (entry.isIntersecting) {
-          entry.target.classList.add("visible");
-          observer.unobserve(entry.target);
-        }
-      });
-    },
-    { threshold: 0.1, rootMargin: "0px 0px -40px 0px" }
-  );
-
-  document.querySelectorAll(".fade-in").forEach(function (el) {
-    observer.observe(el);
-  });
-
-  document.documentElement.classList.add("js-ready");
-
-  // --- Manual sidebar toggle (mobile) ---
-  var sidebarToggle = document.getElementById("sidebar-toggle");
-  var manualNav = document.getElementById("manual-nav");
-  if (sidebarToggle && manualNav) {
-    sidebarToggle.addEventListener("click", function () {
-      var isOpen = manualNav.classList.toggle("is-open");
-      sidebarToggle.setAttribute("aria-expanded", isOpen ? "true" : "false");
-    });
+    };
+    mark();
+    addEventListener("scroll", mark, { passive: true });
   }
-
-  // --- Manual TOC generation ---
-  buildTableOfContents();
-});
-
-// --- Theme ---
-
-function initTheme() {
-  var saved = localStorage.getItem("romper-theme");
-  var prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-
-  if (saved === "dark" || (!saved && prefersDark)) {
-    document.documentElement.classList.add("dark");
-  } else {
-    document.documentElement.classList.remove("dark");
-  }
-
-  var toggle = document.getElementById("theme-toggle");
-  if (toggle) {
-    toggle.addEventListener("click", function () {
-      var isDark = document.documentElement.classList.toggle("dark");
-      localStorage.setItem("romper-theme", isDark ? "dark" : "light");
-    });
-  }
-}
-
-// --- Platform detection ---
-
-function detectPlatform() {
-  var ua = navigator.userAgent.toLowerCase();
-  var p = (navigator.platform || "").toLowerCase();
-  if (ua.includes("mac") || p.includes("mac")) return "macOS";
-  if (ua.includes("win") || p.includes("win")) return "Windows";
-  if (ua.includes("linux") || p.includes("linux")) return "Linux";
-  return "Your Platform";
-}
-
-// --- Manual TOC ---
-
-function buildTableOfContents() {
-  var tocContainer = document.getElementById("manual-toc");
-  if (!tocContainer) return;
-
-  var manualBody = document.querySelector(".manual-body");
-  if (!manualBody) return;
-
-  var headings = manualBody.querySelectorAll("h2, h3");
-  if (headings.length === 0) {
-    tocContainer.style.display = "none";
-    return;
-  }
-
-  var nav = tocContainer.querySelector("nav");
-  if (!nav) return;
-
-  headings.forEach(function (heading, index) {
-    if (!heading.id) {
-      heading.id = "section-" + index;
-    }
-
-    var link = document.createElement("a");
-    link.href = "#" + heading.id;
-    link.textContent = heading.textContent;
-
-    if (heading.tagName === "H3") {
-      link.classList.add("toc-h3");
-    }
-
-    link.addEventListener("click", function (e) {
-      e.preventDefault();
-      heading.scrollIntoView({ behavior: "smooth", block: "start" });
-    });
-
-    nav.appendChild(link);
-  });
-}
+})();

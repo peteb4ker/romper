@@ -5,6 +5,15 @@ on:
     branches: [main]
     paths:
       - 'docs/**'
+      - '.github/workflows/pages.yml'
+      - 'scripts/check-site.mjs'
+
+  # A pull request builds and checks the site, but doesn't publish it
+  pull_request:
+    paths:
+      - 'docs/**'
+      - '.github/workflows/pages.yml'
+      - 'scripts/check-site.mjs'
 
   # The release job starts this after publishing, so the testing page shows
   # the new release's results; run it by hand to republish them. (A
@@ -14,26 +23,18 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages
+  group: pages-${{ github.event.pull_request.number || 'live' }}
   cancel-in-progress: false
 
 jobs:
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
 
-      - name: Setup Pages
-        uses: actions/configure-pages@v6
-
-      - name: Get the latest release's testing summary
+      - name: Get the latest release's downloads and testing summary
         # Published by the release workflow (scripts/testing-summary.mjs).
         # Fail rather than deploy a testing page with no results.
         run: |
@@ -47,6 +48,9 @@ jobs:
             exit 1
           fi
           echo "Testing summary: $(jq -r .version docs/_data/testing.json)"
+          # The home page's download list
+          gh api "repos/$GITHUB_REPOSITORY/releases/latest" > docs/_data/release.json
+          jq -e '.assets | length > 0' docs/_data/release.json > /dev/null
         env:
           GH_TOKEN: ${{ github.token }}
 
@@ -56,11 +60,26 @@ jobs:
           source: ./docs
           destination: ./_site
 
+      - name: Check links and rendering
+        run: node scripts/check-site.mjs _site
+
       - name: Upload artifact
+        if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v5
         with:
           path: ./_site
 
+  deploy:
+    needs: build
+    if: github.event_name != 'pull_request'
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5

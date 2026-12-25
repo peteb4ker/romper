@@ -1,11 +1,12 @@
 ---
 layout: manual
 title: Getting Started
+description: "Install Romper, set up your library from an SD card, Squarp's factory samples or nothing at all, and find your way around."
 prev_page:
   url: /manual/
   title: User Manual
 next_page:
-  url: /manual/kit-browser
+  url: /manual/kit-browser/
   title: Kit Browser
 ---
 
@@ -42,7 +43,7 @@ If you already have a Rample SD card with kits on it:
 1. Insert your SD card and mount it on your computer
 2. Click **Rample SD Card** in the wizard and choose the mounted SD card volume
 3. Choose a target folder and click **Initialize Local Store**
-4. Romper copies the kit folders at the root of the card (`A0` to `Z99`; a lowercase folder such as `a5` is kit A5) into your local store and imports them, naming each voice from its sample filenames. A voice whose samples are all stereo is linked with the next voice automatically when that voice is empty, so they're written back in stereo (see [Stereo and Mono Handling]({{ site.baseurl }}/manual/kit-editor#stereo-and-mono-handling)). The card's bank names (its `A - Name.rtf` files) become your banks' names, so writing back to the card keeps them. Romper also keeps a copy of the Rample's `_save` folder (see [Backing Up]({{ site.baseurl }}/manual/syncing#backing-up)). Other folders on the card are ignored.
+4. Romper copies the kit folders at the root of the card (`A0` to `Z99`; a lowercase folder such as `a5` is kit A5) into your local store and imports them, naming each voice from its sample filenames. A voice whose samples are all stereo is linked with the next voice automatically when that voice is empty, so they're written back in stereo (see [Stereo and Mono Handling]({{ site.baseurl }}/manual/kit-editor/#stereo-and-mono-handling)). The card's bank names (its `A - Name.rtf` files) become your banks' names, so writing back to the card keeps them. Romper also keeps a copy of the Rample's `_save` folder (see [Backing Up]({{ site.baseurl }}/manual/syncing/#backing-up)). Other folders on the card are ignored.
 
 Your kits then appear in the Kit Browser.
 
@@ -64,7 +65,7 @@ If you want to build everything from scratch:
 
 1. Click **Blank Folder** in the wizard
 2. Choose a target folder and click **Initialize Local Store**
-3. When setup completes, click **Open Kit Browser**. The browser shows bank A with an **Add Kit** card, which creates your first kit (see [Creating Kits](kit-browser#creating-kits))
+3. When setup completes, click **Open Kit Browser**. The browser shows bank A with an **Add Kit** card, which creates your first kit (see [Creating Kits]({{ site.baseurl }}/manual/kit-browser/#creating-kits))
 
 ### Cancelling Setup
 
@@ -88,7 +89,7 @@ The interface has three main areas:
 
 **Kit Grid** -- The central area showing all your kits as cards, organized by bank. Each card shows the kit ID, alias, voice sample counts, and status indicators.
 
-**Status Bar** -- Fixed at the bottom, showing your local store path, links to the Romper and Rample manuals, and a theme toggle. When Romper's check of your library finds sample files missing or out of step with their kit folders, an item such as "3 kits need attention" also appears; see [Validating Your Store]({{ site.baseurl }}/manual/kit-browser#validating-your-store).
+**Status Bar** -- Fixed at the bottom, showing your local store path, links to the Romper and Rample manuals, and a theme toggle. When Romper's check of your library finds sample files missing or out of step with their kit folders, an item such as "3 kits need attention" also appears; see [Validating Your Store]({{ site.baseurl }}/manual/kit-browser/#validating-your-store).
 
 ![Status bar]({{ site.baseurl }}/images/manual/status-bar.png)
 
@@ -102,7 +103,7 @@ You can connect an SD card at any time, not just during initial setup:
 2. Click **Write** in the header
 3. Romper checks your kits and writes them to the card
 
-For full details on the sync process, see [Syncing](syncing).
+For full details on the sync process, see [Syncing]({{ site.baseurl }}/manual/syncing/).
 
 ## Troubleshooting Setup
 
@@ -114,7 +115,7 @@ For full details on the sync process, see [Syncing](syncing).
 
 **"The SD card stopped responding, so setup stopped"** -- The card didn't answer for a minute while Romper was reading it. Setup removes the kits it had copied so far. Eject and reinsert the card, then click **Initialize Local Store** to try again.
 
-**"Romper couldn't keep a copy of the Rample's saved settings"** -- Setup couldn't copy the card's `_save` folder into your local store (see [Backing Up]({{ site.baseurl }}/manual/syncing#backing-up)). Your kits were still set up, and the card wasn't changed. To keep a copy, copy that folder from the card yourself.
+**"Romper couldn't keep a copy of the Rample's saved settings"** -- Setup couldn't copy the card's `_save` folder into your local store (see [Backing Up]({{ site.baseurl }}/manual/syncing/#backing-up)). Your kits were still set up, and the card wasn't changed. To keep a copy, copy that folder from the card yourself.
 
 **"This folder already contains a Romper local store"** -- Choose another folder, or click **Choose Existing Store** to use the store that's there.
 
@@ -126,8 +127,8 @@ For full details on the sync process, see [Syncing](syncing).
 
 **Stereo voices** -- After setup, Romper also lists each stereo pair it linked automatically, for example "Kit A0: voices 1 and 2 linked automatically as a stereo pair." Any other voice holding stereo samples stays a mono voice, and its stereo samples are mixed down to mono when you write to the card; the kit editor notes it on the voice. What the Rample does with stereo samples on a voice it can't pair is unverified on hardware.
 
-**Local store becomes invalid** -- If you move or delete your local store folder, or it's on a drive that isn't connected when Romper starts, Romper shows the **Invalid Local Store** dialog and keeps the store's location. Connect the drive (or put the folder back) and click **Try Again**, choose another store, or set up a new one. See [Troubleshooting]({{ site.baseurl }}/troubleshooting#local-store-became-invalid).
+**Local store becomes invalid** -- If you move or delete your local store folder, or it's on a drive that isn't connected when Romper starts, Romper shows the **Invalid Local Store** dialog and keeps the store's location. Connect the drive (or put the folder back) and click **Try Again**, choose another store, or set up a new one. See [Troubleshooting]({{ site.baseurl }}/troubleshooting/#local-store-became-invalid).
 
 ## What's Next
 
-Now that Romper is set up, explore the [Kit Browser](kit-browser) to see how to navigate your library, or jump to [Kit Editor](kit-editor) to learn about editing kits and assigning samples.
+Now that Romper is set up, explore the [Kit Browser]({{ site.baseurl }}/manual/kit-browser/) to see how to navigate your library, or jump to [Kit Editor]({{ site.baseurl }}/manual/kit-editor/) to learn about editing kits and assigning samples.

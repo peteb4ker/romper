@@ -1,11 +1,12 @@
 ---
 layout: manual
 title: Syncing
+description: "What Romper checks, writes and removes when it writes your library to a Rample SD card."
 prev_page:
-  url: /manual/step-sequencer
+  url: /manual/step-sequencer/
   title: Step Sequencer
 next_page:
-  url: /manual/keyboard-shortcuts
+  url: /manual/keyboard-shortcuts/
   title: Keyboard Shortcuts
 ---
 
@@ -29,7 +30,7 @@ A sample that fails is listed in the write summary under "can't be written", wit
 
 A sample you added from the SD card itself is listed there too. Kits point at your files where they are, so writing could delete or replace the only copy. Romper leaves that file, and the folder it's in, as they are. Copy the file to your computer, then add that copy to the kit.
 
-You can catch most of these before you write. Romper checks your library in the background and badges kits with missing files (see [Validating Your Store]({{ site.baseurl }}/manual/kit-browser#validating-your-store)). A quarantined kit shows a red warning octagon on its card in the [Kit Browser]({{ site.baseurl }}/manual/kit-browser#kit-status-indicators) and **Quarantined** in the Kit Editor header, and the Kit Editor labels a sample whose file is missing (**File not found**) or can't be read (**Can't be read**), with how to fix it. A missing file is skipped at write; a file that can't be read quarantines its kit. See [Missing and Unreadable Files]({{ site.baseurl }}/manual/kit-editor#missing-and-unreadable-files).
+You can catch most of these before you write. Romper checks your library in the background and badges kits with missing files (see [Validating Your Store]({{ site.baseurl }}/manual/kit-browser/#validating-your-store)). A quarantined kit shows a red warning octagon on its card in the [Kit Browser]({{ site.baseurl }}/manual/kit-browser/#kit-status-indicators) and **Quarantined** in the Kit Editor header, and the Kit Editor labels a sample whose file is missing (**File not found**) or can't be read (**Can't be read**), with how to fix it. A missing file is skipped at write; a file that can't be read quarantines its kit. See [Missing and Unreadable Files]({{ site.baseurl }}/manual/kit-editor/#missing-and-unreadable-files).
 
 ## The Sync Process
 
@@ -51,13 +52,13 @@ Each write covers your whole library, not just the kits you changed.
 
 During sync, Romper writes:
 
-- **Sample files** -- each kit is a folder at the root of the card (`A0` to `Z99`), with its WAV files directly inside, the same layout as the Rample factory kits. Each file is named `<voice>-<slot> <name>.wav`, for example `1-01 KICK LOW.wav`: the first character tells the Rample which voice plays it, and the slot number keeps your layers in the order you set in Romper. If a sample has a [gain adjustment]({{ site.baseurl }}/manual/kit-editor#gain-control), the gain is applied directly to the WAV data as it's written, so the Rample plays it at the correct level
+- **Sample files** -- each kit is a folder at the root of the card (`A0` to `Z99`), with its WAV files directly inside, the same layout as the Rample factory kits. Each file is named `<voice>-<slot> <name>.wav`, for example `1-01 KICK LOW.wav`: the first character tells the Rample which voice plays it, and the slot number keeps your layers in the order you set in Romper. If a sample has a [gain adjustment]({{ site.baseurl }}/manual/kit-editor/#gain-control), the gain is applied directly to the WAV data as it's written, so the Rample plays it at the correct level
 - **Bank names** -- each named bank gets a `<letter> - <name>.rtf` file at the root of the card, as on the factory card
 - **Folder structure** -- kit folders are created as needed
 
-Files the Rample can't play as they are, or that have a gain adjustment, are converted as they're written: other sample rates become 44.1 kHz, other bit depths and float WAVs become 16-bit, and a stereo file on a voice that isn't [linked as stereo]({{ site.baseurl }}/manual/kit-editor#stereo-and-mono-handling) is mixed down to mono. Your original files aren't changed.
+Files the Rample can't play as they are, or that have a gain adjustment, are converted as they're written: other sample rates become 44.1 kHz, other bit depths and float WAVs become 16-bit, and a stereo file on a voice that isn't [linked as stereo]({{ site.baseurl }}/manual/kit-editor/#stereo-and-mono-handling) is mixed down to mono. Your original files aren't changed.
 
-The card ends up matching your library: after everything is written, sync removes kit folders, files inside kit folders, and bank name files that your library no longer has. A [quarantined]({{ site.baseurl }}/manual/kit-editor#stereo-and-mono-handling) kit is the exception: it isn't written, and its folder on the card is left exactly as it is until you fix the kit. Sync only removes what the write summary listed. If you cancel while files are being written, nothing is removed. Romper doesn't write or remove anything else. The Rample keeps its own saved kit settings (from **STORE**) in a `_save` folder on the card, which sync never changes; it only reads it to keep a copy (see [Backing Up](#backing-up)).
+The card ends up matching your library: after everything is written, sync removes kit folders, files inside kit folders, and bank name files that your library no longer has. A [quarantined]({{ site.baseurl }}/manual/kit-editor/#stereo-and-mono-handling) kit is the exception: it isn't written, and its folder on the card is left exactly as it is until you fix the kit. Sync only removes what the write summary listed. If you cancel while files are being written, nothing is removed. Romper doesn't write or remove anything else. The Rample keeps its own saved kit settings (from **STORE**) in a `_save` folder on the card, which sync never changes; it only reads it to keep a copy (see [Backing Up](#backing-up)).
 
 ### Backing Up
 

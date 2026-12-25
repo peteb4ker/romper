@@ -1,0 +1,13 @@
+# The manual's sidebar (_layouts/manual.html)
+- pages:
+    - { title: Overview, url: /manual/ }
+    - { title: Getting Started, url: /manual/getting-started/ }
+    - { title: Kit Browser, url: /manual/kit-browser/ }
+    - { title: Kit Editor, url: /manual/kit-editor/ }
+    - { title: Step Sequencer, url: /manual/step-sequencer/ }
+    - { title: Syncing, url: /manual/syncing/ }
+    - { title: Keyboard Shortcuts, url: /manual/keyboard-shortcuts/ }
+- title: Help
+  pages:
+    - { title: FAQ, url: /faq/ }
+    - { title: Troubleshooting, url: /troubleshooting/ }

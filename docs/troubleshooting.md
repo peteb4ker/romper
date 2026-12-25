@@ -1,17 +1,7 @@
 ---
-layout: default
+layout: manual
 title: Troubleshooting
 description: Solutions for common issues with Romper, the sample kit manager for Squarp Rample
----
-
-<section class="page-content">
-<div class="container">
-<div class="prose">
-
-# Troubleshooting
-
-Solutions for common issues you may encounter when using Romper.
-
 ---
 
 ## SD card not detected
@@ -38,8 +28,6 @@ If Romper cannot see your SD card when syncing:
 - Try ejecting and reinserting the card.
 - Test with a different SD card to rule out hardware issues.
 
----
-
 ## No kit folders found
 
 When Romper imports from an SD card but finds no kits, the folder structure may not match what the Rample expects.
@@ -52,8 +40,6 @@ Romper imports only folders named like this and ignores everything else on the c
 
 **Quick fix**: Start fresh by choosing **Squarp.net Factory Samples** or **Blank Folder** in the Romper setup wizard, then rebuild your kits from within Romper.
 
----
-
 ## Factory download fails
 
 Downloading the Rample factory samples requires an internet connection. If the download fails:
@@ -63,8 +49,6 @@ Downloading the Rample factory samples requires an internet connection. If the d
 - **Retry** -- When the connection drops or stalls, Romper makes up to 3 attempts, each downloading the whole archive again. If all of them fail, click **Initialize Local Store** to try again. Other failures, such as a full disk or a damaged archive, aren't retried: Romper shows the reason straight away.
 - **"Didn't match the expected checksum"** -- Romper checks that the download is the exact archive it expects. A mismatch means the download was damaged on the way, or Squarp changed the file on its server. Try again once; if it fails the same way, update Romper, or set up from an SD card instead.
 - **Use another source** -- You can set up from an SD card or a blank folder instead. Romper can only download the factory samples during first-time setup, so you can't add them to a library later.
-
----
 
 ## Not enough disk space
 
@@ -76,8 +60,6 @@ Romper needs space for its local store and for syncing to the SD card.
 
 **To free up space on the SD card**: Delete kits you don't use in Romper's kit browser (a kit must be editable to delete it). The next write removes them from the card.
 
----
-
 ## Audio not playing
 
 If samples do not produce sound when you click play or use the step sequencer:
@@ -87,8 +69,6 @@ If samples do not produce sound when you click play or use the step sequencer:
 - **Try a different sample** -- The file may be corrupted or in an unsupported format. Romper supports WAV files.
 - **Restart Romper** -- If audio worked previously but stopped, restarting the application can resolve transient audio system issues.
 - **Check file paths** -- If you moved or deleted the original sample file after assigning it to a kit, Romper cannot play it. Reassign the sample from its new location.
-
----
 
 ## Local store became invalid
 
@@ -101,16 +81,12 @@ If Romper can't open your local store (for example, you moved or deleted the fol
 - **Check disk health** -- Corrupted stores can indicate disk issues. Run your operating system's disk checking utility.
 - **Backup consideration** -- The local store is the master copy of your library; the SD card is a copy Romper writes from it. Include the local store folder in your own backups. Without it, importing your SD card brings the kits and audio back, but not Romper's own data: kit and voice names, sequencer patterns, and where each sample came from.
 
----
-
 ## "Something Romper was doing in the background didn't finish"
 
 This message means something Romper started without waiting for it failed, for example a save or a file check. Romper shows the message once for a burst of these failures, not once for each.
 
 - **Check your last change** -- Look at what you just did, such as a sample, a setting or a name. If it didn't take effect, do it again.
 - **If it keeps happening** -- Restart Romper. If the message still comes back, open the Developer Tools (below) and look in the **Console** tab for `A background task failed`. Include that line in a bug report.
-
----
 
 ## Inspecting Romper with Developer Tools
 
@@ -138,6 +114,3 @@ $env:ROMPER_ENABLE_DEVTOOLS = "1"; & "$env:LOCALAPPDATA\Romper\romper.exe"
 
 Once the app is running with the variable set, the View menu gains a separator followed by the standard DevTools entries. The default shortcut is `Cmd+Option+I` on macOS and `Ctrl+Shift+I` on Windows / Linux. Use the **Console** tab for renderer errors and the **Network** tab to see whether assets failed to load.
 
-</div>
-</div>
-</section>

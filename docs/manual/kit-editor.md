@@ -1,11 +1,12 @@
 ---
 layout: manual
 title: Kit Editor
+description: "Add, move and preview samples, set gain, link stereo voices and fix missing files in Romper's Kit Editor."
 prev_page:
-  url: /manual/kit-browser
+  url: /manual/kit-browser/
   title: Kit Browser
 next_page:
-  url: /manual/step-sequencer
+  url: /manual/step-sequencer/
   title: Step Sequencer
 ---
 
@@ -88,7 +89,7 @@ The primary way to add samples is drag and drop, in an editable kit:
 
 In an editable kit, drag a sample onto another slot, in the same voice or another one, to move it there. The samples from that slot on shift down to make room, and the gap it leaves closes up.
 
-You can also move the selected sample with the keyboard: `Option` (macOS) or `Alt` (Windows/Linux) with `Up` or `Down` moves it a slot within its voice, and with `Left` or `Right` moves it to the previous or next voice. See [Keyboard Shortcuts](keyboard-shortcuts#moving-samples).
+You can also move the selected sample with the keyboard: `Option` (macOS) or `Alt` (Windows/Linux) with `Up` or `Down` moves it a slot within its voice, and with `Left` or `Right` moves it to the previous or next voice. See [Keyboard Shortcuts]({{ site.baseurl }}/manual/keyboard-shortcuts/#moving-samples).
 
 ### Stereo and Mono Handling
 
@@ -119,7 +120,7 @@ When you write to the card:
 
 Romper checks a kit's sample files when you open it, so problems show before you write to the card. It reads the files it hasn't read yet, and the ones it last found missing or unreadable, so a file you've put back or replaced is seen too.
 
-- **File not found** -- The sample's file has been moved or deleted. The slot is labelled **File not found**, and a notice above the voices says which file and how to fix it, for example "kick.wav on voice 1 wasn't found: it was moved or deleted. Put it back, or replace or remove the sample. Until then it's skipped when you write to the card." A missing file doesn't quarantine the kit: the rest of the kit is written, and the write summary lists the skipped sample. The notice has a **Scan kit** button: after you put a file back, it checks the kit again, so the label and the notice go, and so does the kit's yellow icon in the Kit Browser. In an editable kit it only checks the files and names voices; it never adds the files in the kit's folder. Beside it, **Remove missing samples** removes the kit's samples whose files are gone, after asking, in a read-only kit too; samples on a drive that isn't connected stay. Your next write also removes them from the card. **Edit > Undo** puts them back. **Find missing files…** searches a folder you choose, and the kit folders in your library, for the missing files, and lists what it found in the notice: **Copy back** puts a copy where a file from your library was, and **Use this file** points a sample you added from elsewhere at the file found. See [Validating Your Store](kit-browser#validating-your-store) for the details; **Edit > Undo** reverses it.
+- **File not found** -- The sample's file has been moved or deleted. The slot is labelled **File not found**, and a notice above the voices says which file and how to fix it, for example "kick.wav on voice 1 wasn't found: it was moved or deleted. Put it back, or replace or remove the sample. Until then it's skipped when you write to the card." A missing file doesn't quarantine the kit: the rest of the kit is written, and the write summary lists the skipped sample. The notice has a **Scan kit** button: after you put a file back, it checks the kit again, so the label and the notice go, and so does the kit's yellow icon in the Kit Browser. In an editable kit it only checks the files and names voices; it never adds the files in the kit's folder. Beside it, **Remove missing samples** removes the kit's samples whose files are gone, after asking, in a read-only kit too; samples on a drive that isn't connected stay. Your next write also removes them from the card. **Edit > Undo** puts them back. **Find missing files…** searches a folder you choose, and the kit folders in your library, for the missing files, and lists what it found in the notice: **Copy back** puts a copy where a file from your library was, and **Use this file** points a sample you added from elsewhere at the file found. See [Validating Your Store]({{ site.baseurl }}/manual/kit-browser/#validating-your-store) for the details; **Edit > Undo** reverses it.
 
   ![A missing file: the notice above the voices, and File not found in place of the waveform]({{ site.baseurl }}/images/manual/missing-file.png)
 
@@ -164,9 +165,9 @@ If a gain change can't be saved, the knob goes back to the saved gain and a mess
 
 ### Gain vs. Voice Volume
 
-Per-sample gain and the [voice volume slider]({{ site.baseurl }}/manual/step-sequencer#voice-volume-and-mute) in the step sequencer serve different purposes:
+Per-sample gain and the [voice volume slider]({{ site.baseurl }}/manual/step-sequencer/#voice-volume) in the step sequencer serve different purposes:
 
-- **Per-sample gain** adjusts the relative loudness of individual samples within a voice. It is **baked into the WAV file** when you [write to the SD card]({{ site.baseurl }}/manual/syncing), so the Rample hardware plays the sample at the adjusted level
+- **Per-sample gain** adjusts the relative loudness of individual samples within a voice. It is **baked into the WAV file** when you [write to the SD card]({{ site.baseurl }}/manual/syncing/), so the Rample hardware plays the sample at the adjusted level
 - **Voice volume** controls the overall playback level of an entire voice, in the sequencer and when you play a single sample. It is **not saved to the SD card** -- it only affects preview playback in Romper
 
 When both are active during preview, Romper combines them: the sample plays at its gain-adjusted level, then the voice volume scales the output. On hardware, only the baked-in gain applies -- voice volume has no effect on the Rample.
@@ -183,7 +184,7 @@ Click the **play icon** on any sample row to hear it. While it plays, the icon b
 
 The step sequencer lets you audition all four voices together in a rhythmic pattern. Program a looping 16-step sequence to hear how your kit's samples work together before syncing to the Rample. Toggle it with the **Show/Hide Sequencer** button at the bottom of the kit view, or press `S`.
 
-See the full [Step Sequencer]({{ site.baseurl }}/manual/step-sequencer) guide for details on the grid, transport controls, sequences A and B, sample selection modes, voice volume, mute and solo, and a walkthrough example.
+See the full [Step Sequencer]({{ site.baseurl }}/manual/step-sequencer/) guide for details on the grid, transport controls, sequences A and B, sample selection modes, voice volume, mute and solo, and a walkthrough example.
 
 ## On the Rample
 
@@ -207,13 +208,13 @@ You don't need to return to the Kit Browser to switch kits. Use:
 - **Previous kit**: `,` (comma) key or the left arrow in the header
 - **Next kit**: `.` (period) key or the right arrow in the header
 
-Kits come in slot order (A0, A1, ... B0), whatever search or filter you set in the Kit Browser. This lets you quickly compare kits one after another. If the [step sequencer]({{ site.baseurl }}/manual/step-sequencer#changing-kits-while-playing) is playing, it plays on.
+Kits come in slot order (A0, A1, ... B0), whatever search or filter you set in the Kit Browser. This lets you quickly compare kits one after another. If the [step sequencer]({{ site.baseurl }}/manual/step-sequencer/#changing-kits-while-playing) is playing, it plays on.
 
 ## Undo and Redo
 
 Press `Cmd+Z` (`Ctrl+Z`) to undo and `Cmd+Shift+Z` (`Ctrl+Y`) to redo, or use **Edit > Undo** and **Edit > Redo**. Undo covers:
 
 - Adding, deleting and moving samples (in an editable kit)
-- Step and slice edits in the [step sequencer]({{ site.baseurl }}/manual/step-sequencer)
+- Step and slice edits in the [step sequencer]({{ site.baseurl }}/manual/step-sequencer/)
 
 Gain, kit and voice names, the Locked/Editable switch and stereo links aren't undoable. The history belongs to the open kit: it's cleared when you open another kit or go back to the Kit Browser. While you're typing in a text field, `Cmd+Z` undoes your typing instead.

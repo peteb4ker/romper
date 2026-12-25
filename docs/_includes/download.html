@@ -1,0 +1,19 @@
+{%- comment -%}
+One download from the latest release (docs/_data/release.json, which the Pages
+build fetches): include download.html ends=".dmg" os="macOS" name="..." note="..."
+Without release data, the row links to the release itself.
+{%- endcomment -%}
+{%- assign found = nil -%}
+{%- for a in site.data.release.assets -%}
+{%- assign tail = a.name | slice: -4, 4 -%}
+{%- if include.has -%}
+{%- if a.name contains include.has %}{% assign found = a %}{% endif -%}
+{%- elsif tail == include.ends %}{% assign found = a %}{% endif -%}
+{%- endfor -%}
+<li>
+    <a href="{{ found.browser_download_url | default: 'https://github.com/peteb4ker/romper/releases/latest' }}"{% if include.main %} data-os="{{ include.os }}"{% endif %}>
+        <span class="download-name">{{ include.name }}</span>
+        <span class="download-note">{{ include.note }}</span>
+        <span class="download-size">{% if found %}{{ found.size | divided_by: 1000000 }} MB{% endif %}</span>
+    </a>
+</li>

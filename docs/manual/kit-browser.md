@@ -1,11 +1,12 @@
 ---
 layout: manual
 title: Kit Browser
+description: "Move through banks, search and filter kits, name banks, and create, duplicate and delete kits in Romper."
 prev_page:
-  url: /manual/getting-started
+  url: /manual/getting-started/
   title: Getting Started
 next_page:
-  url: /manual/kit-editor
+  url: /manual/kit-editor/
   title: Kit Editor
 ---
 
@@ -53,7 +54,7 @@ Each kit appears as a card in the grid showing:
 - **Preview** button (play icon) -- Appears when you point at a card whose kit has a sequence, or reach it with the keyboard. See [Previewing Kits](#previewing-kits)
 - **Duplicate** and **Delete** buttons -- Appear when you point at a card or reach it with the keyboard. See [Duplicating Kits](#duplicating-kits) and [Deleting Kits](#deleting-kits)
 
-Click any kit card to open it in the [Kit Editor](kit-editor) view.
+Click any kit card to open it in the [Kit Editor]({{ site.baseurl }}/manual/kit-editor/) view.
 
 ## Previewing Kits
 
@@ -120,7 +121,7 @@ Click the **Modified** toggle to show only kits the next write will change on yo
 
 - **Read-only** (lock icon) -- Kits imported during setup open read-only, so they can't be changed by accident. To edit one, open it in the Kit Editor and turn on the switch in the header; it reads **Editable** when on and **Locked** when off. Kits you create or duplicate start editable.
 - **Modified** (orange dot) -- The kit has changed since it was last written to the SD card. The Kit Editor header shows **Modified** for these kits too.
-- **Quarantined** (red warning octagon) -- The kit breaks a stereo pair, or holds a WAV file Romper can't read, so it isn't written to the card and its copy on the card is left as it is. The icon's tooltip reads "Quarantined: this kit won't be written to the card until it's fixed". Open the kit to see what's wrong and how to fix it; the Kit Editor header shows **Quarantined** too. Romper finds a file it can't read when it opens the kit, scans it, or writes to the card, and the icon shows from then on. See [Stereo and Mono Handling]({{ site.baseurl }}/manual/kit-editor#stereo-and-mono-handling) and [Missing and Unreadable Files]({{ site.baseurl }}/manual/kit-editor#missing-and-unreadable-files).
+- **Quarantined** (red warning octagon) -- The kit breaks a stereo pair, or holds a WAV file Romper can't read, so it isn't written to the card and its copy on the card is left as it is. The icon's tooltip reads "Quarantined: this kit won't be written to the card until it's fixed". Open the kit to see what's wrong and how to fix it; the Kit Editor header shows **Quarantined** too. Romper finds a file it can't read when it opens the kit, scans it, or writes to the card, and the icon shows from then on. See [Stereo and Mono Handling]({{ site.baseurl }}/manual/kit-editor/#stereo-and-mono-handling) and [Missing and Unreadable Files]({{ site.baseurl }}/manual/kit-editor/#missing-and-unreadable-files).
 
   ![Kit card of a quarantined kit, with the red warning octagon beside its ID]({{ site.baseurl }}/images/manual/kit-card-quarantined.png)
 
@@ -132,7 +133,7 @@ Click the **Modified** toggle to show only kits the next write will change on yo
 
 Romper checks that your library's files and its database still agree, on its own. There is nothing to run. It reads each sample's file and, for kits imported during setup (the read-only ones), the kit's folder, and the check itself only reports: it never changes a kit or a file. Fixing a problem is up to you, from the [Library check](#where-it-shows) or the Kit Editor.
 
-A few seconds after your kits load, Romper starts checking in the background, one kit at a time. It steps aside whenever you do something, so you won't notice it, and it waits while a write to the SD card runs. It starts again if you switch to another local store, and when you come back to Romper after a while away, such as after working in Finder or Explorer. The kit you have open in the Kit Editor is checked when it opens (see [Missing and Unreadable Files]({{ site.baseurl }}/manual/kit-editor#missing-and-unreadable-files)).
+A few seconds after your kits load, Romper starts checking in the background, one kit at a time. It steps aside whenever you do something, so you won't notice it, and it waits while a write to the SD card runs. It starts again if you switch to another local store, and when you come back to Romper after a while away, such as after working in Finder or Explorer. The kit you have open in the Kit Editor is checked when it opens (see [Missing and Unreadable Files]({{ site.baseurl }}/manual/kit-editor/#missing-and-unreadable-files)).
 
 ### What it finds
 
@@ -184,7 +185,7 @@ After a scan or a removal from the Library check or the Kit Editor, the kit's ic
 
 ## Scanning Your Library
 
-Use **File > Scan All** (`Cmd+Shift+S` / `Ctrl+Shift+S`) to rescan your library. After you confirm, Romper re-reads each kit's folder in your local store. New WAV files in a read-only kit's folder are added (up to 12 per voice), missing WAV details are filled in, and voices without a name are named from their samples. Existing samples, gain, slot order and stereo links are kept (a scan never links or unlinks voices), and editable kits never gain samples from their folders. The result also says what the next write will do about stereo: pairs it will link automatically, voices it will mix down to mono, and quarantined kits (see [Stereo and Mono Handling]({{ site.baseurl }}/manual/kit-editor#stereo-and-mono-handling)).
+Use **File > Scan All** (`Cmd+Shift+S` / `Ctrl+Shift+S`) to rescan your library. After you confirm, Romper re-reads each kit's folder in your local store. New WAV files in a read-only kit's folder are added (up to 12 per voice), missing WAV details are filled in, and voices without a name are named from their samples. Existing samples, gain, slot order and stereo links are kept (a scan never links or unlinks voices), and editable kits never gain samples from their folders. The result also says what the next write will do about stereo: pairs it will link automatically, voices it will mix down to mono, and quarantined kits (see [Stereo and Mono Handling]({{ site.baseurl }}/manual/kit-editor/#stereo-and-mono-handling)).
 
 Scan All scans every kit in your library, whatever the search or filters show, and also works with a kit open in the Kit Editor. In the Kit Browser, the header shows its progress; in the Kit Editor, a message shows the result when it finishes.
 
@@ -204,4 +205,4 @@ You can move around the Kit Browser with the keyboard:
 
 Every letter jumps to its bank, so `F` jumps to bank F. `;` works on the open kit in the Kit Editor too. Navigation starts from the first kit. Click an empty part of the grid first, or press a bank letter to start from that bank's first kit. **Left** and **Right** step through the kits in order. **Up** and **Down** move to the kit in the same column of the row above or below, crossing from one bank to the next.
 
-For the complete shortcut list, see [Keyboard Shortcuts](keyboard-shortcuts).
+For the complete shortcut list, see [Keyboard Shortcuts]({{ site.baseurl }}/manual/keyboard-shortcuts/).

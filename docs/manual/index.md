@@ -1,8 +1,9 @@
 ---
 layout: manual
 title: User Manual
+description: "What Romper does, and how kits, voices and your local store fit together."
 next_page:
-  url: /manual/getting-started
+  url: /manual/getting-started/
   title: Getting Started
 ---
 
@@ -44,9 +45,9 @@ Romper keeps its database in a `.romperdb` folder inside a local store directory
 
 ## Manual Contents
 
-- [Getting Started](getting-started) -- Installation, first-time setup, and connecting your SD card
-- [Kit Browser](kit-browser) -- Navigating banks, filtering kits, and managing your library
-- [Kit Editor](kit-editor) -- Editing voices, assigning samples, and previewing sounds
-  - [Step Sequencer](step-sequencer) -- Programming patterns, step strength, swing, sequences A and B, and sample modes
-- [Syncing](syncing) -- Writing kits to your SD card and managing factory samples
-- [Keyboard Shortcuts](keyboard-shortcuts) -- Complete shortcut reference for fast workflow
+- [Getting Started]({{ site.baseurl }}/manual/getting-started/) -- Installation, first-time setup, and connecting your SD card
+- [Kit Browser]({{ site.baseurl }}/manual/kit-browser/) -- Navigating banks, filtering kits, and managing your library
+- [Kit Editor]({{ site.baseurl }}/manual/kit-editor/) -- Editing voices, assigning samples, and previewing sounds
+  - [Step Sequencer]({{ site.baseurl }}/manual/step-sequencer/) -- Programming patterns, step strength, swing, sequences A and B, and sample modes
+- [Syncing]({{ site.baseurl }}/manual/syncing/) -- Writing kits to your SD card and managing factory samples
+- [Keyboard Shortcuts]({{ site.baseurl }}/manual/keyboard-shortcuts/) -- Complete shortcut reference for fast workflow

@@ -1,11 +1,12 @@
 ---
 layout: manual
 title: Step Sequencer
+description: "Try a kit in a beat: steps, strength, swing, sequences A and B, sample modes and the slicer."
 prev_page:
-  url: /manual/kit-editor
+  url: /manual/kit-editor/
   title: Kit Editor
 next_page:
-  url: /manual/syncing
+  url: /manual/syncing/
   title: Syncing
 ---
 
@@ -173,7 +174,7 @@ Slicing works together with everything else: the steps still decide _when_ the v
 
 Each voice has a **Level** slider on the right side of its row, with its value beside it. Drag the slider to adjust that voice's playback volume (0--100%). It applies to the sequencer and to samples you play from the kit editor, from the next sample played. Level changes are saved to the kit.
 
-**Note**: Voice volume only affects preview playback in Romper -- it is **not written to the SD card** during sync. If you need volume adjustments that carry over to the Rample hardware, use the per-sample [gain control]({{ site.baseurl }}/manual/kit-editor#gain-control) in the Kit Editor, which is baked into each WAV file on sync.
+**Note**: Voice volume only affects preview playback in Romper -- it is **not written to the SD card** during sync. If you need volume adjustments that carry over to the Rample hardware, use the per-sample [gain control]({{ site.baseurl }}/manual/kit-editor/#gain-control) in the Kit Editor, which is baked into each WAV file on sync.
 
 ## Mute and Solo
 

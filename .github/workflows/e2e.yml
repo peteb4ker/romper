@@ -11,6 +11,11 @@ on:
   workflow_dispatch:
   # The release workflow runs this on the tagged commit
   workflow_call:
+    inputs:
+      only:
+        description: Run just this platform's tests (macos.yml)
+        type: string
+        default: ""
 
 concurrency:
   # One group per pull request head commit, so two runs for the same commit
@@ -22,18 +27,18 @@ concurrency:
   # main-push runs carry coverage + SonarCloud.
   # A literal name: in a workflow the release calls, github.workflow is
   # "Release", which would put all four suites in one group.
-  group: e2e-${{ github.ref }}-${{ github.event.pull_request.head.sha }}
+  group: e2e-${{ github.ref }}-${{ github.event.pull_request.head.sha }}${{ inputs.only }}
   cancel-in-progress: false
 
 jobs:
   # Which runners to use, and how many shards each runs (#660, #698).
   # Pull requests run e2e on Linux only: the cross-platform unit and
   # integration suites (test.yml) still run on all three platforms and are
-  # required. Everything else runs e2e on Linux, macOS and Windows: pushes
-  # to main, which don't hold up the queue and catch a macOS- or
-  # Windows-only regression right after merge, and the release (its tag
-  # push or a manual run, which call this workflow), as does a manual run
-  # of this workflow.
+  # required. Pushes to main add Windows, and macOS from macos.yml, so
+  # waiting for a Mac doesn't hold up the rest; they catch a macOS- or
+  # Windows-only regression right after merge. The release (its tag push or
+  # a manual run, which call this workflow) and a manual run of this
+  # workflow run all three.
   #
   # Shards: on one runner (workers: 1) the suite takes about 8 minutes on
   # macOS, 6 on Windows and 6 on Linux. A pull request splits it into three
@@ -53,6 +58,8 @@ jobs:
         id: plan
         env:
           EVENT: ${{ github.event_name }}
+          ONLY: ${{ inputs.only }}
+          REF: ${{ github.ref }}
         run: |
           # plan <os>:<shards>...  writes the os list and the job matrix
           plan() {
@@ -70,9 +77,15 @@ jobs:
             echo "matrix={\"include\":[${jobs[*]}]}" >> "$GITHUB_OUTPUT"
           }
 
-          if [ "$EVENT" = "pull_request" ]; then
+          if [ -n "$ONLY" ]; then
+            echo "Called for $ONLY only"
+            plan "$ONLY:1"
+          elif [ "$EVENT" = "pull_request" ]; then
             echo "Pull request: e2e runs on Linux only"
             plan ubuntu-latest:3
+          elif [ "$EVENT" = "push" ] && [ "$REF" = "refs/heads/main" ]; then
+            echo "main: e2e runs on Linux and Windows here, macOS in macos.yml"
+            plan ubuntu-latest:1 windows-latest:1
           else
             echo "$EVENT: e2e runs on Linux, macOS and Windows"
             plan ubuntu-latest:1 macos-latest:1 windows-latest:1

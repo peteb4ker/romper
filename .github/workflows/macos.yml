@@ -1,0 +1,39 @@
+name: macOS Tests
+
+# The macOS half of what a push to main runs: the integration and e2e
+# suites, from test.yml and e2e.yml. It's a workflow of its own because
+# GitHub sometimes has no macOS runner for 15 minutes. A push to main waits
+# for the run before it, so when these jobs were part of Test and End-to-End
+# Tests, one missing Mac held up every later commit's Linux and Windows
+# tests and SonarCloud's scan of main.
+#
+# The release runs all three platforms by calling test.yml and e2e.yml
+# itself.
+
+on:
+  push:
+    branches:
+      - main
+
+concurrency:
+  # Queue behind the run in progress, as the other main runs do
+  group: macos-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  integration:
+    # What test.yml's jobs ask for, though only the integration job runs
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: read
+    uses: ./.github/workflows/test.yml
+    with:
+      only: macos-latest
+
+  e2e:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/e2e.yml
+    with:
+      only: macos-latest

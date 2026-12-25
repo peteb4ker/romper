@@ -11,6 +11,11 @@ on:
   workflow_dispatch:
   # The release workflow runs this on the tagged commit
   workflow_call:
+    inputs:
+      only:
+        description: Run just this platform's integration tests (macos.yml)
+        type: string
+        default: ""
 
 concurrency:
   # One group per pull request head commit, so two runs for the same commit
@@ -22,7 +27,7 @@ concurrency:
   # main-push runs carry coverage + SonarCloud.
   # A literal name: in a workflow the release calls, github.workflow is
   # "Release", which would put all four suites in one group.
-  group: test-${{ github.ref }}-${{ github.event.pull_request.head.sha }}
+  group: test-${{ github.ref }}-${{ github.event.pull_request.head.sha }}${{ inputs.only }}
   cancel-in-progress: false
 
 jobs:
@@ -30,6 +35,7 @@ jobs:
   # it is on the longest path through a pull request's checks. Each half
   # leaves a blob report (results and coverage) for unit-tests to merge.
   unit-shards:
+    if: ${{ !inputs.only }}
     name: unit-tests (${{ matrix.shard }}/2)
     strategy:
       fail-fast: false
@@ -74,7 +80,7 @@ jobs:
   # required check as passed.
   unit-tests:
     needs: unit-shards
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && !inputs.only }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
@@ -130,16 +136,18 @@ jobs:
       fail-fast: false
       matrix:
         # Pull requests run Linux and Windows: Windows-only failures (file
-        # locking, chmod semantics) otherwise reach main unseen. macOS runs
-        # on everything else (#745), as e2e does (#698): pushes to main,
-        # which catch a macOS-only regression right after merge, the release
+        # locking, chmod semantics) otherwise reach main unseen. Pushes to
+        # main run the same two here, and macOS from macos.yml, so waiting
+        # for a Mac doesn't hold up the rest. macOS runs here on everything
+        # else (#745), as e2e does (#698): the release
         # (its tag push or a manual run, which call this workflow; there
         # github.event_name is the caller's event) and a manual run of this
         # workflow. GitHub sometimes has no macOS arm64 runner for 15
         # minutes, and a PR waiting on one can't merge. The job names don't
         # change, so the Linux and Windows required checks still report.
         os: >-
-          ${{ fromJSON(github.event_name == 'pull_request'
+          ${{ fromJSON(inputs.only && format('["{0}"]', inputs.only)
+          || (github.event_name == 'pull_request' || github.ref == 'refs/heads/main' && github.event_name == 'push')
           && '["ubuntu-latest", "windows-latest"]'
           || '["ubuntu-latest", "windows-latest", "macos-latest"]') }}
     runs-on: ${{ matrix.os }}
@@ -220,8 +228,7 @@ jobs:
 
   # Coverage merge + SonarCloud. Runs on main pushes and on every PR, not
   # when the release workflow runs the tests on a tag. It waits for every
-  # integration leg in the matrix: Linux and Windows on a PR, all three on
-  # main.
+  # integration leg in the matrix, Linux and Windows.
   #
   # This job is the required check that enforces SonarCloud's quality gate
   # on PRs (#468): on a PR the scan waits for the gate and fails the job
@@ -236,8 +243,8 @@ jobs:
   analysis:
     needs: [unit-tests, integration-tests]
     if: >-
-      github.event_name == 'pull_request' ||
-      (github.event_name == 'push' && github.ref == 'refs/heads/main')
+      !inputs.only && (github.event_name == 'pull_request' ||
+      (github.event_name == 'push' && github.ref == 'refs/heads/main'))
     runs-on: ubuntu-latest
     # The SonarCloud Scan step exceeded the previous 8-minute limit and was
     # killed mid-scan on every main push, so SonarCloud had not re-analyzed

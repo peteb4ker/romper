@@ -149,26 +149,15 @@ async function runWizardTest(
   await window.waitForSelector(sourceSelector, { state: "visible" });
   await window.click(sourceSelector);
 
-  // 1.5 Check the source URL, which is source dependent
-  const sourceNameLabel = await window.textContent(
-    '[data-testid="wizard-source-name"]',
+  // 1.5 A card says what it holds as soon as it's chosen
+  await expect(window.locator(sourceSelector)).toHaveAttribute(
+    "aria-pressed",
+    "true",
   );
-  let sourceUrlLabel: null | string = null;
-  if (source === "blank") {
-    // For blank, the source URL label should not be present in the DOM
-    const sourceUrlElem = await window.$('[data-testid="wizard-source-url"]');
-    expect(sourceUrlElem).toBeNull();
-  } else {
-    sourceUrlLabel = await window.textContent(
-      '[data-testid="wizard-source-url"]',
-    );
-    if (source === "squarp") {
-      expect(sourceNameLabel).toContain("Squarp.net Factory Samples");
-      expect(sourceUrlLabel).toContain(squarpArchiveUrl);
-    } else if (source === "sdcard") {
-      expect(sourceNameLabel).toContain("Rample SD Card");
-      expect(sourceUrlLabel).toContain(fixturePath);
-    }
+  if (source === "sdcard") {
+    await expect(
+      window.locator('[data-testid="wizard-source-sdcard-detail"]'),
+    ).toHaveText(/^\d+ kits? on card$/);
   }
 
   // 2. target: a new folder, since no store is configured
@@ -193,7 +182,7 @@ async function runWizardTest(
       state: "hidden",
       timeout: 30000,
     }),
-    // Success path: post-init guidance shown (blank folder or truncation warnings)
+    // Success path: the summary shown (samples left out, or stereo pairs)
     window
       .waitForSelector('[data-testid="wizard-post-init-guidance"]', {
         state: "visible",

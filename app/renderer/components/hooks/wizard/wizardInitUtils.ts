@@ -8,11 +8,34 @@ import { type LocalStoreSource } from "./useLocalStoreWizardState";
  * Pure helpers for the local store wizard's initialization flow.
  */
 
+/** Where a new library goes unless the user says otherwise */
+export function defaultLibraryFolder(homeDir: string): string {
+  const separator = separatorOf(homeDir);
+  return [homeDir, "Documents", "romper"].join(separator);
+}
+
+/** The last part of a folder's path, or the whole path of a root */
+export function folderName(path: string): string {
+  const folder = withoutTrailingSeparators(path);
+  return folder.slice(folder.lastIndexOf(separatorOf(path)) + 1) || path;
+}
+
 export function getElectronAPI(): ElectronAPI {
   // Use type assertion to avoid type conflict with window.electronAPI
   return typeof globalThis !== "undefined" && globalThis.electronAPI
     ? globalThis.electronAPI
     : ({} as ElectronAPI);
+}
+
+/**
+ * The library folder for a folder the user picked: a `romper` folder inside
+ * it, unless the picked folder is already called that, in any case.
+ */
+export function libraryFolderIn(picked: string): string {
+  const folder = withoutTrailingSeparators(picked);
+  return folderName(folder).toLowerCase() === "romper"
+    ? folder
+    : `${folder}${separatorOf(picked)}romper`;
 }
 
 /** Map low-level error strings to actionable user-facing messages */
@@ -45,13 +68,12 @@ export async function runPreChecks(
   }
 
   // Setting up over an existing store would clash with (and, before RE-10,
-  // delete) it; send the user to "Choose Existing Store" instead
+  // delete) it; send the user to "Open an Existing Library" instead
   if (api.checkExistingLocalStore) {
     const existing = await api.checkExistingLocalStore(targetPath);
     if (existing.exists) {
       throw new Error(
-        existing.error ??
-          "This folder already contains a Romper local store (.romperdb).",
+        existing.error ?? "This folder already holds a Romper library.",
       );
     }
   }
@@ -83,10 +105,24 @@ export async function runPreChecks(
   }
 }
 
+/** A backslash for a Windows path, or else a slash */
+function separatorOf(path: string): string {
+  return /^(?:[a-z]:|\\\\)/i.test(path) ? "\\" : "/";
+}
+
 /**
  * Main gave up on a folder that stopped responding (a card, #724): say so,
  * rather than that the folder can't be written or is full
  */
 function throwIfCardNotResponding(error: string | undefined) {
   if (error === CARD_NOT_RESPONDING_SETUP_MESSAGE) throw new Error(error);
+}
+
+function withoutTrailingSeparators(path: string): string {
+  const isWindows = separatorOf(path) === "\\";
+  let end = path.length;
+  while (path[end - 1] === "/" || (isWindows && path[end - 1] === "\\")) {
+    end--;
+  }
+  return path.slice(0, end);
 }

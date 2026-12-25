@@ -80,24 +80,8 @@ describe("useLocalStoreWizardFileOps", () => {
   });
 
   // --- Test validateSdCardFolder (working tests) ---
-  describe("[UC-01] validateSdCardFolder", () => {
-    it("should return null for empty path", async () => {
-      const { result } = renderHook(() =>
-        useLocalStoreWizardFileOps({
-          api: mockApi,
-          reportProgress: mockReportProgress,
-          reportStepProgress: mockReportStepProgress,
-          setError: mockSetError,
-          setWizardState: mockSetWizardState,
-        }),
-      );
-
-      const error = await result.current.validateSdCardFolder("");
-
-      expect(error).toBeNull();
-    });
-
-    it("should return error when API is not available", async () => {
+  describe("[UC-01] readCard", () => {
+    it("says so without the file API", async () => {
       const apiWithoutList = missingBridgeApi();
 
       const { result } = renderHook(() =>
@@ -110,12 +94,15 @@ describe("useLocalStoreWizardFileOps", () => {
         }),
       );
 
-      const error = await result.current.validateSdCardFolder("/path");
+      const card = await result.current.readCard("/path");
 
-      expect(error).toBe("Cannot access filesystem.");
+      expect(card).toEqual({
+        kitCount: 0,
+        problem: "Cannot access filesystem.",
+      });
     });
 
-    it("should return error when no kit folders found", async () => {
+    it("says what it found when there are no kit folders", async () => {
       vi.mocked(mockApi.listFilesInRoot).mockResolvedValue(
         listed(["file.txt", "README.md"]),
       );
@@ -130,14 +117,16 @@ describe("useLocalStoreWizardFileOps", () => {
         }),
       );
 
-      const error = await result.current.validateSdCardFolder("/path");
+      const card = await result.current.readCard("/path");
 
-      expect(error).toBe(
-        "No kit folders found in /path. Found: file.txt, README.md. Expected kit folders named like the Rample's: a bank letter and a number from 0 to 99, such as A0, B1 or Z99.",
-      );
+      expect(card).toEqual({
+        kitCount: 0,
+        problem:
+          "No kit folders found in /path. Found: file.txt, README.md. Expected kit folders named like the Rample's: a bank letter and a number from 0 to 99, such as A0, B1 or Z99.",
+      });
     });
 
-    it("should return null when kit folders are found", async () => {
+    it("counts the kit folders", async () => {
       vi.mocked(mockApi.listFilesInRoot).mockResolvedValue(
         listed(["A0", "B12", "file.txt"]),
       );
@@ -152,9 +141,9 @@ describe("useLocalStoreWizardFileOps", () => {
         }),
       );
 
-      const error = await result.current.validateSdCardFolder("/path");
+      const card = await result.current.readCard("/path");
 
-      expect(error).toBeNull();
+      expect(card).toEqual({ kitCount: 2, problem: null });
     });
   });
 
@@ -207,7 +196,7 @@ describe("useLocalStoreWizardFileOps", () => {
       expect(mockReportStepProgress).toHaveBeenCalledWith({
         items: ["A0", "B1"],
         onStep: expect.any(Function),
-        phase: "Copying kits...",
+        phase: "Copying your kits",
       });
     });
 
@@ -237,7 +226,7 @@ describe("useLocalStoreWizardFileOps", () => {
       expect(mockReportStepProgress).toHaveBeenCalledWith({
         items: ["A5", "B1"],
         onStep: expect.any(Function),
-        phase: "Copying kits...",
+        phase: "Copying your kits",
       });
     });
 
@@ -262,7 +251,6 @@ describe("useLocalStoreWizardFileOps", () => {
 
       expect(mockSetWizardState).toHaveBeenCalledWith({
         kitFolderValidationError: expect.any(String),
-        source: null,
       });
     });
 
@@ -507,7 +495,7 @@ describe("useLocalStoreWizardFileOps", () => {
       expect(mockReportStepProgress).toHaveBeenCalledWith({
         items: ["A0", "B1"],
         onStep: expect.any(Function),
-        phase: "Writing to database",
+        phase: "Adding kits to your library",
       });
     });
 

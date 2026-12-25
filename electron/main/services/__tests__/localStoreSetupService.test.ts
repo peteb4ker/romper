@@ -68,7 +68,9 @@ describe("[UC-01] [UC-02] [UC-03] LocalStoreSetupService (RE-10)", () => {
     });
 
     it("points the user at the existing-store flow", () => {
-      expect(EXISTING_LOCAL_STORE_MESSAGE).toContain("Choose Existing Store");
+      expect(EXISTING_LOCAL_STORE_MESSAGE).toContain(
+        "Open an Existing Library",
+      );
     });
 
     it("does not count a missing or empty .romperdb", () => {

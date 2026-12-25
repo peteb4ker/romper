@@ -12,6 +12,9 @@ describe("WizardProgressBar", () => {
     );
     expect(screen.getByText(/copying/i)).toBeInTheDocument();
     expect(screen.getByText(/42%/i)).toBeInTheDocument();
+    expect(
+      screen.getByRole("progressbar", { name: "Copying" }),
+    ).toHaveAttribute("aria-valuenow", "42");
     expect(screen.getByTestId("wizard-progress-file")).toHaveTextContent(
       "foo.wav",
     );

@@ -222,16 +222,13 @@ test.describe("[UC-01] Set up from an SD card", () => {
     // The notice says which voice went over and what was kept
     const notice = guidance.locator('[data-testid="truncation-warnings"]');
     await expect(notice).toContainText(
-      "Some samples were skipped (max 12 per voice)",
+      "1 voice has more than 12 samples. Romper kept its first 12.",
     );
     const voices = notice.locator('[data-testid="truncation-warning"]');
     await expect(voices).toHaveCount(1);
     await expect(
       voices.locator('[data-testid="truncation-warning-summary"]'),
-    ).toHaveText("Kit A0, Voice 1: 1 of 13 samples skipped (kept first 12):");
-    await expect(
-      guidance.locator('[data-testid="blank-folder-guidance"]'),
-    ).toHaveCount(0);
+    ).toHaveText("Kit A0, voice 1: 1 of 13 samples left out:");
 
     // The store has the card's kits, and only its kits
     const { kits, samples, voiceNames } = readStore(store);
@@ -424,7 +421,7 @@ test.describe("[UC-01] Set up from an SD card", () => {
     const { guidance } = await setUpFrom(card);
 
     const notice = guidance.locator('[data-testid="truncation-warnings"]');
-    await expect(notice).toContainText("2 of 14 samples skipped");
+    await expect(notice).toContainText("2 of 14 samples left out");
     await expect(
       notice.locator('[data-testid="truncation-warning-files"] li'),
     ).toHaveText([kickName(13), kickName(14)]);

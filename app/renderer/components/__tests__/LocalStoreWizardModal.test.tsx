@@ -5,8 +5,9 @@ import LocalStoreWizardModal from "../LocalStoreWizardModal";
 
 // Mock LocalStoreWizardUI component
 vi.mock("../LocalStoreWizardUI", () => ({
-  default: vi.fn(({ onClose, onSuccess, setLocalStorePath }) => (
+  default: vi.fn(({ onClose, onSuccess, setLocalStorePath, titleId }) => (
     <div data-testid="local-store-wizard-ui">
+      <h2 id={titleId}>Set up your library</h2>
       <button data-testid="wizard-close" onClick={onClose}>
         Close
       </button>
@@ -48,14 +49,6 @@ describe("LocalStoreWizardModal", () => {
     it("renders modal content when isOpen is true", () => {
       render(<LocalStoreWizardModal {...defaultProps} />);
 
-      expect(
-        screen.getByText("Local Store Setup Required"),
-      ).toBeInTheDocument();
-      expect(
-        screen.getByText(
-          /The local store must be set up before the app can be used/,
-        ),
-      ).toBeInTheDocument();
       expect(screen.getByTestId("local-store-wizard-ui")).toBeInTheDocument();
     });
 
@@ -89,22 +82,6 @@ describe("LocalStoreWizardModal", () => {
   });
 
   describe("Content", () => {
-    it("displays the correct title", () => {
-      render(<LocalStoreWizardModal {...defaultProps} />);
-
-      const title = screen.getByRole("heading", { level: 2 });
-      expect(title).toHaveTextContent("Local Store Setup Required");
-    });
-
-    it("displays the correct description text", () => {
-      render(<LocalStoreWizardModal {...defaultProps} />);
-
-      const description = screen.getByText(
-        /The local store must be set up before the app can be used/,
-      );
-      expect(description).toBeInTheDocument();
-    });
-
     it("renders LocalStoreWizardUI with correct props", () => {
       const mockOnClose = vi.fn();
       const mockOnSuccess = vi.fn();
@@ -204,12 +181,10 @@ describe("LocalStoreWizardModal", () => {
     it("has proper modal structure for screen readers", () => {
       render(<LocalStoreWizardModal {...defaultProps} />);
 
-      // Check for proper heading structure
-      const heading = screen.getByRole("heading", { level: 2 });
-      expect(heading).toHaveTextContent("Local Store Setup Required");
-
-      // Check that content is properly structured
-      expect(heading.tagName).toBe("H2");
+      // The setup screen's own heading names the dialog
+      expect(
+        screen.getByRole("dialog", { name: "Set up your library" }),
+      ).toBeInTheDocument();
     });
 
     it("has proper z-index for modal layering", () => {

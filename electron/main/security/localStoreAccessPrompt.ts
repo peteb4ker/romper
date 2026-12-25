@@ -55,7 +55,7 @@ export async function requestLocalStoreAccess(
 
   if (await isProtectedLocation(canonical)) {
     return {
-      error: `Romper can't use ${canonical} as a local store. Choose a folder of its own, such as one inside Documents.`,
+      error: `Romper can't use ${canonical} for your library. Choose a folder of its own, such as one inside Documents.`,
       granted: false,
     };
   }
@@ -65,8 +65,8 @@ export async function requestLocalStoreAccess(
     cancelId: 1,
     defaultId: 0,
     detail: canonical,
-    message: "Create your Romper local store in this folder?",
-    title: "Confirm Local Store Folder",
+    message: "Create your Romper library in this folder?",
+    title: "Confirm Library Folder",
     type: "question",
   };
   const parent = sender ? BrowserWindow.fromWebContents(sender) : null;

@@ -70,7 +70,7 @@ The three main user journeys are:
 - **Corrupted SD card**: Auto-detect corruption, offer factory samples as fallback _Status (2026-10-01): not built. The wizard only checks that the card has kit folders (`A0` to `Z99`)._
 - **Network failure during download**: Resume download, offer retry with exponential backoff _Built differently (2026-10-01): the wizard tries the whole download up to three times, 2 and 4 seconds apart; a partial download isn't resumed._
 - **Settings file collision**: Use romper-specific settings filename to avoid conflicts with other Electron apps
-- **Lost/corrupt settings**: Provide "Choose Existing Local Store" option when user already has a local store but settings are missing
+- **Lost/corrupt settings**: Provide an "Open an Existing Library" option when user already has a local store but settings are missing
 - **Existing local store recovery**: Allow user to browse and select existing `.romperdb` directory when settings are lost _Built differently (2026-10-01): the picker wants the folder that contains `.romperdb`, not `.romperdb` itself (UC-04)._
 - **Insufficient space**: Calculate space needed, guide user to free space or choose different location
 - **Permission denied**: Guide user to fix permissions or choose accessible location

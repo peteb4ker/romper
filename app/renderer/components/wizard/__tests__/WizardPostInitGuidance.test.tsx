@@ -1,28 +1,23 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import React from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import WizardPostInitGuidance from "../WizardPostInitGuidance";
 
+/** The summary with nothing to say, plus what a test gives it */
+const Guidance = (
+  props: Partial<React.ComponentProps<typeof WizardPostInitGuidance>>,
+) => (
+  <WizardPostInitGuidance
+    onDismiss={vi.fn()}
+    stereoNotices={[]}
+    truncationWarnings={[]}
+    {...props}
+  />
+);
+
 describe("WizardPostInitGuidance", () => {
-  it("[UC-03] renders blank folder guidance when isBlankFolder is true", () => {
-    render(<WizardPostInitGuidance isBlankFolder={true} onDismiss={vi.fn()} />);
-    expect(screen.getByTestId("blank-folder-guidance")).toBeInTheDocument();
-    expect(screen.getByTestId("post-init-continue-btn")).toHaveTextContent(
-      "Open Kit Browser",
-    );
-  });
-
-  it("does not render blank folder guidance when isBlankFolder is false", () => {
-    render(
-      <WizardPostInitGuidance isBlankFolder={false} onDismiss={vi.fn()} />,
-    );
-    expect(screen.queryByTestId("blank-folder-guidance")).toBeNull();
-    expect(screen.getByTestId("post-init-continue-btn")).toHaveTextContent(
-      "Continue",
-    );
-  });
-
   it("[UC-01] lists each voice over 12 with the files it left out (#518)", () => {
     const warnings = [
       {
@@ -42,14 +37,10 @@ describe("WizardPostInitGuidance", () => {
         voiceNumber: 2,
       },
     ];
-    render(
-      <WizardPostInitGuidance
-        isBlankFolder={false}
-        onDismiss={vi.fn()}
-        truncationWarnings={warnings}
-      />,
+    render(<Guidance onDismiss={vi.fn()} truncationWarnings={warnings} />);
+    expect(screen.getByTestId("truncation-warnings")).toHaveTextContent(
+      "2 voices have more than 12 samples. Romper kept the first 12 of each.",
     );
-    expect(screen.getByTestId("truncation-warnings")).toBeInTheDocument();
     const voices = screen.getAllByTestId("truncation-warning");
     expect(voices).toHaveLength(2);
     expect(
@@ -57,8 +48,8 @@ describe("WizardPostInitGuidance", () => {
         (v) => within(v).getByTestId("truncation-warning-summary").textContent,
       ),
     ).toEqual([
-      "Kit A0, Voice 1: 1 of 13 samples skipped (kept first 12):",
-      "Kit B1, Voice 2: 2 of 14 samples skipped (kept first 12):",
+      "Kit A0, voice 1: 1 of 13 samples left out:",
+      "Kit B1, voice 2: 2 of 14 samples left out:",
     ]);
     expect(
       voices.map((v) =>
@@ -70,13 +61,7 @@ describe("WizardPostInitGuidance", () => {
   });
 
   it("does not render truncation warnings when empty", () => {
-    render(
-      <WizardPostInitGuidance
-        isBlankFolder={true}
-        onDismiss={vi.fn()}
-        truncationWarnings={[]}
-      />,
-    );
+    render(<Guidance onDismiss={vi.fn()} truncationWarnings={[]} />);
     expect(screen.queryByTestId("truncation-warnings")).toBeNull();
   });
 
@@ -86,8 +71,7 @@ describe("WizardPostInitGuidance", () => {
       "Kit B1: voices 3 and 4 linked automatically as a stereo pair.",
     ];
     render(
-      <WizardPostInitGuidance
-        isBlankFolder={false}
+      <Guidance
         onDismiss={vi.fn()}
         stereoNotices={lines.map((message, i) => ({
           kitName: "A0",
@@ -100,65 +84,30 @@ describe("WizardPostInitGuidance", () => {
       "listitem",
     );
     expect(items.map((li) => li.textContent)).toEqual(lines);
+    expect(screen.getByText("2 stereo pairs were linked.")).toBeVisible();
     expect(screen.queryByTestId("truncation-warnings")).toBeNull();
   });
 
   it("[UC-01] [Q-04] shows the notice when the copy of _save failed (#802)", () => {
     const notice = "Romper couldn't keep a copy";
     const { rerender } = render(
-      <WizardPostInitGuidance
-        isBlankFolder={false}
-        onDismiss={vi.fn()}
-        rampleSaveNotice={notice}
-      />,
+      <Guidance onDismiss={vi.fn()} rampleSaveNotice={notice} />,
     );
     expect(screen.getByTestId("rample-save-notice")).toHaveTextContent(notice);
 
-    rerender(
-      <WizardPostInitGuidance isBlankFolder={false} onDismiss={vi.fn()} />,
-    );
+    rerender(<Guidance onDismiss={vi.fn()} />);
     expect(screen.queryByTestId("rample-save-notice")).toBeNull();
   });
 
   it("does not list stereo lines when there are none", () => {
-    render(
-      <WizardPostInitGuidance
-        isBlankFolder={false}
-        onDismiss={vi.fn()}
-        stereoNotices={[]}
-      />,
-    );
+    render(<Guidance onDismiss={vi.fn()} stereoNotices={[]} />);
     expect(screen.queryByTestId("stereo-summary")).toBeNull();
   });
 
   it("calls onDismiss when continue button clicked", async () => {
     const onDismiss = vi.fn();
-    render(
-      <WizardPostInitGuidance isBlankFolder={false} onDismiss={onDismiss} />,
-    );
+    render(<Guidance onDismiss={onDismiss} />);
     await userEvent.click(screen.getByTestId("post-init-continue-btn"));
     expect(onDismiss).toHaveBeenCalledOnce();
-  });
-
-  it("renders both blank folder guidance and warnings together", () => {
-    const warnings = [
-      {
-        kept: 12,
-        kitName: "C2",
-        skipped: 1,
-        skippedFiles: ["3 Hat 13.wav"],
-        total: 13,
-        voiceNumber: 3,
-      },
-    ];
-    render(
-      <WizardPostInitGuidance
-        isBlankFolder={true}
-        onDismiss={vi.fn()}
-        truncationWarnings={warnings}
-      />,
-    );
-    expect(screen.getByTestId("blank-folder-guidance")).toBeInTheDocument();
-    expect(screen.getByTestId("truncation-warnings")).toBeInTheDocument();
   });
 });

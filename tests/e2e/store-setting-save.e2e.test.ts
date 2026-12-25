@@ -138,12 +138,9 @@ test.describe("Saving the local store setting fails (#528)", () => {
     await allowSettingsSave();
     await window.locator('[data-testid="wizard-initialize-btn"]').click();
 
-    // The last try's message is still up until the retry clears it, so
-    // wait for the outcome this time
     await expect(
-      window.locator('[data-testid="blank-folder-guidance"]'),
-    ).toBeVisible({ timeout: SETUP_TIMEOUT });
-    await expect(window.locator('[data-testid="wizard-error"]')).toHaveCount(0);
+      window.locator('[data-testid="local-store-wizard"]'),
+    ).toHaveCount(0, { timeout: SETUP_TIMEOUT });
     expect(await savedStore()).toBe(target);
     expect(await fs.pathExists(db)).toBe(true);
   });

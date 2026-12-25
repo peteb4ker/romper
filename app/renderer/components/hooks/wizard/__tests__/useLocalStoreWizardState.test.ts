@@ -18,9 +18,7 @@ describe("useLocalStoreWizardState", () => {
       expect(result.current.state).toEqual({
         error: null,
         isInitializing: false,
-        sdCardMounted: false,
         source: null,
-        sourceConfirmed: false,
         targetPath: "",
       });
       expect(result.current.defaultPath).toBe("");
@@ -41,6 +39,15 @@ describe("useLocalStoreWizardState", () => {
       expect(result.current.state.targetPath).toBe("/new/target/path");
     });
 
+    it("clears an error when the target changes", () => {
+      const { result } = renderHook(() =>
+        useLocalStoreWizardState({ api: globalThis.electronAPI }),
+      );
+      act(() => result.current.setError("This folder can't be used"));
+      act(() => result.current.setTargetPath("/another"));
+      expect(result.current.errorMessage).toBeNull();
+    });
+
     it("should update source", () => {
       const { result } = renderHook(() =>
         useLocalStoreWizardState({ api: globalThis.electronAPI }),
@@ -51,18 +58,6 @@ describe("useLocalStoreWizardState", () => {
       });
 
       expect(result.current.state.source).toBe("sdcard");
-    });
-
-    it("should update sdCardMounted", () => {
-      const { result } = renderHook(() =>
-        useLocalStoreWizardState({ api: globalThis.electronAPI }),
-      );
-
-      act(() => {
-        result.current.setSdCardMounted(true);
-      });
-
-      expect(result.current.state.sdCardMounted).toBe(true);
     });
 
     it("should update error", () => {
@@ -118,18 +113,6 @@ describe("useLocalStoreWizardState", () => {
 
       expect(result.current.state.sdCardSourcePath).toBe("/path/to/sdcard");
       expect(result.current.state.kitFolderValidationError).toBeUndefined();
-    });
-
-    it("should update sourceConfirmed", () => {
-      const { result } = renderHook(() =>
-        useLocalStoreWizardState({ api: globalThis.electronAPI }),
-      );
-
-      act(() => {
-        result.current.setSourceConfirmed(true);
-      });
-
-      expect(result.current.state.sourceConfirmed).toBe(true);
     });
   });
 
@@ -237,9 +220,7 @@ describe("useLocalStoreWizardState", () => {
       expect(result.current.state).toEqual({
         error: "Initial error",
         isInitializing: true,
-        sdCardMounted: false,
         source: "squarp",
-        sourceConfirmed: false,
         targetPath: "",
       });
     });
@@ -299,15 +280,12 @@ describe("useLocalStoreWizardState", () => {
         canInitialize: expect.any(Boolean),
         defaultPath: expect.any(String),
         errorMessage: null,
-        isSdCardSource: expect.any(Boolean),
         progress: null,
         setError: expect.any(Function),
         setIsInitializing: expect.any(Function),
         setProgress: expect.any(Function),
-        setSdCardMounted: expect.any(Function),
         setSdCardPath: expect.any(Function),
         setSource: expect.any(Function),
-        setSourceConfirmed: expect.any(Function),
         setTargetPath: expect.any(Function),
         setWizardState: expect.any(Function),
         state: expect.any(Object),

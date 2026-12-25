@@ -1,91 +1,64 @@
 import React from "react";
 
-import { config } from "../../config";
+import type { LocalStoreSource } from "../hooks/wizard/useLocalStoreWizardState";
 
-interface SourceOption {
+export interface SourceOption {
+  /** One line under the label, such as what the chosen card holds */
+  detail: string;
   icon: React.ReactNode;
   label: string;
-  value: string;
+  value: LocalStoreSource;
 }
 
 interface WizardSourceStepProps {
-  handleSourceSelect: (value: string) => void;
-  setSdCardPath?: (path: string) => void;
-  setSourceConfirmed?: (confirmed: boolean) => void;
-  sourceConfirmed?: boolean;
-  sourceOptions: SourceOption[];
-  stateSource: null | string;
+  disabled: boolean;
+  onSelect: (source: LocalStoreSource) => void;
+  options: SourceOption[];
+  selected: LocalStoreSource | null;
 }
 
+/** What the new library starts with: a card's kits, factory kits or nothing */
 const WizardSourceStep: React.FC<WizardSourceStepProps> = ({
-  handleSourceSelect,
-  setSdCardPath,
-  setSourceConfirmed,
-  sourceConfirmed: _sourceConfirmed,
-  sourceOptions,
-  stateSource,
-}) => {
-  // Only show SD card path if source is sdcard
-  const isEnvSdCardPath = !!config.sdCardPath;
-
-  // Unified click handler for SD card button
-  const handleSdCardClick = async () => {
-    if (stateSource !== "sdcard") {
-      handleSourceSelect("sdcard");
-    }
-    if (isEnvSdCardPath) {
-      setSourceConfirmed?.(true);
-      if (setSdCardPath) setSdCardPath(config.sdCardPath!);
-      return;
-    }
-    if (globalThis.electronAPI?.selectSdCard) {
-      const pickedPath = await globalThis.electronAPI.selectSdCard();
-      if (pickedPath && setSdCardPath) {
-        setSdCardPath(pickedPath);
-        setSourceConfirmed?.(true);
-      }
-    }
-  };
-
-  return (
-    <div className="mb-4">
-      <label
-        className="block text-sm font-medium mb-2"
-        htmlFor="source-options"
-      >
-        Choose source
-      </label>
-      <div className="flex gap-3" id="source-options" role="radiogroup">
-        {sourceOptions.map((opt) => {
-          const isSdCard = opt.value === "sdcard";
-          const isSelected = stateSource === opt.value;
-          return (
-            <button
-              aria-pressed={isSelected}
-              className={`flex flex-col items-center border rounded-lg px-4 py-4 flex-1 text-text-secondary transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary ${
-                isSelected
-                  ? "border-accent-primary ring-1 ring-accent-primary text-text-primary"
-                  : "border-border-default hover:border-border-strong hover:text-text-primary"
-              }`}
-              data-testid={`wizard-source-${opt.value}`}
-              key={opt.value}
-              onClick={
-                isSdCard
-                  ? handleSdCardClick
-                  : () => handleSourceSelect(opt.value)
-              }
-              type="button"
+  disabled,
+  onSelect,
+  options,
+  selected,
+}) => (
+  <fieldset disabled={disabled}>
+    <legend className="text-[13px] font-medium mb-2">Start with</legend>
+    <div className="grid grid-cols-3 gap-3">
+      {options.map(({ detail, icon, label, value }) => {
+        const isSelected = selected === value;
+        return (
+          <button
+            aria-pressed={isSelected}
+            className={`flex flex-col items-start text-left border rounded-lg p-3 transition-colors disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary ${
+              isSelected
+                ? "border-accent-primary ring-1 ring-accent-primary"
+                : "border-border-default enabled:hover:border-border-strong"
+            }`}
+            data-testid={`wizard-source-${value}`}
+            key={value}
+            onClick={() => onSelect(value)}
+            type="button"
+          >
+            <span aria-hidden="true" className="text-text-secondary">
+              {icon}
+            </span>
+            <span className="mt-2 text-[13px] font-medium text-text-primary">
+              {label}
+            </span>
+            <span
+              className="mt-0.5 max-w-full break-words text-xs text-text-tertiary"
+              data-testid={`wizard-source-${value}-detail`}
             >
-              {opt.icon}
-              <span className="mt-2 text-[13px] font-medium text-center">
-                {opt.label}
-              </span>
-            </button>
-          );
-        })}
-      </div>
+              {detail}
+            </span>
+          </button>
+        );
+      })}
     </div>
-  );
-};
+  </fieldset>
+);
 
 export default WizardSourceStep;

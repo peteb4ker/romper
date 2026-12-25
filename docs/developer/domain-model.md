@@ -852,8 +852,7 @@ voice and slot):
   - one intent, several channels: six kit-field channels reach `updateKit`;
     every kit row carries its bank's name (`kit.bank.artist`, which search
     reads) beside `get-all-banks`, which the browser reads; the local
-    store is validated by three channels; the wizard picks a card folder
-    with the store's folder picker (`select-local-store-path`).
+    store is validated by three channels.
 
 ## Rample manual coverage
 

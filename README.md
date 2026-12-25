@@ -60,9 +60,9 @@ There's no build for Intel Macs or for ARM Windows and Linux. Romper checks for 
 
 The first time you open Romper, it asks where to keep your library and what to start it from:
 
-- **Rample SD Card** copies the kits from a card you already use
-- **Squarp.net Factory Samples** downloads Squarp's factory kits (about 313 MiB)
-- **Blank Folder** starts with no kits
+- **My Rample's card** copies the kits from a card you already use
+- **Factory kits** downloads Squarp's factory kits (about 313 MiB)
+- **No kits yet** starts with no kits
 
 ## Help
 

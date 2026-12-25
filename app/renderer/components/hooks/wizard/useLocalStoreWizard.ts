@@ -40,7 +40,7 @@ declare global {
 const log = createLogger("LocalStoreWizard");
 
 /** What a finished setup tells the user about the store it built */
-interface SetupSummary {
+export interface SetupSummary {
   /** The copy of the card's _save folder failed; setup went ahead (#802) */
   rampleSaveNotice?: string;
   stereoNotices: StereoImportNotice[];
@@ -196,14 +196,11 @@ export function useLocalStoreWizard(
       if (writingStarted && state.targetPath) {
         await cleanUpPartialStore(api, state.targetPath);
       }
-      if (state.source === "sdcard") {
-        stateHook.setWizardState({ source: null });
-      }
       return cancelled
         ? { cancelled: true, success: false as const }
         : { error: errorMessage, success: false as const };
     },
-    [api, state.source, state.targetPath, stateHook],
+    [api, state.targetPath, stateHook],
   );
 
   const runSetup = useCallback(async () => {
@@ -282,37 +279,51 @@ export function useLocalStoreWizard(
   }, [state.targetPath, retrySavingStore, runSetup]);
 
   // --- Source selection handler ---
+  // The latest choice wins: a slow card's answer must not land on another
+  const latestChoice = useRef(0);
+  const { setWizardState } = stateHook;
+  const { readCard } = fileOpsHook;
   const handleSourceSelect = useCallback(
-    async (value: string) => {
-      // For SD card, use config value if available, otherwise prompt for folder
-      if (value === "sdcard") {
-        let folder = config.sdCardPath; // Check config first (used in E2E tests)
-
-        if (!folder && api.selectLocalStorePath) {
-          // Fall back to native picker if no config value
-          folder = await api.selectLocalStorePath();
-        }
-
-        if (folder) {
-          stateHook.setWizardState({
-            kitFolderValidationError: undefined,
-            sdCardSourcePath: folder,
-            source: "sdcard",
-            targetPath: "",
-          });
-        }
-        // If no folder available (neither config nor picked), do not advance
+    async (source: LocalStoreSource) => {
+      const choice = ++latestChoice.current;
+      if (source !== "sdcard") {
+        setWizardState({
+          cardKitCount: undefined,
+          error: null,
+          isCheckingCard: false,
+          kitFolderValidationError: undefined,
+          sdCardSourcePath: undefined,
+          source,
+        });
         return;
       }
-      // For squarp/blank, set source and clear targetPath, but do not advance to step 2 until user picks target
-      stateHook.setWizardState({
+      // ROMPER_SDCARD_PATH stands in for the picker, if it's set
+      const card = config.sdCardPath ?? (await api.selectSdCard());
+      // Cancelled: whatever was chosen before stays chosen
+      if (!card || choice !== latestChoice.current) return;
+      setWizardState({
+        cardKitCount: undefined,
+        error: null,
+        isCheckingCard: true,
         kitFolderValidationError: undefined,
-        sdCardSourcePath: undefined,
-        source: value as LocalStoreSource,
-        targetPath: "",
+        sdCardSourcePath: card,
+        source,
+      });
+      // Read now, so a wrong folder shows before anything else is asked
+      const { kitCount, problem } = await readCard(card).catch(
+        (error: unknown) => ({
+          kitCount: 0,
+          problem: error instanceof Error ? error.message : String(error),
+        }),
+      );
+      if (choice !== latestChoice.current) return;
+      setWizardState({
+        cardKitCount: kitCount,
+        isCheckingCard: false,
+        kitFolderValidationError: problem ?? undefined,
       });
     },
-    [api, stateHook],
+    [api, readCard, setWizardState],
   );
 
   return useMemo(
@@ -323,17 +334,13 @@ export function useLocalStoreWizard(
       errorMessage: stateHook.errorMessage,
       handleSourceSelect,
       initialize,
-      isSdCardSource: stateHook.isSdCardSource,
       progress,
       setError: stateHook.setError,
       setIsInitializing: stateHook.setIsInitializing,
-      setSdCardMounted: stateHook.setSdCardMounted,
       setSdCardPath: stateHook.setSdCardPath,
       setSource: stateHook.setSource,
-      setSourceConfirmed: stateHook.setSourceConfirmed,
       setTargetPath: stateHook.setTargetPath,
       state,
-      validateSdCardFolder: fileOpsHook.validateSdCardFolder,
     }),
     [
       cancelSetup,
@@ -342,17 +349,13 @@ export function useLocalStoreWizard(
       stateHook.errorMessage,
       handleSourceSelect,
       initialize,
-      stateHook.isSdCardSource,
       progress,
       stateHook.setError,
       stateHook.setIsInitializing,
-      stateHook.setSdCardMounted,
       stateHook.setSdCardPath,
       stateHook.setSource,
-      stateHook.setSourceConfirmed,
       stateHook.setTargetPath,
       state,
-      fileOpsHook.validateSdCardFolder,
     ],
   );
 }

@@ -34,7 +34,7 @@ import { readWavMetadata, statFileSync } from "./scanService.js";
 const ROMPER_DB_DIR = ".romperdb";
 
 export const EXISTING_LOCAL_STORE_MESSAGE =
-  'This folder already contains a Romper local store (.romperdb). Setting up here would overwrite it. To open that store, use "Choose Existing Store"; to create a new store, choose a different folder.';
+  'This folder already holds a Romper library. To use it, click "Open an Existing Library". To set up a new one, choose another folder.';
 
 /**
  * Guards the first-run setup wizard's database lifecycle (RE-10).

@@ -1,69 +1,63 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import WizardTargetStep from "../WizardTargetStep";
 
-describe("WizardTargetStep", () => {
-  it("renders target path input and buttons", () => {
-    render(
-      <WizardTargetStep
-        defaultPath="/mock/default"
-        safeSelectLocalStorePath={() => Promise.resolve(undefined)}
-        setTargetPath={() => {}}
-        stateTargetPath="/mock/target"
-      />,
-    );
-    expect(screen.getByLabelText(/local store path/i)).toBeInTheDocument();
-    expect(screen.getAllByText(/choose/i).length).toBeGreaterThan(0);
-    expect(screen.getByText(/use default/i)).toBeInTheDocument();
+/** The step with the path state its parent holds */
+function Harness({ picked }: { picked?: string }) {
+  const [path, setPath] = useState("/home/me/Documents/romper");
+  return (
+    <WizardTargetStep
+      disabled={false}
+      selectFolder={async () => picked}
+      setTargetPath={setPath}
+      targetPath={path}
+    />
+  );
+}
+
+describe("[UC-01] [UC-02] [UC-03] WizardTargetStep", () => {
+  it("takes a path typed one key at a time", async () => {
+    render(<Harness />);
+    const input = screen.getByLabelText("Keep my library in");
+    await userEvent.clear(input);
+    await userEvent.type(input, "/music/kits");
+    expect(input).toHaveValue("/music/kits");
   });
 
-  describe("[UC-01] [UC-02] [UC-03] choosing a folder", () => {
-    /** The path set after choosing `chosen` in the folder picker */
-    const targetFor = async (chosen: string | undefined) => {
-      const setTargetPath = vi.fn<(path: string) => void>();
-      render(
-        <WizardTargetStep
-          defaultPath="/mock/default"
-          safeSelectLocalStorePath={() => Promise.resolve(chosen)}
-          setTargetPath={setTargetPath}
-          stateTargetPath=""
-        />,
-      );
-      fireEvent.click(screen.getByTestId("wizard-target-browse-btn"));
-      await vi.waitFor(() =>
-        expect(screen.getByTestId("wizard-target-browse-btn")).toBeEnabled(),
-      );
-      cleanup();
-      return setTargetPath.mock.calls.at(-1)?.[0];
-    };
-
-    it("puts the store in a romper folder inside the chosen one", async () => {
-      expect(await targetFor("/Users/me/Music")).toBe("/Users/me/Music/romper");
-    });
-
-    it("keeps a chosen folder that is already the romper folder", async () => {
-      expect(await targetFor("/Users/me/romper")).toBe("/Users/me/romper");
-      expect(await targetFor("/Users/me/romper/")).toBe("/Users/me/romper/");
-    });
-
-    it("drops trailing slashes or backslashes before adding romper", async () => {
-      expect(await targetFor("/Users/me/Music///")).toBe(
+  it("puts the library in a romper folder inside the one picked", async () => {
+    render(<Harness picked="/Users/me/Music" />);
+    await userEvent.click(screen.getByTestId("wizard-target-browse-btn"));
+    await waitFor(() =>
+      expect(screen.getByLabelText("Keep my library in")).toHaveValue(
         "/Users/me/Music/romper",
-      );
-      expect(await targetFor("C:\\Music\\\\")).toBe("C:\\Music/romper");
-    });
+      ),
+    );
+  });
 
-    it("drops only the last kind of separator from mixed slashes", async () => {
-      expect(await targetFor("C:\\Music\\//")).toBe("C:\\Music\\/romper");
-      expect(await targetFor("/Users/me/Music/\\")).toBe(
-        "/Users/me/Music//romper",
-      );
-    });
+  it("keeps the path when the picker is cancelled", async () => {
+    render(<Harness />);
+    await userEvent.click(screen.getByTestId("wizard-target-browse-btn"));
+    await waitFor(() =>
+      expect(screen.getByTestId("wizard-target-browse-btn")).toBeEnabled(),
+    );
+    expect(screen.getByLabelText("Keep my library in")).toHaveValue(
+      "/home/me/Documents/romper",
+    );
+  });
 
-    it("sets nothing when the picker is cancelled", async () => {
-      expect(await targetFor(undefined)).toBeUndefined();
-      expect(await targetFor("")).toBeUndefined();
-    });
+  it("can't be changed while setup runs", () => {
+    render(
+      <WizardTargetStep
+        disabled
+        selectFolder={vi.fn()}
+        setTargetPath={vi.fn()}
+        targetPath="/x"
+      />,
+    );
+    expect(screen.getByLabelText("Keep my library in")).toBeDisabled();
+    expect(screen.getByTestId("wizard-target-browse-btn")).toBeDisabled();
   });
 });

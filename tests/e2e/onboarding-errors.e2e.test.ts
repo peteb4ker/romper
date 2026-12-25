@@ -12,9 +12,9 @@ import { expect, test } from "../utils/e2e-error-guard";
  *
  * Tests high-severity error scenarios in the wizard/onboarding flow:
  * 1. SD card with no valid kit folders
- * 2. Blank folder shows post-initialization guidance
- * 3. Wizard error display renders correctly
- * 4. A target that already holds a local store is refused and left intact
+ * 2. An empty library opens on the kit browser
+ * 3. A target that already holds a library is refused and left intact, and
+ *    another can be chosen
  */
 test.describe("Onboarding Error Recovery E2E Tests", () => {
   // These tests make setup fail on purpose, and the wizard shows and logs it
@@ -25,11 +25,11 @@ test.describe("Onboarding Error Recovery E2E Tests", () => {
         sources: ["main-stdout"],
       },
       "the test points setup at an SD card with no kit folders": {
-        pattern: /No kit folders found in .*romper-e2e-(invalid|empty)-sdcard-/,
+        pattern: /No kit folders found in .*romper-e2e-invalid-sdcard-/,
         sources: ["ui", "renderer-console"],
       },
       "the test sets up in a folder that already holds a store (RE-10)": {
-        pattern: /This folder already contains a Romper local store/,
+        pattern: /This folder already holds a Romper library/,
         sources: ["ui", "renderer-console"],
       },
     },
@@ -120,21 +120,6 @@ test.describe("Onboarding Error Recovery E2E Tests", () => {
       );
       await sdCardButton.click();
 
-      // Create a target path for the local store
-      const targetPath = await createTempDir("romper-e2e-target-");
-      await window.waitForSelector("#local-store-path-input", {
-        state: "visible",
-        timeout: 5000,
-      });
-      await window.fill("#local-store-path-input", targetPath);
-
-      // Click initialize - this should fail because the SD card has no valid kits
-      const initButton = window.locator(
-        '[data-testid="wizard-initialize-btn"]',
-      );
-      await initButton.waitFor({ state: "visible", timeout: 5000 });
-      await initButton.click();
-
       // Wait for the error message to appear
       const errorElement = window.locator('[data-testid="wizard-error"]');
       await errorElement.waitFor({ state: "visible", timeout: 10000 });
@@ -147,73 +132,39 @@ test.describe("Onboarding Error Recovery E2E Tests", () => {
         `[E2E Onboarding Error] SD card error message: "${errorText}"`,
       );
 
-      // Verify the wizard is still visible (user can retry)
+      // It says so before Set Up, which waits for a card with kits
       await expect(
-        window.locator('[data-testid="local-store-wizard"]'),
-      ).toBeVisible();
+        window.locator('[data-testid="wizard-initialize-btn"]'),
+      ).toBeDisabled();
+
+      // Another choice clears it, and setup can go ahead
+      await window.locator('[data-testid="wizard-source-blank"]').click();
+      await expect(errorElement).toHaveCount(0);
+      await expect(
+        window.locator('[data-testid="wizard-initialize-btn"]'),
+      ).toBeEnabled();
     } finally {
       await electronApp.close();
     }
   });
 
-  test("[UC-03] should show post-init guidance for blank folder", async () => {
+  test("[UC-03] an empty library opens on the kit browser, ready for a kit", async () => {
     const { electronApp, window } = await launchWizardApp({});
-
     try {
-      // Select blank folder source
-      const blankButton = window.locator('[data-testid="wizard-source-blank"]');
-      await blankButton.click();
-
-      // Enter a target path for the new blank local store
       const targetPath = await createTempDir("romper-e2e-blank-");
-      await window.waitForSelector("#local-store-path-input", {
-        state: "visible",
-        timeout: 5000,
-      });
+      await window.locator('[data-testid="wizard-source-blank"]').click();
       await window.fill("#local-store-path-input", targetPath);
+      await window.locator('[data-testid="wizard-initialize-btn"]').click();
 
-      // Click initialize
-      const initButton = window.locator(
-        '[data-testid="wizard-initialize-btn"]',
-      );
-      await initButton.waitFor({ state: "visible", timeout: 5000 });
-      await initButton.click();
-
-      // Wait for the post-init guidance to appear
-      const guidance = window.locator(
-        '[data-testid="wizard-post-init-guidance"]',
-      );
-      await guidance.waitFor({ state: "visible", timeout: 15000 });
-      console.log(
-        "[E2E Onboarding Error] Post-init guidance appeared for blank folder",
-      );
-
-      // Verify the blank folder specific guidance content is shown
-      const blankGuidance = window.locator(
-        '[data-testid="blank-folder-guidance"]',
-      );
-      await expect(blankGuidance).toBeVisible();
-
-      // Verify the continue button is present and shows "Open Kit Browser"
-      const continueButton = window.locator(
-        '[data-testid="post-init-continue-btn"]',
-      );
-      await expect(continueButton).toBeVisible();
-      const buttonText = await continueButton.textContent();
-      expect(buttonText).toContain("Open Kit Browser");
-
-      // Verify the database was actually created
-      const dbPath = path.join(targetPath, ".romperdb", "romper.sqlite");
-      expect(await fs.pathExists(dbPath)).toBe(true);
-
-      // Click continue to dismiss guidance
-      await continueButton.click();
-
-      // After dismissal, wizard should close and app should show main view
-      await window.waitForSelector('[data-testid="local-store-wizard"]', {
-        state: "hidden",
-        timeout: 10000,
-      });
+      await expect(
+        window.locator('[data-testid="local-store-wizard"]'),
+      ).toHaveCount(0, { timeout: 15000 });
+      await expect(window.getByText("Add Kit")).toBeVisible();
+      expect(
+        await fs.pathExists(
+          path.join(targetPath, ".romperdb", "romper.sqlite"),
+        ),
+      ).toBe(true);
     } finally {
       await electronApp.close();
     }
@@ -243,77 +194,24 @@ test.describe("Onboarding Error Recovery E2E Tests", () => {
       const errorElement = window.locator('[data-testid="wizard-error"]');
       await errorElement.waitFor({ state: "visible", timeout: 10000 });
       await expect(errorElement).toContainText(
-        "already contains a Romper local store",
+        "already holds a Romper library",
       );
-      await expect(errorElement).toContainText("Choose Existing Store");
+      await expect(errorElement).toContainText("Open an Existing Library");
 
       // The existing store is untouched and nothing was moved aside
       expect(await fs.readFile(dbFile, "utf-8")).toBe("existing user data");
       const entries = await fs.readdir(targetPath);
       expect(entries).toEqual([".romperdb"]);
-    } finally {
-      await electronApp.close();
-    }
-  });
 
-  test("should render wizard error message with data-testid", async () => {
-    // Create an SD card directory that initially looks valid but will cause an error
-    // We use a directory with no kit folders to trigger the validation error
-    const emptySdCard = await createTempDir("romper-e2e-empty-sdcard-");
-
-    const { electronApp, window } = await launchWizardApp({
-      ROMPER_SDCARD_PATH: emptySdCard,
-    });
-
-    try {
-      // Click the SD card source button (environment has ROMPER_SDCARD_PATH set)
-      const sdCardButton = window.locator(
-        '[data-testid="wizard-source-sdcard"]',
-      );
-      await sdCardButton.click();
-
-      // Set a target path
-      const targetPath = await createTempDir("romper-e2e-error-target-");
-      await window.waitForSelector("#local-store-path-input", {
-        state: "visible",
-        timeout: 5000,
-      });
-      await window.fill("#local-store-path-input", targetPath);
-
-      // Click initialize to trigger error
-      const initButton = window.locator(
-        '[data-testid="wizard-initialize-btn"]',
-      );
-      await initButton.waitFor({ state: "visible", timeout: 5000 });
+      // The folder can still be changed, and the refusal goes with it
+      const another = path.join(targetPath, "another");
+      await window.fill("#local-store-path-input", another);
+      await expect(errorElement).toHaveCount(0);
       await initButton.click();
-
-      // Wait for the error element with the correct data-testid
-      const errorElement = window.locator('[data-testid="wizard-error"]');
-      await errorElement.waitFor({ state: "visible", timeout: 10000 });
-
-      // Verify the error element exists and has content
-      await expect(errorElement).toBeVisible();
-      const errorText = await errorElement.textContent();
-      expect(errorText).toBeTruthy();
-      expect(errorText!.length).toBeGreaterThan(0);
-
-      console.log(
-        `[E2E Onboarding Error] Wizard error rendered: "${errorText}"`,
-      );
-
-      // Verify the error element has the correct data-testid attribute
-      const testId = await errorElement.getAttribute("data-testid");
-      expect(testId).toBe("wizard-error");
-
-      // Verify the wizard remains visible for error recovery
       await expect(
         window.locator('[data-testid="local-store-wizard"]'),
-      ).toBeVisible();
-
-      // Verify user can still interact with the wizard after error
-      // The source selection should still be accessible
-      const blankButton = window.locator('[data-testid="wizard-source-blank"]');
-      await expect(blankButton).toBeVisible();
+      ).toHaveCount(0, { timeout: 15000 });
+      expect(await fs.pathExists(path.join(another, ".romperdb"))).toBe(true);
     } finally {
       await electronApp.close();
     }

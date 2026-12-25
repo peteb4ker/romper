@@ -74,7 +74,7 @@ Click the **Add Kit** card at the end of a bank's kit list to create a blank kit
 
 To create the first kit in an empty bank, click the bank's dimmed letter in the navigation bar. The bank opens in the grid with an **Add Kit** card.
 
-If your library has no kits yet (for example after choosing **Blank Folder** during setup), the browser shows bank **A** with an **Add Kit** card, which creates kit `A0`. To start in another bank, pick its letter in the navigation bar.
+If your library has no kits yet (for example after choosing **No kits yet** during setup), the browser shows bank **A** with an **Add Kit** card, which creates kit `A0`. To start in another bank, pick its letter in the navigation bar.
 
 Add Kit cards are hidden while a search or filter is active.
 

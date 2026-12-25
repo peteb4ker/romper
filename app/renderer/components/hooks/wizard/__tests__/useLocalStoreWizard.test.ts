@@ -91,14 +91,13 @@ describe("useLocalStoreWizard", () => {
     expect(result.current.state).toMatchObject({
       error: null,
       isInitializing: false,
-      sdCardMounted: false,
       source: null,
       targetPath: "",
     });
     await waitForAsync(() => result.current.defaultPath !== "");
     expect(result.current.defaultPath).toContain("romper");
-    // targetPath is not set on mount anymore
-    expect(result.current.state.targetPath).toBe("");
+    // The library goes there unless the user says otherwise
+    expect(result.current.state.targetPath).toBe(result.current.defaultPath);
   });
 
   it("sets target path", () => {
@@ -113,10 +112,101 @@ describe("useLocalStoreWizard", () => {
     expect(result.current.state.source).toBe("sdcard");
   });
 
-  it("sets sdCardMounted", () => {
-    const { result } = renderHook(() => useLocalStoreWizard());
-    act(() => result.current.setSdCardMounted(true));
-    expect(result.current.state.sdCardMounted).toBe(true);
+  describe("[UC-01] choosing what to start with", () => {
+    const ready = async () => {
+      const { result } = renderHook(() => useLocalStoreWizard());
+      await waitForAsync(() => result.current.state.targetPath !== "");
+      return result;
+    };
+
+    it("asks for the card once, with the card picker, and reads it", async () => {
+      vi.mocked(window.electronAPI.selectSdCard).mockResolvedValue("/card");
+      vi.mocked(window.electronAPI.listFilesInRoot).mockResolvedValue(
+        listed(["A0", "b1", "_save", "notes.txt"]),
+      );
+      const result = await ready();
+
+      await act(() => result.current.handleSourceSelect("sdcard"));
+
+      expect(window.electronAPI.selectSdCard).toHaveBeenCalledTimes(1);
+      expect(window.electronAPI.selectLocalStorePath).not.toHaveBeenCalled();
+      expect(result.current.state).toMatchObject({
+        cardKitCount: 2,
+        sdCardSourcePath: "/card",
+        source: "sdcard",
+      });
+      expect(result.current.canInitialize).toBe(true);
+    });
+
+    it("says at once that a folder holds no kits, until another is chosen", async () => {
+      vi.mocked(window.electronAPI.selectSdCard).mockResolvedValue("/photos");
+      const result = await ready();
+
+      await act(() => result.current.handleSourceSelect("sdcard"));
+      expect(result.current.errorMessage).toMatch(/No kit folders found/);
+      expect(result.current.canInitialize).toBe(false);
+
+      vi.mocked(window.electronAPI.listFilesInRoot).mockResolvedValue(
+        listed(["A0"]),
+      );
+      await act(() => result.current.handleSourceSelect("sdcard"));
+      expect(result.current.errorMessage).toBeNull();
+      expect(result.current.canInitialize).toBe(true);
+    });
+
+    it("says why a card couldn't be read", async () => {
+      vi.mocked(window.electronAPI.selectSdCard).mockResolvedValue("/card");
+      vi.mocked(window.electronAPI.listFilesInRoot).mockResolvedValue({
+        error: "The card stopped responding",
+        success: false,
+      });
+      const result = await ready();
+
+      await act(() => result.current.handleSourceSelect("sdcard"));
+      expect(result.current.errorMessage).toBe("The card stopped responding");
+    });
+
+    it("keeps the earlier choice and the folder when the picker is cancelled", async () => {
+      vi.mocked(window.electronAPI.selectSdCard).mockResolvedValue(null);
+      const result = await ready();
+      act(() => result.current.setTargetPath("/music/romper"));
+
+      await act(() => result.current.handleSourceSelect("blank"));
+      await act(() => result.current.handleSourceSelect("sdcard"));
+
+      expect(result.current.state).toMatchObject({
+        source: "blank",
+        targetPath: "/music/romper",
+      });
+    });
+
+    it("ignores a slow card once something else is chosen", async () => {
+      vi.mocked(window.electronAPI.selectSdCard).mockResolvedValue("/card");
+      let answer = (_files: ReturnType<typeof listed>) => {};
+      vi.mocked(window.electronAPI.listFilesInRoot).mockReturnValue(
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+      );
+      const result = await ready();
+
+      let reading: Promise<void> = Promise.resolve();
+      await act(async () => {
+        reading = result.current.handleSourceSelect("sdcard");
+      });
+      expect(result.current.state.isCheckingCard).toBe(true);
+      expect(result.current.canInitialize).toBe(false);
+
+      await act(() => result.current.handleSourceSelect("blank"));
+      await act(async () => {
+        answer(listed([]));
+        await reading;
+      });
+
+      expect(result.current.state.source).toBe("blank");
+      expect(result.current.errorMessage).toBeNull();
+      expect(result.current.canInitialize).toBe(true);
+    });
   });
 
   it("sets error", () => {
@@ -145,20 +235,6 @@ describe("useLocalStoreWizard", () => {
     });
     expect(result.current.state.error).toBe("fail");
     expect(result.current.state.isInitializing).toBe(false);
-  });
-
-  it("sets target path and always appends /romper if missing", async () => {
-    const { result } = renderHook(() => useLocalStoreWizard());
-    await waitForAsync(() => result.current.defaultPath !== "");
-    act(() => result.current.setTargetPath("/foo/bar"));
-    expect(result.current.state.targetPath).toBe("/foo/bar");
-    // Simulate UI logic: always append /romper if missing
-    let customPath = "/foo/custom";
-    if (!/romper\/?$/.test(customPath)) {
-      customPath = customPath.replace(/\/+$/, "") + "/romper";
-    }
-    act(() => result.current.setTargetPath(customPath));
-    expect(result.current.state.targetPath).toBe("/foo/custom/romper");
   });
 
   it("[UC-02] initializes from Squarp.net archive (downloads and extracts)", async () => {
@@ -450,8 +526,8 @@ describe("useLocalStoreWizard", () => {
     await waitForAsync(() => result.current.defaultPath !== "");
     // Now defaultPath is always getDefaultRomperPathAsync, not from settings
     expect(result.current.defaultPath).toBe("/mock/home/Documents/romper");
-    // targetPath is not set on mount anymore
-    expect(result.current.state.targetPath).toBe("");
+    // The library goes there unless the user says otherwise
+    expect(result.current.state.targetPath).toBe(result.current.defaultPath);
   });
 
   it("persists localStorePath after successful initialization", async () => {
@@ -501,9 +577,9 @@ describe("useLocalStoreWizard", () => {
     await act(async () => {
       await result.current.initialize();
     });
-    expect(progressEvents.some((e) => e.phase === "Writing to database")).toBe(
-      true,
-    );
+    expect(
+      progressEvents.some((e) => e.phase === "Adding kits to your library"),
+    ).toBe(true);
   });
 
   // RE-34: main imports each kit (samples, WAV metadata, voice names); the
@@ -693,7 +769,7 @@ describe("useLocalStoreWizard", () => {
 
   it("refuses a target that already has a local store and leaves it alone (RE-10)", async () => {
     const message =
-      'This folder already contains a Romper local store (.romperdb). Use "Choose Existing Store".';
+      'This folder already holds a Romper library. Click "Open an Existing Library".';
     vi.mocked(window.electronAPI.checkExistingLocalStore).mockResolvedValueOnce(
       { error: message, exists: true },
     );
@@ -724,7 +800,7 @@ describe("useLocalStoreWizard", () => {
   it("surfaces main's refusal to create a database over an existing store", async () => {
     // Covers a store appearing between the pre-check and creation
     vi.mocked(window.electronAPI.createRomperDb).mockResolvedValueOnce({
-      error: "This folder already contains a Romper local store (.romperdb).",
+      error: "This folder already holds a Romper library.",
       success: false,
     });
     vi.mocked(window.electronAPI.cleanupPartialInit).mockResolvedValueOnce({
@@ -743,7 +819,7 @@ describe("useLocalStoreWizard", () => {
     });
 
     expect(result.current.state.error).toMatch(
-      /already contains a Romper local store/,
+      /already holds a Romper library/,
     );
     expect(window.electronAPI.setupImportKit).not.toHaveBeenCalled();
   });

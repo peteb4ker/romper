@@ -2,16 +2,21 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import type { ElectronAPI } from "../../../electron.d";
 
+import { defaultLibraryFolder } from "./wizardInitUtils";
+
 export type LocalStoreSource = "blank" | "sdcard" | "squarp";
 
 export interface LocalStoreWizardState {
+  /** Kit folders on the chosen card, once it has been read */
+  cardKitCount?: number;
   error: null | string;
+  /** Reading the chosen card, which can take a while if it's slow */
+  isCheckingCard?: boolean;
   isInitializing: boolean;
+  /** Why the chosen card can't be used */
   kitFolderValidationError?: null | string;
-  sdCardMounted: boolean;
   sdCardSourcePath?: string; // Renamed from localStorePath for clarity
   source: LocalStoreSource | null;
-  sourceConfirmed?: boolean;
   targetPath: string;
 }
 
@@ -55,29 +60,25 @@ export interface UseLocalStoreWizardStateOptions {
 export function useLocalStoreWizardState({
   api,
 }: UseLocalStoreWizardStateOptions) {
-  // Each mount starts the wizard with no source or target chosen
+  // Each mount starts with no source chosen; the default target loads below
   const [state, setState] = useState<LocalStoreWizardState>({
     error: null,
     isInitializing: false,
-    sdCardMounted: false,
     source: null,
-    sourceConfirmed: false,
     targetPath: "",
   });
   const [defaultPath, setDefaultPath] = useState("");
   const [progress, setProgress] = useState<null | ProgressEvent>(null);
 
   // --- State setters ---
+  // An error is about the folder it was tried with, so a new one clears it
   const setTargetPath = useCallback(
-    (targetPath: string) => setState((s) => ({ ...s, targetPath })),
+    (targetPath: string) =>
+      setState((s) => ({ ...s, error: null, targetPath })),
     [],
   );
   const setSource = useCallback(
     (source: LocalStoreSource) => setState((s) => ({ ...s, source })),
-    [],
-  );
-  const setSdCardMounted = useCallback(
-    (mounted: boolean) => setState((s) => ({ ...s, sdCardMounted: mounted })),
     [],
   );
   const setError = useCallback(
@@ -95,11 +96,6 @@ export function useLocalStoreWizardState({
         kitFolderValidationError: undefined,
         sdCardSourcePath,
       })),
-    [],
-  );
-  const setSourceConfirmed = useCallback(
-    (confirmed: boolean) =>
-      setState((s) => ({ ...s, sourceConfirmed: confirmed })),
     [],
   );
 
@@ -124,7 +120,10 @@ export function useLocalStoreWizardState({
         if (api?.getUserHomeDir) {
           const homeDir = await api.getUserHomeDir();
           if (typeof homeDir === "string" && homeDir.length > 0) {
-            setDefaultPath(homeDir + "/Documents/romper");
+            const path = defaultLibraryFolder(homeDir);
+            setDefaultPath(path);
+            // Unless something was typed or picked while it loaded
+            setState((s) => (s.targetPath ? s : { ...s, targetPath: path }));
             return;
           }
         }
@@ -147,7 +146,9 @@ export function useLocalStoreWizardState({
     state.targetPath &&
     state.source &&
     (!isSdCardSource ||
-      (state.sdCardSourcePath && !state.kitFolderValidationError)) &&
+      (state.sdCardSourcePath &&
+        !state.isCheckingCard &&
+        !state.kitFolderValidationError)) &&
     !state.isInitializing,
   );
 
@@ -157,17 +158,13 @@ export function useLocalStoreWizardState({
       defaultPath,
       errorMessage,
 
-      // Computed
-      isSdCardSource,
       progress,
       setError,
 
       setIsInitializing,
       setProgress: setProgressState,
-      setSdCardMounted,
       setSdCardPath,
       setSource,
-      setSourceConfirmed,
       // Setters
       setTargetPath,
       setWizardState,
@@ -178,15 +175,12 @@ export function useLocalStoreWizardState({
       canInitialize,
       defaultPath,
       errorMessage,
-      isSdCardSource,
       progress,
       setError,
       setIsInitializing,
       setProgressState,
-      setSdCardMounted,
       setSdCardPath,
       setSource,
-      setSourceConfirmed,
       setTargetPath,
       setWizardState,
       state,

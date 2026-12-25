@@ -38,7 +38,7 @@ The Rample uses this naming convention:
 
 Romper imports only folders named like this and ignores everything else on the card. If your SD card has a different structure (e.g., folders named `Bank_A` or `Kit_01`), Romper will not recognize them. Check the [Rample manual](https://squarp.net/rample/manual/) for the exact folder structure specification.
 
-**Quick fix**: Start fresh by choosing **Squarp.net Factory Samples** or **Blank Folder** in the Romper setup wizard, then rebuild your kits from within Romper.
+**Quick fix**: Start fresh by choosing **Factory kits** or **No kits yet** on the setup screen, then rebuild your kits from within Romper.
 
 ## Factory download fails
 
@@ -46,9 +46,9 @@ Downloading the Rample factory samples requires an internet connection. If the d
 
 - **Check your connection** -- Ensure you have a stable internet connection. The factory sample archive is about 313 MiB.
 - **Firewall or proxy** -- If you are behind a corporate firewall or proxy, the download may be blocked. Try from a different network.
-- **Retry** -- When the connection drops or stalls, Romper makes up to 3 attempts, each downloading the whole archive again. If all of them fail, click **Initialize Local Store** to try again. Other failures, such as a full disk or a damaged archive, aren't retried: Romper shows the reason straight away.
+- **Retry** -- When the connection drops or stalls, Romper makes up to 3 attempts, each downloading the whole archive again. If all of them fail, click **Set Up** to try again. Other failures, such as a full disk or a damaged archive, aren't retried: Romper shows the reason straight away.
 - **"Didn't match the expected checksum"** -- Romper checks that the download is the exact archive it expects. A mismatch means the download was damaged on the way, or Squarp changed the file on its server. Try again once; if it fails the same way, update Romper, or set up from an SD card instead.
-- **Use another source** -- You can set up from an SD card or a blank folder instead. Romper can only download the factory samples during first-time setup, so you can't add them to a library later.
+- **Use another source** -- You can set up from an SD card or with no kits instead. Romper can only download the factory samples during first-time setup, so you can't add them to a library later.
 
 ## Not enough disk space
 
@@ -76,7 +76,7 @@ If Romper can't open your local store (for example, you moved or deleted the fol
 
 - **Try Again** -- If the store is on a drive that isn't connected, connect it (or put the folder back where it was) and click **Try Again**. Romper opens the store as usual.
 - **Choose another directory** -- Click **Choose Another Local Store Directory**, pick a folder that holds a local store, and click **Use This Directory**. If you moved or renamed your store, pick it in its new place: Romper finds the samples in its kit folders there. Samples you added from other folders stay where they are.
-- **Set up a new store** -- Click **Set Up a New Local Store** to forget the old location and open the setup wizard, for example to reimport your kits from your SD card if the store is lost. The setup steps won't use a folder that already holds a local store; use **Choose Existing Store** for that.
+- **Set up a new store** -- Click **Set Up a New Local Store** to forget the old location and open the setup screen, for example to reimport your kits from your SD card if the store is lost. Setup won't use a folder that already holds a library; use **Open an Existing Library…** for that.
 - **Exit App** -- Quit without changing anything.
 - **Check disk health** -- Corrupted stores can indicate disk issues. Run your operating system's disk checking utility.
 - **Backup consideration** -- The local store is the master copy of your library; the SD card is a copy Romper writes from it. Include the local store folder in your own backups. Without it, importing your SD card brings the kits and audio back, but not Romper's own data: kit and voice names, sequencer patterns, and where each sample came from.

@@ -294,8 +294,8 @@ test("[UC-02] [UC-14] [UC-19] [UC-24] [UC-28] [UC-34] [Q-04] factory download to
             : "";
         report.check(
           "setup says which factory samples didn't fit (2 voices over 12)",
-          /S62.*Voice 2.*6 of 18/.test(noticeText) &&
-            /S67.*Voice 4.*1 of 13/.test(noticeText),
+          /S62.*voice 2.*6 of 18/.test(noticeText) &&
+            /S67.*voice 4.*1 of 13/.test(noticeText),
           { details: noticeText.trim() || `wizard ${outcome}, no notice` },
         );
         if (outcome === "guidance") {

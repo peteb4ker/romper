@@ -813,8 +813,10 @@ const KitVoicePanels: React.FC<KitVoicePanelsProps> = (props) => {
         </FindMissingFiles>
       )}
       <div className="flex w-full relative" data-testid="voice-panels-row">
-        {/* Global slot numbers column */}
-        <div className="flex flex-col justify-start pt-8 pr-3">
+        {/* Global slot numbers column. Its top padding is what sits above a
+            panel's first row (the voice header and its margin, then the
+            panel's border and padding), so each number lines up with its row */}
+        <div className="flex flex-col justify-start pt-[41px] pr-3">
           {Array.from({ length: 12 }, (_, i) => i + 1).map((slotNumber) => (
             <div
               className="min-h-[28px] flex items-center justify-end"

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 
+import { isModalDialogOpen } from "../../utils/modalDialog";
 import { getAllLevels } from "./audioLevels";
 import { getLedDisplay } from "./ledDisplay";
 import { type Direction, turnSnake } from "./ledGames";
@@ -49,11 +50,12 @@ const LedMatrix: React.FC = React.memo(() => {
     };
   }, []);
 
-  // While the snake runs, the arrow keys are its own
+  // While the snake runs, the arrow keys are its own, unless a dialog is open
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const direction = ARROWS[event.key];
       if (!direction || scene.snake?.endedAt !== null) return;
+      if (isModalDialogOpen()) return;
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       event.preventDefault();
       event.stopPropagation();
@@ -74,30 +76,34 @@ const LedMatrix: React.FC = React.memo(() => {
     });
   };
 
-  useCanvasFrames(canvasRef, (now, dt, colors) => {
-    const display = getLedDisplay();
-    loadFood(display.snakeSince);
-    ripplesRef.current = ripplesRef.current.filter(
-      (ripple) => now - ripple.startedAt < RIPPLE_SECONDS,
-    );
-    renderScene(scene, {
-      calm: prefersLessMotion(),
-      colors,
-      date: new Date(),
-      display,
-      dt,
-      lastInputAt: lastInputRef.current,
-      levels: getAllLevels(),
-      now,
-      onEat: (voice) => {
-        const sound = foodRef.current?.sounds[voice - 1];
-        if (sound) playFood(sound);
-      },
-      pointer: pointerRef.current,
-      ripples: ripplesRef.current,
-    });
-    return scene.frame;
-  });
+  useCanvasFrames(
+    canvasRef,
+    (now, dt, colors) => {
+      const display = getLedDisplay();
+      loadFood(display.snakeSince);
+      ripplesRef.current = ripplesRef.current.filter(
+        (ripple) => now - ripple.startedAt < RIPPLE_SECONDS,
+      );
+      renderScene(scene, {
+        calm: prefersLessMotion(),
+        colors,
+        date: new Date(),
+        display,
+        dt,
+        lastInputAt: lastInputRef.current,
+        levels: getAllLevels(),
+        now,
+        onEat: (voice) => {
+          const sound = foodRef.current?.sounds[voice - 1];
+          if (sound) playFood(sound);
+        },
+        pointer: pointerRef.current,
+        ripples: ripplesRef.current,
+      });
+      return scene.frame;
+    },
+    () => scene.isIdle,
+  );
 
   const pointAt = (event: React.MouseEvent): Point => {
     const box = event.currentTarget.getBoundingClientRect();

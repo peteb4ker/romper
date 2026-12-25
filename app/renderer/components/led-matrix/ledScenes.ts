@@ -23,6 +23,8 @@ export const LED_ROWS = 7;
 export interface LedScene {
   bursts: ({ color: Rgb; startedAt: number } & Point)[];
   frame: LedFrame;
+  /** Nothing quick is on show, so frames can come less often */
+  isIdle: boolean;
   /** Each voice's level, falling slowly */
   levels: number[];
   life: { age: number; cells: Uint8Array; steppedAt: number } | null;
@@ -88,6 +90,7 @@ export function createScene(): LedScene {
   return {
     bursts: [],
     frame: createFrame(LED_COLS, LED_ROWS),
+    isIdle: false,
     levels: [0, 0, 0, 0],
     life: null,
     snake: null,
@@ -116,6 +119,12 @@ export function renderScene(scene: LedScene, input: SceneInput): void {
   if (paint !== paintLife) scene.life = null;
   if (paint !== paintSnake) scene.snake = null;
   paint(scene, input);
+  scene.isIdle =
+    SLOW_PAINTERS.has(paint) &&
+    isQuiet(input) &&
+    scene.levels.every((level) => level < 0.02) &&
+    input.pointer === null &&
+    input.ripples.length === 0;
 
   if (paint === paintSnake) return;
   paintPointer(scene.frame, input);
@@ -125,6 +134,10 @@ export function renderScene(scene: LedScene, input: SceneInput): void {
 function barLength(level: number, leds: number): number {
   if (level < 0.02) return 0;
   return Math.round(Math.min(1, Math.pow(level * 2.5, 0.55)) * leds);
+}
+
+function isQuiet({ display, levels }: SceneInput): boolean {
+  return !display.beat?.playing && levels.size === 0;
 }
 
 function kitText(kit: NonNullable<LedDisplay["kit"]>): string {
@@ -354,16 +367,15 @@ function pickKitNews(
 }
 
 function pickPainter(scene: LedScene, input: SceneInput): Painter {
-  const { calm, display, lastInputAt, levels, now } = input;
-  const { beat, kit, write } = display;
+  const { calm, display, lastInputAt, now } = input;
+  const { kit, write } = display;
   if (write?.doneAt === null) return paintWrite;
   if (write && now - write.doneAt < DONE_SECONDS) return paintDone;
 
   const news = kit ? pickKitNews(kit, input) : null;
   if (news) return news;
   if (display.snakeSince !== null && !kit) return paintSnake;
-  const isQuiet = !beat?.playing && levels.size === 0;
-  if (isQuiet && !calm && now - lastInputAt > LIFE_AFTER_SECONDS) {
+  if (isQuiet(input) && !calm && now - lastInputAt > LIFE_AFTER_SECONDS) {
     return paintLife;
   }
   if (kit) return paintKit;
@@ -391,3 +403,5 @@ function stepLevel(beat: LedBeat | null, voice: number, step: number): number {
   if (velocity > 0) return isNow ? 1 : 0.3 + (velocity / 127) * 0.5;
   return isNow ? 0.28 : 0.08;
 }
+
+const SLOW_PAINTERS = new Set<Painter>([paintDrift, paintKit, paintLife]);

@@ -214,4 +214,12 @@ describe("[UC-37] LED matrix scenes", () => {
     const clicked = render({ kit }, { ripples: [ripple] });
     expect(brightest(clicked, 24, 3)).toBeGreaterThan(100);
   });
+
+  it("is idle until something quick is on show", () => {
+    expect(render({}).isIdle).toBe(true);
+    expect(render({ beat: beat(), kit }).isIdle).toBe(true);
+    expect(render({ beat: beat({ playing: true }), kit }).isIdle).toBe(false);
+    expect(render({}, { pointer: { x: 1, y: 1 } }).isIdle).toBe(false);
+    expect(render({ snakeSince: NOW }).isIdle).toBe(false);
+  });
 });

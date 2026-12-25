@@ -9,12 +9,13 @@ import {
   type FormatValidationResult,
   validateSampleFormatAsync,
 } from "../audioUtils.js";
-import { CardNotRespondingError } from "./cardWatchdog.js";
+import { CardNotRespondingError, CardRemovedError } from "./cardWatchdog.js";
 
 export interface ErrorCategorizationResult {
   canRetry: boolean;
   type:
     | "card_not_responding"
+    | "card_removed"
     | "disk_space"
     | "file_access"
     | "format_error"
@@ -78,6 +79,14 @@ export class SyncValidationService {
       return {
         canRetry: true,
         type: "card_not_responding",
+        userMessage: error.message,
+      };
+    }
+
+    if (error instanceof CardRemovedError) {
+      return {
+        canRetry: true,
+        type: "card_removed",
         userMessage: error.message,
       };
     }

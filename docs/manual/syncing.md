@@ -42,7 +42,7 @@ You can catch most of these before you write. Romper checks your library in the 
 6. Bank names are written to the card
 7. Romper makes sure everything has reached the card, not just your computer's memory, then the panel shows **Write Complete**, with the number of samples skipped, if any. Click **Close**, and eject the card before you take it out
 
-If a file can't be written (for example, the card is full), the write stops and the panel shows **Write Failed** with the file and the reason. Nothing is removed from the card, unless it filled up. When the error may be temporary, a **Retry** button appears. If the card stops responding for a minute, the write stops and says so: eject and reinsert the card, then write again.
+If a file can't be written (for example, the card is full), the write stops and the panel shows **Write Failed** with the file and the reason. Nothing is removed from the card, unless it filled up. When the error may be temporary, a **Retry** button appears. If the card is taken out, the write stops and says so: put it back in, then write again to finish. If the card stops responding for a minute, the write stops and says so: eject and reinsert the card, then write again.
 
 If the card fills up partway, Romper removes what the summary listed for removal straight away instead of at the end, then carries on. This makes room when, say, you've reordered a kit on a nearly full card. If there's still not enough room, the write stops, and the old files it removed stay removed. Your library isn't changed, so writing to a card with more room puts every kit back.
 

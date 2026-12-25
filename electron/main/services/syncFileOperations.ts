@@ -26,6 +26,7 @@ import {
 import { convertToRampleDefault } from "../formatConverter.js";
 import { withCardWatchdog } from "./cardWatchdog.js";
 import {
+  cardFailureCause,
   reachesDeviceSaveFolder,
   removeAppleDoubleCompanion,
 } from "./sdCardSafety.js";
@@ -207,8 +208,11 @@ export class SyncFileOperationsService {
         syncedFiles++;
         await yieldToEventLoop(); // NOSONAR - yields to the event loop between files on purpose
       } catch (error) {
-        this.handleFileProcessingError(fileOp, error);
-        throw error;
+        const cause = sdCardPath
+          ? await cardFailureCause(error, sdCardPath)
+          : error;
+        this.handleFileProcessingError(fileOp, cause);
+        throw cause;
       }
     }
 

@@ -8,6 +8,10 @@
 export const CARD_NOT_RESPONDING_MESSAGE =
   "The SD card stopped responding, so the write stopped. Eject and reinsert the card, then write again.";
 
+/** The card was taken out, or its reader unplugged, during a write */
+export const CARD_REMOVED_MESSAGE =
+  "The SD card was taken out before the write finished. Put it back in, then write again.";
+
 /**
  * Setting up a local store from the card stopped (#724). Main reports it;
  * the setup wizard also recognizes it in its checks of the target folder.

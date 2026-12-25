@@ -826,7 +826,8 @@ hasn't changed since the last write is left alone, unless **Check every
 file on the card** is ticked, and one the card already holds byte for byte
 isn't written again (#650). Cancel stops
 between files, and between removals; a card that stops responding fails
-the write with a message saying so (#653). A card that fills up has the
+the write with a message saying so (#653), and so does a card that was
+taken out. A card that fills up has the
 listed removals made early, to make room, and closing the window during a
 write asks first. The write removes only what the summary listed, and starts over with a new summary if the card has more
 to remove (#884). A folder that doesn't look like a Rample card needs a

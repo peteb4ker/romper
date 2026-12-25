@@ -44,6 +44,7 @@ vi.mock("../../formatConverter.js", () => ({
 }));
 
 vi.mock("../sdCardSafety.js", () => ({
+  cardFailureCause: vi.fn(async (error: unknown) => error),
   reachesDeviceSaveFolder: vi.fn().mockReturnValue(false),
   removeAppleDoubleCompanion: vi.fn().mockResolvedValue(undefined),
 }));
@@ -92,9 +93,11 @@ import { convertToRampleDefault } from "../../formatConverter.js";
 import {
   CARD_OPERATION_TIMEOUT_MS,
   CardNotRespondingError,
+  CardRemovedError,
   cardWatchdogSettings,
 } from "../cardWatchdog.js";
 import {
+  cardFailureCause,
   reachesDeviceSaveFolder,
   removeAppleDoubleCompanion,
 } from "../sdCardSafety.js";
@@ -353,6 +356,23 @@ describe("[UC-34] SyncFileOperationsService", () => {
       } finally {
         vi.mocked(reachesDeviceSaveFolder).mockReturnValue(false);
       }
+    });
+
+    it("[UC-34] says the card was taken out when that's why a file failed", async () => {
+      mockPath.dirname.mockReturnValue("/card/A0");
+      const removed = new CardRemovedError();
+      const failure = new Error("EIO: i/o error, write");
+      vi.mocked(cardFailureCause).mockResolvedValueOnce(removed);
+      vi.mocked(mockFs.promises.copyFile).mockRejectedValueOnce(failure);
+
+      await expect(
+        syncFileOperationsService.processAllFiles(fileOps, {}, "/card"),
+      ).rejects.toBe(removed);
+      expect(cardFailureCause).toHaveBeenCalledWith(failure, "/card");
+      expect(syncValidationService.categorizeError).toHaveBeenCalledWith(
+        removed,
+        "/source/file1.wav",
+      );
     });
 
     it("checks every destination against _save when writing to a card", async () => {

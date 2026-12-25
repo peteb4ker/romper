@@ -71,6 +71,7 @@ vi.mock("../../rample/rampleSaveBackup.js", () => ({
 
 vi.mock("../sdCardSafety.js", async (importOriginal) => ({
   // Every sample's file is on the computer, not on the card (#885)
+  cardFailureCause: vi.fn(async (error: unknown) => error),
   cardFileFinder: vi.fn(async () => async () => null),
   findStaleCardEntries: vi.fn(async () => []),
   needsTargetConfirmation: vi.fn(async () => false),

@@ -17,6 +17,7 @@ import {
 import { closeAllDbConnections } from "../../electron/main/db/utils/dbConnections.js";
 import { syncProgressManager } from "../../electron/main/services/syncProgressManager.js";
 import { syncService } from "../../electron/main/services/syncService.js";
+import { CARD_REMOVED_MESSAGE } from "../../shared/cardMessages.js";
 import { encodeTestWav, sine } from "../validation/support/wav.js";
 import { createStoreDb } from "./support/storeDb.js";
 
@@ -265,7 +266,7 @@ describe("[UC-34] [Q-07] A write that goes wrong", () => {
   );
 
   it.runIf(canDenyWrites)(
-    "fails with the reason when the card is removed during the write, and doesn't make a new folder in its place",
+    "says the card was taken out when it goes during the write, and doesn't make a new folder in its place",
     async () => {
       const done = completions();
       // The card is ejected after the first file: its folder goes, and
@@ -281,8 +282,7 @@ describe("[UC-34] [Q-07] A write that goes wrong", () => {
         sdCardPath: card,
       });
 
-      expect(result.success).toBe(false);
-      expect(result.error).toMatch(/^Failed to sync kit: /);
+      expect(result).toEqual({ error: CARD_REMOVED_MESSAGE, success: false });
       expect(done.count).toBe(0);
       expect(fs.existsSync(card)).toBe(false);
       for (const kit of KITS) {

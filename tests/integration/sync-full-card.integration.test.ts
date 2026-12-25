@@ -160,7 +160,7 @@ describe("[UC-34] [Q-04] Writing to a nearly full card", () => {
     const result = await write();
 
     expect(result.success).toBe(false);
-    expect(result.error).toContain("ENOSPC");
+    expect(result.error).toContain("Insufficient disk space");
     expect(kitFolder()).toEqual(["1-01 kick.wav"]);
   });
 

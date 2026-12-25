@@ -6,9 +6,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   CARD_OPERATION_TIMEOUT_MS,
   CardNotRespondingError,
+  CardRemovedError,
   cardWatchdogSettings,
 } from "../cardWatchdog";
 import {
+  cardFailureCause,
   findStaleCardEntries,
   getSdCardDialogDefaultPath,
   needsTargetConfirmation,
@@ -38,6 +40,29 @@ describe("[UC-34] sdCardSafety", () => {
 
   afterEach(() => {
     fs.rmSync(root, { force: true, recursive: true });
+  });
+
+  describe("cardFailureCause", () => {
+    it("is the card's removal when the card is gone", async () => {
+      fs.rmSync(card, { recursive: true });
+
+      expect(await cardFailureCause(new Error("EIO"), card)).toBeInstanceOf(
+        CardRemovedError,
+      );
+    });
+
+    it("is the error itself while the card is there", async () => {
+      const error = new Error("ENOSPC");
+
+      expect(await cardFailureCause(error, card)).toBe(error);
+    });
+
+    it("keeps a card that stopped responding as it is", async () => {
+      fs.rmSync(card, { recursive: true });
+      const error = new CardNotRespondingError();
+
+      expect(await cardFailureCause(error, card)).toBe(error);
+    });
   });
 
   describe("validateSdCardTarget", () => {

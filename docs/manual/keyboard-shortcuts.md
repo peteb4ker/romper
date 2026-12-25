@@ -1,8 +1,9 @@
 ---
 layout: manual
 title: Keyboard Shortcuts
+description: "Every keyboard shortcut in Romper's Kit Browser, Kit Editor and step sequencer."
 prev_page:
-  url: /manual/syncing
+  url: /manual/syncing/
   title: Syncing
 ---
 
@@ -45,7 +46,7 @@ When you press a bank letter, focus jumps to the first kit in that bank. Letters
 
 ### Moving Samples
 
-The move keys do what dragging a sample does (see [Moving Samples](kit-editor#moving-samples)), so they work in editable kits only, mark the kit modified, and `Cmd+Z` / `Ctrl+Z` undoes them. The sample stays selected, and keeps focus if it had it, so you can press the key again to keep moving it.
+The move keys do what dragging a sample does (see [Moving Samples]({{ site.baseurl }}/manual/kit-editor/#moving-samples)), so they work in editable kits only, mark the kit modified, and `Cmd+Z` / `Ctrl+Z` undoes them. The sample stays selected, and keeps focus if it had it, so you can press the key again to keep moving it.
 
 - `Up` and `Down` swap the sample with the one above or below it. The first sample doesn't move up, and the last doesn't move down.
 - `Left` and `Right` move it to the same slot of the voice on that side, or after that voice's last sample if it has fewer. The right-hand voice of a stereo pair is skipped, since nothing can be added to it. Voice 1 doesn't move left, and voice 4 doesn't move right.
@@ -108,4 +109,4 @@ These work on a step in a row with slice mode (✂) turned on. Everything they d
 - **Bank hotkeys** work from anywhere in the Kit Browser -- you don't need to focus the bank nav bar first
 - Most keyboard navigation follows standard conventions: `Tab` to move between UI regions, `Enter` to activate, `Escape` to dismiss dialogs
 - While a dialog is open, the Kit Browser and Kit Editor shortcuts wait until it closes, and `Tab` and `Shift+Tab` stay inside it. Dialogs that need an answer, such as the setup wizard or an invalid local store, don't close on `Escape`
-- A sample's **gain knob** takes the arrow keys, `Page Up` / `Page Down`, `Home` / `End` and `0` (see [Gain Control](kit-editor#gain-control))
+- A sample's **gain knob** takes the arrow keys, `Page Up` / `Page Down`, `Home` / `End` and `0` (see [Gain Control]({{ site.baseurl }}/manual/kit-editor/#gain-control))

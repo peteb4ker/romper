@@ -26,7 +26,7 @@ const MIGRATIONS = path.resolve(
 );
 const SAMPLE_RATE = 44100;
 
-interface Beat {
+export interface Beat {
   alias: string;
   bpm: number;
   name: string;
@@ -36,10 +36,10 @@ interface Beat {
   voices: Voice[];
 }
 
+export type Sound = (t: number) => number;
+
 /** 16 characters: "-" off, "s" soft, "n" normal, "h" hard */
 type Row = string;
-
-type Sound = (t: number) => number;
 
 interface Voice {
   level: number;
@@ -50,12 +50,12 @@ interface Voice {
 
 const VELOCITY: Record<string, number> = { "-": 0, h: 127, n: 84, s: 40 };
 
-function blip(pitch: number, decay: number): Sound {
+export function blip(pitch: number, decay: number): Sound {
   return (t) =>
     Math.sign(Math.sin(2 * Math.PI * pitch * t)) * 0.5 * Math.exp(-t * decay);
 }
 
-function hat(decay: number, seed: number): Sound {
+export function hat(decay: number, seed: number): Sound {
   const next = noise(seed);
   let last = 0;
   return (t) => {
@@ -66,9 +66,16 @@ function hat(decay: number, seed: number): Sound {
   };
 }
 
-function kick(low: number, decay: number): Sound {
+export function kick(low: number, decay: number): Sound {
   return (t) =>
     Math.sin(2 * Math.PI * (low * t + 6 * (1 - Math.exp(-t * 30)))) *
+    Math.exp(-t * decay);
+}
+
+export function snare(tone: number, decay: number, seed: number): Sound {
+  const next = noise(seed);
+  return (t) =>
+    (0.7 * next() + 0.4 * Math.sin(2 * Math.PI * tone * t)) *
     Math.exp(-t * decay);
 }
 
@@ -79,13 +86,6 @@ function noise(seed: number): () => number {
     state = (state * 1103515245 + 12345) % 2147483648;
     return state / 1073741824 - 1;
   };
-}
-
-function snare(tone: number, decay: number, seed: number): Sound {
-  const next = noise(seed);
-  return (t) =>
-    (0.7 * next() + 0.4 * Math.sin(2 * Math.PI * tone * t)) *
-    Math.exp(-t * decay);
 }
 
 const BEATS: Beat[] = [
@@ -256,13 +256,17 @@ export function breakLoop(): Buffer {
   return toWav(mix);
 }
 
-export async function createBeatStore(): Promise<E2ETestEnvironment> {
+/** A store with `beats` as its kits; `fileOf` names a voice's sample files */
+export async function createBeatStore(
+  beats: Beat[] = BEATS,
+  fileOf = (voice: number, name: string) => `${voice}_${name}.wav`,
+): Promise<E2ETestEnvironment> {
   const env = await extractE2EFixture();
   const store = env.localStorePath;
   const db = new DatabaseSync(path.join(store, ".romperdb", "romper.sqlite"));
   try {
     await migrate(db);
-    for (const beat of BEATS) {
+    for (const beat of beats) {
       await fs.emptyDir(path.join(store, beat.name));
       db.prepare("DELETE FROM samples WHERE kit_name = ?").run(beat.name);
       db.prepare("DELETE FROM voices WHERE kit_name = ?").run(beat.name);
@@ -280,7 +284,7 @@ export async function createBeatStore(): Promise<E2ETestEnvironment> {
         beat.swing,
         beat.name,
       );
-      await addVoices(db, store, beat);
+      await addVoices(db, store, beat, fileOf);
     }
   } finally {
     db.close();
@@ -288,14 +292,19 @@ export async function createBeatStore(): Promise<E2ETestEnvironment> {
   return env;
 }
 
-async function addVoices(db: DatabaseSync, store: string, beat: Beat) {
+async function addVoices(
+  db: DatabaseSync,
+  store: string,
+  beat: Beat,
+  fileOf: (voice: number, name: string) => string,
+) {
   for (const [v, voice] of beat.voices.entries()) {
     db.prepare(
       "INSERT INTO voices (kit_name, voice_number, voice_alias, voice_volume, sample_mode) VALUES (?, ?, ?, ?, ?)",
     ).run(beat.name, v + 1, voice.name, voice.level, voice.mode);
     const samples = Object.entries(voice.samples);
     for (const [slot, [name, { seconds, sound }]] of samples.entries()) {
-      const filename = `${v + 1}_${name}.wav`;
+      const filename = fileOf(v + 1, name);
       const file = path.join(store, beat.name, filename);
       const length = Math.round(seconds * SAMPLE_RATE);
       await fs.writeFile(

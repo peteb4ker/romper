@@ -1,0 +1,8 @@
+{%- comment -%}
+A website screenshot in the visitor's theme: include shot.html name="kit-editor" alt="..." [eager=true]
+script.js switches the source when the theme button is used.
+{%- endcomment -%}
+<picture>
+    <source class="shot-dark" srcset="{{ site.baseurl }}/images/site/{{ include.name }}-dark.webp" media="(prefers-color-scheme: dark)" type="image/webp">
+    <img src="{{ site.baseurl }}/images/site/{{ include.name }}-light.webp" width="2560" height="1600" alt="{{ include.alt }}"{% if include.eager %} fetchpriority="high"{% else %} loading="lazy"{% endif %}>
+</picture>

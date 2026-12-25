@@ -29,6 +29,10 @@
  * Targets marked `store: "beats"` are captured from a generated store with
  * beats in it (tests/utils/beat-store.ts).
  *
+ * Targets marked `store: "showcase"` are the website's: a made-up library
+ * (tests/utils/showcase-store.ts), captured in light and dark at twice the
+ * size.
+ *
  * Targets marked `store: "slicer"` slice a generated drum loop, or a long
  * sample on this machine given with --slicer-sample <wav>: it's copied into
  * a temporary store (tests/utils/slicer-store.ts), never committed.
@@ -58,6 +62,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { inflateSync } from "node:zlib";
 import { _electron as electron } from "playwright";
+import sharp from "sharp";
 
 import {
   BEAT_KITS,
@@ -72,6 +77,10 @@ import {
   removeBrokenKitStore,
   UNREADABLE_FILE_KIT,
 } from "../tests/utils/broken-kit-store";
+import {
+  createShowcaseStore,
+  removeShowcaseStore,
+} from "../tests/utils/showcase-store";
 import {
   createSlicerStore,
   removeSlicerStore,
@@ -113,6 +122,37 @@ interface PngHeader {
 /** Drop the keyboard focus, and with it the focus ring */
 async function blurAll(window: Page) {
   await window.evaluate(() => (document.activeElement as HTMLElement)?.blur());
+}
+
+/**
+ * Capture the window for the website: twice the size, for sharp text, and as
+ * WebP. `capture()` adds the theme to the file name.
+ */
+async function captureForSite(window: Page, outputPath: string) {
+  // The generated store is in a temporary folder; show a plausible one
+  await window.evaluate(() => {
+    const walker = document.createTreeWalker(document.body, 4);
+    while (walker.nextNode()) {
+      const text = walker.currentNode;
+      if (/romper-e2e-local/.test(text.nodeValue ?? "")) {
+        text.nodeValue = "~/Music/romper";
+      }
+    }
+  });
+  const cdp = await window.context().newCDPSession(window);
+  const size = { height: 800, width: 1280 };
+  await cdp.send("Emulation.setDeviceMetricsOverride", {
+    ...size,
+    deviceScaleFactor: 2,
+    mobile: false,
+  });
+  await window.waitForTimeout(700);
+  const { data } = await cdp.send("Page.captureScreenshot", { format: "png" });
+  mkdirSync(path.dirname(outputPath), { recursive: true });
+  await sharp(Buffer.from(data, "base64"))
+    .webp({ effort: 6, quality: 88 })
+    .toFile(outputPath);
+  await cdp.detach();
 }
 
 /** Right-click a pad and capture its options */
@@ -355,38 +395,36 @@ async function waitForStoreCheck(window: Page, kit: string) {
 }
 
 const SCREENSHOT_TARGETS = [
-  // -- Website front page screenshots --
+  // -- Website front page screenshots, each in light and dark --
   {
-    description:
-      "Kit Browser - full window (website hero + screenshots section)",
-    name: "app-screenshot",
+    captureOverride: captureForSite,
+    description: "Kit Editor with the sequencer open (website hero)",
+    name: "site-kit-editor",
     navigate: async (window) => {
-      await window.waitForSelector('[data-testid="kit-grid"]', {
-        timeout: 10000,
-      });
-      // Scroll to top to ensure full browser view
-      await window.evaluate(() => window.scrollTo(0, 0));
-      await window.waitForTimeout(500);
-    },
-    output: "app-screenshot.png",
-  },
-  {
-    description: "Kit Editor view - full window (website screenshots section)",
-    name: "kit-editor",
-    navigate: async (window) => {
-      await window.waitForSelector('[data-testid="kit-grid"]', {
-        timeout: 10000,
-      });
-      // Click the first kit to open details
-      const firstKit = window.locator('[data-testid^="kit-item-"]').first();
-      await firstKit.waitFor({ state: "visible", timeout: 5000 });
-      await firstKit.click();
+      await window.locator('[data-testid="kit-item-A0"]').click();
       await window.waitForSelector('[data-testid="kit-editor"]', {
         timeout: 10000,
       });
+      await showSequencer(window);
+      // The waveforms draw as their files are read
+      await window.waitForTimeout(1500);
+    },
+    output: "site/kit-editor.webp",
+    store: "showcase",
+  },
+  {
+    captureOverride: captureForSite,
+    description: "Kit Browser (website)",
+    name: "site-kit-browser",
+    navigate: async (window) => {
+      await window.waitForSelector('[data-testid="kit-grid"]', {
+        timeout: 10000,
+      });
+      await blurAll(window);
       await window.waitForTimeout(500);
     },
-    output: "kit-editor.png",
+    output: "site/kit-browser.webp",
+    store: "showcase",
   },
 
   // -- Manual inline screenshots --
@@ -1061,8 +1099,9 @@ function resolveStore(): string {
 
 // Targets marked `store: "broken-kits"` use a generated store with broken
 // kits (#537), `store: "library-check"` one the store check finds problems
-// in (#824), `store: "beats"` one with beats, and `store: "slicer"` one built
-// around a drum loop or --slicer-sample (#723);
+// in (#824), `store: "beats"` one with beats, `store: "showcase"` a made-up
+// library for the website, and `store: "slicer"` one built around a drum loop
+// or --slicer-sample (#723);
 // the rest use --store or the installed app's
 const storeOf = (t: (typeof SCREENSHOT_TARGETS)[number]) =>
   "store" in t ? t.store : null;
@@ -1072,6 +1111,7 @@ const libraryCheckTargets = targets.filter(
   (t) => storeOf(t) === "library-check",
 );
 const beatTargets = targets.filter((t) => storeOf(t) === "beats");
+const showcaseTargets = targets.filter((t) => storeOf(t) === "showcase");
 const slicerTargets = targets.filter((t) => storeOf(t) === "slicer");
 
 const slicerSampleArg = args.includes("--slicer-sample")
@@ -1091,6 +1131,7 @@ if (store && !existsSync(path.join(store, ".romperdb"))) {
 async function capture(
   store: string,
   targets: (typeof SCREENSHOT_TARGETS)[number][],
+  theme?: "dark" | "light",
 ) {
   // Settings of its own, so the installed app's are never read or written
   // by the app. Saved settings rather than ROMPER_LOCAL_PATH, so there's no
@@ -1098,7 +1139,7 @@ async function capture(
   const userData = mkdtempSync(path.join(os.tmpdir(), "romper-screenshots-"));
   writeFileSync(
     path.join(userData, "romper-settings.json"),
-    JSON.stringify({ localStorePath: store }, null, 2),
+    JSON.stringify({ localStorePath: store, themeMode: theme }, null, 2),
   );
   const env: NodeJS.ProcessEnv = {
     ...process.env,
@@ -1141,7 +1182,10 @@ async function capture(
           store,
         });
 
-        const outputPath = path.join(DOCS_IMAGES, target.output);
+        const output = theme
+          ? target.output.replace(/\.\w+$/, `-${theme}$&`)
+          : target.output;
+        const outputPath = path.join(DOCS_IMAGES, output);
 
         if (target.captureOverride) {
           // Custom capture logic (e.g. clip regions, hover effects)
@@ -1162,10 +1206,10 @@ async function capture(
 
         // Keep the committed file when the pixels haven't changed, so a
         // docs PR only carries images that actually look different
-        if (restoreIfUnchanged(target.output)) {
-          console.log(`    == docs/images/${target.output} (unchanged)`);
+        if (restoreIfUnchanged(output)) {
+          console.log(`    == docs/images/${output} (unchanged)`);
         } else {
-          console.log(`    -> docs/images/${target.output}`);
+          console.log(`    -> docs/images/${output}`);
         }
 
         // Navigate back to kit browser for the next target
@@ -1257,6 +1301,15 @@ async function main() {
       await capture(beats.localStorePath, beatTargets);
     } finally {
       await removeBeatStore(beats);
+    }
+  }
+  if (showcaseTargets.length > 0) {
+    const showcase = await createShowcaseStore();
+    try {
+      await capture(showcase.localStorePath, showcaseTargets, "light");
+      await capture(showcase.localStorePath, showcaseTargets, "dark");
+    } finally {
+      await removeShowcaseStore(showcase);
     }
   }
   if (slicerTargets.length > 0) await captureSlicer();

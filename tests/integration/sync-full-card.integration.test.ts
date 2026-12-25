@@ -13,6 +13,7 @@ import {
   addKit,
   addSample,
   updateBank,
+  updateSampleGain,
 } from "../../electron/main/db/romperDbCoreORM.js";
 import { closeAllDbConnections } from "../../electron/main/db/utils/dbConnections.js";
 import { syncService } from "../../electron/main/services/syncService.js";
@@ -122,6 +123,30 @@ describe("[UC-34] [Q-04] Writing to a nearly full card", () => {
 
   it("makes room by removing the old files first", async () => {
     limitCard(WAV.length * 2);
+
+    const result = await write();
+
+    expect(result.data).toMatchObject({ cancelled: false, syncedFiles: 2 });
+    expect(kitFolder()).toEqual(NEW_FILES);
+  });
+
+  it("makes room for a converted sample too", async () => {
+    // A gain is baked in, so both are converted rather than copied
+    for (const slot of [0, 1]) {
+      expect(updateSampleGain(dbDir, "A0", 1, slot, -6).success).toBe(true);
+    }
+    const writeFile = fs.promises.writeFile.bind(fs.promises);
+    vi.spyOn(fs.promises, "writeFile").mockImplementation(
+      async (target, data, options) => {
+        const { length } = data as Uint8Array;
+        if (sizeOf(card) + length > WAV.length * 2) {
+          throw Object.assign(new Error("ENOSPC: write failed"), {
+            code: "ENOSPC",
+          });
+        }
+        return writeFile(target, data, options);
+      },
+    );
 
     const result = await write();
 

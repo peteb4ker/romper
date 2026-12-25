@@ -79,6 +79,7 @@ export function useKitSync({ onMessage, onRefreshKits }: UseKitSyncOptions) {
   // Handler to confirm sync operation
   const handleConfirmSync = useCallback(
     async (options: {
+      checkEveryFile: boolean;
       confirmedTarget: boolean;
       reviewedRemovals: string[];
       sdCardPath: null | string;
@@ -87,6 +88,7 @@ export function useKitSync({ onMessage, onRefreshKits }: UseKitSyncOptions) {
       if (!options.sdCardPath) return;
 
       const success = await startSync({
+        checkEveryFile: options.checkEveryFile,
         confirmedTarget: options.confirmedTarget,
         reviewedRemovals: options.reviewedRemovals,
         sdCardPath: options.sdCardPath,

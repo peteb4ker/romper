@@ -58,6 +58,7 @@ export {
   deleteSamplesTx,
   getKitSamples,
   getSamplesToDelete,
+  recordSampleHeadersTx,
   requireNoSamplesOnLinkedPartnerTx,
   restoreVoicesTx,
   updateSampleGain,

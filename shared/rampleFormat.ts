@@ -187,6 +187,7 @@ export function formatOfStoredSample(sample: {
   wav_bit_depth?: null | number;
   wav_channels?: null | number;
   wav_format_tag?: null | number;
+  wav_frames?: null | number;
   wav_sample_rate?: null | number;
 }): SampleFormat {
   return {
@@ -194,6 +195,7 @@ export function formatOfStoredSample(sample: {
     channels: sample.wav_channels,
     encoding: sample.wav_format_tag === WAV_FORMAT_TAGS.float ? "float" : "pcm",
     extensible: sample.wav_format_tag === WAV_FORMAT_TAGS.extensible,
+    frames: sample.wav_frames,
     sampleRate: sample.wav_sample_rate,
   };
 }

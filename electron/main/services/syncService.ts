@@ -20,11 +20,14 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { setImmediate as yieldToEventLoop } from "node:timers/promises";
 
+import type { SampleHeaderRead } from "../db/operations/wavMetadataFields.js";
+
 import { flushCardFolder } from "../cardFileWrite.js";
 import {
   getSyncPlanData,
   linkVoicesAutomaticallyTx,
   markAllKitsAsSyncedExceptTx,
+  recordSampleHeadersTx,
   updateSampleSourceStatusTx,
   withDbTransaction,
 } from "../db/romperDbCoreORM.js";
@@ -122,6 +125,9 @@ function fileStatusChange(
  * events are handled while a large library is planned.
  */
 const PLAN_BATCH_SIZE = 16;
+
+/** Headers recorded in one transaction */
+const RECORD_BATCH_SIZE = 500;
 
 /**
  * A write `beginKitSync` accepted. Only the write that holds it can run
@@ -545,7 +551,11 @@ class SyncService {
       results.filesToCopy.push(...sampleResults.filesToCopy);
       results.filesToConvert.push(...sampleResults.filesToConvert);
       results.validationErrors.push(...sampleResults.validationErrors);
+      // A file last found missing or unreadable keeps that status until a
+      // write completes (`fileStatuses`), so its header isn't recorded yet
+      if (!change) results.headersRead.push(...sampleResults.headersRead);
     }
+    await this.recordHeadersRead(dbDir, results.headersRead);
     for (const kitName of syncSampleProcessingService.kitsWithoutVoiceOne(
       samples,
     )) {
@@ -597,6 +607,29 @@ class SyncService {
       },
       success: true,
     };
+  }
+
+  /**
+   * Keep the headers planning read, so the next plan (the write itself,
+   * after its summary) reads only new and changed files. In batches, so a
+   * library recorded for the first time doesn't hold the main thread. Not
+   * recording them only means reading them again, so it never fails a write.
+   */
+  private async recordHeadersRead(
+    dbDir: string,
+    headersRead: readonly SampleHeaderRead[],
+  ): Promise<void> {
+    for (let i = 0; i < headersRead.length; i += RECORD_BATCH_SIZE) {
+      const batch = headersRead.slice(i, i + RECORD_BATCH_SIZE);
+      const recorded = withDbTransaction(dbDir, (db) =>
+        recordSampleHeadersTx(db, batch),
+      );
+      if (!recorded.success) {
+        console.warn("Couldn't record sample headers:", recorded.error);
+        return;
+      }
+      await yieldToEventLoop(); // NOSONAR: yields between batches on purpose
+    }
   }
 
   /**
@@ -860,6 +893,7 @@ function emptySyncResults(): SyncResults {
     filesToConvert: [],
     filesToCopy: [],
     hasFormatWarnings: false,
+    headersRead: [],
     validationErrors: [],
     warnings: [],
   };

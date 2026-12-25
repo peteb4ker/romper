@@ -6,6 +6,8 @@ import { describeLinkedPartnerRefusal } from "@romper/shared/stereoLinkRules.js"
 import { and, eq, sql, type SQL } from "drizzle-orm";
 import * as path from "node:path";
 
+import type { SampleHeaderRead } from "./wavMetadataFields.js";
+
 import {
   type RomperDb,
   withDb,
@@ -133,6 +135,41 @@ export function getSamplesToDelete(
 }
 
 /**
+ * Record the headers a write's planning read, so the next one doesn't read
+ * them again. Each row is updated only if it still points at the file that
+ * was read (#812). One statement, prepared once: an older library has every
+ * sample to record the first time. On the caller's transaction.
+ */
+export function recordSampleHeadersTx(
+  db: RomperDb,
+  reads: readonly SampleHeaderRead[],
+): void {
+  const update = db
+    .update(samples)
+    .set({
+      source_mtime_ms: sql`${sql.placeholder("source_mtime_ms")}`,
+      source_size: sql`${sql.placeholder("source_size")}`,
+      source_status: sql`${sql.placeholder("source_status")}`,
+      wav_bit_depth: sql`${sql.placeholder("wav_bit_depth")}`,
+      wav_bitrate: sql`${sql.placeholder("wav_bitrate")}`,
+      wav_channels: sql`${sql.placeholder("wav_channels")}`,
+      wav_format_tag: sql`${sql.placeholder("wav_format_tag")}`,
+      wav_frames: sql`${sql.placeholder("wav_frames")}`,
+      wav_sample_rate: sql`${sql.placeholder("wav_sample_rate")}`,
+    })
+    .where(
+      and(
+        eq(samples.id, sql.placeholder("id")),
+        eq(samples.source_path, sql.placeholder("sourcePath")),
+      ),
+    )
+    .prepare();
+  for (const { fields, id, sourcePath } of reads) {
+    update.run({ ...fields, id, sourcePath });
+  }
+}
+
+/**
  * Undo and redo's guard (#888): throw, so the transaction rolls back, when
  * the snapshot would leave samples on the right-hand voice of a linked
  * stereo pair. Linking isn't an undo entry, so an older snapshot can name
@@ -214,6 +251,7 @@ export function restoreVoicesTx(
             wav_bitrate: row.wav_bitrate,
             wav_channels: row.wav_channels,
             wav_format_tag: row.wav_format_tag ?? null,
+            wav_frames: row.wav_frames ?? null,
             wav_sample_rate: row.wav_sample_rate,
           })),
         )
@@ -325,6 +363,7 @@ export function updateSampleSourceStatusTx(
       | "wav_bitrate"
       | "wav_channels"
       | "wav_format_tag"
+      | "wav_frames"
       | "wav_sample_rate"
     >
   >,
@@ -356,6 +395,8 @@ function isRestorableRow(row: VoiceSnapshot["samples"][number]): boolean {
     optionalInt(row.wav_channels) &&
     // Undo entries made before #576 don't have it
     (row.wav_format_tag === undefined || optionalInt(row.wav_format_tag)) &&
+    // Nor do those made before it was stored have the length
+    (row.wav_frames === undefined || optionalInt(row.wav_frames)) &&
     optionalInt(row.wav_sample_rate)
   );
 }

@@ -1,6 +1,17 @@
 import type { Sample } from "@romper/shared/db/schema.js";
 
-import { wavFormatTag } from "@romper/shared/rampleFormat.js";
+import {
+  formatOfStoredSample,
+  type SampleFormat,
+  wavFormatTag,
+} from "@romper/shared/rampleFormat.js";
+
+/** A sample's header as it was read, and the row and file it's for */
+export interface SampleHeaderRead {
+  fields: WavMetadataFields;
+  id: number;
+  sourcePath: string;
+}
 
 /** A file's size in bytes and modification time, as `fs.Stats` has them */
 export interface SourceFileStat {
@@ -23,6 +34,7 @@ export type WavMetadataFields = Pick<
   | "wav_bitrate"
   | "wav_channels"
   | "wav_format_tag"
+  | "wav_frames"
   | "wav_sample_rate"
 >;
 
@@ -42,6 +54,30 @@ export function hasFileChanged(
 }
 
 /**
+ * The file's format as the store has it, when that's all a write needs to
+ * plan the file: every detail is stored, and the file is the one they were
+ * read from (its size and modification time haven't changed). Null when its
+ * header has to be read.
+ */
+export function storedFormatOf(
+  stored: Sample,
+  current: SourceFileStat,
+): null | SampleFormat {
+  if (
+    stored.source_status !== "readable" ||
+    stored.wav_bit_depth === null ||
+    stored.wav_channels === null ||
+    stored.wav_format_tag === null ||
+    stored.wav_frames === null ||
+    stored.wav_sample_rate === null ||
+    hasFileChanged(stored, current)
+  ) {
+    return null;
+  }
+  return formatOfStoredSample(stored);
+}
+
+/**
  * The columns for a file whose header was read, from the parsed header.
  * The bitrate is sample rate × channels × bit depth, when all three are
  * known. The format tag (#576) is the header's: PCM, float or extensible.
@@ -55,6 +91,7 @@ export function toWavMetadataFields(
     channels?: null | number;
     encoding?: "float" | "pcm";
     extensible?: boolean;
+    frames?: null | number;
     sampleRate?: null | number;
   },
   stat?: null | SourceFileStat,
@@ -71,6 +108,7 @@ export function toWavMetadataFields(
         : null,
     wav_channels: channels ?? null,
     wav_format_tag: wavFormatTag(header),
+    wav_frames: header.frames ?? null,
     wav_sample_rate: sampleRate ?? null,
   };
 }

@@ -37,6 +37,7 @@ export {
   readKitSampleTx,
   readKitScanInputs,
   readMissingSamplesTx,
+  recordSampleHeadersTx,
   removeMissingSamplesTx,
   repointSampleTx,
   requireEditableKitTx,

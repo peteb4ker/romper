@@ -119,6 +119,7 @@ export class SyncSampleProcessingService {
       sourcePath,
       destinationPath,
       results,
+      fileValidation.stat,
     );
   }
 }

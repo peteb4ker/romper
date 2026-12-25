@@ -236,6 +236,7 @@ describe("[UC-11] Edits the next write puts on the card mark a kit modified (#56
               wav_bitrate: null,
               wav_channels: null,
               wav_format_tag: null,
+              wav_frames: null,
               wav_sample_rate: null,
             },
           ],

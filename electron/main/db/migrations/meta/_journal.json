@@ -148,6 +148,13 @@
       "when": 1798182501175,
       "tag": "0020_removed_files",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "6",
+      "when": 1798184731695,
+      "tag": "0021_sample_frames",
+      "breakpoints": true
     }
   ]
 }

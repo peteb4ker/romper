@@ -194,6 +194,23 @@ function kitFiles(index: number): StoreFile[] {
   return files;
 }
 
+/** Make the write summary, listing the store's sample files it opened */
+async function measurePlan() {
+  const open = vi.spyOn(fs.promises, "open");
+  try {
+    const result = await syncService.generateChangeSummary(settings, card);
+    expect(result.error).toBeUndefined();
+    return {
+      filesRead: open.mock.calls
+        .map(([file]) => String(file))
+        .filter((file) => file.startsWith(store + path.sep)),
+      summary: result.data,
+    };
+  } finally {
+    open.mockRestore();
+  }
+}
+
 /**
  * Write the store to the card, counting the files written to the card and
  * the synchronous fs calls made while it ran
@@ -312,6 +329,53 @@ describe("[UC-34] [Q-01] performance budgets: writing a card (#650)", () => {
         fs.readFileSync(path.join(store, "A2", "1 kick.wav")),
       );
       expect(fs.existsSync(path.join(card, "B1", "3-02 pad 2.wav"))).toBe(true);
+    },
+    SLOW_RUNNER_MS,
+  );
+
+  it(
+    "plans from the store, reading only new and changed files",
+    async () => {
+      // An older library: no header has been read, so the first plan reads
+      // every file and records what it found
+      const first = await measurePlan();
+      expect(first.filesRead).toHaveLength(sampleCount);
+
+      const again = await measurePlan();
+      expect(again.filesRead).toEqual([]);
+      expect(again.summary).toEqual(first.summary);
+
+      // A kick that is now 48 kHz, in a file of the same size: it was
+      // copied, and now it's converted
+      const edited = path.join(store, "B0", "1 kick.wav");
+      const bytes = fs.readFileSync(edited);
+      bytes.writeUInt32LE(48000, 24);
+      bytes.writeUInt32LE(96000, 28);
+      fs.writeFileSync(edited, bytes);
+      fs.utimesSync(edited, new Date(), new Date(Date.now() + 5000));
+
+      const changed = await measurePlan();
+      expect(changed.filesRead).toEqual([edited]);
+      expect(changed.summary?.conversions?.format).toBe(
+        (first.summary?.conversions?.format ?? 0) + 1,
+      );
+      expect((await measurePlan()).filesRead).toEqual([]);
+    },
+    SLOW_RUNNER_MS,
+  );
+
+  it(
+    "still finds a file that was deleted after its header was stored",
+    async () => {
+      await measurePlan();
+      const gone = path.join(store, "B0", "1 kick.wav");
+      fs.rmSync(gone);
+
+      const { filesRead, summary } = await measurePlan();
+      expect(filesRead).toEqual([]);
+      expect(summary?.validationErrors).toEqual([
+        expect.objectContaining({ sourcePath: gone, type: "missing_file" }),
+      ]);
     },
     SLOW_RUNNER_MS,
   );

@@ -1,6 +1,12 @@
+import type { Sample } from "@romper/shared/db/schema.js";
+
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import type { SyncResults } from "../syncFileOperations.js";
+
+import { createMockSample } from "../../../../tests/factories/sample.factory.js";
 
 vi.mock("node:fs", async (importOriginal) => {
   const actual = await importOriginal<typeof fs>();
@@ -424,6 +430,7 @@ describe("[UC-34] SyncFileOperationsService", () => {
         filesToConvert: [],
         filesToCopy: [],
         hasFormatWarnings: false,
+        headersRead: [],
         validationErrors: [],
         warnings: [],
       };
@@ -434,6 +441,7 @@ describe("[UC-34] SyncFileOperationsService", () => {
         "/src/adpcm.wav",
         "/dest/1-01 adpcm.wav",
         results,
+        { mtimeMs: 1_700_000_000_000, size: 88_244 },
       );
 
       expect(results.filesToConvert).toEqual([]);
@@ -478,6 +486,7 @@ describe("[UC-34] SyncFileOperationsService", () => {
         filesToConvert: [],
         filesToCopy: [],
         hasFormatWarnings: false,
+        headersRead: [],
         validationErrors: [],
         warnings: [],
       };
@@ -488,6 +497,7 @@ describe("[UC-34] SyncFileOperationsService", () => {
         "/src/ext.wav",
         "/dest/1-01 ext.wav",
         results,
+        { mtimeMs: 1_700_000_000_000, size: 88_244 },
       );
 
       expect(results.validationErrors).toEqual([]);
@@ -503,6 +513,7 @@ describe("[UC-34] SyncFileOperationsService", () => {
         filesToConvert: [] as SyncFileOperation[],
         filesToCopy: [] as SyncFileOperation[],
         hasFormatWarnings: false,
+        headersRead: [],
         validationErrors: [],
         warnings: [],
       });
@@ -525,6 +536,7 @@ describe("[UC-34] SyncFileOperationsService", () => {
           "/src/s.wav",
           "/dest/1-01 s.wav",
           results,
+          { mtimeMs: 1_700_000_000_000, size: 88_244 },
         );
         return results;
       };
@@ -576,11 +588,88 @@ describe("[UC-34] SyncFileOperationsService", () => {
       });
     });
 
+    describe("[UC-34] [Q-01] a format the store already has", () => {
+      const stat = { mtimeMs: 1_700_000_000_000.7, size: 9_644 };
+      const known = createMockSample({
+        source_mtime_ms: 1_700_000_000_000,
+        source_path: "/src/s.wav",
+        source_size: 9_644,
+        source_status: "readable",
+        wav_frames: 4800,
+        wav_sample_rate: 48000,
+      });
+      const plan = async (sample: Sample) => {
+        const results: SyncResults = {
+          filesToConvert: [],
+          filesToCopy: [],
+          hasFormatWarnings: false,
+          headersRead: [],
+          validationErrors: [],
+          warnings: [],
+        };
+        vi.mocked(syncValidationService.validateSampleFormat).mockClear();
+        await syncFileOperationsService.categorizeSyncFileOperation(
+          sample,
+          sample.filename,
+          sample.source_path,
+          "/dest/1-01 s.wav",
+          results,
+          stat,
+        );
+        return results;
+      };
+
+      it("plans an unchanged file without reading it", async () => {
+        const results = await plan(known);
+        expect(
+          syncValidationService.validateSampleFormat,
+        ).not.toHaveBeenCalled();
+        expect(results.headersRead).toEqual([]);
+        expect(results.filesToConvert).toEqual([
+          expect.objectContaining({ conversion: "format", tooShort: false }),
+        ]);
+      });
+
+      it("still marks a file shorter than 50 ms", async () => {
+        const results = await plan({ ...known, wav_frames: 480 });
+        expect(results.filesToConvert[0].tooShort).toBe(true);
+      });
+
+      it.each<[string, Partial<Sample>]>([
+        ["changed size", { source_size: 1 }],
+        ["changed time", { source_mtime_ms: 1 }],
+        ["was missing", { source_status: "missing" }],
+        ["was never checked", { source_status: null }],
+        ["has no length stored", { wav_frames: null }],
+        ["has no format tag stored", { wav_format_tag: null }],
+        ["has no channels stored", { wav_channels: null }],
+        ["has no bit depth stored", { wav_bit_depth: null }],
+        ["has no sample rate stored", { wav_sample_rate: null }],
+      ])("reads a file that %s, and notes what it read", async (_, row) => {
+        const results = await plan({ ...known, ...row });
+        expect(
+          syncValidationService.validateSampleFormat,
+        ).toHaveBeenCalledExactlyOnceWith("/src/s.wav");
+        expect(results.headersRead).toEqual([
+          {
+            fields: expect.objectContaining({
+              source_mtime_ms: 1_700_000_000_000,
+              source_size: 9_644,
+              source_status: "readable",
+            }),
+            id: known.id,
+            sourcePath: "/src/s.wav",
+          },
+        ]);
+      });
+    });
+
     it("[Q-01] doesn't check the source again: planning already has", async () => {
       const results = {
         filesToConvert: [],
         filesToCopy: [],
         hasFormatWarnings: false,
+        headersRead: [],
         validationErrors: [],
         warnings: [],
       };
@@ -591,6 +680,7 @@ describe("[UC-34] SyncFileOperationsService", () => {
         "/src/ok.wav",
         "/dest/1-01 ok.wav",
         results,
+        { mtimeMs: 1_700_000_000_000, size: 88_244 },
       );
 
       expect(

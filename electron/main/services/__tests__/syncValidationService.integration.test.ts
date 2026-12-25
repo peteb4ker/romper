@@ -41,8 +41,10 @@ describe("[UC-34] SyncValidationService Integration Tests", () => {
         validationErrors,
       );
 
-      expect(result.isValid).toBe(true);
-      expect(result.fileSize).toBe(Buffer.byteLength(testContent));
+      expect(result).toMatchObject({
+        isValid: true,
+        stat: { size: Buffer.byteLength(testContent) },
+      });
       expect(validationErrors).toHaveLength(0);
     });
 
@@ -56,8 +58,7 @@ describe("[UC-34] SyncValidationService Integration Tests", () => {
         validationErrors,
       );
 
-      expect(result.isValid).toBe(false);
-      expect(result.fileSize).toBe(0);
+      expect(result).toEqual({ isValid: false });
       expect(validationErrors).toHaveLength(1);
       expect(validationErrors[0].type).toBe("missing_file");
       expect(validationErrors[0].filename).toBe("does-not-exist.wav");
@@ -76,8 +77,7 @@ describe("[UC-34] SyncValidationService Integration Tests", () => {
         validationErrors,
       );
 
-      expect(result.isValid).toBe(true);
-      expect(result.fileSize).toBe(0);
+      expect(result).toMatchObject({ isValid: true, stat: { size: 0 } });
       expect(validationErrors).toHaveLength(0);
     });
 
@@ -126,8 +126,7 @@ describe("[UC-34] SyncValidationService Integration Tests", () => {
         validationErrors,
       );
 
-      expect(result.isValid).toBe(true);
-      expect(result.fileSize).toBe(1024);
+      expect(result).toMatchObject({ isValid: true, stat: { size: 1024 } });
     });
   });
 
@@ -336,10 +335,8 @@ describe("[UC-34] SyncValidationService Integration Tests", () => {
       );
 
       // Verify results
-      expect(result1.isValid).toBe(true);
-      expect(result1.fileSize).toBe(512);
-      expect(result2.isValid).toBe(true);
-      expect(result2.fileSize).toBe(256);
+      expect(result1).toMatchObject({ isValid: true, stat: { size: 512 } });
+      expect(result2).toMatchObject({ isValid: true, stat: { size: 256 } });
       expect(result3.isValid).toBe(false);
 
       // Should have 2 errors: 1 missing file + 1 format error

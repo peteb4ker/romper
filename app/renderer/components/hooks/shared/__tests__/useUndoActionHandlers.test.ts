@@ -45,6 +45,7 @@ describe("useUndoActionHandlers", () => {
         wav_bitrate: 2304000,
         wav_channels: 2,
         wav_format_tag: 1,
+        wav_frames: null,
         wav_sample_rate: 48000,
       },
     ],

@@ -6,8 +6,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("../syncValidationService.js", () => ({
   syncValidationService: {
     validateSyncSourceFile: vi.fn().mockResolvedValue({
-      fileSize: 1024,
       isValid: true,
+      stat: { mtimeMs: 1, size: 1024 },
     }),
   },
 }));
@@ -124,6 +124,7 @@ describe("SyncSampleProcessingService", () => {
       filesToConvert: [],
       filesToCopy: [],
       hasFormatWarnings: false,
+      headersRead: [],
       validationErrors: [],
       warnings: [],
     } as SyncResults;
@@ -131,8 +132,8 @@ describe("SyncSampleProcessingService", () => {
     beforeEach(() => {
       vi.clearAllMocks();
       mockValidateSyncSourceFile.mockResolvedValue({
-        fileSize: 1024,
         isValid: true,
+        stat: { mtimeMs: 1, size: 1024 },
       });
       // Reset arrays
       results.warnings = [];
@@ -175,7 +176,7 @@ describe("SyncSampleProcessingService", () => {
             sourcePath,
             type: "missing_file",
           });
-          return { fileSize: 0, isValid: false };
+          return { isValid: false };
         },
       );
 
@@ -192,7 +193,6 @@ describe("SyncSampleProcessingService", () => {
 
     it("doesn't warn about stereo playback for a sample that can't be written", async () => {
       mockValidateSyncSourceFile.mockResolvedValue({
-        fileSize: 0,
         isValid: false,
       });
 
@@ -223,6 +223,7 @@ describe("SyncSampleProcessingService", () => {
         "/source/kick.wav",
         path.join("/local/store", "sync_output", "TestKit", "1-01 kick.wav"),
         results,
+        { mtimeMs: 1, size: 1024 },
       );
     });
 
@@ -256,7 +257,6 @@ describe("SyncSampleProcessingService", () => {
 
     it("should handle invalid source file", async () => {
       mockValidateSyncSourceFile.mockResolvedValue({
-        fileSize: 0,
         isValid: false,
       });
 
@@ -283,6 +283,7 @@ describe("SyncSampleProcessingService", () => {
         "/source/kick.wav",
         path.join("/sdcard", "TestKit", "1-01 kick.wav"),
         results,
+        { mtimeMs: 1, size: 1024 },
       );
     });
   });
@@ -308,14 +309,15 @@ describe("SyncSampleProcessingService", () => {
       filesToConvert: [],
       filesToCopy: [],
       hasFormatWarnings: false,
+      headersRead: [],
       validationErrors: [],
       warnings: [],
     } as SyncResults;
 
     beforeEach(() => {
       mockValidateSyncSourceFile.mockResolvedValue({
-        fileSize: 1024,
         isValid: true,
+        stat: { mtimeMs: 1, size: 1024 },
       });
       testResults.warnings = [];
     });

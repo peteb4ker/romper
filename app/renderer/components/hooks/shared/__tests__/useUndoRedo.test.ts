@@ -266,6 +266,7 @@ describe("[UC-26] useUndoRedo - Basic Tests", () => {
             wav_bitrate: 705600,
             wav_channels: 1,
             wav_format_tag: 1,
+            wav_frames: null,
             wav_sample_rate: 44100,
           })),
           voice: 1,

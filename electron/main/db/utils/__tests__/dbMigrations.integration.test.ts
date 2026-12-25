@@ -422,6 +422,31 @@ describe("[Q-02] Upgrading a library is all or nothing", () => {
     });
   });
 
+  // A sample's length is stored with its format, so preparing a write needn't
+  // read the file again. Existing rows have none, so they're read once more
+  describe("[UC-34] [Q-01] recording each sample file's length", () => {
+    it("adds the column, empty, and keeps the rest of the sample", () => {
+      const dbDir = libraryAt(
+        CURRENT.slice(0, CURRENT.indexOf("0021_sample_frames")),
+      );
+      const details = "filename, source_path, gain_db, wav_channels";
+      const before = withLibrary(dbDir, (sqlite) =>
+        sqlite.prepare(`SELECT ${details} FROM samples`).all(),
+      );
+
+      expect(upgrade(dbDir).success).toBe(true);
+
+      withLibrary(dbDir, (sqlite) => {
+        expect(sqlite.prepare(`SELECT ${details} FROM samples`).all()).toEqual(
+          before,
+        );
+        expect(sqlite.prepare("SELECT wav_frames FROM samples").all()).toEqual([
+          { wav_frames: null },
+        ]);
+      });
+    });
+  });
+
   // The sequencer saved every step it turned on as 127 until steps had a
   // strength, so those become normal steps
   describe("[UC-30] step strength and swing", () => {

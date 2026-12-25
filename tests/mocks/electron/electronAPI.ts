@@ -73,6 +73,7 @@ const sampleRow = (
   wav_bitrate: null,
   wav_channels: null,
   wav_format_tag: null,
+  wav_frames: null,
   wav_sample_rate: null,
 });
 

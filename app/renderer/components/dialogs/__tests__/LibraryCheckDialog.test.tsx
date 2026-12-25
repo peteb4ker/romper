@@ -398,6 +398,7 @@ describe("[UC-05] [Q-06] LibraryCheckDialog (#824)", () => {
             wav_bitrate: null,
             wav_channels: 1,
             wav_format_tag: 1,
+            wav_frames: null,
             wav_sample_rate: 44100,
           },
         ],

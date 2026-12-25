@@ -442,6 +442,7 @@ function removedVoices(rows: ReturnType<typeof rowsOf>): VoiceSnapshot[] {
         wav_bitrate: row.wav_bitrate,
         wav_channels: row.wav_channels,
         wav_format_tag: row.wav_format_tag,
+        wav_frames: row.wav_frames,
         wav_sample_rate: row.wav_sample_rate,
       })),
     voice,

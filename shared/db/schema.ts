@@ -121,6 +121,7 @@ export const samples = sqliteTable(
     wav_bitrate: integer("wav_bitrate"), // Optional WAV metadata
     wav_channels: integer("wav_channels"), // Optional WAV metadata - channel count (1=mono, 2=stereo)
     wav_format_tag: integer("wav_format_tag"), // Optional WAV metadata - the fmt chunk's format tag (1 PCM, 3 float, 0xFFFE extensible; #576)
+    wav_frames: integer("wav_frames"), // The file's length in sample frames when its header was last read; null until then, so a write reads it again
     wav_sample_rate: integer("wav_sample_rate"), // Optional WAV metadata
   },
   (table) => [

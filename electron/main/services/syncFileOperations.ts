@@ -12,12 +12,15 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { setImmediate as yieldToEventLoop } from "node:timers/promises";
 
-import {
-  type FormatValidationResult,
-  isFormatIssueCritical,
-} from "../audioUtils.js";
+import { isFormatIssueCritical } from "../audioUtils.js";
 import { cardFileMatches } from "../cardFileMatch.js";
 import { writeCardFileAtomically } from "../cardFileWrite.js";
+import {
+  type SampleHeaderRead,
+  type SourceFileStat,
+  storedFormatOf,
+  toWavMetadataFields,
+} from "../db/operations/wavMetadataFields.js";
 import { convertToRampleDefault } from "../formatConverter.js";
 import { withCardWatchdog } from "./cardWatchdog.js";
 import {
@@ -60,6 +63,8 @@ export interface SyncResults {
   filesToConvert: SyncFileOperation[];
   filesToCopy: SyncFileOperation[];
   hasFormatWarnings: boolean;
+  /** Headers read because the store didn't have them, to be recorded */
+  headersRead: SampleHeaderRead[];
   validationErrors: SyncValidationError[];
   warnings: string[];
 }
@@ -78,6 +83,7 @@ export class SyncFileOperationsService {
     sourcePath: string,
     destinationPath: string,
     results: SyncResults,
+    stat: SourceFileStat,
   ): Promise<void> {
     const validationErrors = results.validationErrors;
     const firstNewError = validationErrors.length;
@@ -88,6 +94,7 @@ export class SyncFileOperationsService {
         sourcePath,
         destinationPath,
         results,
+        stat,
       );
     } finally {
       // The file exists (the caller checked), so any failure here is a WAV
@@ -235,13 +242,12 @@ export class SyncFileOperationsService {
   private addSyncFile(
     sample: Sample,
     destinationPath: string,
-    format: FormatValidationResult,
+    metadata: SampleFormat,
     results: SyncResults,
   ): void {
-    const metadata = format.metadata ?? {};
     const plan = planConversion(metadata, { gainDb: sample.gain_db });
     const common = {
-      channels: metadata.channels,
+      channels: metadata.channels ?? undefined,
       conversion: plan.reason,
       destinationPath,
       filename: sample.filename,
@@ -278,13 +284,25 @@ export class SyncFileOperationsService {
     if (plan.reason !== "gain") results.hasFormatWarnings = true;
   }
 
+  /**
+   * The format comes from the store when it has it and the file hasn't
+   * changed since; otherwise the file's header is read, and noted in
+   * `results.headersRead` for the store.
+   */
   private async categorizeReadableFile(
     sample: Sample,
     filename: string,
     sourcePath: string,
     destinationPath: string,
     results: SyncResults,
+    stat: SourceFileStat,
   ): Promise<void> {
+    const stored = storedFormatOf(sample, stat);
+    if (stored) {
+      this.addSyncFile(sample, destinationPath, stored, results);
+      return;
+    }
+
     const validationErrors = results.validationErrors;
     const formatValidation =
       await syncValidationService.validateSampleFormat(sourcePath);
@@ -314,7 +332,13 @@ export class SyncFileOperationsService {
       return;
     }
 
-    this.addSyncFile(sample, destinationPath, format, results);
+    const metadata = format.metadata ?? {};
+    results.headersRead.push({
+      fields: toWavMetadataFields(metadata, stat),
+      id: sample.id,
+      sourcePath,
+    });
+    this.addSyncFile(sample, destinationPath, metadata, results);
   }
 
   /**

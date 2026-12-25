@@ -48,8 +48,7 @@ describe("SyncValidationService", () => {
         validationErrors,
       );
 
-      expect(result.isValid).toBe(false);
-      expect(result.fileSize).toBe(0);
+      expect(result).toEqual({ isValid: false });
       expect(validationErrors).toHaveLength(1);
       expect(validationErrors[0]).toEqual({
         error: "Source file not found: /path/to/test.wav",
@@ -71,8 +70,7 @@ describe("SyncValidationService", () => {
         validationErrors,
       );
 
-      expect(result.isValid).toBe(true);
-      expect(result.fileSize).toBe(1024);
+      expect(result).toMatchObject({ isValid: true, stat: { size: 1024 } });
       expect(validationErrors).toHaveLength(0);
     });
   });

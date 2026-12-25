@@ -176,6 +176,7 @@ export type SampleSnapshot = Pick<
   | "wav_bitrate"
   | "wav_channels"
   | "wav_format_tag"
+  | "wav_frames"
   | "wav_sample_rate"
 >;
 
@@ -306,6 +307,7 @@ export function snapshotVoices(
           wav_bitrate: s.wav_bitrate,
           wav_channels: s.wav_channels,
           wav_format_tag: s.wav_format_tag,
+          wav_frames: s.wav_frames,
           wav_sample_rate: s.wav_sample_rate,
         })),
       voice,

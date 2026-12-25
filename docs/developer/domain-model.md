@@ -562,13 +562,16 @@ voice and slot):
 | `source_path` | The file Romper reads: outside the store for samples you add, inside it for imported ones | none | add; scan inserts | `sampleMetadata`; undo snapshots |
 | `filename` | The readable part of the card name | writes (`cardSampleFileName`) | add, scan | `allKitSamples`; `kits[i].samples` |
 | `gain_db` | Trim from -24 to +12 dB, baked in at write | writes (no counterpart: the Rample's level is per voice) | `updateSampleGain` (`update-sample-gain`, flags the kit) | `kits[i].samples[].gain_db`, patched after a save (`markGainSaved`); `sampleMetadata`, built from it |
-| `wav_bit_depth`, `wav_channels`, `wav_sample_rate`, `wav_bitrate`, `wav_format_tag` | The file's format when it was added or last read: the format tag is the header's PCM, float or extensible (#576) | none (the write reads the header) | add (from the validation read); scan and the kit-open check when any is null, or when the file's size or modification time differs from `source_size` and `source_mtime_ms` (#793) | `sampleMetadata` → tooltip and format badge (`wavMetadataFormatter`, by `planConversion`) |
+| `wav_bit_depth`, `wav_channels`, `wav_sample_rate`, `wav_bitrate`, `wav_format_tag`, `wav_frames` | The file's format and length when it was added or last read: the format tag is the header's PCM, float or extensible (#576) | none (planning a write uses them for an unchanged file; converting it reads the header) | add (from the validation read); planning a write, for each file whose header it had to read (`recordSampleHeadersTx`); scan and the kit-open check when any is null, or when the file's size or modification time differs from `source_size` and `source_mtime_ms` (#793) | `sampleMetadata` → tooltip and format badge (`wavMetadataFormatter`, by `planConversion`) |
 | `source_size`, `source_mtime_ms` | The file's size in bytes and modification time (whole ms) when its header was read; null in older libraries and after a restore from an older undo entry, which reads as changed (#793) | none | wherever the header is read, with the `wav_*` columns: add, scan, setup import, the kit-open check (one async `stat` per sample, the header read only when it differs) | none (compared in main only) |
 | `source_status` | What Romper found when it last read the file: `readable`, `missing`, `unreadable`, or null (never checked, as in older libraries) | none | add (`readable`); scan (`mergeKitScanTx`); the kit editor's check when a kit opens (`check-kit-sample-files` → `checkKitSampleFiles`, #537); the background store check, which runs the same check over every kit (`StoreCheckService`, #812); a completed write (`completeWrite`: `missing`, `unreadable`, or null once a problem file is fine) | `kits[i].quarantined` (`isKitQuarantined`, in main); `sampleMetadata` → the slot labels "File not found" and "Can't be read", the missing-files notice, and the quarantine notice |
 
-- **Canonical owner of the file's format:** the file itself, read at write
-  time (`validateSampleFormatAsync`, `formatConverter`). The `wav_*`
-  columns are a cache for display. What a write does to it is one rule,
+- **Canonical owner of the file's format:** the file itself. The `wav_*`
+  columns are a cache, for display and for planning a write: a plan trusts
+  them only when they're all stored and the file's size and modification
+  time haven't changed (`storedFormatOf`), and reads the header otherwise
+  (`validateSampleFormatAsync`). Converting a file always reads it
+  (`formatConverter`). What a write does to it is one rule,
   `planConversion` in `shared/rampleFormat.ts` (#576): written as it is, or
   re-encoded for its format (the Rample's requirements, or a mixdown on a
   mono voice) or only for its gain. The write plans every file with it

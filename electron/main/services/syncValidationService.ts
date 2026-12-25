@@ -3,6 +3,8 @@ import type { SyncValidationError } from "@romper/shared/electronApi.js";
 
 import * as fs from "node:fs";
 
+import type { SourceFileStat } from "../db/operations/wavMetadataFields.js";
+
 import {
   type FormatValidationResult,
   validateSampleFormatAsync,
@@ -22,10 +24,9 @@ export interface ErrorCategorizationResult {
   userMessage: string;
 }
 
-export interface FileValidationResult {
-  fileSize: number;
-  isValid: boolean;
-}
+export type FileValidationResult =
+  | { isValid: false }
+  | { isValid: true; stat: SourceFileStat };
 
 /**
  * Service responsible for validating sync operations and files
@@ -193,8 +194,8 @@ export class SyncValidationService {
   }
 
   /**
-   * Check that a sample's source file exists, and get its size. Planning
-   * runs it once per sample.
+   * Check that a sample's source file exists, and get its size and
+   * modification time. Planning runs it once per sample.
    */
   async validateSyncSourceFile(
     filename: string,
@@ -202,8 +203,8 @@ export class SyncValidationService {
     validationErrors: SyncValidationError[],
   ): Promise<FileValidationResult> {
     try {
-      const stats = await fs.promises.stat(sourcePath);
-      return { fileSize: stats.size, isValid: true };
+      const { mtimeMs, size } = await fs.promises.stat(sourcePath);
+      return { isValid: true, stat: { mtimeMs, size } };
     } catch {
       validationErrors.push({
         error: `Source file not found: ${sourcePath}`,
@@ -211,7 +212,7 @@ export class SyncValidationService {
         sourcePath,
         type: "missing_file",
       });
-      return { fileSize: 0, isValid: false };
+      return { isValid: false };
     }
   }
 }

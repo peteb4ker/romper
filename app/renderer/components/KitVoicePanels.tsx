@@ -279,6 +279,7 @@ const KitVoicePanels: React.FC<KitVoicePanelsProps> = (props) => {
           wav_bitrate: data.wav_bitrate || null,
           wav_channels: data.wav_channels || null,
           wav_format_tag: data.wav_format_tag ?? null,
+          wav_frames: null,
           wav_sample_rate: data.wav_sample_rate || null,
         });
       });

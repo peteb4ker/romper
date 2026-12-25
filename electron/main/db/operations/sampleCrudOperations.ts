@@ -3,7 +3,8 @@ import type { VoiceSnapshot } from "@romper/shared/undoTypes.js";
 
 import * as schema from "@romper/shared/db/schema.js";
 import { describeLinkedPartnerRefusal } from "@romper/shared/stereoLinkRules.js";
-import { and, eq, type SQL } from "drizzle-orm";
+import { and, eq, sql, type SQL } from "drizzle-orm";
+import * as path from "node:path";
 
 import {
   type RomperDb,
@@ -105,6 +106,7 @@ export function deleteSamplesWithoutReindexingTx(
   const whereCondition = buildDeleteConditions(kitName, filter);
   const deletedSamples = getSamplesToDelete(db, whereCondition);
   db.delete(samples).where(whereCondition).run();
+  rememberRemovedFilesTx(db, kitName, deletedSamples);
   return { deletedSamples };
 }
 
@@ -381,4 +383,34 @@ function readCurrentGains(
     const same = current.filter((row) => row.source_path === sourcePath);
     return (same.find((row) => row.voice_number === voice) ?? same[0])?.gain_db;
   };
+}
+
+/**
+ * Note which of the deleted samples' files are in the kit's own folder. The
+ * files stay there, so a scan of the kit once it's locked again would
+ * otherwise take them for new ones and bring the samples back.
+ */
+function rememberRemovedFilesTx(
+  db: RomperDb,
+  kitName: string,
+  deleted: Pick<Sample, "source_path">[],
+): void {
+  const files = deleted
+    .map(({ source_path }) => source_path)
+    .filter((file) => path.basename(path.dirname(file)) === kitName)
+    .map((file) => path.basename(file));
+  for (const file of files) {
+    // One statement a file, with nothing read first
+    db.update(kits)
+      .set({
+        removed_files: sql`json_insert(coalesce(${kits.removed_files}, '[]'), '$[#]', ${file})`,
+      })
+      .where(
+        and(
+          eq(kits.name, kitName),
+          sql`not exists (select 1 from json_each(${kits.removed_files}) where value = ${file})`,
+        ),
+      )
+      .run();
+  }
 }

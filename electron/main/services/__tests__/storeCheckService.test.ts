@@ -8,6 +8,7 @@ const db = vi.hoisted(() => ({
     string,
     {
       editable: boolean;
+      removedFiles?: string[];
       samples: Partial<Sample>[];
       voices: { stereo_mode: boolean; voice_number: number }[];
     }
@@ -17,7 +18,10 @@ const db = vi.hoisted(() => ({
 
 vi.mock("../../db/romperDbCoreORM.js", () => ({
   getKitNamesForCheck: vi.fn(() => ({ data: db.names, success: true })),
-  readKitRowsToCheck: vi.fn((_db: unknown, kit: string) => db.rows.get(kit)),
+  readKitRowsToCheck: vi.fn((_db: unknown, kit: string) => ({
+    removedFiles: [],
+    ...db.rows.get(kit),
+  })),
   updateSampleSourceStatusTx: vi.fn(
     (_db: unknown, id: number, fields: object, path?: string) => {
       db.updates.push({ fields, id, path });

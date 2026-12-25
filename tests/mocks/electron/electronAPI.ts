@@ -25,6 +25,7 @@ const kitRow = (name: string, overrides: Partial<Kit> = {}): Kit => ({
   locked: false,
   modified_since_sync: false,
   name,
+  removed_files: null,
   sequence_order: "A",
   sequence_was_approximated: false,
   slice_steps: null,

@@ -13,6 +13,7 @@ export const createMockKit = (overrides: Partial<Kit> = {}): Kit => ({
   locked: false,
   modified_since_sync: false,
   name: "A0",
+  removed_files: null,
   sequence_order: "A",
   sequence_was_approximated: false,
   slice_steps: null,

@@ -12,6 +12,8 @@ const { kits, samples, voices } = schema;
 export interface KitRowsToCheck {
   /** Whether the kit is editable; a read-only kit's folder is checked too (#820) */
   editable: boolean;
+  /** Files in the kit's folder whose samples the user deleted */
+  removedFiles: string[];
   samples: Sample[];
   voices: (typeof voices.$inferSelect)[];
 }
@@ -38,13 +40,14 @@ export function readKitRowsToCheck(
   kitName: string,
 ): KitRowsToCheck {
   const kit = db
-    .select({ editable: kits.editable })
+    .select({ editable: kits.editable, removed_files: kits.removed_files })
     .from(kits)
     .where(eq(kits.name, kitName))
     .get();
   return {
     // A kit deleted meanwhile has no folder to check
     editable: kit?.editable ?? true,
+    removedFiles: kit?.removed_files ?? [],
     samples: db
       .select()
       .from(samples)

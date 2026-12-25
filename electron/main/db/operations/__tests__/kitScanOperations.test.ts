@@ -44,7 +44,12 @@ function row(overrides: Partial<Sample> & Pick<Sample, "filename">): Sample {
   };
 }
 
-const factoryKit = { editable: false, locked: false, name: "A0" };
+const factoryKit = {
+  editable: false,
+  locked: false,
+  name: "A0",
+  removed_files: null,
+};
 
 /** A voice row as planKitScanMerge reads it: unlinked, no stereo choice */
 function voice(voiceNumber: number, voiceAlias: null | string) {

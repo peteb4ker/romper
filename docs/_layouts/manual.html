@@ -26,6 +26,10 @@ layout: default
             {{ content }}
         </div>
 
+        {%- unless page.url == "/troubleshooting/" %}
+        <p class="page-help">Something not working? See <a href="{{ site.baseurl }}/troubleshooting/">Troubleshooting</a> or <a href="{{ site.baseurl }}/troubleshooting/#report-a-problem">report a problem</a>.</p>
+        {%- endunless %}
+
         {%- if page.prev_page or page.next_page %}
         <nav class="pager" aria-label="Previous and next page">
             {%- if page.prev_page %}

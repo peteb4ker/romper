@@ -86,11 +86,23 @@ If Romper can't open your local store (for example, you moved or deleted the fol
 This message means something Romper started without waiting for it failed, for example a save or a file check. Romper shows the message once for a burst of these failures, not once for each.
 
 - **Check your last change** -- Look at what you just did, such as a sample, a setting or a name. If it didn't take effect, do it again.
-- **If it keeps happening** -- Restart Romper. If the message still comes back, open the Developer Tools (below) and look in the **Console** tab for `A background task failed`. Include that line in a bug report.
+- **If it keeps happening** -- Restart Romper. If the message still comes back, open the Developer Tools (below) and look in the **Console** tab for `A background task failed`. Include that line when you [report the problem](#report-a-problem).
+
+## Report a Problem
+
+If something in Romper is broken, confusing or missing, please say so, even if you've found a way around it. [Report it on GitHub](https://github.com/peteb4ker/romper/issues/new?template=problem.md) (you need a free GitHub account), and include:
+
+- **What happened** -- what you did, what you expected, and what Romper did instead. Copy any message it showed, or add a screenshot
+- **Where** -- the screen or feature, such as the Kit Editor or writing to the card
+- **Your setup** -- the Romper version (click the LED matrix at the top left), and macOS, Windows or Linux
+
+Reports are public, so leave out anything private, and samples you can't share. You can check the [open problems](https://github.com/peteb4ker/romper/issues) first; if yours is there, add what you saw to it.
+
+Report a security problem [privately](https://github.com/peteb4ker/romper/security/advisories) instead.
 
 ## Inspecting Romper with Developer Tools
 
-If something is misbehaving and you want to capture diagnostic output for a bug report -- or you simply want to inspect the running app -- you can enable the Chromium Developer Tools in an installed build by launching Romper with the `ROMPER_ENABLE_DEVTOOLS` environment variable set to `1`. By default this is off, so installed releases do not expose **Reload** / **Force Reload** / **Toggle Developer Tools** in the View menu.
+If something is misbehaving and you want to capture diagnostic output for a [problem report](#report-a-problem) -- or you simply want to inspect the running app -- you can enable the Chromium Developer Tools in an installed build by launching Romper with the `ROMPER_ENABLE_DEVTOOLS` environment variable set to `1`. By default this is off, so installed releases do not expose **Reload** / **Force Reload** / **Toggle Developer Tools** in the View menu.
 
 **macOS** (terminal):
 

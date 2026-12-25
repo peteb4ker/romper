@@ -429,6 +429,16 @@ voice-parsing rules live in `shared/rampleCardLayout.ts`, which sync, the
 setup wizard's import and rescan share; the spec is
 [sd-card-layout.md](sd-card-layout.md).
 
+A file that hasn't changed since the last write is left alone without
+being read (`cardFileRecords.ts`). The store records, for each file on the
+card, its size and modification time, the sample it was made from with that
+file's size and time, and how it was made (copied, or converted with which
+settings and which `CONVERSION_VERSION`). All of it has to match. The
+records are a cache kept in the store, never on the card: a file without a
+matching one, as on another card, is compared as below. The write panel's
+**Check every file on the card** compares them all, which finds a card file
+that went bad without its size or time changing.
+
 A file the card already holds byte for byte isn't written again (#650,
 `cardFileMatch.ts`). A copied sample is compared with its card file
 (size first, then contents); a converted one is encoded in memory and

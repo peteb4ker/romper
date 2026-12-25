@@ -140,8 +140,22 @@ export const samples = sqliteTable(
   ],
 );
 
+// What the last write put in each file on the card, so the next one can leave
+// the files that haven't changed alone without reading them (#650). A cache:
+// a missing row only means the file is compared with the card's copy.
+export const cardFiles = sqliteTable("card_files", {
+  card_mtime_ms: integer("card_mtime_ms").notNull(), // The card file's modification time once written, whole ms
+  card_path: text("card_path").primaryKey(), // Where the file is on the card, relative to it (`cardPathKey`)
+  card_size: integer("card_size").notNull(), // The card file's size in bytes
+  recipe: text("recipe").notNull(), // How it was made from the source (`cardFileRecipe`): copied, or converted with which settings
+  source_mtime_ms: integer("source_mtime_ms").notNull(), // The source's modification time just before it was read, whole ms
+  source_path: text("source_path").notNull(), // Absolute path to the sample it was made from
+  source_size: integer("source_size").notNull(), // The source's size in bytes just before it was read
+});
+
 // Export types inferred from schema
 export type Bank = typeof banks.$inferSelect;
+export type CardFile = typeof cardFiles.$inferSelect;
 // More specific database result types
 export type DbKitsResult = DbResult<Kit[]>;
 

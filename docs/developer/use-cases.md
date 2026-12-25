@@ -812,8 +812,10 @@ files on unlinked voices to mono, writes bank name files, and leaves the
 Rample's own `_save` folder alone, after keeping a copy of it in the store
 (#786, stage 2). It links stereo voices automatically
 where stereo rule 2 says, and leaves a quarantined kit off the card with
-its card folder untouched (#537); the summary lists both. A file the card
-already holds byte for byte isn't written again (#650). Cancel stops
+its card folder untouched (#537); the summary lists both. A file that
+hasn't changed since the last write is left alone, unless **Check every
+file on the card** is ticked, and one the card already holds byte for byte
+isn't written again (#650). Cancel stops
 between files, and between removals; a card that stops responding fails
 the write with a message saying so (#653). A card that fills up has the
 listed removals made early, to make room, and closing the window during a
@@ -840,7 +842,7 @@ says it's complete (#896). See
   `electron/main/services/syncStereoPlan.ts` (`planWriteStereo`),
   `electron/main/services/syncProgressManager.ts`, `electron/main/services/sdCardSafety.ts`, `electron/main/services/cardWatchdog.ts`, `electron/main/services/rtfFileService.ts`,
   `electron/main/rample/rampleSaveBackup.ts` (`backupRampleSaveFolder`), `electron/main/closeDuringWrite.ts`;
-  `electron/main/formatConverter.ts`, `electron/main/cardFileMatch.ts`; `shared/rampleCardLayout.ts`,
+  `electron/main/formatConverter.ts`, `electron/main/cardFileMatch.ts`, `electron/main/services/cardFileRecords.ts`; `shared/rampleCardLayout.ts`,
   `shared/rampleFormat.ts` (`planConversion`, the rule the format badge
   shows too).
 

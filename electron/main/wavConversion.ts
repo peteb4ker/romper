@@ -1,5 +1,14 @@
 import { decodeWav, type EncodeBitDepth, encodeWav } from "./wavCodec.js";
 
+/**
+ * Add 1 whenever a change here, in `wavCodec.ts` or in the settings
+ * `formatConverter.ts` converts with makes `convertWav` give different bytes
+ * for the same file. A write leaves a card file alone when nothing about it
+ * has changed (`cardFileRecords.ts`), and this is how it learns that the
+ * conversion has. A test pins the bytes of this version.
+ */
+export const CONVERSION_VERSION = 1;
+
 export interface ConvertedWav {
   /** The whole file, header included */
   bytes: Uint8Array<ArrayBuffer>;

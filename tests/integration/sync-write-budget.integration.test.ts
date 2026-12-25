@@ -215,7 +215,16 @@ async function measurePlan() {
  * Write the store to the card, counting the files written to the card and
  * the synchronous fs calls made while it ran
  */
-async function measureWrite() {
+async function measureWrite(options: { checkEveryFile?: boolean } = {}) {
+  const open = vi.spyOn(fs.promises, "open");
+  const readFile = vi.spyOn(fs.promises, "readFile");
+  /** Samples the write read, in the store or on the card */
+  const samplesRead = () =>
+    new Set(
+      [...open.mock.calls, ...readFile.mock.calls]
+        .map(([file]) => String(file))
+        .filter((file) => file.startsWith(work) && file.endsWith(".wav")),
+    ).size;
   const counts = { cardWrites: 0, syncFsCalls: 0 };
   const onCard = (target: unknown) =>
     typeof target === "string" && target.startsWith(card + path.sep);
@@ -248,11 +257,18 @@ async function measureWrite() {
   try {
     const result = await syncService.startKitSync(settings, {
       sdCardPath: card,
+      ...options,
     });
     expect(result.error).toBeUndefined();
     expect(result.success).toBe(true);
-    return { counts, syncedFiles: result.data?.syncedFiles };
+    return {
+      counts,
+      samplesRead: samplesRead(),
+      syncedFiles: result.data?.syncedFiles,
+    };
   } finally {
+    open.mockRestore();
+    readFile.mockRestore();
     promises.copyFile = originals.copyFile;
     promises.writeFile = originals.writeFile;
     for (const name of SYNC_FS_CALLS) sync[name] = originals[name];
@@ -294,8 +310,10 @@ describe("[UC-34] [Q-01] performance budgets: writing a card (#650)", () => {
       await measureWrite();
       const before = cardContents();
 
-      const { counts, syncedFiles } = await measureWrite();
-      // Every sample is still accounted for, but none is written again
+      const { counts, samplesRead, syncedFiles } = await measureWrite();
+      // Every sample is still accounted for, but none is read, converted
+      // or written again
+      expect(samplesRead).toBe(0);
       expect(syncedFiles).toBe(sampleCount);
       expect(cardContents()).toEqual(before);
       expectWithinBudget("integration/write an unchanged card again", counts);
@@ -329,6 +347,54 @@ describe("[UC-34] [Q-01] performance budgets: writing a card (#650)", () => {
         fs.readFileSync(path.join(store, "A2", "1 kick.wav")),
       );
       expect(fs.existsSync(path.join(card, "B1", "3-02 pad 2.wav"))).toBe(true);
+    },
+    SLOW_RUNNER_MS,
+  );
+
+  it(
+    "finds a card file that went bad only when asked to check every file",
+    async () => {
+      await measureWrite();
+      const good = cardContents();
+      // The same size and time, but other bytes: nothing says it changed
+      const damaged = path.join(card, "A2", "1-01 kick.wav");
+      const { atime, mtime } = fs.statSync(damaged);
+      const bytes = fs.readFileSync(damaged);
+      bytes[bytes.length - 1] ^= 0x7f;
+      fs.writeFileSync(damaged, bytes);
+      fs.utimesSync(damaged, atime, mtime);
+
+      expect((await measureWrite()).counts.cardWrites).toBe(0);
+      expect(cardContents()).not.toEqual(good);
+
+      const checked = await measureWrite({ checkEveryFile: true });
+      expect(checked.counts.cardWrites).toBe(1);
+      expect(cardContents()).toEqual(good);
+      expect((await measureWrite()).samplesRead).toBe(0);
+    },
+    SLOW_RUNNER_MS,
+  );
+
+  it(
+    "compares every file on another card, and writes what it lacks",
+    async () => {
+      await measureWrite();
+      const good = cardContents();
+      const firstCard = card;
+      card = path.join(work, "other card");
+      fs.cpSync(firstCard, card, { recursive: true });
+      // An older copy of one sample, the same size
+      const older = path.join(card, "B1", "1-02 snare.wav");
+      const bytes = fs.readFileSync(older);
+      bytes[bytes.length - 1] ^= 0x7f;
+      fs.writeFileSync(older, bytes);
+      const anHourAgo = new Date(Date.now() - 3_600_000);
+      for (const file of good.keys()) {
+        fs.utimesSync(path.join(card, file), anHourAgo, anHourAgo);
+      }
+
+      expect((await measureWrite()).counts.cardWrites).toBe(1);
+      expect(cardContents()).toEqual(good);
     },
     SLOW_RUNNER_MS,
   );

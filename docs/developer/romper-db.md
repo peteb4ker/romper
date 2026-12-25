@@ -103,6 +103,25 @@ Individual sample file assignments to voice slots.
 - `(kit_name, voice_number, slot_number)` — one sample per slot
 - `(kit_name, voice_number, source_path)` — no duplicate sources within a voice
 
+### card_files
+
+What the last write put in each file on the card, so the next write can leave
+unchanged files alone without reading them (`cardFileRecords.ts`). A cache: a
+missing or outdated row only means the file is compared with the card's copy.
+
+| Column | Type | Constraints | Description |
+|--------|------|-------------|-------------|
+| card_path | TEXT | PRIMARY KEY | Where the file is, relative to the card, as `cardPathKey` gives it |
+| card_size | INTEGER | NOT NULL | The card file's size in bytes once written |
+| card_mtime_ms | INTEGER | NOT NULL | The card file's modification time once written, whole ms. Compared to within FAT's 2-second steps |
+| recipe | TEXT | NOT NULL | How it was made from the source (`cardFileRecipe`): copied, or converted, with the conversion version, channels and gain |
+| source_path | TEXT | NOT NULL | Absolute path to the sample it was made from |
+| source_size | INTEGER | NOT NULL | The source's size in bytes just before it was read |
+| source_mtime_ms | INTEGER | NOT NULL | The source's modification time just before it was read, whole ms |
+
+There is one row per path, not per card, so switching between two cards
+compares every file again.
+
 ## Relationships
 
 - **banks** (1) → **kits** (many) via `kits.bank_letter` → `banks.letter`

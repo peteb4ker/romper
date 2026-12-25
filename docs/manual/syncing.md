@@ -50,7 +50,11 @@ If you close Romper during a write, it asks first. **Keep Writing** carries on; 
 
 If the card isn't the one in the summary (for example, you swapped cards while the panel was open), Romper writes nothing, says so, and shows a new summary to check before you write again.
 
-Each write covers your whole library, not just the kits you changed.
+Each write covers your whole library, not just the kits you changed. Samples that haven't changed since your last write to the card are left alone, so writing again is quicker.
+
+### Checking Every File
+
+Romper goes by each file's size and date to tell that it hasn't changed. If a sample on the card may be damaged (it clicks, sounds wrong or won't play on the Rample), tick **Check every file on the card** before you click **Start Write**. Romper then compares every sample on the card with your library and replaces the ones that differ. This takes longer. The box is clear each time you open the panel.
 
 ### What Gets Written
 

@@ -89,7 +89,7 @@ interface ConfirmCheckboxProps {
   testId: string;
 }
 
-/** Start Write waits for this when the summary found something to agree to */
+/** Something the user ticks before a write, mostly to agree to a problem */
 const ConfirmCheckbox: React.FC<ConfirmCheckboxProps> = ({
   checked,
   children,
@@ -259,6 +259,7 @@ const SyncUpdateDialog: React.FC<SyncUpdateDialogProps> = ({
 }) => /* NOSONAR - S3776 accepted: the dialog renders a branch for each sync state */ {
   const [skipInvalidFiles, setSkipInvalidFiles] = useState(false);
   const [confirmedTarget, setConfirmedTarget] = useState(false);
+  const [checkEveryFile, setCheckEveryFile] = useState(false);
   const [localSdCardPath, setLocalSdCardPath] = useState<null | string>(
     sdCardPath || null,
   );
@@ -343,6 +344,7 @@ const SyncUpdateDialog: React.FC<SyncUpdateDialogProps> = ({
       setSummaryError(null);
       setSkipInvalidFiles(false);
       setConfirmedTarget(false);
+      setCheckEveryFile(false);
       setLocalSdCardPath(sdCardPath || null);
       if (localChangeSummary) {
         setChangeSummary(localChangeSummary);
@@ -372,6 +374,7 @@ const SyncUpdateDialog: React.FC<SyncUpdateDialogProps> = ({
   const removals = changeSummary?.removals || [];
   const handleConfirm = () => {
     onConfirm({
+      checkEveryFile,
       confirmedTarget,
       reviewedRemovals: removals,
       sdCardPath: localSdCardPath,
@@ -868,6 +871,23 @@ const SyncUpdateDialog: React.FC<SyncUpdateDialogProps> = ({
             onConfirm={setConfirmedTarget}
             problem={targetProblem}
           />
+          {fileCount > 0 && (
+            <div className="text-xs" data-testid="check-every-file">
+              <ConfirmCheckbox
+                checked={checkEveryFile}
+                disabled={isLoading}
+                id="checkEveryFile"
+                onChange={setCheckEveryFile}
+                testId="check-every-file-checkbox"
+              >
+                Check every file on the card
+              </ConfirmCheckbox>
+              <p className="mt-1 pl-[22px] text-text-tertiary">
+                Slower. Finds and replaces damaged files. Otherwise, files that
+                haven&apos;t changed since the last write are left alone.
+              </p>
+            </div>
+          )}
         </div>
       </div>
 

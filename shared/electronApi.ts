@@ -685,6 +685,12 @@ export interface SyncErrorDetails {
 
 export interface SyncOptions {
   /**
+   * Compare every file with the card's copy, including the ones that look
+   * unchanged since the last write, which are otherwise left alone unread.
+   * Finds card files that went bad without their size or time changing.
+   */
+  checkEveryFile?: boolean;
+  /**
    * Confirms the user chose to write to a folder that doesn't look like a
    * Rample card (the summary's targetNeedsConfirmation, #897)
    */

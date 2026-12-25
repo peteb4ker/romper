@@ -12,6 +12,8 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { setImmediate as yieldToEventLoop } from "node:timers/promises";
 
+import type { CardFileRecords } from "./cardFileRecords.js";
+
 import { isFormatIssueCritical } from "../audioUtils.js";
 import { cardFileMatches } from "../cardFileMatch.js";
 import { writeCardFileAtomically } from "../cardFileWrite.js";
@@ -165,12 +167,16 @@ export class SyncFileOperationsService {
    *
    * When a file fails, `makeRoom` gets the error and says whether it freed
    * space on the card; the file is then tried once more.
+   *
+   * With `records`, a file the card already has unchanged is left alone
+   * without being read.
    */
   async processAllFiles(
     allFiles: SyncFileOperation[],
     inMemorySettings: Record<string, unknown>,
     sdCardPath?: string,
     makeRoom?: (error: unknown) => Promise<boolean>,
+    records?: CardFileRecords,
   ): Promise<number> {
     const intoSaveFolder = sdCardPath
       ? allFiles.find((fileOp) =>
@@ -194,7 +200,7 @@ export class SyncFileOperationsService {
       try {
         // prettier-ignore
         const written = await this.processMakingRoom( // NOSONAR - one file at a time so progress and Cancel stay accurate
-          () => this.processSingleFile(fileOp, syncedFiles, totalFiles, inMemorySettings),
+          () => this.processSingleFile(fileOp, syncedFiles, totalFiles, inMemorySettings, records),
           makeRoom,
         );
         if (!written) break;
@@ -217,17 +223,19 @@ export class SyncFileOperationsService {
     syncedFiles: number,
     totalFiles: number,
     inMemorySettings: Record<string, unknown>,
+    records?: CardFileRecords,
   ): Promise<void> {
     syncProgressManager.emitFileStartProgress(fileOp);
 
     // A card that stops responding fails the write rather than leaving it
     // waiting forever (#653)
+    const write = async () => {
+      await this.ensureDestinationDirectory(fileOp.destinationPath);
+      await this.executeFileOperation(fileOp, inMemorySettings);
+      await removeAppleDoubleCompanion(fileOp.destinationPath);
+    };
     await withCardWatchdog(
-      (async () => {
-        await this.ensureDestinationDirectory(fileOp.destinationPath);
-        await this.executeFileOperation(fileOp, inMemorySettings);
-        await removeAppleDoubleCompanion(fileOp.destinationPath);
-      })(),
+      records ? records.writeUnlessUnchanged(fileOp, write) : write(),
     );
 
     syncProgressManager.emitFileCompletionProgress(fileOp);

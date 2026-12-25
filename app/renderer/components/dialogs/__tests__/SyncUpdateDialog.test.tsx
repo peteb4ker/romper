@@ -356,11 +356,39 @@ describe("[UC-34] SyncUpdateDialog", () => {
 
       await user.click(startSyncButton);
       expect(mockOnConfirm).toHaveBeenCalledWith({
+        checkEveryFile: false,
         confirmedTarget: false,
         reviewedRemovals: [],
         sdCardPath: "/path/to/sd",
         skipInvalidFiles: false,
       });
+    });
+
+    it("compares every file only when asked, and asks again next time", async () => {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      const dialog = (isOpen: boolean) => (
+        <SyncUpdateDialog
+          isOpen={isOpen}
+          kitName="A0"
+          localChangeSummary={mockChangeSummary}
+          onClose={mockOnClose}
+          onConfirm={mockOnConfirm}
+          sdCardPath="/path/to/sd"
+        />
+      );
+      const { rerender } = render(dialog(true));
+
+      await user.click(screen.getByLabelText("Check every file on the card"));
+      await user.click(screen.getByTestId("confirm-sync"));
+      expect(mockOnConfirm).toHaveBeenCalledWith(
+        expect.objectContaining({ checkEveryFile: true }),
+      );
+
+      rerender(dialog(false));
+      rerender(dialog(true));
+      expect(
+        screen.getByLabelText("Check every file on the card"),
+      ).not.toBeChecked();
     });
 
     describe("with samples that can't be written", () => {
@@ -394,6 +422,7 @@ describe("[UC-34] SyncUpdateDialog", () => {
 
         await user.click(screen.getByTestId("confirm-sync"));
         expect(mockOnConfirm).toHaveBeenCalledWith({
+          checkEveryFile: false,
           confirmedTarget: false,
           reviewedRemovals: [],
           sdCardPath: "/path/to/sd",

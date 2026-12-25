@@ -37,6 +37,7 @@ import {
 } from "../rample/rampleSaveBackup.js";
 import { ServicePathManager } from "../utils/fileSystemUtils.js";
 import { logger } from "../utils/logger.js";
+import { CardFileRecords } from "./cardFileRecords.js";
 import {
   CARD_NOT_RESPONDING_MESSAGE,
   withCardWatchdog,
@@ -862,12 +863,24 @@ class SyncService {
 
       const makeRoom = (error: unknown) =>
         this.makeRoomOnCard(error, options, cardContents);
-      const syncedFiles = await syncFileOperationsService.processAllFiles(
-        allFiles,
-        inMemorySettings,
+      const records = CardFileRecords.load(
+        dbDir,
         options.sdCardPath,
-        makeRoom,
+        options.checkEveryFile,
       );
+      let syncedFiles: number;
+      try {
+        syncedFiles = await syncFileOperationsService.processAllFiles(
+          allFiles,
+          inMemorySettings,
+          options.sdCardPath,
+          makeRoom,
+          records,
+        );
+      } finally {
+        // A write that fails or is cancelled has still written these
+        await records.save();
+      }
 
       if (syncProgressManager.getCurrentSyncJob()?.cancelled) {
         syncProgressManager.finalizeSyncJob();
@@ -907,6 +920,7 @@ class SyncService {
       // only now the write has completed, with the synced flags, in one
       // transaction: a cancelled or failed write leaves no links behind
       this.completeWrite(dbDir, stereo, incompleteKits, fileStatuses);
+      records.forgetOthers();
 
       // Only now is the write complete. The dialog says "Write Complete" on
       // this event, so it must not go out while the card is still being

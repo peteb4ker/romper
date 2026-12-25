@@ -1,0 +1,1 @@
+ALTER TABLE `kits` ADD `removed_files` text;

@@ -140,7 +140,7 @@ The **kit type** (Drum, Loop, Vocal, FX, Synth/Bass) is inferred from the combin
 
 Click the **Scan Kit** button (or press `/`) to re-run the analysis at any time. What it does depends on the kit:
 
-- In a locked kit, it rescans the kit's folder in your local store: it adds WAV files that aren't in the kit yet, reads their format, and names voices that don't have a name. Names you set stay. It never changes a stereo link; it lists what the next write will do about stereo: pairs it will link automatically, voices it will mix down to mono, and whether the kit is quarantined.
+- In a locked kit, it rescans the kit's folder in your local store: it adds WAV files that aren't in the kit yet (but not those of samples you deleted), reads their format, and names voices that don't have a name. Names you set stay. It never changes a stereo link; it lists what the next write will do about stereo: pairs it will link automatically, voices it will mix down to mono, and whether the kit is quarantined.
 - In an editable kit, it names each voice that has samples but no name, from its first sample's filename. Names you set stay.
 
 ## Gain Control

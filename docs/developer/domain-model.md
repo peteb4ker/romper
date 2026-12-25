@@ -340,6 +340,7 @@ Kit fields, each owned by a column of `kits`:
 | `swing` | Where every second step falls in its pair, 50 (straight) to 75 | none | `updateKit` via `update-kit-swing`; patched into `kits` once saved, like `bpm` | `KitStepSequencer`'s `useSwing` |
 | `step_pattern`, `step_pattern_b` | Sequences A and B: velocity per step, 4 voices × 16 steps: 0 off, 40 soft, 84 normal, 127 hard. B is null until it's first used | none | `updateKit` via `update-step-pattern`, which says which sequence; undo and redo write it with the slices via `restore-kit-sequence` | `useStepPattern` state and `latestRef`; `useSequenceHistory` |
 | `sequence_order` | The order A and B play in: A, B, ABAB, AABB or AAAB | none | `updateKit` via `update-kit-sequence-order` | `useSequenceOrder` |
+| `removed_files` | Files in the kit's folder whose samples the user deleted | none | sample delete | the kit scan and the store check |
 | `trigger_conditions`, `step_pattern_before_ab` | Loop conditions from before A and B, with the steps they belong to | none | nothing | nothing |
 | `slice_steps`, `slice_steps_b` | Slice per step of each sequence, in ticks of 384 per sample. B plays A's while its own is null | mirrors | `updateKit` via `update-slice-steps` (debounced reload) | `useSliceSteps` state and ref |
 | `slicer_division` | Slices per sample (8 to 128) | mirrors the SLICER setting | `updateKit` via `update-kit-slicer-division` | `useSliceSteps` |

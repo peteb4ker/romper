@@ -161,6 +161,8 @@ export function mergeKitScanTx(
  *   lowest free slot of the voice their filename prefix names, never beyond
  *   12 per voice. Editable kits own their sample list, so re-adding folder
  *   files would undo in-app deletions; those files are reported instead.
+ *   A file whose sample was deleted (`kits.removed_files`) isn't added once
+ *   the kit is read-only again either.
  * - New rows carry no stereo flag: stereo is a voice setting
  *   (`voices.stereo_mode`). No link is changed; `result.stereo` reports
  *   what the stereo rules will do (`planKitStereo`, #537): links made
@@ -179,7 +181,7 @@ export function planKitScanMerge({
   existing: Sample[];
   folder: KitFolderScan;
   io: KitScanIo;
-  kit: Pick<Kit, "editable" | "locked" | "name">;
+  kit: Pick<Kit, "editable" | "locked" | "name" | "removed_files">;
   voices: Pick<
     Voice,
     "stereo_choice" | "stereo_mode" | "voice_alias" | "voice_number"
@@ -283,11 +285,12 @@ function addUnreferencedFolderFiles({
   existing: Sample[];
   folder: KitFolderScan;
   io: KitScanIo;
-  kit: Pick<Kit, "editable" | "name">;
+  kit: Pick<Kit, "editable" | "name" | "removed_files">;
   plan: KitScanPlan;
   unreadable: Set<string>;
 }): void {
   const referenced = new Set(existing.map((row) => row.source_path));
+  const removed = new Set(kit.removed_files);
 
   for (const [voiceKey, files] of Object.entries(folder.filesByVoice)) {
     const voiceNumber = Number.parseInt(voiceKey, 10);
@@ -309,6 +312,8 @@ function addUnreferencedFolderFiles({
         });
         continue;
       }
+      // The user deleted this sample
+      if (removed.has(filename)) continue;
 
       const slot = lowestFreeSlot(usedSlots);
       if (slot === null) {

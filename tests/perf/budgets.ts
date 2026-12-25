@@ -221,9 +221,10 @@ export const BUDGETS = {
       connections: NO_NEW_CONNECTION,
       statements: { max: 7 },
     },
+    // One statement notes the file, so a scan doesn't add it back
     "delete sample": {
       connections: NO_NEW_CONNECTION,
-      statements: { max: 12 },
+      statements: { max: 13 },
     },
     "get kits": {
       connections: NO_NEW_CONNECTION,

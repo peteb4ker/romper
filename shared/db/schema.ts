@@ -35,6 +35,9 @@ export const kits = sqliteTable("kits", {
     .notNull()
     .default(false), // Task 5.3: Track if kit modified since last sync
   name: text("name").primaryKey(), // Natural key (A0, B1, etc.)
+  removed_files: text("removed_files", { mode: "json" }).$type<
+    null | string[]
+  >(), // Files in the kit's own folder whose samples the user deleted: a scan doesn't add them back
   sequence_order: text("sequence_order")
     .$type<SequenceOrder>()
     .notNull()

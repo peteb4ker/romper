@@ -318,7 +318,10 @@ export class StoreCheckService {
       withCardWatchdog(operation, storeCheckSettings.operationTimeoutMs);
     try {
       const names = await limit(fs.promises.readdir(kitPath));
-      const tracked = new Set(rows.samples.map((row) => row.source_path));
+      const tracked = new Set([
+        ...rows.samples.map((row) => row.source_path),
+        ...rows.removedFiles.map((name) => path.join(kitPath, name)),
+      ]);
       return {
         ...NO_FOLDER_FINDING,
         untracked: names

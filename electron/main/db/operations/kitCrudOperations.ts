@@ -100,6 +100,8 @@ export function copyKit(
         // The copy isn't on the card yet: the next write adds it (RE-35)
         modified_since_sync: true,
         name: destKitName,
+        // The files are in the original's folder
+        removed_files: null,
         // What the upgrade to A and B kept is the original's
         sequence_was_approximated: false,
         step_pattern_before_ab: null,

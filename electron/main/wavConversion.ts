@@ -1,13 +1,14 @@
+import { resample } from "./resample.js";
 import { decodeWav, type EncodeBitDepth, encodeWav } from "./wavCodec.js";
 
 /**
- * Add 1 whenever a change here, in `wavCodec.ts` or in the settings
- * `formatConverter.ts` converts with makes `convertWav` give different bytes
- * for the same file. A write leaves a card file alone when nothing about it
+ * Add 1 whenever a change here, in `resample.ts`, in `wavCodec.ts` or in the
+ * settings `formatConverter.ts` converts with makes `convertWav` give
+ * different bytes for the same file. A write leaves a card file alone when nothing about it
  * has changed (`cardFileRecords.ts`), and this is how it learns that the
  * conversion has. A test pins the bytes of this version.
  */
-export const CONVERSION_VERSION = 1;
+export const CONVERSION_VERSION = 2;
 
 export interface ConvertedWav {
   /** The whole file, header included */
@@ -26,8 +27,8 @@ export interface WavConversion {
 
 /**
  * Convert a WAV file held in memory: channels, then gain, then sample rate.
- * Pure computation that takes about a tenth of a second or more per minute
- * of stereo audio, so the app runs it in a worker (`convertInBackground`).
+ * Pure computation that can take a second or two per minute of stereo audio,
+ * so the app runs it in a worker (`convertInBackground`).
  * Throws if the file can't be decoded.
  */
 export function convertWav(input: Buffer, to: WavConversion): ConvertedWav {
@@ -43,7 +44,7 @@ export function convertWav(input: Buffer, to: WavConversion): ConvertedWav {
   );
   if (to.gainDb) channelData = applyGain(channelData, to.gainDb);
   if (to.sampleRate !== decoded.sampleRate) {
-    channelData = resampleAudio(channelData, decoded.sampleRate, to.sampleRate);
+    channelData = resample(channelData, decoded.sampleRate, to.sampleRate);
   }
   // encodeWav's buffer is never from the shared pool, so it can be moved
   // between threads
@@ -144,35 +145,4 @@ function convertToStereo(monoChannel: Float32Array): Float32Array[] {
   const leftChannel = monoChannel;
   const rightChannel = new Float32Array(leftChannel);
   return [leftChannel, rightChannel];
-}
-
-/**
- * Performs sample rate conversion using linear interpolation
- */
-function resampleAudio(
-  channelData: Float32Array[],
-  inputSampleRate: number,
-  targetSampleRate: number,
-): Float32Array[] {
-  const ratio = targetSampleRate / inputSampleRate;
-  const outputSamples = Math.floor(channelData[0].length * ratio);
-
-  const resampledChannelData: Float32Array[] = [];
-  for (const inputChannel of channelData) {
-    const outputChannel = new Float32Array(outputSamples);
-
-    for (let i = 0; i < outputSamples; i++) {
-      const sourceIndex = i / ratio;
-      const leftIndex = Math.floor(sourceIndex);
-      const rightIndex = Math.min(leftIndex + 1, inputChannel.length - 1);
-      const fraction = sourceIndex - leftIndex;
-
-      // Linear interpolation
-      outputChannel[i] =
-        inputChannel[leftIndex] * (1 - fraction) +
-        inputChannel[rightIndex] * fraction;
-    }
-    resampledChannelData.push(outputChannel);
-  }
-  return resampledChannelData;
 }

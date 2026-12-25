@@ -435,6 +435,11 @@ voice-parsing rules live in `shared/rampleCardLayout.ts`, which sync, the
 setup wizard's import and rescan share; the spec is
 [sd-card-layout.md](sd-card-layout.md).
 
+A sample at another rate goes through a windowed-sinc filter
+(`resample.ts`), which removes what 44.1 kHz can't hold instead of folding
+it back as aliasing (#904). Reducing to 16-bit rounds to the nearest step
+without dither, so the same file always converts to the same bytes.
+
 A file that hasn't changed since the last write is left alone without
 being read (`cardFileRecords.ts`). The store records, for each file on the
 card, its size and modification time, the sample it was made from with that

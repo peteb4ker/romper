@@ -9,7 +9,7 @@ next_page:
 
 Romper is a desktop application for managing sample kits on the [Squarp Rample](https://squarp.net/rample), a 4-voice Eurorack sampler module. Instead of manually copying, renaming, and organizing WAV files on an SD card, Romper gives you a visual interface to build kits, audition samples, and sync to hardware.
 
-> Romper and this manual are written by Pete Baker with [Claude Code](https://claude.com/claude-code), using Claude Sonnet 4, Opus 4.6, Opus 5.5 and Opus 5.6.
+> Romper and this manual are written by Pete Baker with [Claude Code](https://claude.com/claude-code).
 
 ## What Romper Does
 

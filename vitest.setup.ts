@@ -35,6 +35,13 @@ afterEach(clearSampleAudioCache);
 globalThis.URL.createObjectURL = vi.fn(() => "blob:mock-url");
 globalThis.URL.revokeObjectURL = vi.fn();
 
+// Events that tests fire have no real pointer behind them, so capturing one
+// throws (jsdom has implemented pointer capture since 31.1)
+if (typeof Element !== "undefined") {
+  Element.prototype.setPointerCapture = vi.fn();
+  Element.prototype.releasePointerCapture = vi.fn();
+}
+
 // Setup global DOM mocks (IntersectionObserver, Document, Worker, Canvas)
 setupDOMMocks();
 

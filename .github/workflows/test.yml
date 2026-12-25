@@ -26,8 +26,15 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # Unit tests - runs independently and uploads coverage
-  unit-tests:
+  # The unit suite, in two halves: SonarCloud's scan waits for all of it, so
+  # it is on the longest path through a pull request's checks. Each half
+  # leaves a blob report (results and coverage) for unit-tests to merge.
+  unit-shards:
+    name: unit-tests (${{ matrix.shard }}/2)
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
@@ -42,10 +49,54 @@ jobs:
         uses: ./.github/actions/install-dependencies
 
       # Coverage runs on PRs too (~10s slower than test:unit:fast) so
-      # SonarCloud can analyze PRs, including coverage on new code.
+      # SonarCloud can analyze PRs, including coverage on new code. Half the
+      # tests can't meet the coverage thresholds, so unit-tests checks them.
       - name: Run unit tests
+        run: >-
+          npm run test:unit -- --shard=${{ matrix.shard }}/2
+          --reporter=blob --outputFile.blob=reports/blob/unit-${{ matrix.shard }}.json
+          --coverage.thresholds.statements=0 --coverage.thresholds.branches=0
+          --coverage.thresholds.functions=0 --coverage.thresholds.lines=0
+        env:
+          CI: true
+
+      - name: Upload the shard's report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: unit-blob-${{ matrix.shard }}
+          path: reports/blob/
+          retention-days: 1
+
+  # The required check: merges the halves, prints the failures and checks the
+  # coverage thresholds. It runs unless the run is cancelled, so a failed or
+  # lost half makes it fail rather than skip: GitHub counts a skipped
+  # required check as passed.
+  unit-tests:
+    needs: unit-shards
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+
+      - name: Install dependencies
+        uses: ./.github/actions/install-dependencies
+
+      - name: Download the shards' reports
+        uses: actions/download-artifact@v8
+        with:
+          pattern: unit-blob-*
+          path: reports/blob
+          merge-multiple: true
+
+      - name: Merge results and check coverage
         # The JSON results feed the testing summary a release publishes
-        run: npm run test:unit -- --reporter=json --outputFile.json=reports/results-unit.json
+        run: npm run test:unit -- --merge-reports=reports/blob --reporter=json --outputFile.json=reports/results-unit.json
         env:
           CI: true
 
@@ -63,6 +114,15 @@ jobs:
           name: unit-coverage
           path: coverage/unit/
           retention-days: 1
+
+      # A half that never reported would otherwise only lower the coverage
+      - name: Check that both halves passed
+        if: always()
+        env:
+          RESULT: ${{ needs.unit-shards.result }}
+        run: |
+          echo "unit-shards: $RESULT"
+          [ "$RESULT" = "success" ]
 
   # Cross-platform integration tests - runs in parallel with unit tests
   integration-tests:

@@ -8,8 +8,8 @@ name: Retry Lost Runners
 # Only while the run's commit is still main's latest: a newer push has its
 # own runs, and a rerun of the older commit would replace SonarCloud's and
 # Codecov's results for main with older ones. And only when every job that
-# didn't pass was lost this way (or is the `*-check` job that adds the
-# others up), so a real failure stays red.
+# didn't pass was lost this way (or is a job that adds the others up: a
+# `*-check` job or `unit-tests`), so a real failure stays red.
 #
 # GitHub reads a workflow_run workflow from main, so a change here takes
 # effect only once it's merged.
@@ -53,7 +53,7 @@ jobs:
               and (.runner_name // "") == "";
             [.jobs[] | select(.conclusion != "success" and .conclusion != "skipped")]
             | (map(select(lost)) | map("lost \(.name)")),
-              (map(select((lost or (.name | endswith("-check"))) | not)) | map("failed \(.name)"))
+              (map(select((lost or (.name | endswith("-check") or . == "unit-tests")) | not)) | map("failed \(.name)"))
             | .[]' > jobs.txt
           cat jobs.txt
           if grep -q '^failed ' jobs.txt || ! grep -q '^lost ' jobs.txt; then

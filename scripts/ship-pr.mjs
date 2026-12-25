@@ -317,8 +317,17 @@ export function runnerNeverAcquired(job, annotations) {
  */
 
 /**
+ * Does this check only add up other jobs in its run? If one of its own
+ * tests failed, that job is a failed check too.
+ * @param {string} name
+ */
+export function isAggregate(name) {
+  return name.endsWith("-check") || name === "unit-tests";
+}
+
+/**
  * The failed checks that may be rerun: every failure in their run is a
- * runner that was never acquired, or the run's aggregate `*-check` job
+ * runner that was never acquired, or the run's aggregate job (isAggregate)
  * that failed because of it, and the workflow hasn't been rerun yet.
  * Everything else is a real failure.
  * @param {Check[]} failed
@@ -339,7 +348,7 @@ export function splitFailures(failed, rerunWorkflows) {
   for (const checks of byRun.values()) {
     const lost = checks.some((c) => c.runnerLost);
     const onlyLost = checks.every(
-      (c) => c.runnerLost || c.name.endsWith("-check"),
+      (c) => c.runnerLost || isAggregate(c.name),
     );
     const fresh = checks.every(
       (c) => !rerunWorkflows.includes(c.workflow ?? c.name),

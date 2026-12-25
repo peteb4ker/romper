@@ -757,7 +757,6 @@ const KitStepSequencer: React.FC<KitStepSequencerProps> = (props) => {
     silentVoices,
     step: logic.currentSeqStep,
     stepPattern: sequences[shownKitsBar?.sequence ?? shown].stepPattern,
-    stop: () => logic.setIsSeqPlaying(false),
     volumes: voiceVolumes,
   });
   const shownSliceSteps = sequences[shown].sliceSteps;

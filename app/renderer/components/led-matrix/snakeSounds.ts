@@ -1,10 +1,10 @@
 import { loadSampleAudio } from "../../utils/sampleAudioCache";
 import { getSharedAudioContext } from "../../utils/sharedAudioContext";
 import { playWithoutSlot } from "../slotSound";
-import { getLedDisplay, type LedKitSounds } from "./ledDisplay";
+import { getLedDisplay, type LedKitSounds, type LedSample } from "./ledDisplay";
 
-/** A sound for the About box's pads and the snake's food */
-export interface PadSound {
+/** What the snake's food plays */
+export interface FoodSound {
   buffer: AudioBuffer;
   /** From 0 to 1 */
   gain: number;
@@ -13,61 +13,43 @@ export interface PadSound {
   volume: number;
 }
 
-/** Two sounds for each voice */
-export const PAD_ROWS = 8;
-
 /**
- * The last open kit's samples, two rows for each voice: its first and second
- * sample, or its only one again, softer. An empty voice, a file that can't be
- * read, or no kit at all gets a synthesized stand-in.
+ * The first sample of each voice of the last open kit. An empty voice, a file
+ * that can't be read, or no kit at all gets a synthesized stand-in.
  */
-export async function loadPadSounds(
+export async function loadFoodSounds(
   kit: LedKitSounds | null = getLedDisplay().sounds,
-): Promise<PadSound[]> {
+): Promise<FoodSound[]> {
   const ctx = getSharedAudioContext();
   return Promise.all(
-    Array.from({ length: PAD_ROWS }, async (_, row): Promise<PadSound> => {
-      const voice = Math.floor(row / 2) + 1;
-      const isSecond = row % 2 === 1;
+    [1, 2, 3, 4].map(async (voice): Promise<FoodSound> => {
       const from = kit?.voices[voice - 1];
-      const sample = from?.samples[isSecond ? 1 : 0] ?? from?.samples[0];
-      const gain = isSecond && (from?.samples.length ?? 0) < 2 ? 0.5 : 1;
+      const sample = from?.sample;
       const buffer =
         kit && sample && (await tryLoad(kit.kitName, voice, sample));
       if (buffer) {
         const { gainDb } = sample;
-        return { buffer, gain, gainDb, voice, volume: from?.volume ?? 100 };
+        return { buffer, gain: 1, gainDb, voice, volume: from.volume };
       }
-      return {
-        buffer: standInSound(ctx, voice, isSecond),
-        gain: 0.6,
-        gainDb: 0,
-        voice,
-        volume: 100,
-      };
+      const standIn = standInSound(ctx, voice);
+      return { buffer: standIn, gain: 0.6, gainDb: 0, voice, volume: 100 };
     }),
   );
 }
 
-/** Play a pad at `startAt` (performance.now() ms), or now */
-export function playPad(sound: PadSound, startAt?: number): void {
+export function playFood(sound: FoodSound): void {
   const { buffer, gain, gainDb, voice, volume } = sound;
   const ctx = getSharedAudioContext();
   if (ctx.state === "suspended") void ctx.resume();
-  playWithoutSlot({ buffer, ctx, gainDb }, voice, volume, { gain, startAt });
+  playWithoutSlot({ buffer, ctx, gainDb }, voice, volume, { gain });
 }
 
-/** A kick, snare, hat or blip, the second of each pair pitched up */
-function standInSound(
-  ctx: BaseAudioContext,
-  voice: number,
-  isSecond: boolean,
-): AudioBuffer {
+/** A kick, snare, hat or blip */
+function standInSound(ctx: BaseAudioContext, voice: number): AudioBuffer {
   const seconds = [0.28, 0.16, 0.05, 0.12][voice - 1];
   const length = Math.floor(ctx.sampleRate * seconds);
   const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
   const data = buffer.getChannelData(0);
-  const pitch = isSecond ? 1.35 : 1;
   let phase = 0;
   let lastNoise = 0;
   for (let i = 0; i < length; i++) {
@@ -75,7 +57,7 @@ function standInSound(
     const envelope = Math.pow(1 - t, 3);
     const noise = Math.random() * 2 - 1; // NOSONAR - audio noise, not security
     const kick = voice === 1 ? 45 + 90 * Math.pow(1 - t, 4) : 300;
-    phase += (kick * pitch * 2 * Math.PI) / ctx.sampleRate;
+    phase += (kick * 2 * Math.PI) / ctx.sampleRate;
     if (voice === 1) data[i] = Math.sin(phase) * envelope;
     else if (voice === 2) data[i] = noise * 0.5 * envelope;
     // The difference between neighbors keeps only the high end
@@ -89,7 +71,7 @@ function standInSound(
 async function tryLoad(
   kitName: string,
   voiceNumber: number,
-  { slot, source }: LedKitSounds["voices"][number]["samples"][number],
+  { slot, source }: LedSample,
 ): Promise<AudioBuffer | null> {
   try {
     return await loadSampleAudio({

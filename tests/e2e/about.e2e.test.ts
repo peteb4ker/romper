@@ -48,7 +48,7 @@ test.describe("[UC-37] About", () => {
     );
   });
 
-  test("opens from a kit, and its lights stop the kit's beat", async () => {
+  test("lights up over a kit without stopping its beat", async () => {
     await window.locator('[data-testid="kit-item-A0"]').click();
     await window.locator('[data-testid="kit-step-sequencer-handle"]').click();
     await window.getByRole("button", { name: "Play sequencer" }).click();
@@ -56,10 +56,24 @@ test.describe("[UC-37] About", () => {
     await expect(stop).toBeVisible();
 
     await window.getByRole("button", { name: "About Romper" }).click();
-    await window.locator('[data-testid="about-pads"]').click();
+    const lights = window.locator('[data-testid="about-lights"]');
+    await expect.poll(() => lights.evaluate(brightLeds)).toBeGreaterThan(50);
     await window.keyboard.press("Escape");
 
     await expect(window.getByTestId("about-dialog")).toBeHidden();
-    await expect(stop).toBeHidden();
+    await expect(stop).toBeVisible();
   });
 });
+
+/** Pixels as bright as the name, which only it can reach */
+function brightLeds(canvas: HTMLCanvasElement | SVGElement): number {
+  if (!(canvas instanceof HTMLCanvasElement)) return 0;
+  const ctx = canvas.getContext("2d");
+  if (!ctx || canvas.width === 0) return 0;
+  const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  let bright = 0;
+  for (let i = 0; i < data.length; i += 4) {
+    if (Math.min(data[i], data[i + 1], data[i + 2]) > 150) bright++;
+  }
+  return bright;
+}

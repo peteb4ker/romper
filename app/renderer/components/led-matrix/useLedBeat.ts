@@ -3,8 +3,7 @@ import type { Sample } from "@romper/shared/db/schema";
 import React from "react";
 
 import { ensureValidStepPattern } from "../hooks/shared/stepPatternConstants";
-import { useLatestRef } from "../hooks/shared/useLatestRef";
-import { endBeat, showBeat, showSounds } from "./ledDisplay";
+import { endBeat, type LedSample, showBeat, showSounds } from "./ledDisplay";
 
 interface UseLedBeatParams {
   bpm: number;
@@ -16,7 +15,6 @@ interface UseLedBeatParams {
   silentVoices: Record<number, boolean>;
   step: number;
   stepPattern: null | number[][];
-  stop: () => void;
   /** Each voice's level, 0 to 100 */
   volumes: Record<number, number>;
 }
@@ -30,10 +28,8 @@ export function useLedBeat({
   silentVoices,
   step,
   stepPattern,
-  stop,
   volumes,
 }: UseLedBeatParams): void {
-  const stopRef = useLatestRef(stop);
   const steps = React.useMemo(
     () =>
       ensureValidStepPattern(stepPattern).map((row, voice) =>
@@ -42,9 +38,8 @@ export function useLedBeat({
     [silentVoices, stepPattern],
   );
   React.useEffect(() => {
-    const stopNow = () => stopRef.current();
-    showBeat({ bpm, kitName, playing, step, steps, stop: stopNow });
-  }, [bpm, kitName, playing, step, steps, stopRef]);
+    showBeat({ bpm, kitName, playing, step, steps });
+  }, [bpm, kitName, playing, step, steps]);
   React.useEffect(() => endBeat, []);
 
   React.useEffect(() => {
@@ -52,16 +47,18 @@ export function useLedBeat({
     showSounds({
       kitName,
       voices: [1, 2, 3, 4].map((voice) => ({
-        samples: samples
-          .filter((sample) => sample.voice_number === voice)
-          .sort((a, b) => a.slot_number - b.slot_number)
-          .map((sample) => ({
-            gainDb: sample.gain_db,
-            slot: sample.slot_number,
-            source: sample.source_path,
-          })),
+        sample: firstSample(samples, voice),
         volume: volumes[voice] ?? 100,
       })),
     });
   }, [kitName, samples, volumes]);
+}
+
+function firstSample(samples: Sample[], voice: number): LedSample | null {
+  const inVoice = samples.filter((sample) => sample.voice_number === voice);
+  if (inVoice.length === 0) return null;
+  const { gain_db, slot_number, source_path } = inVoice.reduce((first, next) =>
+    next.slot_number < first.slot_number ? next : first,
+  );
+  return { gainDb: gain_db, slot: slot_number, source: source_path };
 }

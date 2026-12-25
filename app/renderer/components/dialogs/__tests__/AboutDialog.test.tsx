@@ -14,8 +14,8 @@ Object.defineProperty(import.meta, "env", {
 });
 
 // The lights have their own tests
-vi.mock("../AboutPads", () => ({
-  default: () => <div data-testid="about-pads" />,
+vi.mock("../AboutLights", () => ({
+  default: () => <div data-testid="about-lights" />,
 }));
 
 // Mock RAF
@@ -45,7 +45,6 @@ describe("[UC-37] AboutDialog", () => {
 
       expect(screen.getByText("About Romper")).toBeInTheDocument();
       expect(screen.getByText("Rample SD Card Manager")).toBeInTheDocument();
-      expect(screen.getByText("R O M P E R")).toBeInTheDocument();
     });
 
     it("does not render when isOpen is false", () => {
@@ -117,7 +116,7 @@ describe("[UC-37] AboutDialog", () => {
     it("renders the lights", () => {
       render(<AboutDialog {...defaultProps} />);
 
-      expect(screen.getByTestId("about-pads")).toBeInTheDocument();
+      expect(screen.getByTestId("about-lights")).toBeInTheDocument();
     });
   });
 
@@ -163,7 +162,7 @@ describe("[UC-37] AboutDialog", () => {
 
       render(<AboutDialog {...defaultProps} onClose={onClose} />);
 
-      const title = screen.getByText("R O M P E R");
+      const title = screen.getByText("Rample SD Card Manager");
       await user.click(title);
 
       expect(onClose).not.toHaveBeenCalled();

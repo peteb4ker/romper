@@ -17,7 +17,6 @@ const beat = (change: Partial<LedBeat> = {}): LedBeat => ({
   playing: false,
   step: 0,
   steps: [],
-  stop: vi.fn(),
   ...change,
 });
 const progress = { currentFile: "", filesCompleted: 0, totalFiles: 0 };

@@ -32,7 +32,6 @@ const beat = (change: Partial<LedBeat> = {}): LedBeat => ({
   steps: [0, 1, 2, 3].map((voice) =>
     Array.from({ length: 16 }, (_, step) => (step === voice ? 127 : 0)),
   ),
-  stop: () => {},
   ...change,
 });
 const kit = { name: "A0", openedAt: 0, title: "Starter" };

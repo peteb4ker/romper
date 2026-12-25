@@ -195,6 +195,12 @@ fill 2 mono voices."
   `retry-lost-runners.yml` reruns a job that never got a Mac once.)
   `e2e-tests-check` passes only when every shard on every platform that
   ran passed, and its job summary adds the shards up.
+- `virtual-card.e2e.test.ts` runs only on macOS, so it skips on pull
+  requests and runs on `main`. It writes to a disk image formatted as an SD
+  card is (`VirtualCard`, `tests/utils/virtual-card.ts`), so the card can
+  fill up and be pulled out. When you change card writes, run `e2e.yml` by
+  hand on your branch before merging. It doesn't show how a real card reader
+  or the Rample behaves.
 - A new commit on a pull request cancels the CI runs still going for its
   older commits (`cancel-stale-runs.yml`). Two runs for the same commit
   don't cancel each other (GitHub sometimes delivers an event twice, and

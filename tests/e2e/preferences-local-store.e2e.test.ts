@@ -85,7 +85,7 @@ test.describe("[UC-05] [UC-06] Changing the local store in Preferences", () => {
     await expect(
       window.locator('[data-testid="change-local-store-error"]'),
     ).toHaveText(
-      "This directory does not contain a valid Romper database (.romperdb folder).",
+      "There's no Romper library in this folder. Choose the folder that holds your kits.",
     );
     await expect(window.locator("#local-store-path")).toHaveText(
       testEnv.localStorePath,

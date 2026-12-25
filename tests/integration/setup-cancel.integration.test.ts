@@ -181,16 +181,13 @@ describe("[UC-02] Cancelling setup", () => {
     expect(fs.existsSync(path.join(target, "A0"))).toBe(true);
   });
 
-  it("cleans up an unfinished setup on quit, but not the configured store", async () => {
+  it("cleans up an unfinished setup on quit, even where the saved library was lost", async () => {
     await setup.trackCreatedEntries(target, (claim) => {
       claim("A0");
       fs.mkdirSync(path.join(target, "A0"));
     });
 
-    expect(setup.cleanupUnfinishedSetups(target)).toEqual([]);
-    expect(fs.existsSync(path.join(target, "A0"))).toBe(true);
-
-    const results = setup.cleanupUnfinishedSetups(null);
+    const results = setup.cleanupUnfinishedSetups(target);
     expect(results).toEqual([
       expect.objectContaining({ removed: true, targetPath: target }),
     ]);

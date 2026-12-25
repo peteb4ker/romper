@@ -21,7 +21,7 @@ interface UseLocalStoreSetupFlowParams {
  * - ready: the store is there and valid, so kits load and banks scan
  *
  * Also owns the wizard lifecycle around those flags (auto-trigger,
- * just-completed suppression, initialization-in-progress) and the
+ * just-completed suppression) and the
  * success/critical-error handlers.
  */
 export function useLocalStoreSetupFlow({
@@ -76,9 +76,6 @@ export function useLocalStoreSetupFlow({
   // Track if we just completed the wizard to prevent re-opening
   const [wizardJustCompleted, setWizardJustCompleted] = useState(false);
 
-  // Track wizard initialization state to suppress invalid store dialog
-  const [isWizardInitializing, setIsWizardInitializing] = useState(false);
-
   // Auto-trigger wizard on startup if local store is not configured
   useEffect(() => {
     if (needsLocalStoreSetup && !wizardJustCompleted) {
@@ -116,9 +113,7 @@ export function useLocalStoreSetupFlow({
     hasInvalidLocalStore,
     isEnvironmentOverride,
     isLocalStoreReady,
-    isWizardInitializing,
     needsLocalStoreSetup,
-    setIsWizardInitializing,
     showEnvironmentBanner,
   };
 }

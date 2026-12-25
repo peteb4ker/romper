@@ -188,16 +188,6 @@ describe("useLocalStoreSetupFlow", () => {
       });
       expect(setShowWizard).toHaveBeenCalledWith(true);
     });
-
-    it("exposes the wizard-initializing flag", () => {
-      const { result } = render(makeStatus({}));
-
-      expect(result.current.isWizardInitializing).toBe(false);
-      act(() => {
-        result.current.setIsWizardInitializing(true);
-      });
-      expect(result.current.isWizardInitializing).toBe(true);
-    });
   });
 
   describe("handleCriticalError", () => {

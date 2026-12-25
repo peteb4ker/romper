@@ -3,7 +3,7 @@ import {
   FolderOpenIcon,
   HardDriveIcon,
 } from "@phosphor-icons/react";
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useState } from "react";
 
 import type { SetupSummary } from "./hooks/wizard/useLocalStoreWizard";
 import type { LocalStoreSource } from "./hooks/wizard/useLocalStoreWizardState";
@@ -20,8 +20,9 @@ import WizardSourceStep, { type SourceOption } from "./wizard/WizardSourceStep";
 import WizardTargetStep from "./wizard/WizardTargetStep";
 
 interface LocalStoreWizardUIProps {
+  /** Leaving setup goes back to what opened it, not out of Romper */
+  canGoBack?: boolean;
   onClose: () => void;
-  onInitializationChange?: (isInitializing: boolean) => void;
   onSuccess?: () => void;
   /** Saves the store path; resolves false if it couldn't */
   setLocalStorePath: (path: string) => Promise<boolean>;
@@ -34,13 +35,7 @@ interface LocalStoreWizardUIProps {
  * goes, both open to change until Set Up is clicked and again if it fails.
  */
 const LocalStoreWizardUI: React.FC<LocalStoreWizardUIProps> = React.memo(
-  ({
-    onClose,
-    onInitializationChange,
-    onSuccess,
-    setLocalStorePath,
-    titleId,
-  }) => {
+  ({ canGoBack = false, onClose, onSuccess, setLocalStorePath, titleId }) => {
     // Shared with Preferences: a folder that isn't a library, or a save that
     // fails, keeps setup open and says why
     const {
@@ -62,11 +57,6 @@ const LocalStoreWizardUI: React.FC<LocalStoreWizardUIProps> = React.memo(
       state,
     } = useLocalStoreWizard(undefined, setLocalStorePath);
     const { isInitializing } = state;
-
-    // Notify parent when initialization state changes
-    useEffect(() => {
-      onInitializationChange?.(isInitializing);
-    }, [isInitializing, onInitializationChange]);
 
     const selectFolder = useCallback(
       async () => globalThis.electronAPI.selectLocalStorePath(),
@@ -208,7 +198,7 @@ const LocalStoreWizardUI: React.FC<LocalStoreWizardUIProps> = React.memo(
               onClick={onClose}
               type="button"
             >
-              Quit Romper
+              {canGoBack ? "Back" : "Quit Romper"}
             </button>
           )}
           <button

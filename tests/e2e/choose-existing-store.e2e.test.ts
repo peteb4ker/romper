@@ -18,9 +18,8 @@ import {
 
 /**
  * Open an Existing Library in the setup wizard: point Romper at a folder that
- * already holds a local store, and the library opens. Choosing the
- * `.romperdb` folder itself is refused with a message that says what's
- * wrong. Playwright can't click the native folder picker, so main's
+ * already holds a local store, or at one inside or around it, and the library
+ * opens. A folder with no library near it is refused with a message. Playwright can't click the native folder picker, so main's
  * `dialog.showOpenDialog` answers with the folder.
  */
 test.describe("[UC-04] Choose an existing local store", () => {
@@ -31,7 +30,7 @@ test.describe("[UC-04] Choose an existing local store", () => {
         sources: ["main-stdout"],
       },
       "one test picks a folder that isn't a library, and setup says so": {
-        pattern: /does not contain a valid Romper database/,
+        pattern: /There's no Romper library in this folder/,
         sources: ["ui"],
       },
     },
@@ -75,6 +74,14 @@ test.describe("[UC-04] Choose an existing local store", () => {
     await window.locator('[data-testid="choose-existing-store-btn"]').click();
   }
 
+  /** The library in the settings file, if one was saved */
+  const savedStore = async () =>
+    (
+      await fs
+        .readJson(path.join(userData, "romper-settings.json"))
+        .catch(() => ({}))
+    ).localStorePath;
+
   test("opens the library in a folder that holds a store", async () => {
     await browseForExistingStore(testEnv.localStorePath);
 
@@ -86,37 +93,33 @@ test.describe("[UC-04] Choose an existing local store", () => {
     });
 
     // Saved, so the next launch opens the same store
-    await expect
-      .poll(
-        async () =>
-          (
-            await fs
-              .readJson(path.join(userData, "romper-settings.json"))
-              .catch(() => ({}))
-          ).localStorePath,
-      )
-      .toBe(testEnv.localStorePath);
+    await expect.poll(savedStore).toBe(testEnv.localStorePath);
   });
 
-  test("refuses the .romperdb folder itself and says why", async () => {
+  test("opens the library when its .romperdb folder is chosen", async () => {
     await browseForExistingStore(
       path.join(testEnv.localStorePath, ".romperdb"),
     );
 
+    await expect(window.locator('[data-testid="kit-item-A0"]')).toBeVisible({
+      timeout: 15000,
+    });
+    await expect.poll(savedStore).toBe(testEnv.localStorePath);
+  });
+
+  test("refuses a folder with no library and says why", async () => {
+    const empty = path.join(userData, "elsewhere", "empty");
+    await fs.ensureDir(empty);
+    await browseForExistingStore(empty);
+
     await expect(
-      window.getByText(
-        "This directory does not contain a valid Romper database (.romperdb folder).",
-      ),
+      window.getByText("There's no Romper library in this folder."),
     ).toBeVisible();
     // Still choosing: nothing was opened or saved
     await expect(
       window.locator('[data-testid="local-store-wizard"]'),
     ).toBeVisible();
     await expect(window.locator('[data-testid="kit-item-A0"]')).toHaveCount(0);
-    const settingsFile = path.join(userData, "romper-settings.json");
-    const saved = (await fs.pathExists(settingsFile))
-      ? await fs.readJson(settingsFile)
-      : {};
-    expect(saved.localStorePath).toBeUndefined();
+    expect(await savedStore()).toBeUndefined();
   });
 });

@@ -509,7 +509,7 @@ export function registerDbIpcHandlers(inMemorySettings: InMemorySettings) {
     validateStore((p) => localStoreService.validateLocalStoreBasic(p)),
   );
 
-  // The Invalid Local Store dialog checks only that a store opens (#813)
+  // The "Can't open your library" dialog checks only that a store opens (#813)
   handle(
     "validate-local-store-opens",
     validateStore((p) => localStoreService.validateLocalStoreOpens(p)),

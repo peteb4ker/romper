@@ -35,7 +35,7 @@ describe("localStoreValidator", () => {
     it("should return invalid if local store path does not exist", () => {
       const result = validateLocalStoreAndDb("/nonexistent/path");
       expect(result.isValid).toBe(false);
-      expect(result.error).toBe("Local store path does not exist");
+      expect(result.error).toBe("Romper can't find your library's folder.");
     });
 
     it("should return invalid if local store path is not a directory", () => {
@@ -56,7 +56,7 @@ describe("localStoreValidator", () => {
       const result = validateLocalStoreAndDb(localStorePath);
       expect(result.isValid).toBe(false);
       expect(result.error).toBe(
-        "This directory does not contain a valid Romper database (.romperdb folder).",
+        "The folder is there, but there's no Romper library in it.",
       );
     });
 
@@ -66,7 +66,7 @@ describe("localStoreValidator", () => {
 
       const result = validateLocalStoreAndDb(localStorePath);
       expect(result.isValid).toBe(false);
-      expect(result.error).toBe("Romper DB file not found");
+      expect(result.error).toBe("The library's database file is missing.");
     });
 
     it("should return valid if all paths exist", () => {

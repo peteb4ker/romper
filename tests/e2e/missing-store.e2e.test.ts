@@ -8,6 +8,10 @@ import os from "node:os";
 import path from "node:path";
 
 import { appEnv } from "../utils/e2e-app-env";
+import {
+  approveLocalStorePrompts,
+  chooseFolderInOpenDialog,
+} from "../utils/e2e-dialogs";
 import { expect, test } from "../utils/e2e-error-guard";
 import {
   cleanupE2EFixture,
@@ -17,7 +21,7 @@ import {
 
 /**
  * A local store on a drive that isn't connected at launch is kept,
- * not forgotten. Romper shows the Invalid Local Store dialog (not the
+ * not forgotten. Romper shows the Can't open your library dialog (not the
  * first-run wizard), and Try Again opens the store once the drive is back.
  * The test stands in for the drive by moving the fixture store away and
  * back.
@@ -128,7 +132,7 @@ test.describe("[UC-05] A local store that isn't there at launch", () => {
   });
 
   test("keeps the saved store and opens it with Try Again once it's back", async () => {
-    await expect(window.getByText("Invalid Local Store")).toBeVisible({
+    await expect(window.getByText("Can't open your library")).toBeVisible({
       timeout: 15000,
     });
     await expect(
@@ -143,13 +147,15 @@ test.describe("[UC-05] A local store that isn't there at launch", () => {
 
     // Still missing: Try Again says so and keeps the dialog
     await window.locator('[data-testid="retry-local-store-btn"]').click();
-    await expect(window.locator('[data-testid="retry-error"]')).toBeVisible();
+    await expect(
+      window.locator('[data-testid="invalid-local-store-problem"]'),
+    ).toBeVisible();
 
     // The drive is connected again
     await fs.move(offline, testEnv.localStorePath);
     await window.locator('[data-testid="retry-local-store-btn"]').click();
 
-    await expect(window.getByText("Invalid Local Store")).toHaveCount(0);
+    await expect(window.getByText("Can't open your library")).toHaveCount(0);
     await expect(window.locator('[data-testid="kit-item-A0"]')).toBeVisible({
       timeout: 10000,
     });
@@ -157,19 +163,69 @@ test.describe("[UC-05] A local store that isn't there at launch", () => {
     await expect.poll(() => logged(KIT_LOAD_STARTED)).toBeGreaterThan(0);
   });
 
-  test("can set up a new store instead", async () => {
-    await expect(window.getByText("Invalid Local Store")).toBeVisible({
+  const savedStore = async () =>
+    (await fs.readJson(path.join(userData, "romper-settings.json")))
+      .localStorePath;
+
+  test("opens a library that was moved, from the folder around it", async () => {
+    await expect(window.getByText("Can't open your library")).toBeVisible({
+      timeout: 15000,
+    });
+    const moved = path.join(userData, "Documents", "my kits");
+    await fs.move(offline, moved);
+
+    // A folder with no library in or around it is refused, with a reason
+    const empty = path.join(userData, "elsewhere", "empty");
+    await fs.ensureDir(empty);
+    await chooseFolderInOpenDialog(electronApp!, empty);
+    await window.locator('[data-testid="find-library-btn"]').click();
+    await expect(
+      window.locator('[data-testid="invalid-local-store-problem"]'),
+    ).toContainText("There's no Romper library in this folder");
+    expect(await savedStore()).toBe(testEnv.localStorePath);
+
+    await chooseFolderInOpenDialog(electronApp!, path.dirname(moved));
+    await window.locator('[data-testid="find-library-btn"]').click();
+
+    await expect(window.getByText("Can't open your library")).toHaveCount(0);
+    await expect(window.locator('[data-testid="kit-item-A0"]')).toBeVisible({
+      timeout: 10000,
+    });
+    expect(await savedStore()).toBe(moved);
+  });
+
+  test("keeps the missing library's place until a new one is set up", async () => {
+    await expect(window.getByText("Can't open your library")).toBeVisible({
       timeout: 15000,
     });
 
-    await window.getByText("Set Up a New Local Store").click();
+    await window.locator('[data-testid="set-up-new-library-btn"]').click();
+    const setup = window.locator('[data-testid="local-store-wizard"]');
+    await expect(setup).toBeVisible();
+    await expect(window.getByText("Can't open your library")).toHaveCount(0);
+    expect(await savedStore()).toBe(testEnv.localStorePath);
 
-    await expect(
-      window.locator('[data-testid="local-store-wizard"]'),
-    ).toBeVisible();
-    await expect(window.getByText("Invalid Local Store")).toHaveCount(0);
+    // Changed their mind
+    await window.getByRole("button", { name: "Back" }).click();
+    await expect(setup).toHaveCount(0);
+    await expect(window.getByText("Can't open your library")).toBeVisible();
 
     // Neither the missing store nor the store being set up was read
     expect(logged(KIT_LOAD_STARTED)).toBe(0);
+
+    // A new one can go where the lost one was
+    await approveLocalStorePrompts(electronApp!);
+    const target = testEnv.localStorePath;
+    await window.locator('[data-testid="set-up-new-library-btn"]').click();
+    await window.locator('[data-testid="wizard-source-blank"]').click();
+    await window.locator("#local-store-path-input").fill(target);
+    await window.locator('[data-testid="wizard-initialize-btn"]').click();
+    await expect(setup).toHaveCount(0, { timeout: 8000 });
+    await expect(window.getByText("Can't open your library")).toHaveCount(0);
+    expect(await savedStore()).toBe(target);
+    expect(await fs.pathExists(path.join(target, ".romperdb"))).toBe(true);
+    expect(await fs.pathExists(path.join(target, ".romper-setup.json"))).toBe(
+      false,
+    );
   });
 });

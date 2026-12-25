@@ -345,7 +345,6 @@ const KitsView: React.FC = () => {
             ? () => globalThis.electronAPI?.closeApp?.()
             : undefined
         }
-        onInitializationChange={setupFlow.setIsWizardInitializing}
         onSuccess={setupFlow.handleWizardSuccess}
         setLocalStorePath={setLocalStorePath}
       />
@@ -358,13 +357,12 @@ const KitsView: React.FC = () => {
         isOpen={
           setupFlow.hasInvalidLocalStore &&
           !setupFlow.hasCriticalEnvironmentError &&
-          !setupFlow.isWizardInitializing
+          !dialogState.showWizard
         }
         localStorePath={localStoreStatus?.localStorePath || null}
-        onMessage={showMessage}
-        // Forgetting the saved store opens the setup wizard; the
-        // dialog says so if the setting can't be saved (#528)
-        onRerunWizard={() => setLocalStorePath(null)}
+        // The missing library's place stays saved until setup saves
+        // another, so leaving setup comes back here
+        onSetUpNew={() => dialogState.setShowWizard(true)}
       />
 
       {/* Critical Environment Error Dialog */}

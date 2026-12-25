@@ -106,7 +106,7 @@ describe.skipIf(process.platform === "win32")(
       expect(missing).toHaveBeenCalledWith(connectionKey(dbDir));
       expect(openDbConnectionCount()).toBe(0);
       expect(status()).toMatchObject({
-        error: "Romper DB file not found",
+        error: "The library's database file is missing.",
         hasLocalStore: true,
         isValid: false,
       });
@@ -144,7 +144,9 @@ describe.skipIf(process.platform === "win32")(
 
       expect(missing).toHaveBeenCalledWith(connectionKey(dbDir));
       expect(status()).toMatchObject({
-        error: expect.stringContaining("Local store path does not exist"),
+        error: expect.stringContaining(
+          "Romper can't find your library's folder.",
+        ),
         isValid: false,
       });
       expect(renameKit("After").success).toBe(false);

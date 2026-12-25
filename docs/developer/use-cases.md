@@ -51,10 +51,10 @@ do) or a quality (how Romper behaves while you do it, under
 ## Status
 
 Status isn't written here: `scripts/traceability.mjs` generates it from the
-open GitHub issues. An entry is *supported* (works as the user docs
-describe) when no open issue carries its label, and *partial* (works, with
-a known bug, doc gap or missing test) when at least one does. Only *not
-built* is set by hand, with a `**Status:** not built` line; open issues on
+open GitHub issues. An entry is _supported_ (works as the user docs
+describe) when no open issue carries its label, and _partial_ (works, with
+a known bug, doc gap or missing test) when at least one does. Only _not
+built_ is set by hand, with a `**Status:** not built` line; open issues on
 a not-built entry, such as one to build it, don't change it. So a fix
 never edits this file to change a status: closing the issue is enough. See
 each entry's status in the Lint job summary, the output of `npm run trace`,
@@ -147,7 +147,8 @@ and [Creating Kits](../manual/kit-browser.md#creating-kits).
 ### UC-04 Choose an existing local store
 
 On first launch, **Open an Existing Library** in the wizard points Romper at a
-folder that already holds a local store (one containing `.romperdb`). See
+folder that already holds a local store (one containing `.romperdb`), or at
+the folder around it. See
 [Recovering an Existing Store](../manual/getting-started.md#recovering-an-existing-store).
 
 **Concepts:** [Local store](domain-model.md#local-store-library), [Settings](domain-model.md#settings).
@@ -158,6 +159,7 @@ folder that already holds a local store (one containing `.romperdb`). See
 - **IPC:** `select-existing-local-store`, `write-settings`,
   `get-local-store-status`.
 - **Main:** `electron/main/services/localStoreService.ts` (`validateExistingLocalStore`) →
+  `electron/main/services/findLibrary.ts`,
   `electron/main/localStoreValidator.ts` (`validateLocalStoreAndDb`);
   `electron/main/services/settingsService.ts` (`writeSetting`).
 
@@ -173,6 +175,10 @@ and [Validating Your Store](../manual/kit-browser.md#validating-your-store).
 - **Main, at startup:** `electron/main/mainProcessSetup.ts`
   (`validateSavedLocalStore`), which reports an invalid saved store but keeps
   its path.
+- **Renderer:** `app/renderer/components/dialogs/InvalidLocalStoreDialog.tsx`.
+  **Try Again** checks the same place; **Find Library…** is UC-04's chooser;
+  **Set Up a New Library…** opens setup and keeps the saved place until the
+  new library is saved.
 - **Main, while running:** `electron/main/db/utils/dbUtilities.ts`
   (`checkOpenDatabaseFiles`) checks every second that each open store's
   database file is still there. If the file or the store's folder is
@@ -936,7 +942,6 @@ measure them.
 
 **Concepts:** [Kit](domain-model.md#kit), [Sample](domain-model.md#sample), [Playback and voice choke](domain-model.md#playback-and-voice-choke), [The IPC contract](domain-model.md#the-ipc-contract).
 
-
 ### Q-02 Your changes are saved completely, or not at all
 
 An edit, a scan, an undo or an upgrade either finishes or leaves your
@@ -945,14 +950,12 @@ its settings.
 
 **Concepts:** [The IPC contract](domain-model.md#the-ipc-contract), [Undo history](domain-model.md#undo-history), [Scan and setup import](domain-model.md#scan-and-setup-import).
 
-
 ### Q-03 Romper only touches what you point it at
 
 Romper reads your samples and writes only to your local store and the card
 you choose. Its interface can't reach any other files or folders.
 
 **Concepts:** [Local store](domain-model.md#local-store-library), [Settings](domain-model.md#settings), [The IPC contract](domain-model.md#the-ipc-contract).
-
 
 ### Q-04 The card ends up exactly matching your library
 
@@ -963,7 +966,6 @@ byte for byte before every release.
 
 **Concepts:** [The card and a write](domain-model.md#the-card-and-a-write), [Stereo](domain-model.md#stereo), [Sample](domain-model.md#sample).
 
-
 ### Q-05 Releases are signed and install cleanly everywhere Romper runs
 
 Every release is signed, so your operating system trusts it, is built for
@@ -971,14 +973,12 @@ each supported platform, and is made from up-to-date, secure parts.
 
 **Concepts:** none in the [domain model](domain-model.md); this quality is about how Romper is built and shipped.
 
-
 ### Q-06 Romper works with a keyboard and assistive technology
 
 Everything you can do with a mouse you can do with a keyboard, and screen
 readers can name every control.
 
 **Concepts:** none in the [domain model](domain-model.md); this quality is about the interface, not stored data.
-
 
 ### Q-07 Every change is tested before it reaches you
 
@@ -999,7 +999,6 @@ touch are candidates for the backlog. The
 manual to the use cases it relates to.
 
 **Concepts:** [Use cases, qualities and issues](domain-model.md#use-cases-qualities-and-issues), [Rample manual coverage](domain-model.md#rample-manual-coverage).
-
 
 ## Promised, not built
 
@@ -1022,4 +1021,3 @@ What Romper won't do at all is in
 - A Linux AppImage (UC-37).
 - An About link in the status bar (UC-37).
 - Export and sharing of kit configurations, and batch operations (README).
-

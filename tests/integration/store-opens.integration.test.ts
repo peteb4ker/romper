@@ -121,7 +121,7 @@ describe("[UC-05] The Invalid Local Store dialog checks only that the store open
       path.join(tempDir, "nowhere"),
     );
     expect(result.isValid).toBe(false);
-    expect(result.error).toMatch(/^Local store path does not exist/);
+    expect(result.error).toMatch(/^Romper can't find your library's folder/);
   });
 
   it("says why when the folder holds no Romper database", async () => {
@@ -129,8 +129,7 @@ describe("[UC-05] The Invalid Local Store dialog checks only that the store open
     fs.mkdirSync(empty);
     const result = await check("validate-local-store-opens", empty);
     expect(result).toEqual({
-      error:
-        "This directory does not contain a valid Romper database (.romperdb folder).",
+      error: "The folder is there, but there's no Romper library in it.",
       isValid: false,
     });
   });
@@ -140,7 +139,7 @@ describe("[UC-05] The Invalid Local Store dialog checks only that the store open
     fs.mkdirSync(path.join(noFile, ".romperdb"), { recursive: true });
     const result = await check("validate-local-store-opens", noFile);
     expect(result).toEqual({
-      error: "Romper DB file not found",
+      error: "The library's database file is missing.",
       isValid: false,
     });
   });

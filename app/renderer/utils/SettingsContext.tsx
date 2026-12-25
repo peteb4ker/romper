@@ -217,7 +217,7 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({
   }, []);
 
   // Main found the store's database file missing (deleted or moved while
-  // Romper runs). Check the store again, so the Invalid Local Store dialog
+  // Romper runs). Check the store again, so the "Can't open your library" dialog
   // shows instead of edits failing one by one (#535).
   useEffect(() => {
     const stopListening = globalThis.electronAPI?.onLocalStoreDatabaseMissing?.(

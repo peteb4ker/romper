@@ -128,7 +128,7 @@ export function saveWindowState(
 
 /**
  * Check the saved local store at startup. An invalid store is reported
- * (the renderer shows the Invalid Local Store dialog) but never forgotten:
+ * (the renderer shows the "Can't open your library" dialog) but never forgotten:
  * it may be on a drive that isn't connected yet.
  */
 export function validateSavedLocalStore(
@@ -178,7 +178,7 @@ export function validateSavedLocalStore(
     } else {
       // Keep the saved path. The store may be on a drive that isn't
       // connected yet; forgetting it would send the user to the first-run
-      // wizard. The renderer shows the Invalid Local Store dialog instead,
+      // wizard. The renderer shows the "Can't open your library" dialog instead,
       // where they can try again, choose another folder or set up a new one.
       console.warn("[Startup] ✗ Saved local store can't be opened");
       console.warn("  - Path:", settings.localStorePath);

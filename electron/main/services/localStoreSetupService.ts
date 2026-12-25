@@ -147,8 +147,8 @@ export class LocalStoreSetupService {
 
   /**
    * Move a `.romperdb` created by this process's setup out of the way after
-   * the setup failed. Refuses anything setup did not create, and the store
-   * currently configured as the local store.
+   * the setup failed. Refuses anything setup did not create, and the
+   * finished store currently configured as the local store.
    */
   cleanupFailedSetup(
     targetPath: string,
@@ -177,10 +177,7 @@ export class LocalStoreSetupService {
       };
     }
 
-    if (
-      configuredLocalStorePath &&
-      path.resolve(configuredLocalStorePath) === target
-    ) {
+    if (isFinishedLibrary(target, configuredLocalStorePath)) {
       return {
         error: "Refusing to clean up the configured local store",
         removed: false,
@@ -218,7 +215,7 @@ export class LocalStoreSetupService {
 
   /**
    * Clean up every store this process's setup created and never finished,
-   * except the configured local store. Runs when the app quits. A copy that
+   * except a finished one that is configured. Runs when the app quits. A copy that
    * still hasn't stopped would write after the cleanup, so its folder is
    * left with its record for the next setup to clean up.
    */
@@ -232,15 +229,15 @@ export class LocalStoreSetupService {
       logger.log("[Setup] Still copying; leaving cleanup to the next setup");
       return [];
     }
-    const configured = configuredLocalStorePath
-      ? path.resolve(configuredLocalStorePath)
-      : null;
     const targets = new Set([
       ...[...this.createdDbDirs].map((dbDir) => path.dirname(dbDir)),
       ...this.createdEntries.keys(),
     ]);
     return [...targets]
-      .filter((targetPath) => targetPath !== configured)
+      .filter(
+        (targetPath) =>
+          !isFinishedLibrary(targetPath, configuredLocalStorePath),
+      )
       .map((targetPath) => ({
         ...this.cleanupFailedSetup(targetPath, configuredLocalStorePath),
         targetPath,
@@ -474,7 +471,7 @@ export class LocalStoreSetupService {
   /**
    * Remove what a setup that was killed left in `targetPath`, so setup can
    * start there again. Only acts on a folder holding setup's record, and
-   * never on the configured local store.
+   * never on a finished store that is configured.
    */
   removeInterruptedSetup(
     targetPath: string,
@@ -597,3 +594,19 @@ function notThisSetupsBankNames(): DbResult<{ importedBanks: number }> {
 }
 
 export const localStoreSetupService = new LocalStoreSetupService();
+
+/**
+ * Whether `target` is the library Romper opens, and is whole. The saved place
+ * of a lost library is kept while a new one is set up, perhaps in the same
+ * folder, so being configured doesn't make a half-built library worth keeping.
+ */
+function isFinishedLibrary(
+  target: string,
+  configuredLocalStorePath?: null | string,
+): boolean {
+  return (
+    Boolean(configuredLocalStorePath) &&
+    path.resolve(configuredLocalStorePath!) === target &&
+    !hasSetupRecord(target)
+  );
+}

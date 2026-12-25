@@ -79,7 +79,7 @@ Confirmed by reading `main` at `ce90f1ba`:
   schema) and, while running, `checkOpenDatabaseFiles`
   (`electron/main/db/utils/dbUtilities.ts`, #773 for #535): one async
   `stat` per open store every second, pushing
-  `local-store-database-missing`, which shows the Invalid Local Store
+  `local-store-database-missing`, which shows the "Can't open your library"
   dialog. #773 tried `fs.watch` first and dropped it: on macOS it loses
   events, can't see the store folder itself move, and network drives may
   not report changes.
@@ -143,15 +143,15 @@ the way `rescanKit` matches them: voice-prefixed `.wav` files
 (`voiceOfCardFile`), so names starting with `.` (AppleDouble `._` files,
 `.DS_Store`) and non-WAV files never count.
 
-| Finding | Rule | Stored in | Shown |
-|---|---|---|---|
-| **Row with no file** (missing) | `stat(source_path)` fails with ENOENT or ENOTDIR, inside or outside the store | `source_status = "missing"` (exists) | Badge (new), the editor's "File not found" (exists) |
-| **Drive not connected** | Missing, and the path's volume isn't mounted (macOS `/Volumes/<name>`, a Windows drive letter or share root) | `source_status = "missing"`, plus an in-memory flag | Its own line in the notice; never offered for removal (D6) |
-| **Unreadable file** | The header read fails | `source_status = "unreadable"` (exists) | Quarantine icon (exists) |
-| **Changed file** | Size or modification time differs from `source_size` / `source_mtime_ms` | Header re-read; `wav_*` and the stat columns updated (as #810 does) | Nothing, unless it's now unreadable (D9) |
-| **File with no row** (untracked) | A voice-prefixed WAV in a **read-only** kit's folder that no row of that kit points at (D4) | In memory | Badge (new); fixed by Scan |
-| **Read-only kit with no folder** | A read-only kit whose folder `<store>/<kit>` is gone | In memory | Reported as its samples missing, with a kit-level line (D4) |
-| **Kit folder with no kit** | A folder whose name passes `isValidKit` and has no kit row | In memory | Not reported by default (D4): deleting an imported kit leaves its folder |
+| Finding                          | Rule                                                                                                         | Stored in                                                           | Shown                                                                    |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| **Row with no file** (missing)   | `stat(source_path)` fails with ENOENT or ENOTDIR, inside or outside the store                                | `source_status = "missing"` (exists)                                | Badge (new), the editor's "File not found" (exists)                      |
+| **Drive not connected**          | Missing, and the path's volume isn't mounted (macOS `/Volumes/<name>`, a Windows drive letter or share root) | `source_status = "missing"`, plus an in-memory flag                 | Its own line in the notice; never offered for removal (D6)               |
+| **Unreadable file**              | The header read fails                                                                                        | `source_status = "unreadable"` (exists)                             | Quarantine icon (exists)                                                 |
+| **Changed file**                 | Size or modification time differs from `source_size` / `source_mtime_ms`                                     | Header re-read; `wav_*` and the stat columns updated (as #810 does) | Nothing, unless it's now unreadable (D9)                                 |
+| **File with no row** (untracked) | A voice-prefixed WAV in a **read-only** kit's folder that no row of that kit points at (D4)                  | In memory                                                           | Badge (new); fixed by Scan                                               |
+| **Read-only kit with no folder** | A read-only kit whose folder `<store>/<kit>` is gone                                                         | In memory                                                           | Reported as its samples missing, with a kit-level line (D4)              |
+| **Kit folder with no kit**       | A folder whose name passes `isValidKit` and has no kit row                                                   | In memory                                                           | Not reported by default (D4): deleting an imported kit leaves its folder |
 
 Not checks: editable kits' folders (their sample list is the database's,
 and deleting a sample leaves its file), kits made in Romper having no
@@ -233,19 +233,19 @@ types in `shared/electronApi.ts`:
 ```ts
 interface StoreCheckKitFinding {
   kitName: string;
-  missing: number;          // rows whose file is missing
-  unreadable: number;       // rows whose file can't be read
-  quarantined: boolean;     // isKitQuarantined after this pass
-  untracked: string[];      // read-only kits only
-  folderMissing: boolean;   // read-only kit whose folder is gone
+  missing: number; // rows whose file is missing
+  unreadable: number; // rows whose file can't be read
+  quarantined: boolean; // isKitQuarantined after this pass
+  untracked: string[]; // read-only kits only
+  folderMissing: boolean; // read-only kit whose folder is gone
   unavailableVolumes: string[]; // volumes not connected or not responding
 }
 
 interface StoreCheckStatus {
   state: "idle" | "paused" | "running";
   lastCompletedAt: null | number;
-  kits: StoreCheckKitFinding[];  // only kits with a finding
-  orphanFolders: string[];       // only if D4 reports them
+  kits: StoreCheckKitFinding[]; // only kits with a finding
+  orphanFolders: string[]; // only if D4 reports them
 }
 ```
 
@@ -332,10 +332,10 @@ does nothing to a sample whose state changed since the pass.
   limit; skips hidden folders, `.romperdb`, packages and links (never
   followed); stops at a depth and a file count limit and says so;
   cancellable from the dialog.
-- **Matching (D3).** Recommended: a *match* has the same file name (case
+- **Matching (D3).** Recommended: a _match_ has the same file name (case
   ignored), the same size as `source_size` when it's known, and the same
   header (channels, sample rate, bit depth, format tag). A file with the
-  same name that differs in size or header is a *possible match*. No
+  same name that differs in size or header is a _possible match_. No
   content hash: Romper doesn't store one, and hashing would read every
   candidate in full.
 - **Several matches.** Never picks one itself. One match is offered with
@@ -442,7 +442,7 @@ Each stage is one PR. Stages 2 to 6 wait for the decisions named.
     cancels it and the new store's grid load starts another; a window
     gaining focus (`browser-window-focus`) calls
     `StoreCheckService.refreshIfStale`, which starts another pass over the
-    same store if the last *completed* pass ended over ten minutes ago. It
+    same store if the last _completed_ pass ended over ten minutes ago. It
     does nothing while a pass runs or a write, setup or rescan is in
     flight, and the refresh skips the startup wait. No timer, no watcher.
   - The pass yields to every IPC call (`ipcActivity`), pauses during a
@@ -734,19 +734,19 @@ checks samples. Once stage 3 replaced `ValidationResultsDialog`,
 
 ## Decisions for the maintainer
 
-| # | Question | Recommendation |
-|---|---|---|
-| D1 | Where does "search on disk" look? | **Approved 2026-10-10:** The store's kit folders, plus one folder you pick each time, opened at the nearest existing folder above the file's old place. Never the whole home folder. |
-| D2 | "Copy back into place" for a sample whose file was outside the store | **Approved 2026-10-10:** Point the sample at the file found, without copying. Copy only when the old place is inside the store. (Copying outside the store changes Q-03.) |
-| D3 | What counts as a match? | **Approved 2026-10-10:** Same name (case ignored) + same size + same header is a match; same name only is a possible match you confirm. No content hash. Several matches: you choose. |
-| D4 | Which folder findings are reported? | **Approved 2026-10-10:** Untracked WAVs in read-only kits only; a read-only kit with no folder; not folders with no kit (deleting an imported kit leaves its folder), or only as a line in the details dialog. |
-| D5 | Remove missing samples from a read-only kit? | **Approved 2026-10-10:** Allow it as a named exception for this fix only (re-checked, undoable). Alternative: offer "make editable" first. |
-| D6 | A file on a drive that isn't connected | **Approved 2026-10-10:** Report it as "drive not connected", not as missing; never offer to remove it. |
-| D7 | Triggers and throttle | **Approved 2026-10-10:** Startup after the grid loads; store change; focus if the last pass ended over ten minutes ago. No timer, no watcher. |
-| D8 | What is "the notice"? | **Approved 2026-10-10:** A status bar item while problems exist, opening a details dialog, plus one message when a pass finds something new. |
-| D9 | Changed files | **Approved 2026-10-10:** Refresh their details silently, as #810 does; show nothing unless one becomes unreadable. |
-| D10 | The promised "Validate Store" button (UC-05) | **Approved 2026-10-10:** Don't build an on-demand button; the automatic check replaces it. Optionally a "Check again" in the details dialog. |
-| D11 | The badge's look | **Approved 2026-10-10:** A warning-colored icon distinct from the quarantine octagon (for example Phosphor's `FileX`), one per card. |
+| #   | Question                                                             | Recommendation                                                                                                                                                                                                 |
+| --- | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| D1  | Where does "search on disk" look?                                    | **Approved 2026-10-10:** The store's kit folders, plus one folder you pick each time, opened at the nearest existing folder above the file's old place. Never the whole home folder.                           |
+| D2  | "Copy back into place" for a sample whose file was outside the store | **Approved 2026-10-10:** Point the sample at the file found, without copying. Copy only when the old place is inside the store. (Copying outside the store changes Q-03.)                                      |
+| D3  | What counts as a match?                                              | **Approved 2026-10-10:** Same name (case ignored) + same size + same header is a match; same name only is a possible match you confirm. No content hash. Several matches: you choose.                          |
+| D4  | Which folder findings are reported?                                  | **Approved 2026-10-10:** Untracked WAVs in read-only kits only; a read-only kit with no folder; not folders with no kit (deleting an imported kit leaves its folder), or only as a line in the details dialog. |
+| D5  | Remove missing samples from a read-only kit?                         | **Approved 2026-10-10:** Allow it as a named exception for this fix only (re-checked, undoable). Alternative: offer "make editable" first.                                                                     |
+| D6  | A file on a drive that isn't connected                               | **Approved 2026-10-10:** Report it as "drive not connected", not as missing; never offer to remove it.                                                                                                         |
+| D7  | Triggers and throttle                                                | **Approved 2026-10-10:** Startup after the grid loads; store change; focus if the last pass ended over ten minutes ago. No timer, no watcher.                                                                  |
+| D8  | What is "the notice"?                                                | **Approved 2026-10-10:** A status bar item while problems exist, opening a details dialog, plus one message when a pass finds something new.                                                                   |
+| D9  | Changed files                                                        | **Approved 2026-10-10:** Refresh their details silently, as #810 does; show nothing unless one becomes unreadable.                                                                                             |
+| D10 | The promised "Validate Store" button (UC-05)                         | **Approved 2026-10-10:** Don't build an on-demand button; the automatic check replaces it. Optionally a "Check again" in the details dialog.                                                                   |
+| D11 | The badge's look                                                     | **Approved 2026-10-10:** A warning-colored icon distinct from the quarantine octagon (for example Phosphor's `FileX`), one per card.                                                                           |
 
 ## Wording
 

@@ -95,7 +95,7 @@ export function registerDbConnection(
 
 /**
  * Report that the store in `dbDir` has no database file, so whoever listens
- * (main tells the renderer, which shows the Invalid Local Store dialog) can
+ * (main tells the renderer, which shows the "Can't open your library" dialog) can
  * react. A listener that throws doesn't fail the database operation.
  */
 export function reportDatabaseMissing(dbDir: string): void {

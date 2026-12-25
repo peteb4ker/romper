@@ -38,6 +38,12 @@ vi.mock("@phosphor-icons/react", () => ({
 // Setup centralized electronAPI mock
 setupElectronAPIMock();
 
+/** Main's answer when the picked folder leads to a library at `path` */
+const found = (path: string) => ({ error: null, path, success: true });
+
+/** Main's answer when it doesn't */
+const refused = (error: string) => ({ error, path: null, success: false });
+
 describe("[UC-06] ChangeLocalStoreDirectoryDialog", () => {
   const defaultProps = {
     isOpen: true,
@@ -53,11 +59,10 @@ describe("[UC-06] ChangeLocalStoreDirectoryDialog", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(useSettings).mockReturnValue(mockSettings);
-    vi.mocked(window.electronAPI.selectLocalStorePath).mockResolvedValue(
-      undefined,
-    );
-    vi.mocked(window.electronAPI.validateLocalStoreBasic).mockResolvedValue({
-      isValid: true,
+    vi.mocked(window.electronAPI.selectExistingLocalStore).mockResolvedValue({
+      error: "Selection cancelled",
+      path: null,
+      success: false,
     });
   });
 
@@ -115,9 +120,9 @@ describe("[UC-06] ChangeLocalStoreDirectoryDialog", () => {
   });
 
   describe("Directory selection", () => {
-    it("calls selectLocalStorePath when choose directory button is clicked", async () => {
-      vi.mocked(window.electronAPI.selectLocalStorePath).mockResolvedValue(
-        "/new/path",
+    it("calls selectExistingLocalStore when choose directory button is clicked", async () => {
+      vi.mocked(window.electronAPI.selectExistingLocalStore).mockResolvedValue(
+        found("/new/path"),
       );
 
       render(<ChangeLocalStoreDirectoryDialog {...defaultProps} />);
@@ -126,14 +131,14 @@ describe("[UC-06] ChangeLocalStoreDirectoryDialog", () => {
       fireEvent.click(chooseButton);
 
       expect(
-        vi.mocked(window.electronAPI.selectLocalStorePath),
+        vi.mocked(window.electronAPI.selectExistingLocalStore),
       ).toHaveBeenCalled();
     });
 
     it("updates selected path when directory is chosen", async () => {
       const newPath = "/new/path";
-      vi.mocked(window.electronAPI.selectLocalStorePath).mockResolvedValue(
-        newPath,
+      vi.mocked(window.electronAPI.selectExistingLocalStore).mockResolvedValue(
+        found(newPath),
       );
 
       render(<ChangeLocalStoreDirectoryDialog {...defaultProps} />);
@@ -146,27 +151,30 @@ describe("[UC-06] ChangeLocalStoreDirectoryDialog", () => {
       });
     });
 
-    it("auto-validates directory after selection", async () => {
-      const newPath = "/new/path";
-      vi.mocked(window.electronAPI.selectLocalStorePath).mockResolvedValue(
-        newPath,
+    it("[UC-06] shows the library's own folder when a folder around it was picked", async () => {
+      vi.mocked(window.electronAPI.selectExistingLocalStore).mockResolvedValue(
+        found("/Documents/romper"),
       );
 
       render(<ChangeLocalStoreDirectoryDialog {...defaultProps} />);
+      fireEvent.click(screen.getByTestId("file-picker-button"));
 
-      const chooseButton = screen.getByTestId("file-picker-button");
-      fireEvent.click(chooseButton);
+      expect(await screen.findByText("/Documents/romper")).toBeInTheDocument();
+      expect(screen.getByText("Update Directory")).not.toBeDisabled();
+    });
 
-      await waitFor(() => {
-        expect(
-          vi.mocked(window.electronAPI.validateLocalStoreBasic),
-        ).toHaveBeenCalledWith(newPath);
-      });
+    it("changes nothing when the picker is cancelled", async () => {
+      render(<ChangeLocalStoreDirectoryDialog {...defaultProps} />);
+      fireEvent.click(screen.getByTestId("file-picker-button"));
+
+      expect(await screen.findByText("Choose Directory")).toBeInTheDocument();
+      expect(screen.getByText("No directory selected")).toBeInTheDocument();
+      expect(screen.queryByTestId("alert-triangle")).not.toBeInTheDocument();
     });
 
     it("handles directory selection error", async () => {
       const mockOnMessage = vi.fn();
-      vi.mocked(window.electronAPI.selectLocalStorePath).mockRejectedValue(
+      vi.mocked(window.electronAPI.selectExistingLocalStore).mockRejectedValue(
         new Error("Permission denied"),
       );
 
@@ -187,37 +195,13 @@ describe("[UC-06] ChangeLocalStoreDirectoryDialog", () => {
         );
       });
     });
-
-    it("handles missing electronAPI", async () => {
-      const mockOnMessage = vi.fn();
-      vi.mocked(window.electronAPI.selectLocalStorePath).mockRejectedValue(
-        new Error("Directory selection not available"),
-      );
-
-      render(
-        <ChangeLocalStoreDirectoryDialog
-          {...defaultProps}
-          onMessage={mockOnMessage}
-        />,
-      );
-
-      const chooseButton = screen.getByTestId("file-picker-button");
-      fireEvent.click(chooseButton);
-
-      await waitFor(() => {
-        expect(mockOnMessage).toHaveBeenCalledWith(
-          "Failed to select directory: Directory selection not available",
-          "error",
-        );
-      });
-    });
   });
 
   describe("Directory validation", () => {
     it("shows warning for same directory", async () => {
       const currentPath = "/current/path";
-      vi.mocked(window.electronAPI.selectLocalStorePath).mockResolvedValue(
-        currentPath,
+      vi.mocked(window.electronAPI.selectExistingLocalStore).mockResolvedValue(
+        found(currentPath),
       );
 
       render(<ChangeLocalStoreDirectoryDialog {...defaultProps} />);
@@ -233,60 +217,25 @@ describe("[UC-06] ChangeLocalStoreDirectoryDialog", () => {
       });
     });
 
-    it("shows error for invalid directory", async () => {
-      const newPath = "/invalid/path";
-      vi.mocked(window.electronAPI.selectLocalStorePath).mockResolvedValue(
-        newPath,
+    it("says why a folder can't be used", async () => {
+      vi.mocked(window.electronAPI.selectExistingLocalStore).mockResolvedValue(
+        refused("There's no Romper library in this folder."),
       );
-      vi.mocked(window.electronAPI.validateLocalStoreBasic).mockResolvedValue({
-        error: "Directory does not contain a valid database",
-        isValid: false,
-      });
 
       render(<ChangeLocalStoreDirectoryDialog {...defaultProps} />);
+      fireEvent.click(screen.getByTestId("file-picker-button"));
 
-      const chooseButton = screen.getByTestId("file-picker-button");
-      fireEvent.click(chooseButton);
-
-      await waitFor(() => {
-        expect(
-          screen.getByText("Directory does not contain a valid database"),
-        ).toBeInTheDocument();
-        expect(screen.getAllByTestId("alert-triangle")).toHaveLength(1);
-      });
-    });
-
-    it("shows default error message when no specific error", async () => {
-      const newPath = "/invalid/path";
-      vi.mocked(window.electronAPI.selectLocalStorePath).mockResolvedValue(
-        newPath,
-      );
-      vi.mocked(window.electronAPI.validateLocalStoreBasic).mockResolvedValue({
-        isValid: false,
-      });
-
-      render(<ChangeLocalStoreDirectoryDialog {...defaultProps} />);
-
-      const chooseButton = screen.getByTestId("file-picker-button");
-      fireEvent.click(chooseButton);
-
-      await waitFor(() => {
-        expect(
-          screen.getByText(
-            /This directory does not contain a valid Romper database/,
-          ),
-        ).toBeInTheDocument();
-      });
+      expect(
+        await screen.findByText("There's no Romper library in this folder."),
+      ).toBeInTheDocument();
+      expect(screen.getByText("Update Directory")).toBeDisabled();
     });
 
     it("applies success styling for valid directory", async () => {
       const newPath = "/valid/path";
-      vi.mocked(window.electronAPI.selectLocalStorePath).mockResolvedValue(
-        newPath,
+      vi.mocked(window.electronAPI.selectExistingLocalStore).mockResolvedValue(
+        found(newPath),
       );
-      vi.mocked(window.electronAPI.validateLocalStoreBasic).mockResolvedValue({
-        isValid: true,
-      });
 
       render(<ChangeLocalStoreDirectoryDialog {...defaultProps} />);
 
@@ -301,53 +250,13 @@ describe("[UC-06] ChangeLocalStoreDirectoryDialog", () => {
         );
       });
     });
-
-    it("handles validation error", async () => {
-      const newPath = "/new/path";
-      vi.mocked(window.electronAPI.selectLocalStorePath).mockResolvedValue(
-        newPath,
-      );
-      vi.mocked(window.electronAPI.validateLocalStoreBasic).mockRejectedValue(
-        new Error("Network error"),
-      );
-
-      render(<ChangeLocalStoreDirectoryDialog {...defaultProps} />);
-
-      const chooseButton = screen.getByTestId("file-picker-button");
-      fireEvent.click(chooseButton);
-
-      await waitFor(() => {
-        expect(screen.getByText("Network error")).toBeInTheDocument();
-      });
-    });
-
-    it("handles missing validation API", async () => {
-      const newPath = "/new/path";
-      vi.mocked(window.electronAPI.selectLocalStorePath).mockResolvedValue(
-        newPath,
-      );
-      vi.mocked(window.electronAPI.validateLocalStoreBasic).mockRejectedValue(
-        new Error("Directory validation not available"),
-      );
-
-      render(<ChangeLocalStoreDirectoryDialog {...defaultProps} />);
-
-      const chooseButton = screen.getByTestId("file-picker-button");
-      fireEvent.click(chooseButton);
-
-      await waitFor(() => {
-        expect(
-          screen.getByText("Directory validation not available"),
-        ).toBeInTheDocument();
-      });
-    });
   });
 
   describe("Update functionality", () => {
     it("enables update button for valid new directory", async () => {
       const newPath = "/valid/path";
-      vi.mocked(window.electronAPI.selectLocalStorePath).mockResolvedValue(
-        newPath,
+      vi.mocked(window.electronAPI.selectExistingLocalStore).mockResolvedValue(
+        found(newPath),
       );
 
       render(<ChangeLocalStoreDirectoryDialog {...defaultProps} />);
@@ -368,31 +277,10 @@ describe("[UC-06] ChangeLocalStoreDirectoryDialog", () => {
       expect(updateButton).toBeDisabled();
     });
 
-    it("disables update button for invalid directory", async () => {
-      const newPath = "/invalid/path";
-      vi.mocked(window.electronAPI.selectLocalStorePath).mockResolvedValue(
-        newPath,
-      );
-      vi.mocked(window.electronAPI.validateLocalStoreBasic).mockResolvedValue({
-        error: "Invalid",
-        isValid: false,
-      });
-
-      render(<ChangeLocalStoreDirectoryDialog {...defaultProps} />);
-
-      const chooseButton = screen.getByTestId("file-picker-button");
-      fireEvent.click(chooseButton);
-
-      await waitFor(() => {
-        const updateButton = screen.getByText("Update Directory");
-        expect(updateButton).toBeDisabled();
-      });
-    });
-
     it("disables update button for same directory", async () => {
       const currentPath = "/current/path";
-      vi.mocked(window.electronAPI.selectLocalStorePath).mockResolvedValue(
-        currentPath,
+      vi.mocked(window.electronAPI.selectExistingLocalStore).mockResolvedValue(
+        found(currentPath),
       );
 
       render(<ChangeLocalStoreDirectoryDialog {...defaultProps} />);
@@ -413,8 +301,8 @@ describe("[UC-06] ChangeLocalStoreDirectoryDialog", () => {
         ...mockSettings,
         setLocalStorePath: mockSetLocalStorePath,
       });
-      vi.mocked(window.electronAPI.selectLocalStorePath).mockResolvedValue(
-        newPath,
+      vi.mocked(window.electronAPI.selectExistingLocalStore).mockResolvedValue(
+        found(newPath),
       );
 
       render(<ChangeLocalStoreDirectoryDialog {...defaultProps} />);
@@ -442,8 +330,8 @@ describe("[UC-06] ChangeLocalStoreDirectoryDialog", () => {
         ...mockSettings,
         setLocalStorePath: vi.fn().mockResolvedValue(false),
       });
-      vi.mocked(window.electronAPI.selectLocalStorePath).mockResolvedValue(
-        "/valid/path",
+      vi.mocked(window.electronAPI.selectExistingLocalStore).mockResolvedValue(
+        found("/valid/path"),
       );
 
       render(
@@ -477,8 +365,8 @@ describe("[UC-06] ChangeLocalStoreDirectoryDialog", () => {
         ...mockSettings,
         setLocalStorePath: mockSetLocalStorePath,
       });
-      vi.mocked(window.electronAPI.selectLocalStorePath).mockResolvedValue(
-        newPath,
+      vi.mocked(window.electronAPI.selectExistingLocalStore).mockResolvedValue(
+        found(newPath),
       );
 
       render(
@@ -521,8 +409,8 @@ describe("[UC-06] ChangeLocalStoreDirectoryDialog", () => {
         ...mockSettings,
         setLocalStorePath: mockSetLocalStorePath,
       });
-      vi.mocked(window.electronAPI.selectLocalStorePath).mockResolvedValue(
-        newPath,
+      vi.mocked(window.electronAPI.selectExistingLocalStore).mockResolvedValue(
+        found(newPath),
       );
 
       render(<ChangeLocalStoreDirectoryDialog {...defaultProps} />);
@@ -553,8 +441,8 @@ describe("[UC-06] ChangeLocalStoreDirectoryDialog", () => {
         ...mockSettings,
         setLocalStorePath: mockSetLocalStorePath,
       });
-      vi.mocked(window.electronAPI.selectLocalStorePath).mockResolvedValue(
-        newPath,
+      vi.mocked(window.electronAPI.selectExistingLocalStore).mockResolvedValue(
+        found(newPath),
       );
 
       render(
@@ -617,8 +505,8 @@ describe("[UC-06] ChangeLocalStoreDirectoryDialog", () => {
 
     it("resets state when dialog is closed", async () => {
       const newPath = "/test/path";
-      vi.mocked(window.electronAPI.selectLocalStorePath).mockResolvedValue(
-        newPath,
+      vi.mocked(window.electronAPI.selectExistingLocalStore).mockResolvedValue(
+        found(newPath),
       );
 
       render(<ChangeLocalStoreDirectoryDialog {...defaultProps} />);
@@ -660,8 +548,8 @@ describe("[UC-06] ChangeLocalStoreDirectoryDialog", () => {
         ...mockSettings,
         setLocalStorePath: mockSetLocalStorePath,
       });
-      vi.mocked(window.electronAPI.selectLocalStorePath).mockResolvedValue(
-        newPath,
+      vi.mocked(window.electronAPI.selectExistingLocalStore).mockResolvedValue(
+        found(newPath),
       );
 
       render(<ChangeLocalStoreDirectoryDialog {...defaultProps} />);

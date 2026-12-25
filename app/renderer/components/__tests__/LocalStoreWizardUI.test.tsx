@@ -433,7 +433,7 @@ describe("LocalStoreWizardUI", () => {
       vi.mocked(
         globalThis.electronAPI.selectExistingLocalStore,
       ).mockResolvedValue({
-        error: "Romper DB file not found",
+        error: "The library's database file is missing.",
         path: null,
         success: false,
       });
@@ -442,7 +442,7 @@ describe("LocalStoreWizardUI", () => {
       const onSuccess = await renderWizard(setLocalStorePath);
 
       expect(
-        await screen.findByText("Romper DB file not found"),
+        await screen.findByText("The library's database file is missing."),
       ).toBeInTheDocument();
       expect(setLocalStorePath).not.toHaveBeenCalled();
       expect(onSuccess).not.toHaveBeenCalled();

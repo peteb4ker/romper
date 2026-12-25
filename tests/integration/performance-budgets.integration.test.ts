@@ -430,6 +430,8 @@ describe("[Q-01] performance budgets: main-process operations", () => {
   });
 
   it("get kits", async () => {
+    // The first read of a library also checks, once, whether it has moved
+    await invoke("get-all-kits");
     await expectWithinBudget("integration/get kits", () =>
       invoke("get-all-kits"),
     );

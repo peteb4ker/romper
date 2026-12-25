@@ -172,6 +172,28 @@ describe("[UC-26] [Q-02] undo restores voices in one transaction (RE-86)", () =>
     expect(rows()).toEqual(before);
   });
 
+  it("undoing a delete or a move keeps gains set since", () => {
+    seed();
+    const gains = () =>
+      Object.fromEntries(rows().map((r) => [r.filename, r.gain_db]));
+    let voicesBefore = snapshot([1]);
+    sampleService.deleteSampleFromSlot(settings, "A0", 1, 0);
+    expect(updateSampleGain(dbDir, "A0", 1, 0, -9).success).toBe(true);
+    sampleService.restoreVoices(settings, "A0", voicesBefore);
+    expect(gains()).toMatchObject({ "a.wav": -2, "b.wav": -9, "c.wav": -6 });
+
+    // b moves to voice 2 and its gain is set there
+    voicesBefore = snapshot([1, 2]);
+    sampleService.moveSampleInKit(settings, "A0", 1, 1, 2, 0, "insert");
+    expect(updateSampleGain(dbDir, "A0", 2, 0, 3).success).toBe(true);
+    sampleService.restoreVoices(settings, "A0", voicesBefore);
+    expect(rows().find((r) => r.filename === "b.wav")).toMatchObject({
+      gain_db: 3,
+      slot_number: 1,
+      voice_number: 1,
+    });
+  });
+
   it("a failure partway restores nothing", () => {
     seed();
     const voicesBefore = snapshot([1]);

@@ -75,7 +75,7 @@ If samples do not produce sound when you click play or use the step sequencer:
 If Romper can't open your local store (for example, you moved or deleted the folder or the database inside it, or it's on a drive that isn't connected), it shows the **Invalid Local Store** dialog, at launch or while it's running. Romper keeps the store's location, so nothing is lost. An edit made after the database went missing isn't saved; make it again once the store is back:
 
 - **Try Again** -- If the store is on a drive that isn't connected, connect it (or put the folder back where it was) and click **Try Again**. Romper opens the store as usual.
-- **Choose another directory** -- Click **Choose Another Local Store Directory**, pick a folder that holds a local store, and click **Use This Directory**.
+- **Choose another directory** -- Click **Choose Another Local Store Directory**, pick a folder that holds a local store, and click **Use This Directory**. If you moved or renamed your store, pick it in its new place: Romper finds the samples in its kit folders there. Samples you added from other folders stay where they are.
 - **Set up a new store** -- Click **Set Up a New Local Store** to forget the old location and open the setup wizard, for example to reimport your kits from your SD card if the store is lost. The setup steps won't use a folder that already holds a local store; use **Choose Existing Store** for that.
 - **Exit App** -- Quit without changing anything.
 - **Check disk health** -- Corrupted stores can indicate disk issues. Run your operating system's disk checking utility.

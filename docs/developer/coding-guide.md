@@ -201,6 +201,9 @@ fill 2 mono voices."
   fill up and be pulled out. When you change card writes, run `e2e.yml` by
   hand on your branch before merging. It doesn't show how a real card reader
   or the Rample behaves.
+- `mac-folder-picker.e2e.test.ts` drives the real macOS folder picker by
+  keyboard (`tests/utils/mac-folder-picker.ts`), also only on macOS. It runs
+  on CI only, because the keys go to whichever app is in front.
 - A new commit on a pull request cancels the CI runs still going for its
   older commits (`cancel-stale-runs.yml`). Two runs for the same commit
   don't cancel each other (GitHub sometimes delivers an event twice, and

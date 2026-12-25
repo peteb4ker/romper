@@ -30,6 +30,12 @@ type AiffStorage = {
   bitDepth?: number;
 } & Pick<AiffFormat, "encoding" | "littleEndian" | "unsigned">;
 
+/** Where the samples are in the file */
+interface SoundData {
+  offset: number;
+  size: number;
+}
+
 const PCM: AiffStorage = {
   encoding: "pcm",
   littleEndian: false,
@@ -66,7 +72,7 @@ export function* aiffHeaderParser(fileSize: number): HeaderParser<AiffHeader> {
   }
 
   let format: AiffFormat | null = null;
-  let data: { offset: number; size: number } | null = null;
+  let data: null | SoundData = null;
   let offset = 12;
   while (offset + 8 <= fileSize && !(format && data)) {
     const chunkHeader = yield { length: 8, offset };
@@ -85,9 +91,7 @@ export function* aiffHeaderParser(fileSize: number): HeaderParser<AiffHeader> {
     } else if (id === "SSND") {
       // The samples start after two numbers, the first of them how far on
       const start = yield { length: 8, offset: body };
-      if (start.length < 8) break;
-      const skip = 8 + start.readUInt32BE(0);
-      data = { offset: body + skip, size: Math.max(0, size - skip) };
+      data = soundData(start, body, size);
     }
     offset = body + size + (size % 2);
   }
@@ -157,10 +161,21 @@ function readExtendedFloat(buffer: Buffer, offset: number): number {
   );
 }
 
+/** Where an SSND chunk's samples are, or null if the file ends before them */
+function soundData(
+  start: Buffer,
+  body: number,
+  size: number,
+): null | SoundData {
+  if (start.length < 8) return null;
+  const skip = 8 + start.readUInt32BE(0);
+  return { offset: body + skip, size: Math.max(0, size - skip) };
+}
+
 /** The header of a file whose samples start at `data.offset` */
 function withData(
   format: AiffFormat,
-  data: { offset: number; size: number },
+  data: SoundData,
   fileSize: number,
 ): AiffHeader {
   // A truncated file holds less than its header says

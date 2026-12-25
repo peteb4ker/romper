@@ -148,36 +148,11 @@ function glowAt(dx: number, dy: number): number {
   return distance > 2 ? 0 : 0.7 * Math.exp(-(distance ** 2) * 2);
 }
 
-/** The wave equation. The edges have no neighbor to pull, so rings bounce. */
 function moveWater(pond: Pond, dt: number): void {
-  const { cols, rows } = pond.frame;
-  const keep = Math.exp(-WATER_SECONDS * FADE_PER_SECOND);
   pond.owed += dt;
   while (pond.owed >= WATER_SECONDS) {
     pond.owed -= WATER_SECONDS;
-    const { before, now } = pond;
-    // What `before` holds isn't needed after its LED has moved
-    for (let row = 0; row < rows; row++) {
-      const up = row > 0 ? -cols * 3 : 0;
-      const down = row < rows - 1 ? cols * 3 : 0;
-      for (let col = 0; col < cols; col++) {
-        const left = col > 0 ? -3 : 0;
-        const right = col < cols - 1 ? 3 : 0;
-        for (let c = 0; c < 3; c++) {
-          const i = (row * cols + col) * 3 + c;
-          const height = now[i];
-          const pull =
-            now[i + up] + now[i + down] + now[i + left] + now[i + right];
-          before[i] =
-            height +
-            (height - before[i]) * keep +
-            (pull - 4 * height) * PULL -
-            height * (1 - keep) * 0.5;
-        }
-      }
-    }
-    pond.before = now;
-    pond.now = before;
+    stepWater(pond);
   }
 }
 
@@ -209,4 +184,29 @@ function shapeAt(shape: Shape, at: number): number {
   if (shape === "saw") return part;
   if (shape === "sine") return (Math.sin(part * Math.PI * 2) + 1) / 2;
   return part < 0.5 ? part * 2 : 2 - part * 2;
+}
+
+/** The wave equation. The edges have no neighbor to pull, so rings bounce. */
+function stepWater(pond: Pond): void {
+  const { before, now } = pond;
+  const { cols, rows } = pond.frame;
+  const keep = Math.exp(-WATER_SECONDS * FADE_PER_SECOND);
+  forEachLed(pond, (col, row, led) => {
+    const up = row > 0 ? -cols * 3 : 0;
+    const down = row < rows - 1 ? cols * 3 : 0;
+    const left = col > 0 ? -3 : 0;
+    const right = col < cols - 1 ? 3 : 0;
+    for (let i = led * 3; i < led * 3 + 3; i++) {
+      const height = now[i];
+      const pull = now[i + up] + now[i + down] + now[i + left] + now[i + right];
+      // What `before` holds isn't needed after its LED has moved
+      before[i] =
+        height +
+        (height - before[i]) * keep +
+        (pull - 4 * height) * PULL -
+        height * (1 - keep) * 0.5;
+    }
+  });
+  pond.before = now;
+  pond.now = before;
 }

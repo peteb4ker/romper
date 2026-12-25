@@ -45,13 +45,13 @@ import {
   type SampleMode,
 } from "./hooks/shared/stepPatternConstants";
 import { useBpm } from "./hooks/shared/useBpm";
+import { useHeldKitEdit } from "./hooks/shared/useHeldKitEdit";
 import { useLatestRef } from "./hooks/shared/useLatestRef";
 import { useSequenceOrder } from "./hooks/shared/useSequenceOrder";
 import { useSettingSave } from "./hooks/shared/useSettingSave";
 import { useSliceSteps } from "./hooks/shared/useSliceSteps";
 import { useSwing } from "./hooks/shared/useSwing";
 import { useSwingHint } from "./hooks/shared/useSwingHint";
-import { useTimeouts } from "./hooks/shared/useTimeouts";
 import { useLedBeat } from "./led-matrix/useLedBeat";
 import SequenceBar from "./SequenceBar";
 import { SequencerKeysOverlay } from "./SequencerHelp";
@@ -385,19 +385,7 @@ const KitStepSequencer: React.FC<KitStepSequencerProps> = (props) => {
 
   // A level slider drag saves each step; the kit the latest save returned
   // is shown once the drag has paused (#452)
-  const timeouts = useTimeouts();
-  const refreshTimerRef = React.useRef<null | ReturnType<typeof setTimeout>>(
-    null,
-  );
-  const debouncedRefresh = React.useCallback(
-    (edited?: KitEdit) => {
-      timeouts.clear(refreshTimerRef.current);
-      refreshTimerRef.current = timeouts.set(() => {
-        void onVoiceSettingChanged?.(edited);
-      }, 500);
-    },
-    [onVoiceSettingChanged, timeouts],
-  );
+  const debouncedRefresh = useHeldKitEdit(onVoiceSettingChanged, 500);
 
   // Handle volume change — update local state + persist via IPC
   const handleVolumeChange = React.useCallback(

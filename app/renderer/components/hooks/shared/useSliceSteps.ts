@@ -7,9 +7,10 @@ import {
   type SlicerDivision,
   type SliceStep,
 } from "@romper/shared/sliceTypes";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { createEmptySliceSteps, ensureValidSliceSteps } from "./sliceConstants";
+import { useHeldKitEdit } from "./useHeldKitEdit";
 import { useLatestRef } from "./useLatestRef";
 import { useSettingSave } from "./useSettingSave";
 
@@ -126,26 +127,7 @@ export function useSliceSteps({
 
   // The kit the latest save returned is shown once a burst of saves ends,
   // so the slices on screen don't go back while later edits are saving
-  const reloadTimerRef = useRef<null | ReturnType<typeof setTimeout>>(null);
-  const latestEdit = useRef<KitEdit | undefined>(undefined);
-  const scheduleReload = useCallback(
-    (edited?: KitEdit) => {
-      latestEdit.current = edited;
-      if (reloadTimerRef.current) clearTimeout(reloadTimerRef.current);
-      reloadTimerRef.current = setTimeout(() => {
-        reloadTimerRef.current = null;
-        void onSaved?.(latestEdit.current);
-      }, RELOAD_DEBOUNCE_MS);
-    },
-    [onSaved],
-  );
-
-  useEffect(
-    () => () => {
-      if (reloadTimerRef.current) clearTimeout(reloadTimerRef.current);
-    },
-    [],
-  );
+  const scheduleReload = useHeldKitEdit(onSaved, RELOAD_DEBOUNCE_MS);
 
   // Resolves to whether main saved the slices and the kit is still open,
   // so the sequencer's undo history only keeps saved edits (#570)

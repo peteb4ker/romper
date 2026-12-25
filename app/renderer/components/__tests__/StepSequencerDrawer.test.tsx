@@ -65,6 +65,26 @@ describe("StepSequencerDrawer", () => {
     expect(screen.getByTestId("drawer-content")).toBeInTheDocument();
   });
 
+  it("[Q-06] keeps the keyboard out of the closed drawer", () => {
+    const drawer = (open: boolean) => (
+      <StepSequencerDrawer
+        sequencerOpen={open}
+        setSequencerOpen={setSequencerOpen}
+      >
+        <button>Step</button>
+      </StepSequencerDrawer>
+    );
+    const { rerender } = render(drawer(false));
+    const body = screen.getByTestId("kit-step-sequencer-drawer");
+    expect(body).toHaveAttribute("inert");
+    expect(screen.getByTestId("kit-step-sequencer-handle")).not.toHaveAttribute(
+      "inert",
+    );
+
+    rerender(drawer(true));
+    expect(body).not.toHaveAttribute("inert");
+  });
+
   it("toggles drawer state when handle is clicked", () => {
     render(
       <StepSequencerDrawer

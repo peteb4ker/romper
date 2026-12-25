@@ -131,9 +131,10 @@ const SampleWaveform: React.FC<SampleWaveformProps> = ({
   const analyserDataRRef = useRef<null | Uint8Array<ArrayBuffer>>(null);
   // Whether the meters were built for two channels
   const metersStereoRef = useRef(false);
-  // Track stopTrigger value at the time of last play to prevent a batched
-  // stop from killing a freshly started source in the same render cycle.
-  const stopTriggerAtPlayRef = useRef(0);
+  // The last stopTrigger this slot acted on, starting at the value it
+  // mounted with. It's counted per slot like playTrigger, so an old stop
+  // must not silence a sound the sequencer starts later.
+  const handledStopTriggerRef = useRef(stopTrigger);
   // The last playTrigger this slot acted on, starting at the value it
   // mounted with. Triggers are counted per slot ("voice:slot") and outlive
   // the sample in it, so a sample that moves into a played slot, or a slot
@@ -391,7 +392,7 @@ const SampleWaveform: React.FC<SampleWaveformProps> = ({
     handledPlayTriggerRef.current = playTrigger;
     // Snapshot current stopTrigger so the stop effect won't kill this
     // freshly started source if both triggers changed in the same batch.
-    stopTriggerAtPlayRef.current = stopTrigger ?? 0;
+    handledStopTriggerRef.current = stopTrigger;
     play(volume, playOptions);
   }, [playTrigger, playBuffer]); // eslint-disable-line react-hooks/exhaustive-deps -- stopTrigger read for snapshot only, not as a dependency
 
@@ -429,11 +430,11 @@ const SampleWaveform: React.FC<SampleWaveformProps> = ({
 
   // Stop playback when stopTrigger changes (voice choke or manual stop)
   useEffect(() => {
+    // Stop only on a new trigger. If the play effect just ran in this render
+    // cycle, it already recorded this one, so the new sound plays on.
+    if (stopTrigger === handledStopTriggerRef.current) return;
+    handledStopTriggerRef.current = stopTrigger;
     if (!isPlaying) return;
-    if (!stopTrigger) return;
-    // If the play effect just ran in this render cycle, it already recorded
-    // the current stopTrigger value. Skip to avoid killing the new source.
-    if (stopTrigger === stopTriggerAtPlayRef.current) return;
     // A choke from a scheduled sequencer trigger carries its start time
     const ctx = audioCtxRef.current;
     stopPlayback(

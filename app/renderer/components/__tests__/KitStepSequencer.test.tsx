@@ -441,10 +441,15 @@ describe("KitStepSequencer", () => {
     vi.useRealTimers();
   });
 
-  it("[Q-07] doesn't call onVoiceSettingChanged after it unmounts (#709)", async () => {
+  it("[Q-02] passes on a level that was just saved when it unmounts", async () => {
     vi.useFakeTimers();
     try {
       const onVoiceSettingChanged = vi.fn();
+      const edited = { name: "TestKit" };
+      vi.mocked(globalThis.electronAPI.updateVoiceVolume).mockResolvedValue({
+        data: edited as never,
+        success: true,
+      });
 
       const { unmount } = render(
         <KitStepSequencer
@@ -475,8 +480,7 @@ describe("KitStepSequencer", () => {
       unmount();
 
       expect(vi.getTimerCount()).toBe(0);
-      vi.advanceTimersByTime(600);
-      expect(onVoiceSettingChanged).not.toHaveBeenCalled();
+      expect(onVoiceSettingChanged).toHaveBeenCalledExactlyOnceWith(edited);
     } finally {
       vi.useRealTimers();
     }

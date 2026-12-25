@@ -11,13 +11,13 @@ in [domain-model.md](domain-model.md).
 
 ## Layout
 
-| Path | What lives there |
-| --- | --- |
-| `app/renderer/` | React UI: `views/`, `components/`, hooks in `components/hooks/<domain>/`, `styles/` |
-| `electron/main/` | Main process: IPC handlers, database (`db/`), services (`services/`), format conversion |
-| `electron/preload/` | The `contextBridge` bridge between renderer and main |
-| `shared/` | Types, the Drizzle schema (`shared/db/schema.ts`), the IPC contract (`shared/electronApi.ts`), error helpers |
-| `tests/` | `integration/`, `e2e/`, shared `mocks/`, `factories/`, `fixtures/` |
+| Path                | What lives there                                                                                             |
+| ------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `app/renderer/`     | React UI: `views/`, `components/`, hooks in `components/hooks/<domain>/`, `styles/`                          |
+| `electron/main/`    | Main process: IPC handlers, database (`db/`), services (`services/`), format conversion                      |
+| `electron/preload/` | The `contextBridge` bridge between renderer and main                                                         |
+| `shared/`           | Types, the Drizzle schema (`shared/db/schema.ts`), the IPC contract (`shared/electronApi.ts`), error helpers |
+| `tests/`            | `integration/`, `e2e/`, shared `mocks/`, `factories/`, `fixtures/`                                           |
 
 Imports use the `@romper/app/*`, `@romper/electron/*` and `@romper/shared/*`
 aliases. Dependency direction: `electron/main` imports only from `shared`,
@@ -159,6 +159,7 @@ in `electron/main/security/`, `navigationPolicy.ts` and `appProtocol.ts`.
   blocking the main process (#714). Await it. The setup wizard's channels
   use `checkSetupPathAccess` / `checkSetupDatabaseDirAccess`, which give
   setup's version of the message (#724).
+
 - **Typed wizard targets** (`localStoreAccessPrompt.ts`). A target folder the
   user typed rather than picked needs their OK in a native prompt shown by
   main (`requestLocalStoreAccess`). The filesystem root and the home folder
@@ -332,7 +333,7 @@ to skip them (RE-09).
 - Playback follows the voice's stereo setting, as the write does (#569). A
   voice that isn't in a stereo pair once the write's automatic links are
   made (`planKitStereo(...).links`) plays a sample with more than one
-  channel mixed down to mono: the channel average, as `formatConverter.ts`
+  channel mixed down to mono: the channel average, as `wavConversion.ts`
   writes it (`bufferForVoice` in `monoMixdown.ts`, once per load or link
   change). The meters show what plays, and are rebuilt when that changes.
 - Each voice picks a sample by `sample_mode`: `first`, `random`,
@@ -367,7 +368,7 @@ Samples carry no stereo flag (RE-69 dropped `samples.is_stereo`). Unlinking
 only clears `stereo_mode`, and main refuses samples on the right-hand voice
 of a linked pair (`validateVoiceNotLinkedPartner`). When a sync is planned, `syncMonoAnnotation.ts` marks files with
 more than one channel (read from the file's header) on voices that aren't
-linked for downmixing (channel average, in `formatConverter.ts`), so the
+linked for downmixing (channel average, in `wavConversion.ts`), so the
 summary shows the conversion too (RE-29); that never changes the voice's
 setting.
 
@@ -500,9 +501,11 @@ can't be written; float files and WAVE_FORMAT_EXTENSIBLE headers are
 converted to plain 16-bit PCM. A file is never copied to the card
 unconverted when its conversion fails.
 
-Sync doesn't block the main process (RE-07): file I/O is asynchronous and
-`syncFileOperations.processAllFiles` yields to the event loop after every
-file, so progress events and `cancelKitSync` are handled while it runs.
+Sync doesn't block the main process (RE-07): samples are converted in a
+worker thread (`conversionWorker.ts`, through `conversionWorkerClient.ts`;
+code run from source has no worker and converts inline), file I/O is
+asynchronous and `syncFileOperations.processAllFiles` yields to the event
+loop after every file, so progress events and `cancelKitSync` are handled while it runs.
 Cancel stops after the file in progress and returns a `cancelled` outcome.
 The write's job begins as soon as the write is requested
 (`syncService.beginKitSync`, in the `startKitSync` handler before it

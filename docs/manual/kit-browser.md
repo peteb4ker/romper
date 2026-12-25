@@ -50,9 +50,22 @@ Each kit appears as a card in the grid showing:
 - **Quarantine icon** (red warning octagon) -- Appears on a quarantined kit, which won't be written to the card until it's fixed; hover over it to see why (see [Kit Status Indicators](#kit-status-indicators))
 - **Orange dot** -- The kit has changed since it was last written to the SD card
 - **Favorite** -- Point at a card and click the favorite icon to add a kit you use often to your favorites, or remove it; or press `;` on the focused kit
+- **Preview** button (play icon) -- Appears when you point at a card whose kit has a sequence, or reach it with the keyboard. See [Previewing Kits](#previewing-kits)
 - **Duplicate** and **Delete** buttons -- Appear when you point at a card or reach it with the keyboard. See [Duplicating Kits](#duplicating-kits) and [Deleting Kits](#deleting-kits)
 
 Click any kit card to open it in the [Kit Editor](kit-editor) view.
+
+## Previewing Kits
+
+If a kit has a sequence, you can hear it without opening the kit. Point at its card and click **Preview kit** (play icon). The sequence repeats until you stop it, and the LED matrix in the header shows the kit's ID and the sequence as it plays.
+
+![Kit A0 playing from its card: the card shows a stop button, and the LED matrix shows A0 and its sequence]({{ site.baseurl }}/images/manual/kit-preview.png)
+
+It sounds as it does in the [Step Sequencer](step-sequencer): the kit's own tempo, swing, play order, strengths, sample modes, slices and voice levels. A sample whose file can't be read is silent.
+
+To stop, click **Stop preview** on the card or press `Escape`. Previewing another kit switches to it. Opening a kit, or hiding the playing one with a search or a filter, stops it too.
+
+The button isn't there when a kit has no steps, or none on a voice with samples. Add some in the [Step Sequencer](step-sequencer).
 
 ## Creating Kits
 
@@ -187,6 +200,7 @@ You can move around the Kit Browser with the keyboard:
 | Move between kits | Arrow keys |
 | Open selected kit | `Enter` |
 | Add the focused kit to favorites, or remove it | `;` (semicolon) |
+| Stop a kit preview | `Escape` |
 
 Every letter jumps to its bank, so `F` jumps to bank F. `;` works on the open kit in the Kit Editor too. Navigation starts from the first kit. Click an empty part of the grid first, or press a bank letter to start from that bank's first kit. **Left** and **Right** step through the kits in order. **Up** and **Down** move to the kit in the same column of the row above or below, crossing from one bank to the next.
 

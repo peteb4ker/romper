@@ -77,6 +77,14 @@ interface UseSlicerEditorParams {
   voiceVolumes: Record<number, number>;
 }
 
+export function defaultSettingsRecord(): Record<number, VoiceSliceSettings> {
+  const record: Record<number, VoiceSliceSettings> = {};
+  for (let v = 1; v <= NUM_VOICES; v++) {
+    record[v] = { ...DEFAULT_VOICE_SLICE_SETTINGS };
+  }
+  return record;
+}
+
 /** Index of the slot the slice strip shows for a voice, or null if empty. */
 export function displayedSlotIndex(
   voiceSamples: string[] | undefined,
@@ -611,12 +619,17 @@ export function useVoiceSliceSettings(
   return { sliceSettings, updateSliceSettings };
 }
 
-function defaultSettingsRecord(): Record<number, VoiceSliceSettings> {
-  const record: Record<number, VoiceSliceSettings> = {};
-  for (let v = 1; v <= NUM_VOICES; v++) {
-    record[v] = { ...DEFAULT_VOICE_SLICE_SETTINGS };
+/** `settings` with each loaded voice's own settings in place of its entry */
+export function withVoiceSettings(
+  settings: Record<number, VoiceSliceSettings>,
+  voices: SlicerVoiceData[] | undefined,
+): Record<number, VoiceSliceSettings> {
+  if (!voices?.length) return settings;
+  const next = { ...settings };
+  for (const voice of voices) {
+    next[voice.voice_number] = settingsFromVoice(voice);
   }
-  return record;
+  return next;
 }
 
 function replaceRow(
@@ -636,17 +649,4 @@ function settingsFromVoice(voice: SlicerVoiceData): VoiceSliceSettings {
     varyLength:
       voice.slice_vary_length ?? DEFAULT_VOICE_SLICE_SETTINGS.varyLength,
   };
-}
-
-/** `settings` with each loaded voice's own settings in place of its entry */
-function withVoiceSettings(
-  settings: Record<number, VoiceSliceSettings>,
-  voices: SlicerVoiceData[] | undefined,
-): Record<number, VoiceSliceSettings> {
-  if (!voices?.length) return settings;
-  const next = { ...settings };
-  for (const voice of voices) {
-    next[voice.voice_number] = settingsFromVoice(voice);
-  }
-  return next;
 }

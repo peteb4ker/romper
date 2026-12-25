@@ -52,6 +52,11 @@ import { useSettingSave } from "./hooks/shared/useSettingSave";
 import { useSliceSteps } from "./hooks/shared/useSliceSteps";
 import { useSwing } from "./hooks/shared/useSwing";
 import { useSwingHint } from "./hooks/shared/useSwingHint";
+import {
+  modesFromVoices,
+  stereoLinksOf,
+  volumesFromVoices,
+} from "./kitVoiceSettings";
 import { useLedBeat } from "./led-matrix/useLedBeat";
 import SequenceBar from "./SequenceBar";
 import { SequencerKeysOverlay } from "./SequencerHelp";
@@ -66,11 +71,6 @@ import SliceStrip from "./SliceStrip";
 import StepSequencerControls from "./StepSequencerControls";
 import StepSequencerDrawer from "./StepSequencerDrawer";
 import StepSequencerGrid from "./StepSequencerGrid";
-
-export interface StereoLinks {
-  linkedSecondaries: Set<number>;
-  primaryLabels: Record<number, string>;
-}
 
 interface KitStepSequencerProps {
   bpm?: number;
@@ -153,19 +153,6 @@ interface VoiceData extends SlicerVoiceData {
   voice_volume?: number;
 }
 
-/** Each voice's sample mode: the loaded voices', or "first" until they load */
-function modesFromVoices(voices: SequencerVoices): Record<number, SampleMode> {
-  const modes: Record<number, SampleMode> = {};
-  if (voices?.length) {
-    for (const voice of voices) {
-      modes[voice.voice_number] = (voice.sample_mode as SampleMode) || "first";
-    }
-    return modes;
-  }
-  for (let i = 1; i <= NUM_VOICES; i++) modes[i] = "first";
-  return modes;
-}
-
 /** The filled slot after the one being tried, or after the first */
 function nextSlot(samples: string[], tried?: number): number | undefined {
   const slots = samples.flatMap((name, slot) => (name ? [slot] : []));
@@ -182,19 +169,6 @@ function slicesUsed(
     (_, step) => steps[step] > 0 && !sliceSteps[step]?.random,
   );
   return new Set(used.map((view) => view.startSlice));
-}
-
-/** The voices linked as stereo pairs */
-function stereoLinksOf(voices: SequencerVoices): StereoLinks {
-  const linkedSecondaries = new Set<number>();
-  const primaryLabels: Record<number, string> = {};
-  for (const voice of voices ?? []) {
-    if (!voice.stereo_mode || voice.voice_number >= NUM_VOICES) continue;
-    const secondary = voice.voice_number + 1;
-    linkedSecondaries.add(secondary);
-    primaryLabels[voice.voice_number] = `${voice.voice_number}+${secondary}`;
-  }
-  return { linkedSecondaries, primaryLabels };
 }
 
 /** The tempo and swing dials. A carried beat's don't save. */
@@ -218,19 +192,6 @@ function tempoDials(
       swing: beat.swing,
     },
   };
-}
-
-/** Each voice's level: the loaded voices', or 100 until they load */
-function volumesFromVoices(voices: SequencerVoices): Record<number, number> {
-  const volumes: Record<number, number> = {};
-  if (voices?.length) {
-    for (const voice of voices) {
-      volumes[voice.voice_number] = voice.voice_volume ?? 100;
-    }
-    return volumes;
-  }
-  for (let i = 1; i <= NUM_VOICES; i++) volumes[i] = 100;
-  return volumes;
 }
 
 /** The rows with one replaced */

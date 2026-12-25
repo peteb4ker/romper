@@ -4,16 +4,16 @@ import type { VoiceSliceSettings } from "@romper/shared/sliceTypes";
 import { DEFAULT_SEQUENCE_ORDER } from "@romper/shared/sequenceTypes";
 import React from "react";
 
-import type { StereoLinks } from "../../KitStepSequencer";
 import type { PlayOptions, StopHandle } from "../../kitTypes";
+import type { StereoLinks } from "../../kitVoiceSettings";
 import type { SequenceEditMeta } from "./useSequenceHistory";
 
 import { isModalDialogOpen } from "../../../utils/modalDialog";
+import { createClockWorker, startClock } from "../../sequencerClock";
 import {
   createSequencerEngine,
   dueVelocity,
   type EngineState,
-  LOOKAHEAD_MS,
   type PlayingBar,
   START_LEAD_MS,
 } from "../../sequencerEngine";
@@ -124,89 +124,6 @@ export function useKitStepSequencerLogic(
     return 60000 / (bpm * 4);
   }, [bpm]);
 
-  // Create worker from inline source to avoid MIME type issues
-  const workerBlob = React.useMemo(() => {
-    const workerScript = `
-      let isPlaying = false;
-      let currentStep = 0;
-      let cycleCount = 0;
-      let numSteps = 16;
-      let timer = null;
-      let stepDuration = 125; // Default, will be overridden by START message
-      let startTime = 0;
-      let ticks = 0;
-      let lookahead = 0; // each step is posted this long before it's due
-      let lastTarget = 0; // ideal time of the last step (the clock's phase)
-
-      // Drift-free clock: each step is timed from the start, not from the
-      // previous timer firing, and carries its ideal (absolute) time. A tempo
-      // change re-bases the clock on the last step's ideal time.
-      function scheduleNext() {
-        const target = startTime + (ticks + 1) * stepDuration;
-        timer = setTimeout(() => {
-          if (!isPlaying) return;
-          lastTarget = target;
-          ticks++;
-          const prevStep = currentStep;
-          currentStep = (currentStep + 1) % numSteps;
-          if (prevStep === numSteps - 1 && currentStep === 0) {
-            cycleCount++;
-          }
-          self.postMessage({
-            payload: { at: performance.timeOrigin + target, currentStep, cycleCount },
-            type: "STEP",
-          });
-          scheduleNext();
-        }, Math.max(0, target - lookahead - performance.now()));
-      }
-
-      self.onmessage = function (e) {
-        if (!e.data || typeof e.data !== "object") {
-          return;
-        }
-
-        const { payload = {}, type } = e.data;
-
-        if (type === "START") {
-          isPlaying = true;
-          numSteps = payload.numSteps ?? 16;
-          stepDuration = payload.stepDuration ?? 125;
-          if (timer) clearTimeout(timer);
-          lookahead = payload.lookahead ?? 0;
-          startTime =
-            payload.at === undefined
-              ? performance.now()
-              : payload.at - performance.timeOrigin;
-          lastTarget = startTime;
-          ticks = 0;
-          scheduleNext();
-        } else if (type === "SET_TEMPO") {
-          // Keep the step, the cycle and the phase: the step in progress now
-          // ends one new step length after it began. If that is already past
-          // (a much faster tempo), it ends now, not in a burst of catch-up.
-          stepDuration = payload.stepDuration ?? stepDuration;
-          if (isPlaying) {
-            if (timer) clearTimeout(timer);
-            startTime = Math.max(lastTarget, performance.now() - stepDuration);
-            ticks = 0;
-            scheduleNext();
-          }
-        } else if (type === "STOP") {
-          isPlaying = false;
-          if (timer) clearTimeout(timer);
-          timer = null;
-          currentStep = 0;
-          cycleCount = 0;
-          self.postMessage({ payload: { currentStep, cycleCount }, type: "STEP" });
-        } else if (type === "SET_STEP") {
-          currentStep = payload.currentStep ?? 0;
-        }
-      };
-    `;
-
-    return new Blob([workerScript], { type: "application/javascript" });
-  }, []);
-
   // The step length the worker's clock runs at
   const tempoRef = React.useRef(stepDuration);
 
@@ -292,18 +209,8 @@ export function useKitStepSequencerLogic(
 
   // Worker initialization and cleanup
   React.useEffect(() => {
-    const workerUrl = URL.createObjectURL(workerBlob);
-    const worker = new Worker(workerUrl);
-    workerRef.current = worker;
-
-    worker.onmessage = (e: MessageEvent) => {
-      if (e.data.type !== "STEP") return;
-      const { at, currentStep, cycleCount: cycle = 0 } = e.data.payload;
-      const due =
-        typeof at === "number"
-          ? at - performance.timeOrigin
-          : performance.now();
-      const newTempo = engine.step(currentStep, cycle, due);
+    const { terminate, worker } = createClockWorker(({ at, cycle, step }) => {
+      const newTempo = engine.step(step, cycle, at);
       if (newTempo !== undefined) {
         // Another kit's first bar: the worker's next step has to follow its
         // tempo, so this can't wait for a render
@@ -313,14 +220,14 @@ export function useKitStepSequencerLogic(
           type: "SET_TEMPO",
         });
       }
-    };
+    });
+    workerRef.current = worker;
 
     return () => {
-      worker.terminate();
+      terminate();
       workerRef.current = null;
-      URL.revokeObjectURL(workerUrl);
     };
-  }, [engine, workerBlob]);
+  }, [engine]);
 
   // The kit before this one plays on until a bar line
   const isHeld =
@@ -355,15 +262,7 @@ export function useKitStepSequencerLogic(
       const at = performance.now() + START_LEAD_MS;
       tempoRef.current = stepDuration;
       engine.start(at);
-      worker.postMessage({
-        payload: {
-          at: performance.timeOrigin + at,
-          lookahead: LOOKAHEAD_MS,
-          numSteps: NUM_STEPS,
-          stepDuration,
-        },
-        type: "START",
-      });
+      startClock(worker, at, stepDuration);
     } else {
       worker.postMessage({ type: "STOP" });
       // Every voice goes quiet at once, long samples included (#908)

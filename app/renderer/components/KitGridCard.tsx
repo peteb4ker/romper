@@ -10,6 +10,8 @@ import KitGridItem from "./KitGridItem";
 interface KitGridCardProps {
   focusedIdx: null | number;
   isNew?: boolean;
+  /** Its beat is playing */
+  isPreviewing?: boolean;
   kit: Kit;
   kitData?: KitWithRelations[] | null;
   kitsToDisplay: Kit[];
@@ -21,6 +23,7 @@ interface KitGridCardProps {
     dest: string,
   ) => Promise<{ error?: string }>;
   onFocusKit?: (kitName: string) => void;
+  onPreview?: (kitName: string) => void;
   onRequestDeleteSummary?: (
     kitName: string,
   ) => Promise<{ locked: boolean; sampleCount: number } | null>;
@@ -44,6 +47,7 @@ function hasSearchSampleMatches(
 export const KitGridCard = React.memo(function KitGridCard({
   focusedIdx,
   isNew,
+  isPreviewing,
   kit,
   kitData,
   kitsToDisplay,
@@ -52,6 +56,7 @@ export const KitGridCard = React.memo(function KitGridCard({
   onDuplicate,
   onDuplicateKit,
   onFocusKit,
+  onPreview,
   onRequestDeleteSummary,
   onSelectKit,
   onToggleFavorite,
@@ -95,6 +100,7 @@ export const KitGridCard = React.memo(function KitGridCard({
         data-testid={`kit-item-${kit.name}`}
         isFavorite={isFavorite}
         isNew={isNew}
+        isPreviewing={isPreviewing}
         isSelected={isSelected}
         isValid={isValid}
         kit={kit.name}
@@ -103,6 +109,7 @@ export const KitGridCard = React.memo(function KitGridCard({
         onDeleteKit={onDeleteKit}
         onDuplicate={handleDuplicate}
         onDuplicateKit={onDuplicateKit}
+        onPreview={onPreview}
         onRequestDeleteSummary={onRequestDeleteSummary}
         onSelect={handleSelectKit}
         onToggleFavorite={onToggleFavorite}

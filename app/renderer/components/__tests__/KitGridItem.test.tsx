@@ -4,6 +4,7 @@ import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createMockKitWithRelations } from "../../../../tests/factories/kit.factory";
+import { createMockSample } from "../../../../tests/factories/sample.factory";
 import { createStoreCheckFinding } from "../../../../tests/factories/storeCheck.factory";
 import { createMockVoice } from "../../../../tests/factories/voice.factory";
 import { storeCheckStore } from "../hooks/kit-management/storeCheckStore";
@@ -56,6 +57,46 @@ describe("KitGridItem", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  describe("[UC-30] Preview button", () => {
+    const beat = [1, 2, 3, 4].map(() => new Array<number>(16).fill(127));
+    const withBeat = createMockKitWithRelations({
+      name: "A0",
+      samples: [createMockSample({ slot_number: 0, voice_number: 1 })],
+      step_pattern: beat,
+    });
+
+    it("plays the kit's beat without opening the kit", async () => {
+      const onPreview = vi.fn();
+      render(
+        <KitGridItem
+          {...defaultProps}
+          kitData={withBeat}
+          onPreview={onPreview}
+        />,
+      );
+      await userEvent.click(screen.getByTitle("Preview kit"));
+      expect(onPreview).toHaveBeenCalledWith("A0");
+      expect(defaultProps.onSelect).not.toHaveBeenCalled();
+    });
+
+    it("becomes a stop button while it plays", () => {
+      render(
+        <KitGridItem
+          {...defaultProps}
+          isPreviewing
+          kitData={withBeat}
+          onPreview={vi.fn()}
+        />,
+      );
+      expect(screen.getByTitle("Stop preview")).toBeInTheDocument();
+    });
+
+    it("isn't there for a kit without a beat", () => {
+      render(<KitGridItem {...defaultProps} onPreview={vi.fn()} />);
+      expect(screen.queryByTestId("preview-kit-button")).toBeNull();
+    });
   });
 
   describe("Rendering", () => {

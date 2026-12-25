@@ -18,6 +18,7 @@ A shortcut that works in both the Kit Browser and the Kit Editor, such as `;` fo
 | Move between kits | Arrow keys |
 | Open selected kit | `Enter` |
 | Add the focused kit to favorites, or remove it | `;` (semicolon) |
+| Stop a kit preview | `Escape` |
 
 When you press a bank letter, focus jumps to the first kit in that bank. Letters for banks with no kits do nothing. Every letter is a bank, so `F` jumps to bank F.
 

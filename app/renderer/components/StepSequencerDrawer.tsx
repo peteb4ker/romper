@@ -45,6 +45,8 @@ const StepSequencerDrawer: React.FC<StepSequencerDrawerProps> = ({
       <div
         className={`transition-all duration-300 ease-out overflow-hidden w-full flex justify-center pointer-events-auto ${sequencerOpen ? "max-h-[640px] opacity-100 translate-y-0" : "max-h-0 opacity-0 translate-y-8 pointer-events-none"}`}
         data-testid="kit-step-sequencer-drawer"
+        // Closed, it's only hidden from sight: keep Tab and keys out too
+        inert={!sequencerOpen}
         style={{
           background: "var(--color-surface-1)",
           borderTop: sequencerOpen

@@ -946,6 +946,36 @@ describe("SampleWaveform", () => {
         expect(sources[2].stop).not.toHaveBeenCalled();
       });
 
+      it("[UC-29] an earlier Stop doesn't silence sounds started later", async () => {
+        const { play, sources, view } = await register();
+        const show = (playTrigger: number, stopTrigger: number) =>
+          act(async () => {
+            view.rerender(
+              <SampleWaveform
+                kitName="A1"
+                playsStereo={false}
+                playTrigger={playTrigger}
+                slotNumber={1}
+                stopTrigger={stopTrigger}
+                voiceNumber={1}
+              />,
+            );
+          });
+        await show(1, 0);
+        await show(1, 1);
+        expect(sources[0].stop).toHaveBeenCalled();
+
+        await act(async () => {
+          play()(100, { startAt: 1100 });
+        });
+        expect(sources[1].start).toHaveBeenCalled();
+        expect(sources[1].stop).not.toHaveBeenCalled();
+
+        // A new stop still stops it
+        await show(1, 2);
+        expect(sources[1].stop).toHaveBeenCalled();
+      });
+
       it("cancels one scheduled sound and leaves the others", async () => {
         const { play, sources } = await register();
         act(() => {

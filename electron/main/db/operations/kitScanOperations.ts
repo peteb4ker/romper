@@ -289,8 +289,11 @@ function addUnreferencedFolderFiles({
   plan: KitScanPlan;
   unreadable: Set<string>;
 }): void {
-  const referenced = new Set(existing.map((row) => row.source_path));
-  const removed = new Set(kit.removed_files);
+  // Files of samples the user deleted aren't new either
+  const known = new Set([
+    ...existing.map((row) => row.source_path),
+    ...(kit.removed_files ?? []).map((name) => path.join(folder.kitPath, name)),
+  ]);
 
   for (const [voiceKey, files] of Object.entries(folder.filesByVoice)) {
     const voiceNumber = Number.parseInt(voiceKey, 10);
@@ -302,7 +305,7 @@ function addUnreferencedFolderFiles({
 
     for (const filename of files) {
       const sourcePath = path.join(folder.kitPath, filename);
-      if (referenced.has(sourcePath)) continue;
+      if (known.has(sourcePath)) continue;
 
       if (kit.editable) {
         plan.result.skippedFiles.push({
@@ -312,8 +315,6 @@ function addUnreferencedFolderFiles({
         });
         continue;
       }
-      // The user deleted this sample
-      if (removed.has(filename)) continue;
 
       const slot = lowestFreeSlot(usedSlots);
       if (slot === null) {
@@ -326,7 +327,7 @@ function addUnreferencedFolderFiles({
       }
 
       usedSlots.add(slot);
-      referenced.add(sourcePath);
+      known.add(sourcePath);
       const metadata = io.readMetadata(sourcePath);
       if (!metadata) unreadable.add(sourcePath);
       plan.inserts.push({

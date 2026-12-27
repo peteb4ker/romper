@@ -55,7 +55,7 @@ test.describe("[UC-36] Recovery screen after a crash", () => {
     await expect(
       window
         .locator('[data-testid="voice-panel-1"]')
-        .getByRole("gridcell", { name: "1_kick.wav" }),
+        .getByRole("gridcell", { exact: true, name: "1_kick.wav" }),
     ).toBeVisible();
   }
 
@@ -120,7 +120,7 @@ test.describe("[UC-36] Recovery screen after a crash", () => {
     await expect(
       window
         .locator('[data-testid="voice-panel-1"]')
-        .getByRole("gridcell", { name: "1_kick.wav" }),
+        .getByRole("gridcell", { exact: true, name: "1_kick.wav" }),
     ).toBeVisible();
   });
 

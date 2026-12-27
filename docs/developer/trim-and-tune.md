@@ -21,37 +21,42 @@ the same until you tune something. The design is a
 
 ## What you see
 
-**One small panel.** Clicking a sample's waveform opens it, in an editable
-kit. It holds:
+**A sample's panel.** Clicking a sample's waveform opens a small panel, in an
+editable kit. It's only about that sample, and holds:
 
 - the waveform, with a start and an end handle to drag;
 - the note Romper hears, for example "Sounds like F♯";
 - **Tune to C**, one click. Clicking it again goes back to the original
   pitch, so you can compare the two. The arrow beside it picks another key;
 - − and + for a semitone down or up, or a tenth with Shift held;
-- **Tune all of Kick to C**, for the whole voice;
 - **Reset**.
 
 Each change plays the sample. Handles and buttons work from the keyboard.
 Escape or a click elsewhere closes the panel.
 
-**Tuning a voice** moves each sample to the nearest note of the key, never
-more than half an octave, so a low kick stays low. Samples without a clear
-note, such as most hats, are left alone, and a message says how many:
-"Snare: 4 samples tuned to A. 1 without a clear note left as it is." One
-undo reverses the whole voice.
+**A voice's header.** Pointing at a voice, or reaching its header with the
+keyboard, shows the same **Tune to C** control there, for every sample in the
+voice. It's hidden the rest of the time, so the kit editor stays quiet, and a
+read-only kit doesn't have it. Once the voice is tuned it reads **Tuned to
+C**, and clicking it puts the whole voice back at its original pitch.
+
+Tuning a voice moves each sample to the nearest note of the key, never more
+than half an octave, so a low kick stays low. Samples without a clear note,
+such as most hats, are left alone, and a message says how many: "Snare: 4
+samples tuned to A. 1 without a clear note left as it is." One undo reverses
+the whole voice.
 
 **In the kit editor,** a tuned sample shows its key beside the gain knob, a
 sample moved by hand shows the semitones, for example "+2", and a trimmed
 sample's waveform shows only what's kept. Samples you haven't touched show
 nothing new.
 
-**Default key** is one setting in Preferences. It's the key the panel offers
-first, and it starts as C. The [Rample manual](https://squarp.net/rample/manual/)
+**Default key** is one setting in Preferences. It's the key both controls
+offer first, and it starts as C. The [Rample manual](https://squarp.net/rample/manual/)
 says of playing a sample from a MIDI keyboard: "the midi note 60 (C) will
 trig with no pitch change". So with samples tuned to C, the note you play is
 the note you hear (unverified on hardware). Changing the setting retunes
-nothing. A key you pick in the panel is kept until you close the kit.
+nothing. A key you pick in either place is kept for both until you close the kit.
 
 ## How tuning works
 
@@ -120,7 +125,7 @@ with 3 and 4.
 ## Left out
 
 - A tuning control in the sequencer or in every sample row.
-- A key stored per kit. The default and the panel's choice cover it.
+- A key stored per kit. The default and the key you last picked cover it.
 - Fades you can adjust, looping, and changing pitch without length.
 - Two trims of one file on the same voice: a voice can't hold the same file
   twice today.

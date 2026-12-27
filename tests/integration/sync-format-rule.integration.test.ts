@@ -256,7 +256,7 @@ describe("[UC-34] [Q-08] One format rule for the badge and the write (#576)", ()
     );
     expect(summary.success).toBe(true);
     // Format: the mixdown, 24-bit, 48 kHz, float, extensible, quad
-    expect(summary.data?.conversions).toEqual({ format: 6, gain: 1 });
+    expect(summary.data?.conversions).toEqual({ edit: 0, format: 6, gain: 1 });
     // 20 ms and 10 ms; exactly 50 ms is long enough
     expect(summary.data?.warnings).toContain(
       "2 samples are shorter than the Rample's 50 ms minimum.",

@@ -27,12 +27,18 @@ export function annotateMonoConversion(
 
     const plan = planConversion(
       { ...fileOp.format, channels: fileOp.channels },
-      { gainDb: fileOp.gainDb, stereoVoice: voiceStereoMode },
+      {
+        edit: fileOp.edit,
+        gainDb: fileOp.gainDb,
+        stereoVoice: voiceStereoMode,
+      },
     );
     if (!plan.mixdown) continue;
     // A file converted for its format already says why
     const convertedForFormat =
-      fileOp.operation === "convert" && fileOp.conversion !== "gain";
+      fileOp.operation === "convert" &&
+      fileOp.conversion !== "gain" &&
+      fileOp.conversion !== "edit";
     fileOp.forceMonoConversion = true;
     fileOp.operation = "convert";
     fileOp.conversion = "format";

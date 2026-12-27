@@ -126,6 +126,7 @@ export interface IpcInvokeChannels {
   "update-kit-sequence-order": Call<"updateKitSequenceOrder">;
   "update-kit-slicer-division": Call<"updateKitSlicerDivision">;
   "update-kit-swing": Call<"updateKitSwing">;
+  "update-sample-edits": Call<"updateSampleEdits">;
   "update-sample-gain": Call<"updateSampleGain">;
   "update-slice-steps": Call<"updateSliceSteps">;
   "update-step-pattern": Call<"updateStepPattern">;

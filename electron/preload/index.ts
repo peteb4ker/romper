@@ -14,6 +14,7 @@ import type {
   IpcEvents,
   IpcResult,
 } from "@romper/shared/ipcChannels.js";
+import type { SampleEditChange } from "@romper/shared/sampleEdit";
 import type { SequenceId, SequenceOrder } from "@romper/shared/sequenceTypes";
 import type {
   SliceStep,
@@ -506,6 +507,11 @@ const electronAPI = {
   updateKitSwing: (kitName: string, swing: number) => {
     isDev && console.debug("[IPC] updateKitSwing invoked", kitName, swing);
     return invoke("update-kit-swing", kitName, swing);
+  },
+
+  updateSampleEdits: (kitName: string, changes: SampleEditChange[]) => {
+    isDev && console.debug("[IPC] updateSampleEdits invoked", kitName, changes);
+    return invoke("update-sample-edits", kitName, changes);
   },
 
   updateSampleGain: (

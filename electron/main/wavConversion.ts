@@ -1,5 +1,12 @@
 import type { SampleFileType } from "@romper/shared/sampleFiles.js";
 
+import {
+  applyTrim,
+  isEdited,
+  type SampleEdit,
+  tunedRate,
+} from "@romper/shared/sampleEdit.js";
+
 import { resample } from "./resample.js";
 import { decodeSampleFile } from "./sampleDecoder.js";
 import {
@@ -31,6 +38,8 @@ export interface WavConversion {
   bitDepth: EncodeBitDepth;
   /** The file's own number when left out */
   channels?: number;
+  /** The sample's trim and tuning */
+  edit?: SampleEdit;
   /** The kind of file it's converted from: a WAV when left out */
   from?: SampleFileType;
   gainDb?: number;
@@ -39,10 +48,10 @@ export interface WavConversion {
 }
 
 /**
- * Convert a sample file held in memory to a WAV: channels, then gain, then
- * sample rate. Pure computation that can take a second or two per minute of
- * stereo audio, so the app runs it in a worker (`convertInBackground`).
- * Throws if the file can't be decoded.
+ * Convert a sample file held in memory to a WAV: channels, trim, gain, then
+ * sample rate and tuning in one pass. Pure computation that can take a
+ * second or two per minute of stereo audio, so the app runs it in a worker
+ * (`convertInBackground`). Throws if the file can't be decoded.
  */
 export async function convertSample(
   input: Buffer,
@@ -127,10 +136,14 @@ function convertDecoded(decoded: DecodedWav, to: WavConversion): ConvertedWav {
     to.channels ?? decoded.channelData.length,
     decoded.channelData[0].length,
   );
+  const edit = isEdited(to.edit) ? to.edit : null;
+  if (edit) channelData = applyTrim(channelData, edit, decoded.sampleRate);
   if (to.gainDb) channelData = applyGain(channelData, to.gainDb);
   const sampleRate = to.sampleRate ?? decoded.sampleRate;
-  if (sampleRate !== decoded.sampleRate) {
-    channelData = resample(channelData, decoded.sampleRate, sampleRate);
+  // Tuned up, the file is read as if recorded at a higher rate
+  const playedRate = tunedRate(decoded.sampleRate, edit?.tuneCents ?? 0);
+  if (sampleRate !== playedRate) {
+    channelData = resample(channelData, playedRate, sampleRate);
   }
   // encodeWav's buffer is never from the shared pool, so it can be moved
   // between threads

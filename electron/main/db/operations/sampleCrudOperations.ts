@@ -2,6 +2,13 @@ import type { DbResult, NewSample, Sample } from "@romper/shared/db/schema.js";
 import type { VoiceSnapshot } from "@romper/shared/undoTypes.js";
 
 import * as schema from "@romper/shared/db/schema.js";
+import {
+  columnsOfEdit,
+  editOfSample,
+  type SampleEditChange,
+  type SampleEditColumns,
+  sampleEditError,
+} from "@romper/shared/sampleEdit.js";
 import { describeLinkedPartnerRefusal } from "@romper/shared/stereoLinkRules.js";
 import { and, eq, sql, type SQL } from "drizzle-orm";
 import * as path from "node:path";
@@ -18,6 +25,9 @@ import { flagKitModified } from "./kitSyncOperations.js";
 import { performVoiceReindexing } from "./sampleManagementOps.js";
 
 const { kits, samples, voices } = schema;
+
+/** What the user set about how a sample sounds */
+type SampleSound = Pick<Sample, "gain_db"> & SampleEditColumns;
 
 /**
  * Add a sample to the database
@@ -203,9 +213,10 @@ export function requireNoSamplesOnLinkedPartnerTx(
  * snapshot's rows inserted with their slots, gain and WAV details, and the
  * kit is flagged modified. Undo uses it, so a restore is one unit of work
  * instead of a delete and an add per sample. A sample that is still on one
- * of the voices keeps the gain it has now: setting a gain isn't an undo
- * entry, so undoing an older edit mustn't take it back. Throws on a missing
- * kit, a voice outside 1-4, a slot outside 0-11 or a slot used twice.
+ * of the voices keeps the gain, trim and tuning it has now: a gain isn't an
+ * undo entry, and a trim or tuning is one of its own, so undoing another
+ * edit mustn't take them back. Throws on a missing kit, a voice outside
+ * 1-4, a slot outside 0-11 or a slot used twice.
  */
 export function restoreVoicesTx(
   db: RomperDb,
@@ -219,7 +230,7 @@ export function restoreVoicesTx(
     .get();
   if (!kit) throw new Error(`Kit '${kitName}' not found`);
 
-  const currentGain = readCurrentGains(db, kitName, voices);
+  const currentSound = readCurrentSounds(db, kitName, voices);
   for (const { samples: rows, voice } of voices) {
     if (!Number.isInteger(voice) || voice < 1 || voice > 4) {
       throw new Error(`Invalid voice ${voice}`);
@@ -238,8 +249,9 @@ export function restoreVoicesTx(
       db.insert(samples)
         .values(
           rows.map((row) => ({
+            ...soundOf(row),
+            ...currentSound(voice, row.source_path),
             filename: row.filename,
-            gain_db: currentGain(voice, row.source_path) ?? row.gain_db,
             kit_name: kitName,
             slot_number: row.slot_number,
             source_mtime_ms: row.source_mtime_ms ?? null,
@@ -259,6 +271,40 @@ export function restoreVoicesTx(
     }
   }
   flagKitModified(db, kitName);
+}
+
+/**
+ * Save samples' trims and tunings, all or none. They're made when the kit is
+ * written, so the kit is marked modified in the same transaction, and only
+ * an editable kit's samples change.
+ */
+export function updateSampleEdits(
+  dbDir: string,
+  kitName: string,
+  changes: SampleEditChange[],
+): DbResult<void> {
+  return withDbTransaction(dbDir, (db) => {
+    requireEditableKitTx(db, kitName);
+    for (const { edit, slotNumber, voiceNumber } of changes) {
+      const result = db
+        .update(samples)
+        .set(columnsOfEdit(edit))
+        .where(
+          and(
+            eq(samples.kit_name, kitName),
+            eq(samples.voice_number, voiceNumber),
+            eq(samples.slot_number, slotNumber),
+          ),
+        )
+        .run();
+      if (result.changes === 0) {
+        throw new Error(
+          `Sample not found: kit=${kitName}, voice=${voiceNumber}, slot=${slotNumber}`,
+        );
+      }
+    }
+    flagKitModified(db, kitName);
+  });
 }
 
 /**
@@ -385,6 +431,7 @@ function isRestorableRow(row: VoiceSnapshot["samples"][number]): boolean {
     row.slot_number >= 0 &&
     row.slot_number <= 11 &&
     Number.isFinite(row.gain_db) &&
+    sampleEditError(editOfSample(row)) === null &&
     (row.source_status == null ||
       ["missing", "readable", "unreadable"].includes(row.source_status)) &&
     // Nor do those made before #793 have the file's size and mtime
@@ -402,18 +449,23 @@ function isRestorableRow(row: VoiceSnapshot["samples"][number]): boolean {
 }
 
 /**
- * Looks up the gain a sample has now on the voices about to be restored: on
- * the same voice, or else on the other one a move took it to.
+ * Looks up the gain, trim and tuning a sample has now on the voices about
+ * to be restored: on the same voice, or else on the other one a move took
+ * it to.
  */
-function readCurrentGains(
+function readCurrentSounds(
   db: RomperDb,
   kitName: string,
   restored: VoiceSnapshot[],
-): (voice: number, sourcePath: string) => number | undefined {
+): (voice: number, sourcePath: string) => SampleSound | undefined {
   const current = db
     .select({
       gain_db: samples.gain_db,
       source_path: samples.source_path,
+      trim_end_frames: samples.trim_end_frames,
+      trim_start_frames: samples.trim_start_frames,
+      tune_cents: samples.tune_cents,
+      tune_key: samples.tune_key,
       voice_number: samples.voice_number,
     })
     .from(samples)
@@ -422,7 +474,8 @@ function readCurrentGains(
     .filter((row) => restored.some(({ voice }) => voice === row.voice_number));
   return (voice, sourcePath) => {
     const same = current.filter((row) => row.source_path === sourcePath);
-    return (same.find((row) => row.voice_number === voice) ?? same[0])?.gain_db;
+    const row = same.find((r) => r.voice_number === voice) ?? same[0];
+    return row && soundOf(row);
   };
 }
 
@@ -454,4 +507,11 @@ function rememberRemovedFilesTx(
       )
       .run();
   }
+}
+
+/** A row's gain, trim and tuning; rows from before the last two have none */
+function soundOf(
+  row: Partial<SampleEditColumns> & Pick<Sample, "gain_db">,
+): SampleSound {
+  return { ...columnsOfEdit(editOfSample(row)), gain_db: row.gain_db };
 }

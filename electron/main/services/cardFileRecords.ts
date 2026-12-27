@@ -1,5 +1,6 @@
 import type { CardFile } from "@romper/shared/db/schema.js";
 
+import { isEdited } from "@romper/shared/sampleEdit.js";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { setImmediate as yieldToEventLoop } from "node:timers/promises";
@@ -155,9 +156,13 @@ export class CardFileRecords {
  */
 export function cardFileRecipe(fileOp: SyncFileOperation): string {
   const gainDb = fileOp.gainDb ?? 0;
-  if (fileOp.operation === "copy" && gainDb === 0) return "copy";
+  const edit = isEdited(fileOp.edit) ? fileOp.edit : null;
+  if (fileOp.operation === "copy" && gainDb === 0 && !edit) return "copy";
   const channels = fileOp.forceMonoConversion ? "mono" : "as-is";
-  return `convert v${CONVERSION_VERSION} channels=${channels} gain=${gainDb}`;
+  const recipe = `convert v${CONVERSION_VERSION} channels=${channels} gain=${gainDb}`;
+  if (!edit) return recipe;
+  const trim = `${edit.trimStartFrames ?? 0}-${edit.trimEndFrames ?? "end"}`;
+  return `${recipe} trim=${trim} tune=${edit.tuneCents}`;
 }
 
 /** A file's size and modification time in whole ms; null if there's none */

@@ -3,6 +3,7 @@ import {
   formatOfStoredSample,
   planConversion,
 } from "@romper/shared/rampleFormat";
+import { editOfSample } from "@romper/shared/sampleEdit";
 
 import type { SampleData } from "../components/kitTypes";
 
@@ -107,8 +108,8 @@ export function getCompatibilityDisplay(status: CompatibilityStatus): {
 /**
  * What the write does to a sample's file, by the rule the write itself
  * plans with (`planConversion`, #576): its format against the Rample's,
- * the voice's stereo setting and the sample's gain. Null when the stored
- * format is missing a value the answer depends on.
+ * the voice's stereo setting and the sample's trim, tuning and gain. Null
+ * when the stored format is missing a value the answer depends on.
  *
  * The format is the store's copy (`wav_*`), from when the sample was added,
  * last scanned, or last checked when its kit opened. A file changed on
@@ -119,6 +120,7 @@ export function getCompatibilityStatus(
   options: CompatibilityOptions = {},
 ): CompatibilityStatus | null {
   const plan = planConversion(formatOfStoredSample(metadata), {
+    edit: editOfSample(metadata),
     gainDb: metadata.gain_db,
     stereoVoice: options.stereoVoice,
   });

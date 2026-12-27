@@ -1,4 +1,5 @@
 import type { DbResult } from "@romper/shared/db/schema.js";
+import type { SampleEdit } from "@romper/shared/sampleEdit.js";
 
 import { sampleFileType } from "@romper/shared/sampleFiles.js";
 import * as fs from "node:fs";
@@ -15,6 +16,8 @@ import { writeCardFileAtomically } from "./cardFileWrite.js";
 import { convertInBackground } from "./conversionWorkerClient.js";
 
 export interface ConversionOptions {
+  /** The sample's trim and tuning */
+  edit?: SampleEdit;
   forceMonoConversion?: boolean;
   gainDb?: number;
   targetBitDepth?: number;
@@ -94,6 +97,7 @@ export async function convertSampleToRampleFormat(
         // validateTargetFormat has checked the depth against the Rample's
         bitDepth: targetBitDepth as EncodeBitDepth,
         channels: targetChannels,
+        edit: options.edit,
         from: sampleFileType(inputPath) ?? undefined,
         gainDb: options.gainDb,
         sampleRate: targetSampleRate,
@@ -142,8 +146,10 @@ export async function convertToRampleDefault(
   outputPath: string,
   forceMonoConversion = false,
   gainDb?: number,
+  edit?: SampleEdit,
 ): Promise<DbResult<ConversionResult>> {
   return convertSampleToRampleFormat(inputPath, outputPath, {
+    edit,
     forceMonoConversion,
     gainDb,
     targetBitDepth: 16,

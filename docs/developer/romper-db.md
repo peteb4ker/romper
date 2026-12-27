@@ -89,6 +89,10 @@ Individual sample file assignments to voice slots.
 | filename | TEXT | NOT NULL | Filename for SD card |
 | source_path | TEXT | NOT NULL | Absolute path to original file. When a library opens from a new place, paths into its own kit folders are pointed there (`movedStoreService.ts`) |
 | gain_db | REAL | NOT NULL, default 0.0 | Per-sample gain trim (-24 to +12 dB) |
+| trim_start_frames | INTEGER | nullable | First frame of the source file that's kept; null keeps the start |
+| trim_end_frames | INTEGER | nullable | The frame it stops before; null keeps the end |
+| tune_cents | INTEGER | NOT NULL, default 0 | Pitch change in cents (-1200 to 1200); the length changes with it |
+| tune_key | TEXT | nullable | The key it was tuned to, for the label; null when it wasn't tuned to one |
 | wav_bit_depth | INTEGER | nullable | WAV metadata: 8, 16, 24, or 32 bits; null for an MP3, which has none |
 | wav_channels | INTEGER | nullable | WAV metadata: 1 (mono) or 2 (stereo) |
 | wav_sample_rate | INTEGER | nullable | WAV metadata: e.g., 44100 Hz |

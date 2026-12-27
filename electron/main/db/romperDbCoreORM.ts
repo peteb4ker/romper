@@ -47,6 +47,7 @@ export {
   toggleKitFavorite,
   updateBank,
   updateKit,
+  updateSampleEdits,
   updateSampleGain,
   updateSampleMetadata,
   updateSampleSourceStatusTx,

@@ -11,6 +11,13 @@
 import type { FormatIssue } from "./audioTypes.js";
 import type { SampleFileType } from "./sampleFiles.js";
 
+import {
+  isEdited,
+  keptFrames,
+  type SampleEdit,
+  tunedRate,
+} from "./sampleEdit.js";
+
 export interface RampleFormatRequirements {
   readonly bitDepths: readonly number[];
   readonly fileExtensions: readonly string[];
@@ -43,6 +50,8 @@ export const WAV_FORMAT_TAGS = {
 } as const;
 
 export interface ConversionOptions {
+  /** The sample's trim and tuning; any is made by re-encoding */
+  edit?: null | SampleEdit;
   /** The sample's gain; any non-zero gain is baked in by re-encoding */
   gainDb?: null | number;
   /**
@@ -62,8 +71,9 @@ export interface ConversionPlan {
   mixdown: boolean;
   /**
    * Why the file is re-encoded: "format" when its format changes (an issue
-   * or a mixdown), "gain" when it's re-encoded only to apply its gain, and
-   * null when it's written as it is
+   * or a mixdown), "edit" when it's only trimmed or tuned (with or without
+   * a gain), "gain" when it's re-encoded only to apply its gain, and null
+   * when it's written as it is
    */
   reason: ConversionReason | null;
   /**
@@ -74,8 +84,8 @@ export interface ConversionPlan {
   unknown: boolean;
 }
 
-/** Why a file is converted: its format, or only to apply its gain */
-export type ConversionReason = "format" | "gain";
+/** Why a file is converted: its format, its trim or tuning, or its gain */
+export type ConversionReason = "edit" | "format" | "gain";
 
 /**
  * A file's format, from its header or the store's copy of it. A format
@@ -99,11 +109,13 @@ export interface SampleFormat {
 export function describeConversionCount(
   forFormat: number,
   forGain: number,
+  forEdit = 0,
 ): null | string {
-  const total = forFormat + forGain;
+  const total = forFormat + forGain + forEdit;
   if (total === 0) return null;
   const parts = [
     forFormat > 0 && `${forFormat} for format`,
+    forEdit > 0 && `${forEdit} for trimming or tuning`,
     forGain > 0 && `${forGain} for gain`,
   ].filter(Boolean);
   const samples = total === 1 ? "1 sample" : `${total} samples`;
@@ -232,19 +244,37 @@ export function formatOfStoredSample(sample: {
 /**
  * Whether a file is shorter than the manual's 50 ms minimum, from its
  * frame count and sample rate. Exactly 50 ms isn't shorter. False when
- * either isn't known.
+ * either isn't known. A trimmed or tuned sample counts as long as it plays.
  */
-export function isShorterThanRampleMinimum(format: SampleFormat): boolean {
-  const { frames, sampleRate } = format;
-  if (frames == null || !sampleRate) return false;
+export function isShorterThanRampleMinimum(
+  format: SampleFormat,
+  edit?: null | SampleEdit,
+): boolean {
+  if (format.frames == null || !format.sampleRate) return false;
+  let { frames, sampleRate } = format;
+  if (isEdited(edit)) {
+    const { end, start } = keptFrames(edit, frames);
+    frames = end - start;
+    sampleRate = tunedRate(sampleRate, edit.tuneCents);
+  }
   // frames / sampleRate < 50 / 1000, in integers
   return frames * 1000 < RAMPLE_MIN_LENGTH_MS * sampleRate;
 }
 
 /**
+ * The fewest frames a trim may keep: the manual's "minimum length 50ms",
+ * once tuned, since tuning up makes a sample shorter
+ */
+export function minKeptFrames(sampleRate: number, tuneCents: number): number {
+  return Math.ceil(
+    (RAMPLE_MIN_LENGTH_MS / 1000) * tunedRate(sampleRate, tuneCents),
+  );
+}
+
+/**
  * What a write does to a sample's file: written as it is, or re-encoded
- * for its format or its gain. The write plans every file with it, and a
- * sample's format badge shows it.
+ * for its format, its trim or tuning, or its gain. The write plans every
+ * file with it, and a sample's format badge shows it.
  */
 export function planConversion(
   format: SampleFormat,
@@ -261,6 +291,7 @@ export function planConversion(
 
   let reason: ConversionReason | null = null;
   if (issues.length > 0 || mixdown) reason = "format";
+  else if (isEdited(options.edit)) reason = "edit";
   else if (options.gainDb != null && options.gainDb !== 0) reason = "gain";
 
   return { issues, mixdown, reason, unknown: unknown && reason === null };

@@ -217,7 +217,7 @@ class SyncService {
       );
       const fileCount = plan.files.length;
       // Files re-encoded, by why (#576): gain re-encodes count too
-      const conversions = { format: 0, gain: 0 };
+      const conversions = { edit: 0, format: 0, gain: 0 };
 
       // Group the planned files by bank (first character of kit name, A-Z)
       const bankMap = new Map<
@@ -235,7 +235,7 @@ class SyncService {
         entry.kitNames.add(file.kitName);
         if (file.operation === "convert") {
           entry.hasConversions = true;
-          conversions[file.conversion === "gain" ? "gain" : "format"]++;
+          conversions[file.conversion ?? "format"]++;
         }
         bankMap.set(bank, entry);
       }

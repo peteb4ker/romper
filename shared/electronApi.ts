@@ -10,6 +10,7 @@ import type {
 } from "./db/schema.js";
 import type { RampleKitSaveView } from "./rampleKitSaveView.js";
 import type { RampleSaveBackupResult } from "./rampleSave.js";
+import type { SampleEditChange } from "./sampleEdit.js";
 import type { SequenceId, SequenceOrder } from "./sequenceTypes.js";
 import type { SliceStep, VoiceSliceSettings } from "./sliceTypes.js";
 import type { WriteStereoSummary } from "./stereoLinkRules.js";
@@ -374,6 +375,14 @@ export interface ElectronAPI {
     division: number,
   ) => Promise<DbResult<KitEdit>>;
   updateKitSwing: (kitName: string, swing: number) => Promise<DbResult>;
+  /**
+   * Trim and tune samples: every change is saved, or none is. Undo and redo
+   * send the edits from before or after through it too.
+   */
+  updateSampleEdits: (
+    kitName: string,
+    changes: SampleEditChange[],
+  ) => Promise<DbResult>;
   updateSampleGain: (
     kitName: string,
     voiceNumber: number,
@@ -652,7 +661,7 @@ export interface SyncChangeSummary {
    * Files the write re-encodes, by why (#576): their format (including a
    * mixdown to mono), or only to apply their gain
    */
-  conversions: { format: number; gain: number };
+  conversions: { edit: number; format: number; gain: number };
   /** Files that will be written to the card */
   fileCount: number;
   kitCount: number;

@@ -16,7 +16,7 @@ describe("[UC-34] SyncUpdateDialog", () => {
       { bank: "A", fileCount: 8, hasConversions: false, kitCount: 5 },
       { bank: "B", fileCount: 7, hasConversions: true, kitCount: 3 },
     ],
-    conversions: { format: 0, gain: 0 },
+    conversions: { edit: 0, format: 0, gain: 0 },
     fileCount: 15,
     kitCount: 8,
     removals: [],
@@ -215,7 +215,7 @@ describe("[UC-34] SyncUpdateDialog", () => {
           kitName="A0"
           localChangeSummary={{
             ...mockChangeSummary,
-            conversions: { format: 2, gain: 1 },
+            conversions: { edit: 0, format: 2, gain: 1 },
           }}
           onClose={mockOnClose}
           onConfirm={mockOnConfirm}
@@ -231,7 +231,7 @@ describe("[UC-34] SyncUpdateDialog", () => {
           kitName="A0"
           localChangeSummary={{
             ...mockChangeSummary,
-            conversions: { format: 0, gain: 1 },
+            conversions: { edit: 0, format: 0, gain: 1 },
           }}
           onClose={mockOnClose}
           onConfirm={mockOnConfirm}
@@ -537,7 +537,7 @@ describe("[UC-34] SyncUpdateDialog", () => {
     it("should disable Start Write when no files to write", () => {
       const emptyChangeSummary: SyncChangeSummary = {
         banks: [],
-        conversions: { format: 0, gain: 0 },
+        conversions: { edit: 0, format: 0, gain: 0 },
         fileCount: 0,
         kitCount: 0,
         removals: [],
@@ -566,7 +566,7 @@ describe("[UC-34] SyncUpdateDialog", () => {
     it("[UC-34] allows a write that only removes from the card", () => {
       const removalsOnly: SyncChangeSummary = {
         banks: [],
-        conversions: { format: 0, gain: 0 },
+        conversions: { edit: 0, format: 0, gain: 0 },
         fileCount: 0,
         kitCount: 0,
         removals: ["A0", "B - OLD.rtf"],

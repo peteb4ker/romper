@@ -130,6 +130,45 @@ describe("[Q-02] Out-of-range settings are refused and change nothing", () => {
     expect(gain()).toBe(0);
   });
 
+  it("[UC-38] saves trims and tunings, all or none", async () => {
+    const change = (slotNumber: number, over = {}) => ({
+      edit: {
+        trimEndFrames: 900,
+        trimStartFrames: null,
+        tuneCents: -250,
+        tuneKey: "C",
+        ...over,
+      },
+      slotNumber,
+      voiceNumber: 1,
+    });
+    const saved = () => getKitSamples(dbDir, "A0").data![0];
+
+    for (const refused of [
+      [],
+      [change(0), change(0)],
+      [change(12)],
+      [change(0), change(1)], // slot 1 is empty
+      [change(0, { tuneCents: 1300 })],
+      [change(0, { trimStartFrames: 900 })],
+    ]) {
+      const result = await invoke("update-sample-edits", "A0", refused);
+      expect(result.success, JSON.stringify(refused)).toBe(false);
+      expect(saved()).toMatchObject({ trim_end_frames: null, tune_cents: 0 });
+    }
+    expect(kit().modified_since_sync).toBe(false);
+
+    const result = await invoke("update-sample-edits", "A0", [change(0)]);
+    expect(result.success).toBe(true);
+    expect(saved()).toMatchObject({
+      trim_end_frames: 900,
+      trim_start_frames: null,
+      tune_cents: -250,
+      tune_key: "C",
+    });
+    expect(kit().modified_since_sync).toBe(true);
+  });
+
   it.each([29, 181, 120.5, Number.NaN])("refuses tempo %s", async (bpm) => {
     const result = await invoke("update-kit-bpm", "A0", bpm);
     expect(result.success).toBe(false);

@@ -172,6 +172,10 @@ export type SampleSnapshot = Pick<
   | "source_path"
   | "source_size"
   | "source_status"
+  | "trim_end_frames"
+  | "trim_start_frames"
+  | "tune_cents"
+  | "tune_key"
   | "wav_bit_depth"
   | "wav_bitrate"
   | "wav_channels"
@@ -303,6 +307,10 @@ export function snapshotVoices(
           source_path: s.source_path,
           source_size: s.source_size,
           source_status: s.source_status,
+          trim_end_frames: s.trim_end_frames,
+          trim_start_frames: s.trim_start_frames,
+          tune_cents: s.tune_cents,
+          tune_key: s.tune_key,
           wav_bit_depth: s.wav_bit_depth,
           wav_bitrate: s.wav_bitrate,
           wav_channels: s.wav_channels,

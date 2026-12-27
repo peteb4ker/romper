@@ -644,6 +644,25 @@ focused text field keeps its own undo. See
 - **Main:** `electron/main/applicationMenu.ts` (Edit > Undo and Redo);
   `electron/main/db/operations/sampleCrudOperations.ts` (`restoreVoicesTx`).
 
+### UC-38 Trim and tune samples
+
+Trim a sample's start and end, tune it to a key, or tune every sample in a
+voice to the same key. Your files don't change: previews play the result and
+a write to the card makes it. The spec is
+[`trim-and-tune.md`](trim-and-tune.md).
+
+**Status:** not built
+
+Saving a trim or tuning and writing it to the card work; there's nothing in
+the app to set one with yet.
+
+**Concepts:** [Sample](domain-model.md#sample), [The card and a write](domain-model.md#the-card-and-a-write).
+
+- **Shared:** `shared/sampleEdit.ts`, the rules main and the renderer share.
+- **IPC:** `update-sample-edits` (`electron/main/dbIpcHandlers.ts`).
+- **Main:** `electron/main/db/operations/sampleCrudOperations.ts` (`updateSampleEdits`);
+  applied at write time by `electron/main/wavConversion.ts`.
+
 ## Voices and stereo
 
 ### UC-27 Name voices

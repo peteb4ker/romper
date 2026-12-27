@@ -116,6 +116,10 @@ export const samples = sqliteTable(
     source_path: text("source_path").notNull(), // NEW: Absolute path to original sample file for reference-only management
     source_size: integer("source_size"), // The file's size in bytes when its header was last read (#793); null until then, so it's read again
     source_status: text("source_status").$type<SampleSourceStatus>(), // What Romper found when it last read the file (#537): "readable", "unreadable" (a WAV it can't read) or "missing"; null until it's read
+    trim_end_frames: integer("trim_end_frames"), // The source frame the sample stops before; null plays to its end
+    trim_start_frames: integer("trim_start_frames"), // The first source frame it plays; null plays from its start
+    tune_cents: integer("tune_cents").notNull().default(0), // Pitch change in cents (-1200 to +1200, 0 = as recorded)
+    tune_key: text("tune_key"), // The key it was tuned to ("C", "F♯"); null when set by hand or not tuned
     voice_number: integer("voice_number").notNull(), // 1-4, explicit voice assignment
     wav_bit_depth: integer("wav_bit_depth"), // Optional WAV metadata - bit depth (8, 16, 24, 32); null for an MP3, which has none
     wav_bitrate: integer("wav_bitrate"), // Optional WAV metadata

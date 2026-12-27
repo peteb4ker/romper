@@ -24,6 +24,7 @@ import {
   closeAllDbConnections,
   getKit,
   getKitSamples,
+  updateSampleEdits,
   updateSampleGain,
   updateVoiceStereoMode,
   withDbTransaction,
@@ -192,6 +193,47 @@ describe("[UC-26] [Q-02] undo restores voices in one transaction", () => {
       slot_number: 1,
       voice_number: 1,
     });
+  });
+
+  it("[UC-38] a trim and tuning move with a sample, come back with it, and stay when set since", () => {
+    seed();
+    const tune = (voiceNumber: number, slotNumber: number, tuneCents: number) =>
+      expect(
+        updateSampleEdits(dbDir, "A0", [
+          {
+            edit: {
+              trimEndFrames: 800,
+              trimStartFrames: 10,
+              tuneCents,
+              tuneKey: "A",
+            },
+            slotNumber,
+            voiceNumber,
+          },
+        ]).success,
+      ).toBe(true);
+    const cents = () =>
+      Object.fromEntries(rows().map((r) => [r.filename, r.tune_cents]));
+    tune(1, 0, 100);
+    const before = rows();
+    const voicesBefore = snapshot([1, 2]);
+
+    sampleService.moveSampleInKit(settings, "A0", 1, 0, 2, 0, "insert");
+    expect(rows().find((r) => r.filename === "a.wav")).toMatchObject({
+      trim_end_frames: 800,
+      trim_start_frames: 10,
+      tune_cents: 100,
+      tune_key: "A",
+      voice_number: 2,
+    });
+    sampleService.deleteSampleFromSlot(settings, "A0", 2, 0);
+    sampleService.restoreVoices(settings, "A0", voicesBefore);
+    expect(rows()).toEqual(before);
+
+    sampleService.deleteSampleFromSlot(settings, "A0", 1, 0);
+    tune(1, 0, -300);
+    sampleService.restoreVoices(settings, "A0", voicesBefore);
+    expect(cents()).toMatchObject({ "a.wav": 100, "b.wav": -300, "c.wav": 0 });
   });
 
   it("a failure partway restores nothing", () => {

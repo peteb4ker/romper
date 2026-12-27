@@ -1,3 +1,4 @@
+import { NO_SAMPLE_EDIT } from "@romper/shared/sampleEdit.js";
 import { describe, expect, it } from "vitest";
 
 import type { SyncFileOperation } from "../syncFileOperations.js";
@@ -24,8 +25,20 @@ describe("[UC-34] cardFileRecipe", () => {
       { ...converted, gainDb: 3 },
       { ...converted, forceMonoConversion: true },
       { ...converted, forceMonoConversion: true, gainDb: 3 },
+      { ...copied, edit: { ...NO_SAMPLE_EDIT, tuneCents: 100 } },
+      { ...copied, edit: { ...NO_SAMPLE_EDIT, tuneCents: -100 } },
+      { ...copied, edit: { ...NO_SAMPLE_EDIT, trimStartFrames: 100 } },
+      { ...copied, edit: { ...NO_SAMPLE_EDIT, trimEndFrames: 100 } },
     ].map(cardFileRecipe);
     expect(new Set(recipes).size).toBe(recipes.length);
+  });
+
+  it("doesn't change for a sample that isn't trimmed or tuned", () => {
+    const edit = { ...NO_SAMPLE_EDIT, tuneKey: "C" as const };
+    expect(cardFileRecipe({ ...copied, edit })).toBe(cardFileRecipe(copied));
+    expect(cardFileRecipe({ ...converted, edit })).toBe(
+      cardFileRecipe(converted),
+    );
   });
 
   it("is the same for a missing gain and none", () => {

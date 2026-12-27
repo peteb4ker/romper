@@ -11,6 +11,7 @@ vi.mock("electron", () => ({
 import {
   addKit,
   addSample,
+  updateSampleEdits,
   updateVoiceStereoMode,
 } from "../../electron/main/db/romperDbCoreORM.js";
 import { syncService } from "../../electron/main/services/syncService.js";
@@ -305,6 +306,41 @@ describe("[UC-28] [UC-34] [Q-07] What reaches the card, byte for byte", () => {
         file.name,
       ).toBeLessThanOrEqual(1);
     }
+  });
+
+  it("[UC-38] writes a tuned sample once it's tuned, and the file's own bytes again once it isn't", async () => {
+    const kick = path.join(sdCardPath, "A0", "3-01 kick 16.wav");
+    const other = path.join(sdCardPath, "A0", "3-02 kick 8.wav");
+    const write = async (tuneCents: number, trimEndFrames: null | number) => {
+      expect(
+        updateSampleEdits(dbDir, "A0", [
+          {
+            edit: {
+              trimEndFrames,
+              trimStartFrames: null,
+              tuneCents,
+              tuneKey: null,
+            },
+            slotNumber: 0,
+            voiceNumber: 3,
+          },
+        ]).success,
+      ).toBe(true);
+      const result = await syncService.startKitSync(settings, { sdCardPath });
+      expect(result.success).toBe(true);
+      return fs.readFileSync(kick);
+    };
+    await syncService.startKitSync(settings, { sdCardPath });
+    const original = fs.readFileSync(kick);
+    const untouched = fs.readFileSync(other);
+
+    // An octave down, 8820 of its frames last twice as long
+    const tuned = readPcm16(await write(-1200, 8820));
+    expect(tuned[0].length).toBe(17640);
+    // The trim alone, on a file whose size could be the same
+    expect(readPcm16(await write(0, 8820))[0].length).toBe(8820);
+    expect((await write(0, null)).equals(original)).toBe(true);
+    expect(fs.readFileSync(other).equals(untouched)).toBe(true);
   });
 
   it("changes nothing on the card when it writes the same store again", async () => {

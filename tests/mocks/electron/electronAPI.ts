@@ -68,6 +68,10 @@ const sampleRow = (
   source_path: `/mock/local/store/A0/${filename}`,
   source_size: null,
   source_status: null,
+  trim_end_frames: null,
+  trim_start_frames: null,
+  tune_cents: 0,
+  tune_key: null,
   voice_number: voiceNumber,
   wav_bit_depth: null,
   wav_bitrate: null,
@@ -346,6 +350,9 @@ export const createElectronAPIMock = (
       "updateKitSlicerDivision",
     ).mockResolvedValue({ success: true }),
     updateKitSwing: mockMethod("updateKitSwing").mockResolvedValue({
+      success: true,
+    }),
+    updateSampleEdits: mockMethod("updateSampleEdits").mockResolvedValue({
       success: true,
     }),
     updateSampleGain: mockMethod("updateSampleGain").mockResolvedValue({

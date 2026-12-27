@@ -12,6 +12,10 @@ import {
   VOICE_VOLUME_MIN,
 } from "@romper/shared/kitSettingLimits.js";
 import {
+  type SampleEditChange,
+  sampleEditError,
+} from "@romper/shared/sampleEdit.js";
+import {
   isSequenceOrder,
   SEQUENCE_ORDERS,
 } from "@romper/shared/sequenceTypes.js";
@@ -49,6 +53,27 @@ export function gainError(gainDb: unknown): null | string {
     gainDb <= SAMPLE_GAIN_DB_MAX
     ? null
     : `Gain must be from ${SAMPLE_GAIN_DB_MIN} to +${SAMPLE_GAIN_DB_MAX} dB, not ${describe(gainDb)}`;
+}
+
+/** Trims and tunings to save: a slot of the kit each, none twice */
+export function sampleEditsError(changes: unknown): null | string {
+  if (!Array.isArray(changes) || changes.length === 0) {
+    return "There are no trims or tunings to save";
+  }
+  const slots = new Set<string>();
+  for (const change of changes as unknown[]) {
+    const { edit, slotNumber, voiceNumber } = (change ??
+      {}) as Partial<SampleEditChange>;
+    const invalid =
+      voiceNumberError(voiceNumber) ??
+      slotNumberError(slotNumber) ??
+      sampleEditError(edit);
+    if (invalid) return invalid;
+    slots.add(`${voiceNumber}:${slotNumber}`);
+  }
+  return slots.size === changes.length
+    ? null
+    : "A slot is listed more than once";
 }
 
 /** A voice's sample mode: first, random, round-robin or velocity */

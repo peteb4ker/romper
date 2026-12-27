@@ -58,6 +58,11 @@ export interface SampleData {
   source_path: string;
   /** What Romper found when it last read the file (#537) */
   source_status?: null | string;
+  /** The part that's kept and the tuning, see shared/sampleEdit.ts */
+  trim_end_frames?: null | number;
+  trim_start_frames?: null | number;
+  tune_cents?: number;
+  tune_key?: null | string;
   voice_number?: number;
   wav_bit_depth?: number;
   wav_bitrate?: number;

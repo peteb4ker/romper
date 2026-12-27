@@ -8,6 +8,7 @@
  */
 import type { Sample } from "@romper/shared/db/schema.js";
 
+import { NO_SAMPLE_EDIT } from "@romper/shared/sampleEdit.js";
 import { snapshotVoices } from "@romper/shared/undoTypes.js";
 import fs from "node:fs";
 import path from "node:path";
@@ -24,6 +25,7 @@ import {
   getKit,
   getKitSamples,
   updateKit,
+  updateSampleEdits,
   updateSampleGain,
   updateVoiceAlias,
 } from "../../electron/main/db/romperDbCoreORM.js";
@@ -139,6 +141,17 @@ describe("[UC-17] main refuses edits to a read-only kit (#572)", () => {
           READ_ONLY,
           snapshotVoices([] as Sample[], [1]),
         ),
+    ],
+    [
+      "update-sample-edits",
+      () =>
+        updateSampleEdits(dbDir, READ_ONLY, [
+          {
+            edit: { ...NO_SAMPLE_EDIT, tuneCents: 100 },
+            slotNumber: 0,
+            voiceNumber: 1,
+          },
+        ]),
     ],
     ["update-sample-gain", () => updateSampleGain(dbDir, READ_ONLY, 1, 0, -6)],
     [

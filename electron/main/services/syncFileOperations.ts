@@ -3,11 +3,17 @@ import type { SyncValidationError } from "@romper/shared/electronApi.js";
 
 import { DEVICE_SAVE_FOLDER } from "@romper/shared/rampleCardLayout.js";
 import {
+  type ConversionPlan,
   type ConversionReason,
   isShorterThanRampleMinimum,
   planConversion,
   type SampleFormat,
 } from "@romper/shared/rampleFormat.js";
+import {
+  editOfSample,
+  isEdited,
+  type SampleEdit,
+} from "@romper/shared/sampleEdit.js";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { setImmediate as yieldToEventLoop } from "node:timers/promises";
@@ -40,11 +46,13 @@ export interface SyncFileOperation {
    */
   channels?: number;
   /**
-   * Why the file is re-encoded (`planConversion`, #576): "format" or
-   * "gain"; null when it's copied as it is
+   * Why the file is re-encoded (`planConversion`, #576): "format",
+   * "edit" or "gain"; null when it's copied as it is
    */
   conversion?: ConversionReason | null;
   destinationPath: string;
+  /** The sample's trim and tuning */
+  edit?: SampleEdit;
   filename: string;
   forceMonoConversion?: boolean;
   /** The source file's format, from its header */
@@ -127,9 +135,10 @@ export class SyncFileOperationsService {
     fileOp: SyncFileOperation,
     inMemorySettings: Record<string, unknown>,
   ): Promise<void> {
-    // Non-zero gain requires decode/re-encode even for "copy" operations
-    const needsGainConversion = fileOp.gainDb != null && fileOp.gainDb !== 0;
-    if (fileOp.operation === "copy" && !needsGainConversion) {
+    // Gain, a trim or tuning needs decode/re-encode even for "copy" operations
+    const changesSound =
+      (fileOp.gainDb != null && fileOp.gainDb !== 0) || isEdited(fileOp.edit);
+    if (fileOp.operation === "copy" && !changesSound) {
       if (await cardFileMatches(fileOp.sourcePath, fileOp.destinationPath)) {
         return;
       }
@@ -257,17 +266,19 @@ export class SyncFileOperationsService {
     metadata: SampleFormat,
     results: SyncResults,
   ): void {
-    const plan = planConversion(metadata, { gainDb: sample.gain_db });
+    const edit = editOfSample(sample);
+    const plan = planConversion(metadata, { edit, gainDb: sample.gain_db });
     const common = {
       channels: metadata.channels ?? undefined,
       conversion: plan.reason,
       destinationPath,
+      edit,
       filename: sample.filename,
       format: metadata,
       gainDb: sample.gain_db,
       kitName: sample.kit_name,
       sourcePath: sample.source_path,
-      tooShort: isShorterThanRampleMinimum(metadata),
+      tooShort: isShorterThanRampleMinimum(metadata, edit),
       voiceNumber: sample.voice_number,
     };
 
@@ -287,13 +298,11 @@ export class SyncFileOperationsService {
       conversion: plan.reason ?? "format",
       operation: "convert",
       originalFormat: "Audio file (needs conversion)",
-      reason:
-        plan.reason === "gain"
-          ? "Re-encoded to apply the sample's gain"
-          : plan.issues.map((issue) => issue.message).join(", "),
+      reason: describeReason(plan),
       targetFormat: "WAV (16-bit, mono/stereo)",
     });
-    if (plan.reason !== "gain") results.hasFormatWarnings = true;
+    if (plan.reason === "format" || plan.unknown)
+      results.hasFormatWarnings = true;
   }
 
   /**
@@ -366,6 +375,7 @@ export class SyncFileOperationsService {
       fileOp.destinationPath,
       forceMonoConversion,
       fileOp.gainDb,
+      fileOp.edit,
     );
     if (!conversionResult.success) {
       throw new Error(
@@ -390,6 +400,18 @@ export class SyncFileOperationsService {
       await write();
     }
     return true;
+  }
+}
+
+/** Why a planned file is converted, for its progress line */
+function describeReason(plan: ConversionPlan): string {
+  switch (plan.reason) {
+    case "edit":
+      return "Re-encoded to trim or tune the sample";
+    case "gain":
+      return "Re-encoded to apply the sample's gain";
+    default:
+      return plan.issues.map((issue) => issue.message).join(", ");
   }
 }
 

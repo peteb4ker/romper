@@ -37,6 +37,9 @@ function describeKits(data: SyncPlanData): Map<string, string> {
       s.filename,
       s.source_path,
       s.gain_db,
+      s.trim_start_frames,
+      s.trim_end_frames,
+      s.tune_cents,
     );
   }
   const voices = [...data.voices].sort(

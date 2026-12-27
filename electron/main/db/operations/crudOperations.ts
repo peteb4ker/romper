@@ -62,6 +62,7 @@ export {
   recordSampleHeadersTx,
   requireNoSamplesOnLinkedPartnerTx,
   restoreVoicesTx,
+  updateSampleEdits,
   updateSampleGain,
   updateSampleMetadata,
   updateSampleSourceStatusTx,

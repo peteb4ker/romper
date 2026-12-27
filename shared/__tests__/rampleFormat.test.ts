@@ -5,11 +5,13 @@ import {
   describeTooShortCount,
   formatOfStoredSample,
   isShorterThanRampleMinimum,
+  minKeptFrames,
   planConversion,
   type SampleFormat,
   WAV_FORMAT_TAGS,
   wavFormatTag,
 } from "../rampleFormat";
+import { NO_SAMPLE_EDIT } from "../sampleEdit";
 
 const NATIVE: SampleFormat = {
   bitDepth: 16,
@@ -123,6 +125,48 @@ describe("[UC-34] [Q-08] planConversion: the Rample format rule (#576)", () => {
           { gainDb: -3, stereoVoice: false },
         ).reason,
       ).toBe("format");
+    });
+  });
+
+  describe("[UC-38] a trim or tuning", () => {
+    const tuned = { ...NO_SAMPLE_EDIT, tuneCents: 200 };
+
+    it("re-encodes a native file, with or without a gain", () => {
+      expect(planConversion(NATIVE, { edit: tuned }).reason).toBe("edit");
+      expect(planConversion(NATIVE, { edit: tuned, gainDb: 3 }).reason).toBe(
+        "edit",
+      );
+    });
+
+    it("counts a file needing both as a format conversion", () => {
+      expect(
+        planConversion({ ...NATIVE, sampleRate: 48000 }, { edit: tuned })
+          .reason,
+      ).toBe("format");
+    });
+
+    it("leaves a file alone that has neither", () => {
+      expect(
+        planConversion(NATIVE, { edit: NO_SAMPLE_EDIT }).reason,
+      ).toBeNull();
+    });
+
+    it("counts towards the 50 ms minimum by how long it plays", () => {
+      const format = { ...NATIVE, frames: 4410 }; // 100 ms
+      const octaveUp = { ...NO_SAMPLE_EDIT, tuneCents: 1200 };
+      expect(isShorterThanRampleMinimum(format, octaveUp)).toBe(false);
+      expect(
+        isShorterThanRampleMinimum(format, { ...octaveUp, trimStartFrames: 1 }),
+      ).toBe(true);
+      expect(minKeptFrames(44100, 0)).toBe(2205);
+      expect(minKeptFrames(44100, 1200)).toBe(4410);
+    });
+
+    it("has its own part in the write's count", () => {
+      expect(describeConversionCount(1, 0, 2)).toContain(
+        "2 for trimming or tuning",
+      );
+      expect(describeConversionCount(0, 0, 0)).toBeNull();
     });
   });
 

@@ -1,7 +1,8 @@
+import { NO_SAMPLE_EDIT } from "@romper/shared/sampleEdit.js";
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 
-import { encodeWav } from "../wavCodec.js";
+import { decodeWav, encodeWav } from "../wavCodec.js";
 import {
   CONVERSION_VERSION,
   convertWav,
@@ -42,5 +43,77 @@ describe("[UC-34] [Q-08] the bytes convertWav gives", () => {
       2: "bbe041264252ac3c",
     };
     expect(converted()).toBe(bytesOf[CONVERSION_VERSION]);
+  });
+});
+
+describe("[UC-38] a trimmed or tuned sample", () => {
+  const RATE = 44100;
+  const to: WavConversion = { bitDepth: 16, sampleRate: RATE };
+  const sine = (hz: number, frames: number) =>
+    Float32Array.from(
+      { length: frames },
+      (_, i) => 0.5 * Math.sin((2 * Math.PI * hz * i) / RATE),
+    );
+  const wavOf = (channels: Float32Array[]) =>
+    Buffer.from(encodeWav(channels, RATE, 16));
+  const samplesOf = (bytes: Uint8Array) =>
+    decodeWav(Buffer.from(bytes)).channelData;
+
+  it("gives today's bytes when it has neither", () => {
+    const file = wavOf([sine(220, 4410)]);
+    const plain = Buffer.from(convertWav(file, to).bytes);
+    for (const edit of [
+      NO_SAMPLE_EDIT,
+      { ...NO_SAMPLE_EDIT, tuneKey: "C" as const },
+    ]) {
+      expect(plain.equals(convertWav(file, { ...to, edit }).bytes)).toBe(true);
+    }
+  });
+
+  it("keeps exactly the trimmed part", () => {
+    const tone = sine(220, 8820);
+    const [kept] = samplesOf(
+      convertWav(wavOf([tone]), {
+        ...to,
+        edit: { ...NO_SAMPLE_EDIT, trimEndFrames: 6000, trimStartFrames: 1000 },
+      }).bytes,
+    );
+    expect(kept.length).toBe(5000);
+    expect(kept[0]).toBe(0);
+    for (let i = 100; i < 4900; i += 97) {
+      expect(kept[i]).toBeCloseTo(tone[1000 + i], 3);
+    }
+  });
+
+  it("is an octave higher and half as long, tuned up by 12", () => {
+    const [heard] = samplesOf(
+      convertWav(wavOf([sine(220, 8820)]), {
+        ...to,
+        edit: { ...NO_SAMPLE_EDIT, tuneCents: 1200 },
+      }).bytes,
+    );
+    expect(heard.length).toBe(4410);
+    const wanted = sine(440, 4410);
+    for (let i = 200; i < 4200; i += 53) {
+      expect(heard[i]).toBeCloseTo(wanted[i], 2);
+    }
+  });
+
+  it("trims every channel alike", () => {
+    const channels = samplesOf(
+      convertWav(wavOf([sine(220, 8820), sine(330, 8820)]), {
+        ...to,
+        edit: {
+          trimEndFrames: 5000,
+          trimStartFrames: 0,
+          tuneCents: -300,
+          tuneKey: "A",
+        },
+      }).bytes,
+    );
+    expect(channels).toHaveLength(2);
+    expect(channels[0].length).toBe(channels[1].length);
+    // Tuned down, it lasts longer
+    expect(channels[0].length).toBeGreaterThan(5900);
   });
 });

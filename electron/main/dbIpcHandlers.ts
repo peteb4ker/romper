@@ -4,6 +4,7 @@ import type {
   KitWithRelations,
   LocalStoreValidationDetailedResult,
 } from "@romper/shared/db/schema.js";
+import type { SampleEditChange } from "@romper/shared/sampleEdit.js";
 import type {
   SequenceId,
   SequenceOrder,
@@ -32,6 +33,7 @@ import {
   getKitSamples,
   updateBank,
   updateKit,
+  updateSampleEdits,
   updateSampleGain,
   updateVoiceAlias,
   updateVoiceSampleMode,
@@ -46,6 +48,7 @@ import {
   bpmError,
   firstError,
   gainError,
+  sampleEditsError,
   sampleModeError,
   sequenceError,
   sequenceOrderError,
@@ -196,6 +199,16 @@ export function registerDbIpcHandlers(inMemorySettings: InMemorySettings) {
           updateVoiceAlias(dbDir, kitName, voiceNumber, voiceAlias),
         );
       },
+    ),
+  );
+
+  handle(
+    "update-sample-edits",
+    createDbHandler(
+      inMemorySettings,
+      (dbDir: string, kitName: string, changes: SampleEditChange[]) =>
+        firstError(sampleEditsError(changes)) ??
+        updateSampleEdits(dbDir, kitName, changes),
     ),
   );
 

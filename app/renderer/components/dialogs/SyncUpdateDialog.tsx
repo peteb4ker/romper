@@ -405,6 +405,7 @@ const SyncUpdateDialog: React.FC<SyncUpdateDialogProps> = ({
   const conversionLine = describeConversionCount(
     changeSummary?.conversions?.format ?? 0,
     changeSummary?.conversions?.gain ?? 0,
+    changeSummary?.conversions?.edit ?? 0,
   );
   const invalidFiles = changeSummary?.validationErrors || [];
   const warnings = changeSummary?.warnings || [];

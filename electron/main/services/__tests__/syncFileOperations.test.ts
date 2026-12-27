@@ -180,6 +180,7 @@ describe("[UC-34] SyncFileOperationsService", () => {
         "/dest/file.wav",
         false,
         undefined,
+        undefined,
       );
     });
 
@@ -197,6 +198,7 @@ describe("[UC-34] SyncFileOperationsService", () => {
         "/source/file.wav",
         "/dest/file.wav",
         true,
+        undefined,
         undefined,
       );
     });

@@ -1,7 +1,7 @@
 <!--
 title: Trimming and tuning samples - Specification
 priority: high
-status: proposed
+status: in progress
 updated: 2026-12-27
 context_size: small
 -->
@@ -94,16 +94,18 @@ Four columns on `samples`, in one migration:
 
 - They travel with the sample as `gain_db` does: moving, duplicating a kit,
   undo, and replacing a missing file.
-- If the source file's length has changed so that a trim no longer fits, the
-  trim is ignored and the panel says so.
+- If the source file has got shorter, the trim stops at its end. A trim that
+  would leave nothing is ignored.
+- Undoing another edit, such as a delete, keeps a trim or tuning set since,
+  as it does a gain.
 - The note found isn't stored; it's worked out when it's needed, off the
   main thread.
 - The default key is a setting, not a column.
 
 ## Writing to the card
 
-- Order: mix to mono, trim, resample for pitch and rate in one pass, fade,
-  gain.
+- Order: mix to mono, trim and fade, gain, then resample for pitch and rate
+  in one pass.
 - `planConversion` gains a reason, "edit", so the format label and the write
   summary say why a file is converted.
 - `cardFileRecipe` includes the trim and the tuning. Without that, a write

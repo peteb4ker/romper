@@ -22,7 +22,7 @@ Click any kit card in the Kit Browser to open it. The header shows:
 - **Back button** -- Returns to the Kit Browser (or press `Escape`)
 - **Kit ID and name** -- The bank/slot and editable name field
 - **Favorite** -- Click the favorite icon to add the kit to your favorites or remove it (or press `;`, the same key as in the Kit Browser)
-- **Modified** -- Shown when the kit has changed since it was last written to the SD card: samples added, moved or deleted, a gain changed, a stereo link changed, or the bank renamed
+- **Modified** -- Shown when the kit has changed since it was last written to the SD card: samples added, moved or deleted, a sample trimmed or tuned, a gain changed, a stereo link changed, or the bank renamed
 - **Quarantined** -- A red warning octagon and **Quarantined**, shown when the kit won't be written to the card until it's fixed. The notice above the voices says what's wrong and how to fix it (see [Stereo and Mono Handling](#stereo-and-mono-handling) and [Missing and Unreadable Files](#missing-and-unreadable-files))
 
   ![Kit Editor header of a quarantined kit]({{ site.baseurl }}/images/manual/kit-editor-header-quarantined.png)
@@ -50,16 +50,18 @@ The main area shows four voice panels, one for each of the Rample's voices. Each
 Each voice panel has a header showing:
 
 - **Voice number and name** -- The name is either manually set or auto-detected from sample filenames (e.g., "Kick", "Snare", "Closed HH")
+- **Tune to C** -- Appears when you point at the voice or reach it with the keyboard. Tunes every sample in the voice to one key (see [Tuning a Voice](#tuning-a-voice)). Editable kits only
 
 ### Sample Slots
 
 Each voice has up to **12 sample slots**, matching the Rample's 12-layer-per-voice capability. A column on the left numbers the slots 1 to 12. Filled slots show:
 
 - **Play button** -- Click to audition the sample
-- **Sample filename** -- Without its extension. A long name is shortened in the middle, so the numbers at its end still show. Hover over the row to see the file's path and format, and whether it's written to the card as it is (**Native**) or converted when you write (**Convertible**): a format the Rample can't play, a stereo file on a voice that isn't linked as stereo, or a gain adjustment
+- **Sample filename** -- Without its extension. A long name is shortened in the middle, so the numbers at its end still show. Hover over the row to see the file's path and format, and whether it's written to the card as it is (**Native**) or converted when you write (**Convertible**): a format the Rample can't play, a stereo file on a voice that isn't linked as stereo, a trim or tuning, or a gain adjustment
 - **Gain knob** -- Per-sample volume trim (see [Gain Control](#gain-control) below); editable kits only
 - **Delete button** -- Appears when you point at the row or reach it with the keyboard. Remove the sample from this slot; the samples below it move up. Romper asks first unless **Confirm destructive actions** is off in Preferences. Editable kits only
-- **Waveform display** -- Visual representation of the audio
+- **Key** -- Only on a sample you've tuned: its key, for example "C", or how many semitones you moved it, for example "+2"
+- **Waveform** -- The part of the sample that plays. In an editable kit, click it to [trim and tune](#trimming-and-tuning) the sample
 - **File not found** or **Can't be read** -- Shown in place of the waveform when the sample's file is missing or Romper can't read it (see [Missing and Unreadable Files](#missing-and-unreadable-files))
 
 Right-click a sample to show its file in Finder or Explorer, or select it and press `Shift+F10` or the context-menu key.
@@ -144,6 +146,38 @@ Click the **Scan Kit** button (or press `/`) to re-run the analysis at any time.
 - In a locked kit, it rescans the kit's folder in your local store: it adds WAV files that aren't in the kit yet (but not those of samples you deleted), reads their format, and names voices that don't have a name. Names you set stay. It never changes a stereo link; it lists what the next write will do about stereo: pairs it will link automatically, voices it will mix down to mono, and whether the kit is quarantined.
 - In an editable kit, it names each voice that has samples but no name, from its first sample's filename. Names you set stay.
 
+## Trimming and Tuning
+
+In an editable kit, click a sample's waveform to open its panel. You can cut the start and end of the sample, tune it to a key, or change its pitch by hand. Each change plays the sample. Your files stay as they are: like gain, the change is made when you [write to the SD card]({{ site.baseurl }}/manual/syncing/), and previews play it.
+
+![A sample's panel: the waveform with a handle at each end, the note it had, and the tuning controls]({{ site.baseurl }}/images/manual/trim-and-tune.png)
+
+- **Trim** -- Drag the handle at either end of the waveform. What's faded isn't kept. At least 50 ms stays, because the [Rample manual](https://squarp.net/rample/manual/) gives that as a sample's "minimum length"; a sample that's already shorter can't be trimmed
+- **Tune to C** -- Moves the sample to the nearest C, never more than half an octave, so a low kick stays low. The button then says **Tuned to C**; click it again to go back to the original pitch. The arrow beside it picks another key
+- **Sounds like** -- The note Romper hears in the sample. Hats, claps and other noisy sounds often have **No clear note**, and then only − and + are offered. If the note sounds wrong to you, trust your ears and use − and +
+- **−** and **+** -- A semitone lower or higher, up to an octave each way. Hold Shift for a tenth of a semitone
+- **Reset** -- Takes the trim and the tuning off
+
+Pitch and length change together, as when a tape runs faster: a sample tuned up gets shorter, and one tuned down gets longer.
+
+With the keyboard, `Tab` to a waveform and press `Enter` to open the panel. The arrow keys move a trim handle by a hundredth of the sample (Shift: a thousandth), and `Home` and `End` move it as far as it goes. `Escape`, or a click anywhere else, closes the panel.
+
+If a change can't be saved, the sample goes back to how it was and a message says so; try again.
+
+### Tuning a Voice
+
+Point at a voice and click **Tune to C** in its header to tune all its samples to the same key at once. Each one moves to its own nearest C.
+
+![A voice tuned to C, with the key on each tuned sample]({{ site.baseurl }}/images/manual/tune-voice.png)
+
+Samples without a clear note are left as they are, and a message says how many, for example "Snare: 4 samples tuned to A. 1 without a clear note left as it is." Click **Tuned to C** to put the whole voice back at its original pitch. In a narrow window the button shows only the key.
+
+### The Default Key
+
+The buttons offer C until you choose another **Default key** under **Sample Management** in Preferences (`Cmd+,` / `Ctrl+,`). Changing it doesn't retune anything. If you pick another key while a kit is open, both buttons keep offering that one until you close the kit.
+
+C is the default because the Rample manual says, of playing samples over MIDI, that "the midi note 60 (C) will trig with no pitch change". With samples tuned to C, the note you play is then the note you hear (unverified on hardware).
+
 ## Gain Control
 
 In an editable kit, each sample slot has a small **gain knob** that lets you trim the volume of individual samples from **-24 dB to +12 dB**. This is useful for balancing samples within a voice -- for example, if one kick hit is louder than the others.
@@ -216,6 +250,7 @@ Kits come in slot order (A0, A1, ... B0), whatever search or filter you set in t
 Press `Cmd+Z` (`Ctrl+Z`) to undo and `Cmd+Shift+Z` (`Ctrl+Y`) to redo, or use **Edit > Undo** and **Edit > Redo**. Undo covers:
 
 - Adding, deleting and moving samples (in an editable kit)
+- Trimming and tuning samples; tuning a whole voice is one undo
 - Step and slice edits in the [step sequencer]({{ site.baseurl }}/manual/step-sequencer/)
 
 Gain, kit and voice names, the Locked/Editable switch and stereo links aren't undoable. The history belongs to the open kit: it's cleared when you open another kit or go back to the Kit Browser. While you're typing in a text field, `Cmd+Z` undoes your typing instead.

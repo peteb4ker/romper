@@ -1,3 +1,5 @@
+import type { NoteName } from "@romper/shared/sampleEdit.js";
+
 /**
  * Type definitions for in-memory settings management
  */
@@ -25,6 +27,9 @@ export interface KnownSettings {
 
   /** Light, dark or follow the system. The renderer defaults it to system. */
   themeMode?: ThemeMode;
+
+  /** The key samples are tuned to by default. The renderer defaults it to C. */
+  tuningKey?: NoteName;
 }
 
 export type ThemeMode = "dark" | "light" | "system";

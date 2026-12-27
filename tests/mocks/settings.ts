@@ -23,6 +23,8 @@ export const createMockSettings = (
   setKeepBeat: vi.fn().mockResolvedValue(true),
   setLocalStorePath: vi.fn().mockResolvedValue(true),
   setThemeMode: vi.fn().mockResolvedValue(undefined),
+  setTuningKey: vi.fn().mockResolvedValue(true),
   themeMode: "light",
+  tuningKey: "C",
   ...overrides,
 });

@@ -156,6 +156,34 @@ describe("useRedoActionHandlers", () => {
       expect(redoResult).toEqual({ success: true });
     });
 
+    it("[UC-38] makes a trim or tuning again", async () => {
+      const change = (tuneCents: number) => ({
+        edit: {
+          trimEndFrames: null,
+          trimStartFrames: null,
+          tuneCents,
+          tuneKey: null,
+        },
+        slotNumber: 0,
+        voiceNumber: 1,
+      });
+      const action = {
+        data: { after: [change(200)], before: [change(0)], kitName: "A0" },
+        description: "Tune kick",
+        id: "edit",
+        timestamp: new Date(),
+        type: "EDIT_SAMPLES" as const,
+      };
+      const { result } = renderHook(() => useRedoActionHandlers());
+
+      await result.current.executeRedoAction(action);
+
+      expect(globalThis.electronAPI.updateSampleEdits).toHaveBeenCalledWith(
+        "A0",
+        [change(200)],
+      );
+    });
+
     it("should handle MOVE_SAMPLE redo action", async () => {
       const { result } = renderHook(() => useRedoActionHandlers());
 

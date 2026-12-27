@@ -6,6 +6,10 @@ import type {
 } from "@romper/shared/db/schema";
 
 import { compareKitSlots } from "@romper/shared/kitUtilsShared";
+import {
+  columnsOfEdit,
+  type SampleEditChange,
+} from "@romper/shared/sampleEdit";
 import React, {
   useCallback,
   useEffect,
@@ -57,6 +61,11 @@ interface UseKitDataManagerReturn {
   /** Loads a kit's samples on opening it, if none loaded or the last load failed (#605) */
   loadKitSamplesOnOpen: (kitName: string) => Promise<void>;
   loadKitsData: (scrollToKit?: string) => Promise<void>;
+  /**
+   * Shows trims and tunings main has saved, and the kit as modified since
+   * the last write, on the loaded kit
+   */
+  markEditsSaved: (kitName: string, changes: SampleEditChange[]) => void;
   /**
    * Shows a sample gain main has saved, and the kit as modified since the
    * last write (main flags it with the gain), on the loaded kit
@@ -560,6 +569,30 @@ export function useKitDataManager({
     [applySavedChange],
   );
 
+  // Show trims and tunings main has saved in the kit's sample rows, as
+  // markGainSaved does a gain
+  const markEditsSaved = useCallback(
+    (kitName: string, changes: SampleEditChange[]) => {
+      for (const { edit, slotNumber, voiceNumber } of changes) {
+        applySavedChange(
+          kitName,
+          `edit:${voiceNumber}:${slotNumber}`,
+          (kit) => ({
+            ...kit,
+            modified_since_sync: true,
+            samples: kit.samples?.map((sample) =>
+              sample.voice_number === voiceNumber &&
+              sample.slot_number === slotNumber
+                ? { ...sample, ...columnsOfEdit(edit) }
+                : sample,
+            ),
+          }),
+        );
+      }
+    },
+    [applySavedChange],
+  );
+
   // Show what the store check found about a kit's files, as main saved it
   // (#812). The kit is only replaced if its flag differs, so a finding that
   // changes nothing the card shows redraws nothing (#462).
@@ -729,6 +762,7 @@ export function useKitDataManager({
     kits,
     loadKitSamplesOnOpen,
     loadKitsData,
+    markEditsSaved,
     markGainSaved,
     refreshAllKitsAndSamples,
     refreshKit,

@@ -1,3 +1,4 @@
+import { editOfSample } from "@romper/shared/sampleEdit";
 import { withoutSampleExtension } from "@romper/shared/sampleFiles";
 import {
   SAMPLE_FILE_LABELS,
@@ -9,6 +10,8 @@ import type { SampleData } from "../../kitTypes";
 
 import { slotKey, slotSampleSource } from "../../../utils/slotKey";
 import GainKnob from "../../GainKnob";
+import { SampleToolsContext } from "../../sample-tools/SampleToolsContext";
+import { tuningLabel, tuningTitle } from "../../sample-tools/tuningText";
 import SampleWaveform from "../../SampleWaveform";
 import { MAX_SLOTS_PER_VOICE } from "./constants";
 import { createCombinedDragHandlers } from "./dragUtils";
@@ -88,6 +91,7 @@ export function useVoicePanelSlotRendering({
   slotRenderingHook,
   voice,
 }: UseVoicePanelSlotRenderingOptions) {
+  const sampleTools = React.useContext(SampleToolsContext);
   // Helper to get slot styling properties (eliminates duplication)
   const getSlotStylingProps = React.useCallback(
     (slotNumber: number, sample?: string) => {
@@ -147,6 +151,13 @@ export function useVoicePanelSlotRendering({
           ? SAMPLE_FILE_LABELS[fileStatus]
           : null;
       const fileLabelId = `sample-file-${kitName}-${voice}-${slotNumber}`;
+      const edit = editOfSample(sampleData ?? {});
+      const tuning = tuningLabel(edit);
+      const isOpen =
+        sampleTools?.openSlot?.voice === voice &&
+        sampleTools.openSlot.slot === slotNumber;
+      // A file that can't be loaded has no waveform to click
+      const canTrim = sampleTools && sampleData && !fileLabel;
       const describedBy =
         [monoInPair && monoLabelId, fileLabel && fileLabelId]
           .filter(Boolean)
@@ -252,11 +263,24 @@ export function useVoicePanelSlotRendering({
               </div>
               {isEditable && (
                 <div
-                  className="absolute right-[106px] rounded-md bg-surface-1 dark:bg-surface-3 group-[.is-selected]/row:bg-surface-3 opacity-0 group-hover/row:opacity-100 group-focus-within/row:opacity-100"
+                  className={`absolute ${tuning ? "right-[142px] @max-[17rem]/voice:right-[106px]" : "right-[106px]"} rounded-md bg-surface-1 dark:bg-surface-3 group-[.is-selected]/row:bg-surface-3 opacity-0 group-hover/row:opacity-100 group-focus-within/row:opacity-100`}
                   role="gridcell"
                 >
                   {renderDeleteButton(slotNumber, sampleName)}
                 </div>
+              )}
+              {tuning && (
+                <span
+                  className="min-w-7 shrink-0 text-right text-xs font-semibold tabular-nums"
+                  data-testid={`sample-tuning-${voice}-${slotNumber}`}
+                  role="gridcell"
+                  style={{
+                    color: `color-mix(in oklab, var(--voice-${voice}) 78%, var(--text-primary))`,
+                  }}
+                  title={tuningTitle(edit)}
+                >
+                  {tuning}
+                </span>
               )}
               {isEditable && (
                 <SlotCell>
@@ -272,8 +296,14 @@ export function useVoicePanelSlotRendering({
                   />
                 </SlotCell>
               )}
-              <div className="relative">
+              <div
+                // In a narrow voice, half its width makes room for the label
+                className={`relative ${tuning ? "@max-[17rem]/voice:w-9 @max-[17rem]/voice:[&_canvas]:max-w-full" : ""}`}
+                role={canTrim ? "gridcell" : undefined}
+              >
                 <SampleWaveform
+                  edit={edit}
+                  fileRate={sampleData?.wav_sample_rate}
                   // Unread, the gain plays at 0 dB; unreadable, nothing plays (#636)
                   gainDb={gainsUnreadable ? null : sampleData?.gain_db}
                   key={`${kitName}-${voice}-${uiSlotNumber}-${sampleName}`}
@@ -324,6 +354,24 @@ export function useVoicePanelSlotRendering({
                     {fileLabel}
                   </span>
                 )}
+                {canTrim && (
+                  <button
+                    aria-expanded={isOpen}
+                    aria-haspopup="dialog"
+                    aria-label={`Trim and tune ${sampleName}`}
+                    className="absolute -inset-1 rounded-md hover:bg-text-primary/10 aria-expanded:bg-text-primary/10"
+                    data-testid={`trim-and-tune-${voice}-${slotNumber}`}
+                    onClick={(e) =>
+                      sampleTools.togglePanel(
+                        voice,
+                        slotNumber,
+                        e.currentTarget,
+                      )
+                    }
+                    title="Trim and tune"
+                    type="button"
+                  />
+                )}
               </div>
             </li>
           )}
@@ -354,6 +402,7 @@ export function useVoicePanelSlotRendering({
       isLinkedPrimary,
       gainsUnknown,
       gainsUnreadable,
+      sampleTools,
     ],
   );
 

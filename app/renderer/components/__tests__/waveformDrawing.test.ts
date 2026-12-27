@@ -43,11 +43,18 @@ describe("[UC-29] a waveform's outline", () => {
     expect([...lows]).toEqual([-0.5, 0.25]);
   });
 
-  it("is silent past the end of the sample", () => {
-    const { highs, lows } = scanOutline(new Float32Array([0.5, 0.5, 0.5]), 4);
+  it("[UC-38] spreads the whole sample over the whole width", () => {
+    const { highs } = scanOutline(new Float32Array([0, 0.5, 0.75]), 4);
+    expect([...highs]).toEqual([0, 0, 0.5, 0.75]);
 
-    expect([...highs]).toEqual([0.5, 0.5, 0.5, 0]);
-    expect([...lows]).toEqual([0.5, 0.5, 0.5, 0]);
+    // The loud end of a sample that doesn't divide evenly is in the last
+    // column, not short of it
+    const data = new Float32Array(1100).fill(0.25, 1090);
+    expect([...scanOutline(data, 100).highs].indexOf(0.25)).toBe(99);
+  });
+
+  it("is flat for a sample with no audio", () => {
+    expect([...scanOutline(new Float32Array(0), 2).highs]).toEqual([0, 0]);
   });
 });
 

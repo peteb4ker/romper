@@ -1,7 +1,7 @@
 <!--
 title: Trimming and tuning samples - Specification
 priority: high
-status: in progress
+status: done
 updated: 2026-12-27
 context_size: small
 -->
@@ -56,7 +56,11 @@ offer first, and it starts as C. The [Rample manual](https://squarp.net/rample/m
 says of playing a sample from a MIDI keyboard: "the midi note 60 (C) will
 trig with no pitch change". So with samples tuned to C, the note you play is
 the note you hear (unverified on hardware). Changing the setting retunes
-nothing. A key you pick in either place is kept for both until you close the kit.
+nothing. A key you pick in either place is kept for both until you close the
+kit.
+
+**In a narrow window** a voice's control shows only the key, and a tuned
+row's waveform is half as wide, so names stay readable.
 
 ## How tuning works
 
@@ -65,11 +69,16 @@ nothing. A key you pick in either place is kept for both until you close the kit
   attack.
 - **Finding the note.** Autocorrelation on short windows of the trimmed
   sample, then the note it settles on, because a kick starts high and falls.
-  A sample whose pitch never settles has no clear note. − and + still work.
-- **A first test** of this method used 300 made-up kicks, toms and bass
-  notes and 100 noise hats. It found a note in 268 of the 300, each within
-  30 cents (hundredths of a semitone), and none in the hats. It hasn't been
-  tried on a real sample library. That comes before the panel is built.
+  A sample whose pitch never settles, or one outside the range in
+  `noteDetect.ts`, has no clear note. − and + still work.
+- **A tuned sample's note** is known from its key and its cents
+  (`originalNote`), so trimming it later doesn't change what it's tuned to.
+- **Tested on recordings** on 2026-12-27, with the detector as merged: 174
+  bass, piano, cello, guitar and xylophone notes, 339 808, 909 and other
+  drum and synth sounds, and 99 hats, claps and cymbals. Of the instrument
+  notes it named 144 right and 4 wrong, and gave the other 26 no note. It
+  gave 168 of the drum and synth sounds a note, and none of the hats, claps
+  and cymbals. Pete's own library hasn't been tried.
 - **The range is an octave each way.** The Rample's own pitch control works
   on top of it.
 
@@ -116,13 +125,12 @@ Four columns on `samples`, in one migration:
 
 ## Order of work
 
+All built: 1 in #1003, and the rest together after it.
+
 1. Data, conversion and card writing, tested without any interface.
 2. Finding the note, checked against real samples.
 3. The panel: trimming, and tuning one sample.
 4. Tuning a voice, and the default key.
-
-Each is a PR. The manual, screenshots and [use cases](use-cases.md) change
-with 3 and 4.
 
 ## Left out
 

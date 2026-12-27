@@ -589,6 +589,8 @@ export interface SettingsData {
   sdCardPath?: null | string;
   theme?: string;
   themeMode?: "dark" | "light" | "system";
+  /** The key samples are tuned to by default, a NoteName */
+  tuningKey?: string;
 }
 
 export type SettingsKey = keyof SettingsData;

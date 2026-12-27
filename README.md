@@ -26,7 +26,8 @@ It's for anyone with a Rample who wants to get the most out of it.
 
 - Shows every kit by bank and slot (`A0` to `Z99`), with search and favorites
 - Adds samples by drag and drop, up to 12 per voice, with undo
-- Trims the gain of each sample and links voices for stereo
+- Trims samples, and tunes one or a whole voice to a key
+- Sets the gain of each sample and links voices for stereo
 - Leaves your original files alone. Samples you add stay where they are on your computer, so don't move or delete them
 
 ### Step sequencer

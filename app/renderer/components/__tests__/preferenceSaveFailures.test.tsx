@@ -9,6 +9,7 @@ import { useMessageDisplay } from "../hooks/shared/useMessageDisplay";
 import {
   CONFIRM_DESTRUCTIVE_NOT_SAVED,
   THEME_NOT_SAVED,
+  TUNING_KEY_NOT_SAVED,
 } from "../hooks/shared/usePreferenceSaves";
 import { MessageDisplayContext } from "../MessageDisplayContext";
 import StatusBar from "../StatusBar";
@@ -94,6 +95,25 @@ describe("[Q-02] preference saves that fail", () => {
       "false",
     );
     expect(document.documentElement).not.toHaveClass("dark");
+  });
+
+  it("[UC-38] says the default key wasn't saved and keeps the saved one", async () => {
+    renderWithSettings(<PreferencesDialog isOpen onClose={vi.fn()} />);
+    const select = await screen.findByLabelText("Default key");
+    expect(select).toHaveValue("C");
+
+    fireEvent.change(select, { target: { value: "A" } });
+
+    await waitFor(() =>
+      expect(screen.getByTestId("messages")).toHaveTextContent(
+        `error: ${TUNING_KEY_NOT_SAVED}`,
+      ),
+    );
+    expect(globalThis.electronAPI.setSetting).toHaveBeenCalledWith(
+      "tuningKey",
+      "A",
+    );
+    expect(select).toHaveValue("C");
   });
 
   it("says the status bar's theme change wasn't saved", async () => {

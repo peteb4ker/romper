@@ -11,6 +11,10 @@ import { getLedDisplay, resetLedDisplay } from "../led-matrix/ledDisplay";
 import { playWithoutSlot } from "../slotSound";
 
 const ctx = vi.hoisted(() => ({
+  createBuffer: (channels: number, length: number, sampleRate: number) => {
+    const data = new Float32Array(length);
+    return { getChannelData: () => data, length, sampleRate };
+  },
   resume: vi.fn().mockResolvedValue(undefined),
   state: "running",
 }));
@@ -98,6 +102,23 @@ describe("[UC-30] Kit preview", () => {
   afterEach(() => {
     stop();
     vi.useRealTimers();
+  });
+
+  it("[UC-38] plays a sample as it's tuned", async () => {
+    vi.mocked(loadSampleAudio).mockResolvedValue({
+      duration: 1,
+      getChannelData: () => new Float32Array(4410),
+      length: 4410,
+      numberOfChannels: 1,
+      sampleRate: 44100,
+    } as unknown as AudioBuffer);
+    await preview(
+      kitWith({ samples: [{ ...sample(1, 0), tune_cents: 1200 }] }),
+    );
+    tick(0);
+    expect(JSON.stringify(vi.mocked(playWithoutSlot).mock.calls[0])).toContain(
+      '"sampleRate":88200',
+    );
   });
 
   describe("canPreviewKit", () => {

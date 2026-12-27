@@ -39,7 +39,11 @@ function collectTestFiles(dir: string, out: string[]): void {
 }
 
 function resolvesToFile(specifier: string, fromFile: string): boolean {
-  const base = path.resolve(path.dirname(fromFile), specifier);
+  const base = path.resolve(
+    path.dirname(fromFile),
+    // Vite's import options, as in "./worker?worker&inline"
+    specifier.replace(/\?.*$/, ""),
+  );
   const stripped = base.replace(/\.(js|jsx)$/, "");
   for (const root of [base, stripped]) {
     for (const suffix of CANDIDATE_SUFFIXES) {

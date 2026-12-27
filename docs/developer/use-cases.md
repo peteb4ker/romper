@@ -621,7 +621,7 @@ file the renderer asks for without opening Finder or Explorer.
 ### UC-26 Undo and redo
 
 Cmd/Ctrl+Z and Shift+Cmd/Ctrl+Z (or Ctrl+Y), and Edit > Undo and Redo,
-undo sample adds, deletes and moves and sequencer edits in the open kit. A
+undo sample adds, deletes, moves, trims and tunings and sequencer edits in the open kit. A
 focused text field keeps its own undo. See
 [Keyboard Shortcuts](../manual/keyboard-shortcuts.md#kit-details) and
 [Can I undo changes?](../faq.md#can-i-undo-changes).
@@ -640,7 +640,8 @@ focused text field keeps its own undo. See
   one transaction. Redo and undoing an add replay the sample
   channels above. Undoing or redoing a sequencer edit writes the steps and
   slices of the sequence that differ with one
-  `restore-kit-sequence` call (#570).
+  `restore-kit-sequence` call (#570). A trim or tuning goes back with
+  `update-sample-edits`.
 - **Main:** `electron/main/applicationMenu.ts` (Edit > Undo and Redo);
   `electron/main/db/operations/sampleCrudOperations.ts` (`restoreVoicesTx`).
 
@@ -648,16 +649,22 @@ focused text field keeps its own undo. See
 
 Trim a sample's start and end, tune it to a key, or tune every sample in a
 voice to the same key. Your files don't change: previews play the result and
-a write to the card makes it. The spec is
-[`trim-and-tune.md`](trim-and-tune.md).
-
-**Status:** not built
-
-Saving a trim or tuning and writing it to the card work; there's nothing in
-the app to set one with yet.
+a write to the card makes it. See
+[Trimming and Tuning](../manual/kit-editor.md#trimming-and-tuning); the
+design is in [`trim-and-tune.md`](trim-and-tune.md).
 
 **Concepts:** [Sample](domain-model.md#sample), [The card and a write](domain-model.md#the-card-and-a-write).
 
+- **Renderer:** `app/renderer/components/sample-tools/useSampleTools.ts` (the
+  edits on screen, saving them, their undo and the notes found), called by
+  `app/renderer/components/KitVoicePanels.tsx`;
+  `app/renderer/components/sample-tools/SamplePanel.tsx` and
+  `app/renderer/components/sample-tools/TrimWaveform.tsx`, opened from the
+  waveform in `app/renderer/components/hooks/voice-panels/useVoicePanelSlotRendering.tsx`;
+  `app/renderer/components/sample-tools/VoiceTuneButton.tsx` in the voice
+  header; `app/renderer/utils/noteFinder.ts` and
+  `app/renderer/utils/noteDetect.ts` (the note, in a worker);
+  `app/renderer/utils/editedAudio.ts` (what previews play and draw).
 - **Shared:** `shared/sampleEdit.ts`, the rules main and the renderer share.
 - **IPC:** `update-sample-edits` (`electron/main/dbIpcHandlers.ts`).
 - **Main:** `electron/main/db/operations/sampleCrudOperations.ts` (`updateSampleEdits`);
@@ -880,7 +887,8 @@ says it's complete (#896). See
 ### UC-35 Preferences
 
 Settings (Cmd/Ctrl+, or the gear in the header) has three tabs: Sample
-Management ("Confirm destructive actions"), Appearance (light, system or
+Management ("Confirm destructive actions" and the default key for tuning,
+UC-38), Appearance (light, system or
 dark) and Advanced (the local store; see UC-06). The status bar also cycles
 the theme. The manual has no Preferences section; see
 [The Main Interface](../manual/getting-started.md#the-main-interface).

@@ -9,6 +9,7 @@ import { STEREO_LABELS } from "@romper/shared/stereoLinkRules";
 import React from "react";
 
 import StereoIcon from "../../icons/StereoIcon";
+import VoiceTuneButton from "../../sample-tools/VoiceTuneButton";
 
 export interface UseVoicePanelUIOptions {
   isEditable: boolean;
@@ -134,13 +135,17 @@ export function useVoicePanelUI({
               <span className="sr-only">{stereoNote}</span>
             </span>
           )}
+          {isEditable && !voiceNameEditorHook.editing && (
+            <VoiceTuneButton voice={voice} />
+          )}
           {/* Stereo badge: always shown; it unlinks only in an editable kit,
             since linking is an edit */}
           {isLinkedPrimary && <span className="flex-1" />}
           {/* A pair Romper linked says so (#537): visible text */}
           {isLinkedPrimary && linkedAutomatically && (
             <span
-              className="text-xs font-normal text-text-secondary flex-shrink-0"
+              // Makes way for the tuning in a narrow window
+              className={`text-xs font-normal text-text-secondary flex-shrink-0 ${isEditable ? "@max-[30rem]/voice:group-hover/panel:hidden" : ""}`}
               data-testid={`auto-linked-label-${voice}`}
             >
               {STEREO_LABELS.linkedAutomatically}

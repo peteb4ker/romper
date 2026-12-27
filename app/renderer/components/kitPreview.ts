@@ -8,7 +8,7 @@ import {
 import { DEFAULT_SLICER_DIVISION } from "@romper/shared/sliceTypes";
 import { planKitStereo, stereoSampleOf } from "@romper/shared/stereoLinkRules";
 
-import { loadSampleAudio } from "../utils/sampleAudioCache";
+import { loadEditedAudio } from "../utils/editedAudio";
 import { groupDbSamplesByVoice } from "../utils/sampleGroupingUtils";
 import { getSharedAudioContext } from "../utils/sharedAudioContext";
 import { slotKey } from "../utils/slotKey";
@@ -149,13 +149,14 @@ async function loadSounds(
     needed.map(async (sample) => {
       const { slot_number: slot, voice_number: voice } = sample;
       try {
-        const buffer = await loadSampleAudio(
+        const buffer = await loadEditedAudio(
           {
             kitName: kit.name,
             sampleSource: sample.source_path,
             slotNumber: slot,
             voiceNumber: voice,
           },
+          sample,
           ctx,
         );
         if (!buffer) return;

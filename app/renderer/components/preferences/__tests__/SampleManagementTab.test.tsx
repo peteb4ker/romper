@@ -8,6 +8,8 @@ describe("SampleManagementTab", () => {
   const defaultProps = {
     confirmDestructiveActions: false,
     onConfirmDestructiveActionsChange: vi.fn(),
+    onTuningKeyChange: vi.fn(),
+    tuningKey: "C" as const,
   };
 
   beforeEach(() => {
@@ -41,6 +43,14 @@ describe("SampleManagementTab", () => {
 
       expect(destructiveCheckbox).toBeInTheDocument();
     });
+  });
+
+  it("[UC-38] picks the default key", () => {
+    render(<SampleManagementTab {...defaultProps} />);
+    const select = screen.getByLabelText("Default key");
+    expect(select).toHaveValue("C");
+    fireEvent.change(select, { target: { value: "A" } });
+    expect(defaultProps.onTuningKeyChange).toHaveBeenCalledWith("A");
   });
 
   describe("Checkbox states", () => {

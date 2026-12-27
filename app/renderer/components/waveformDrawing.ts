@@ -97,13 +97,16 @@ export function resolveWaveformColor(voiceColor?: string): string {
 export function scanOutline(data: Float32Array, width: number): Outline {
   const highs = new Float32Array(width);
   const lows = new Float32Array(width);
-  const step = Math.ceil(data.length / width);
+  if (data.length === 0) return { highs, lows };
+  const step = data.length / width;
   for (let i = 0; i < width; i++) {
-    const end = Math.min((i + 1) * step, data.length);
-    // Columns past the end of the sample are silent
-    let max = end - i * step < step ? 0 : -1;
-    let min = end - i * step < step ? 0 : 1;
-    for (let j = i * step; j < end; j++) {
+    // The columns share the sample evenly, so a point on the drawing is
+    // that point in the sample: trimming places its handles by it
+    const from = Math.floor(i * step);
+    const end = Math.max(from + 1, Math.floor((i + 1) * step));
+    let max = -1;
+    let min = 1;
+    for (let j = from; j < end; j++) {
       const datum = data[j];
       if (datum < min) min = datum;
       if (datum > max) max = datum;

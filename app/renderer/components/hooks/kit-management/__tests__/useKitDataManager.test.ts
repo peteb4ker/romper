@@ -466,6 +466,30 @@ describe("useKitDataManager", () => {
       expect(globalThis.electronAPI.getKit).not.toHaveBeenCalled();
     });
 
+    it("[UC-38] shows trims and tunings the same way", async () => {
+      const { result } = await loaded();
+      const edit = {
+        trimEndFrames: 9000,
+        trimStartFrames: null,
+        tuneCents: -500,
+        tuneKey: "C" as const,
+      };
+
+      act(() => {
+        result.current.markEditsSaved("A0", [
+          { edit, slotNumber: 0, voiceNumber: 1 },
+        ]);
+      });
+
+      const kit = result.current.getKitByName("A0");
+      expect(kit?.modified_since_sync).toBe(true);
+      expect(
+        kit?.samples?.map((s) => [s.voice_number, s.slot_number, s.tune_key]),
+      ).toContainEqual([1, 0, "C"]);
+      expect(kit?.samples?.filter((s) => s.trim_end_frames)).toHaveLength(1);
+      expect(globalThis.electronAPI.getKit).not.toHaveBeenCalled();
+    });
+
     it("keeps the same kits when the gain and the flag already show", async () => {
       const { result } = await loaded();
       act(() => {

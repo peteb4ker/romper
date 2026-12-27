@@ -91,7 +91,8 @@ const TrimWaveform: React.FC<TrimWaveformProps> = ({
   const handle = (side: Side, label: string) => {
     const at = shown[side];
     const ms = Math.round((at / sampleRate) * 1000);
-    const left = `${frames > 0 ? (at / frames) * 100 : side === "end" ? 100 : 0}%`;
+    // Only drawn once the sample has loaded, so it has a length
+    const left = `${(at / frames) * 100}%`;
     return (
       <div
         aria-disabled={!canTrim || undefined}
@@ -150,7 +151,6 @@ const TrimWaveform: React.FC<TrimWaveformProps> = ({
       style={{ height: HEIGHT }}
     >
       <canvas
-        aria-hidden="true"
         className="block w-full h-full"
         height={HEIGHT * 2}
         ref={canvasRef}

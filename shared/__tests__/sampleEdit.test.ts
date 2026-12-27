@@ -82,7 +82,7 @@ describe("[UC-38] trimming", () => {
     expect(left[599]).toBe(0);
 
     const [late] = applyTrim(source, edit({ trimStartFrames: 100 }), 44100);
-    expect(late.length).toBe(900);
+    expect(late).toHaveLength(900);
     expect(late[0]).toBe(0);
     expect(late[899]).toBe(1);
     // The audio it was given isn't changed

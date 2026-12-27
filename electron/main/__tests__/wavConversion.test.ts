@@ -78,7 +78,7 @@ describe("[UC-38] a trimmed or tuned sample", () => {
         edit: { ...NO_SAMPLE_EDIT, trimEndFrames: 6000, trimStartFrames: 1000 },
       }).bytes,
     );
-    expect(kept.length).toBe(5000);
+    expect(kept).toHaveLength(5000);
     expect(kept[0]).toBe(0);
     for (let i = 100; i < 4900; i += 97) {
       expect(kept[i]).toBeCloseTo(tone[1000 + i], 3);
@@ -92,7 +92,7 @@ describe("[UC-38] a trimmed or tuned sample", () => {
         edit: { ...NO_SAMPLE_EDIT, tuneCents: 1200 },
       }).bytes,
     );
-    expect(heard.length).toBe(4410);
+    expect(heard).toHaveLength(4410);
     const wanted = sine(440, 4410);
     for (let i = 200; i < 4200; i += 53) {
       expect(heard[i]).toBeCloseTo(wanted[i], 2);
@@ -112,7 +112,7 @@ describe("[UC-38] a trimmed or tuned sample", () => {
       }).bytes,
     );
     expect(channels).toHaveLength(2);
-    expect(channels[0].length).toBe(channels[1].length);
+    expect(channels[0]).toHaveLength(channels[1].length);
     // Tuned down, it lasts longer
     expect(channels[0].length).toBeGreaterThan(5900);
   });

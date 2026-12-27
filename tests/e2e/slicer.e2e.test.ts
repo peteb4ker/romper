@@ -239,11 +239,11 @@ test.describe("[UC-33] Slicer playback", () => {
       // The strip shows the slot selected in the voice panel and caches
       // each slot's waveform: select the tone, then the kick again
       await sample("2_tone.wav", 2)
-        .getByRole("gridcell", { name: "2_tone.wav" })
+        .getByRole("gridcell", { exact: true, name: "2_tone.wav" })
         .click();
       await expect.poll(showsTone, { timeout: 10000 }).toBe(true);
       await sample("1_kick.wav", 1)
-        .getByRole("gridcell", { name: "1_kick.wav" })
+        .getByRole("gridcell", { exact: true, name: "1_kick.wav" })
         .click();
       await expect.poll(showsKick, { timeout: 10000 }).toBe(true);
 

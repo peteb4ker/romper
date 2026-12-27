@@ -1,3 +1,5 @@
+import type { NoteName } from "@romper/shared/sampleEdit";
+
 import { useCallback } from "react";
 
 import { type ThemeMode, useSettings } from "../../../utils/SettingsContext";
@@ -8,13 +10,16 @@ export const THEME_NOT_SAVED = "Couldn't save the theme setting. Try again.";
 export const CONFIRM_DESTRUCTIVE_NOT_SAVED =
   'Couldn\'t save the "Confirm destructive actions" setting. Try again.';
 
+export const TUNING_KEY_NOT_SAVED = "Couldn't save the default key. Try again.";
+
 /**
- * The theme and "Confirm destructive actions" setters, saying so when a
+ * The theme, "Confirm destructive actions" and default key setters, saying so when a
  * save fails. The setting only changes once it's saved, so the control
  * keeps showing the saved value (#570).
  */
 export function usePreferenceSaves() {
-  const { setConfirmDestructiveActions, setThemeMode } = useSettings();
+  const { setConfirmDestructiveActions, setThemeMode, setTuningKey } =
+    useSettings();
   const { showMessage } = useMessageApi();
 
   const saveThemeMode = useCallback(
@@ -33,5 +38,14 @@ export function usePreferenceSaves() {
     [setConfirmDestructiveActions, showMessage],
   );
 
-  return { saveConfirmDestructiveActions, saveThemeMode };
+  const saveTuningKey = useCallback(
+    async (key: NoteName) => {
+      if (!(await setTuningKey(key))) {
+        showMessage(TUNING_KEY_NOT_SAVED, "error");
+      }
+    },
+    [setTuningKey, showMessage],
+  );
+
+  return { saveConfirmDestructiveActions, saveThemeMode, saveTuningKey };
 }

@@ -1,3 +1,4 @@
+import { NO_SAMPLE_EDIT, type SampleEdit } from "@romper/shared/sampleEdit";
 import React, {
   useCallback,
   useEffect,
@@ -12,6 +13,7 @@ import type {
 } from "./hooks/kit-management/slotPlaybackStore";
 import type { PlayOptions } from "./kitTypes";
 
+import { editedAudio } from "../utils/editedAudio";
 import {
   loadSampleAudio,
   SampleAudioDecodeError,
@@ -25,6 +27,10 @@ import { playWithoutSlot, type SlotSound, startSlotSound } from "./slotSound";
 import { useWaveformPainter } from "./waveformDrawing";
 
 interface SampleWaveformProps {
+  /** The sample's trim and tuning: it's drawn and played with them */
+  edit?: SampleEdit;
+  /** The file's own sample rate, which its trim is counted in */
+  fileRate?: number;
   /**
    * Per-sample gain trim in dB (-24 to +12, 0 = unity); unset plays at 0 dB.
    * Null means the gain couldn't be read, so the sample doesn't play (#636).
@@ -32,7 +38,7 @@ interface SampleWaveformProps {
   gainDb?: null | number;
   // Secure API - uses kit/voice/slot identifiers
   kitName: string;
-  /** The slot's decoded sample once it has loaded; null if there's none */
+  /** The slot's sample as trimmed and tuned, once loaded; null if there's none */
   onAudio?: (buffer: AudioBuffer | null) => void;
   onError?: (error: string) => void;
   onPlayingChange?: (playing: boolean) => void;
@@ -83,6 +89,8 @@ function lastStarted(sounds: SlotSound[], now: number): SlotSound | undefined {
 }
 
 const SampleWaveform: React.FC<SampleWaveformProps> = ({
+  edit = NO_SAMPLE_EDIT,
+  fileRate,
   gainDb,
   kitName,
   onAudio,
@@ -100,11 +108,26 @@ const SampleWaveform: React.FC<SampleWaveformProps> = ({
   volume,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  // The decoded sample, with the context it was decoded in
-  const [loaded, setLoaded] = useState<{
+  // The decoded file, with the context it was decoded in
+  const [file, setFile] = useState<{
     buffer: AudioBuffer;
     ctx: AudioContext;
   } | null>(null);
+  // The sample as it's trimmed and tuned: what the slot draws and plays
+  const { trimEndFrames, trimStartFrames, tuneCents } = edit;
+  const loaded = useMemo(
+    () =>
+      file && {
+        buffer: editedAudio(
+          file.ctx,
+          file.buffer,
+          { trimEndFrames, trimStartFrames, tuneCents, tuneKey: null },
+          fileRate,
+        ),
+        ctx: file.ctx,
+      },
+    [file, fileRate, trimEndFrames, trimStartFrames, tuneCents],
+  );
   const audioBuffer = loaded?.buffer ?? null;
   const [isPlaying, setIsPlaying] = useState(false);
   // Draws the waveform; a playing frame draws only the playhead
@@ -195,24 +218,24 @@ const SampleWaveform: React.FC<SampleWaveformProps> = ({
         }
         settledKitRef.current = kitName;
         nothingLoadedRef.current = true;
-        setLoaded(null);
+        setFile(null);
         onAudio?.(null);
         return;
       }
       if (cancelled) return;
       settledKitRef.current = kitName;
-      onAudio?.(buf);
       // Null for an empty slot
       if (!buf) {
         nothingLoadedRef.current = true;
-        setLoaded(null);
+        setFile(null);
+        onAudio?.(null);
         return;
       }
       // The new sample may have another channel count, so its meters are
       // rebuilt on first play
       releaseMeters();
       audioCtxRef.current = ctx;
-      setLoaded({ buffer: buf, ctx });
+      setFile({ buffer: buf, ctx });
     };
     void load();
     return () => {
@@ -465,7 +488,14 @@ const SampleWaveform: React.FC<SampleWaveformProps> = ({
     if (onPlayingChange) onPlayingChange(isPlaying);
   }, [isPlaying]); // eslint-disable-line react-hooks/exhaustive-deps -- onPlayingChange intentionally excluded to prevent infinite loops
 
-  // Draw the waveform when a sample loads (or the voice color changes).
+  // Another row draws the slot's audio too: hand it over as it plays
+  const onAudioRef = useLatestRef(onAudio);
+  useEffect(() => {
+    if (audioBuffer) onAudioRef.current?.(audioBuffer);
+  }, [audioBuffer, onAudioRef]);
+
+  // Draw the waveform when a sample loads, or is trimmed or tuned (or the
+  // voice color changes).
   // While it plays, each frame draws only the playhead (showPlayhead).
   useEffect(() => {
     if (loaded) paint(loaded.buffer, playheadRef.current);

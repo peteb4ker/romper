@@ -3,8 +3,11 @@ import type {
   KitWithRelations,
   Sample,
 } from "@romper/shared/db/schema";
+import type { SampleEditChange } from "@romper/shared/sampleEdit";
+import type { AnyUndoAction } from "@romper/shared/undoTypes";
 
 import { ArrowsClockwiseIcon, LinkIcon } from "@phosphor-icons/react";
+import { toCapitalCase } from "@romper/shared/kitUtilsShared";
 import {
   checkStereoLink,
   describeMissingSampleFile,
@@ -44,6 +47,9 @@ import { useLatestRef } from "./hooks/shared/useLatestRef";
 import { useSettingSave } from "./hooks/shared/useSettingSave";
 import KitVoicePanel from "./KitVoicePanel";
 import RemoveMissingSamplesButton from "./RemoveMissingSamplesButton";
+import SamplePanel from "./sample-tools/SamplePanel";
+import { SampleToolsContext } from "./sample-tools/SampleToolsContext";
+import { noteId, useSampleTools } from "./sample-tools/useSampleTools";
 import ModalDialog from "./shared/ModalDialog";
 
 /**
@@ -60,6 +66,9 @@ interface KitVoicePanelsProps {
   isEditable?: boolean; // Used directly in KitVoicePanel
   kit: KitWithRelations | null; // Used by useKitVoicePanels hook
   kitName: string; // Used by useKitVoicePanels hook
+  onAddUndoAction?: (action: AnyUndoAction) => void;
+  /** Shows trims and tunings main saved, as onGainSaved does a gain */
+  onEditsSaved?: (kitName: string, changes: SampleEditChange[]) => void;
   /** Shows a gain main saved, and the kit as modified, without a reload (#452) */
   onGainSaved?: (
     kitName: string,
@@ -195,7 +204,7 @@ const KitVoicePanels: React.FC<KitVoicePanelsProps> = (props) => {
   }
   const kitGainEdits =
     gainEdits?.kitName === hookProps.kitName ? gainEdits.gains : null;
-  const sampleMetadata = React.useMemo(() => {
+  const gainMetadata = React.useMemo(() => {
     if (!loadedMetadata) return NO_METADATA;
     if (!kitGainEdits) return loadedMetadata;
     const metadata = { ...loadedMetadata };
@@ -204,6 +213,31 @@ const KitVoicePanels: React.FC<KitVoicePanelsProps> = (props) => {
     }
     return metadata;
   }, [loadedMetadata, kitGainEdits]);
+  // Trimming and tuning (docs/developer/trim-and-tune.md)
+  const kitVoiceRows = props.kit?.voices;
+  const voiceNames = React.useMemo(
+    () =>
+      Object.fromEntries(
+        (kitVoiceRows ?? []).map((row) => [
+          row.voice_number,
+          row.voice_alias && toCapitalCase(row.voice_alias),
+        ]),
+      ),
+    [kitVoiceRows],
+  );
+  const sampleTools = useSampleTools({
+    isEditable: Boolean(props.isEditable),
+    kitName: hookProps.kitName,
+    metadata: gainMetadata,
+    onAddUndoAction: props.onAddUndoAction,
+    onEditsSaved: props.onEditsSaved,
+    onMessage: props.onMessage,
+    onPlay: hookProps.onPlay,
+    voiceNames,
+  });
+  const { metadata: sampleMetadata, panel: openPanel } = sampleTools;
+  const openSample =
+    openPanel && sampleMetadata[slotKey(openPanel.voice, openPanel.slot)];
   const gainsUnknown = !loadedMetadata;
   const gainsUnreadable = !loadedMetadata;
   // Gain saves; reset when the kit's rows are reloaded from main
@@ -726,275 +760,307 @@ const KitVoicePanels: React.FC<KitVoicePanelsProps> = (props) => {
   }, [currentSecondaries, newlyHidden]);
 
   return (
-    <div className="flex flex-col w-full">
-      {stereoPlan.quarantine.length > 0 && (
-        <div
-          className="mb-2 px-3 py-2 rounded-lg border border-accent-danger/30 bg-accent-danger/10 text-xs text-text-primary"
-          data-testid="kit-quarantine-notice"
-          role="status"
-        >
-          <p className="font-medium">
-            <span
-              className="mr-2 px-1.5 py-0.5 rounded bg-accent-danger text-text-inverse"
-              data-testid="kit-quarantined-label"
-            >
-              {STEREO_LABELS.quarantined}
-            </span>
-            {QUARANTINE_NOTICE}
-          </p>
-          <ul className="mt-1 list-disc pl-5 space-y-0.5">
-            {stereoPlan.quarantine.map((problem) => (
-              <li
-                key={`${problem.kind}-${problem.voiceNumber}-${"filename" in problem ? problem.filename : ""}`}
+    <SampleToolsContext.Provider value={sampleTools.tools}>
+      <div className="flex flex-col w-full">
+        {stereoPlan.quarantine.length > 0 && (
+          <div
+            className="mb-2 px-3 py-2 rounded-lg border border-accent-danger/30 bg-accent-danger/10 text-xs text-text-primary"
+            data-testid="kit-quarantine-notice"
+            role="status"
+          >
+            <p className="font-medium">
+              <span
+                className="mr-2 px-1.5 py-0.5 rounded bg-accent-danger text-text-inverse"
+                data-testid="kit-quarantined-label"
               >
-                {describeQuarantineProblem(problem)}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-      {missingFiles.length > 0 && (
-        <FindMissingFiles
-          data-testid="kit-missing-files-find"
-          disabled={removing || props.scanning === true}
-          kitName={hookProps.kitName}
-          onBusyChange={setFinding}
-          onError={(error) => showRemoveError?.(error, "error")}
-        >
-          {({ button, results }) => (
-            <div
-              className="mb-2 px-3 py-2 rounded-lg border border-accent-warning/30 bg-accent-warning/10 text-xs text-text-primary"
-              data-testid="kit-missing-files-notice"
-              role="status"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <ul className="list-disc pl-5 space-y-0.5">
-                  {missingFiles.map((file) => (
-                    <li key={`${file.voice_number}-${file.slot_number}`}>
-                      {describeMissingSampleFile(
-                        file.filename,
-                        file.voice_number ?? 1,
-                      )}
-                    </li>
-                  ))}
-                </ul>
-                <div className="flex shrink-0 flex-wrap justify-end items-start gap-2">
-                  {props.onRescanKit && (
-                    <button
-                      aria-busy={props.scanning === true}
-                      aria-disabled={props.scanning === true || finding}
-                      aria-label={describeScanKit(hookProps.kitName)}
-                      className={`shrink-0 btn-secondary h-7 px-2.5 text-xs ${
-                        props.scanning || finding ? "opacity-60" : ""
-                      }`}
-                      data-testid="kit-missing-files-scan"
-                      onClick={() => {
-                        if (!props.scanning && !finding) props.onRescanKit?.();
-                      }}
-                      type="button"
-                    >
-                      <ArrowsClockwiseIcon aria-hidden="true" size={14} />
-                      {SCAN_KIT_LABEL}
-                    </button>
-                  )}
-                  {removableCount > 0 && (
-                    <RemoveMissingSamplesButton
-                      busy={removing}
-                      count={removableCount}
-                      data-testid="kit-missing-files-remove"
-                      disabled={removing || props.scanning === true || finding}
-                      kitName={hookProps.kitName}
-                      onRemove={() => void removeMissing()}
-                    />
-                  )}
-                  {removableCount > 0 && button}
+                {STEREO_LABELS.quarantined}
+              </span>
+              {QUARANTINE_NOTICE}
+            </p>
+            <ul className="mt-1 list-disc pl-5 space-y-0.5">
+              {stereoPlan.quarantine.map((problem) => (
+                <li
+                  key={`${problem.kind}-${problem.voiceNumber}-${"filename" in problem ? problem.filename : ""}`}
+                >
+                  {describeQuarantineProblem(problem)}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {missingFiles.length > 0 && (
+          <FindMissingFiles
+            data-testid="kit-missing-files-find"
+            disabled={removing || props.scanning === true}
+            kitName={hookProps.kitName}
+            onBusyChange={setFinding}
+            onError={(error) => showRemoveError?.(error, "error")}
+          >
+            {({ button, results }) => (
+              <div
+                className="mb-2 px-3 py-2 rounded-lg border border-accent-warning/30 bg-accent-warning/10 text-xs text-text-primary"
+                data-testid="kit-missing-files-notice"
+                role="status"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <ul className="list-disc pl-5 space-y-0.5">
+                    {missingFiles.map((file) => (
+                      <li key={`${file.voice_number}-${file.slot_number}`}>
+                        {describeMissingSampleFile(
+                          file.filename,
+                          file.voice_number ?? 1,
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="flex shrink-0 flex-wrap justify-end items-start gap-2">
+                    {props.onRescanKit && (
+                      <button
+                        aria-busy={props.scanning === true}
+                        aria-disabled={props.scanning === true || finding}
+                        aria-label={describeScanKit(hookProps.kitName)}
+                        className={`shrink-0 btn-secondary h-7 px-2.5 text-xs ${
+                          props.scanning || finding ? "opacity-60" : ""
+                        }`}
+                        data-testid="kit-missing-files-scan"
+                        onClick={() => {
+                          if (!props.scanning && !finding)
+                            props.onRescanKit?.();
+                        }}
+                        type="button"
+                      >
+                        <ArrowsClockwiseIcon aria-hidden="true" size={14} />
+                        {SCAN_KIT_LABEL}
+                      </button>
+                    )}
+                    {removableCount > 0 && (
+                      <RemoveMissingSamplesButton
+                        busy={removing}
+                        count={removableCount}
+                        data-testid="kit-missing-files-remove"
+                        disabled={
+                          removing || props.scanning === true || finding
+                        }
+                        kitName={hookProps.kitName}
+                        onRemove={() => void removeMissing()}
+                      />
+                    )}
+                    {removableCount > 0 && button}
+                  </div>
                 </div>
+                {results}
               </div>
-              {results}
-            </div>
-          )}
-        </FindMissingFiles>
-      )}
-      <div
-        className="flex w-full min-w-[760px] relative rounded-lg border border-border-subtle bg-surface-2 overflow-hidden"
-        data-testid="voice-panels-row"
-      >
-        {/* Global slot numbers column. Its top padding is what sits above a
+            )}
+          </FindMissingFiles>
+        )}
+        <div
+          className="flex w-full min-w-[760px] relative rounded-lg border border-border-subtle bg-surface-2 overflow-hidden"
+          data-testid="voice-panels-row"
+        >
+          {/* Global slot numbers column. Its top padding is what sits above a
             panel's first row (the voice header and its margin, then the
             panel's border and padding), so each number lines up with its row */}
-        <div className="flex flex-col justify-start pt-[43px] w-9 flex-shrink-0">
-          {Array.from({ length: 12 }, (_, i) => i + 1).map((slotNumber) => (
-            <div
-              className="h-7 flex items-center justify-center"
-              key={`global-slot-${slotNumber}`}
-            >
-              <span
-                className="text-[11px] tabular-nums text-text-tertiary select-none"
-                data-testid={`global-slot-number-${slotNumber - 1}`}
-              >
-                {slotNumber}
-              </span>
-            </div>
-          ))}
-        </div>
-
-        {/* Voice panels flex layout */}
-        <div className="flex flex-1 min-w-0" data-testid="voice-panels-flex">
-          {[1, 2, 3, 4].map((voice) => {
-            // Get voice linking status
-            const linkingStatus = stereoHandling.getVoiceLinkingStatus(
-              voice,
-              voiceData,
-            );
-            const isSecondary =
-              linkingStatus.isLinked && !linkingStatus.isPrimary;
-            const isPrimary = linkingStatus.isLinked && linkingStatus.isPrimary;
-            const nextVoiceLinked =
-              voice < 4 &&
-              stereoHandling.getVoiceLinkingStatus(voice + 1, voiceData)
-                .isLinked;
-            // Linking is an edit: no link control on a read-only kit
-            const showChainIcon =
-              Boolean(props.isEditable) &&
-              voice < 4 &&
-              !isPrimary &&
-              !isSecondary &&
-              !nextVoiceLinked;
-
-            return (
+          <div className="flex flex-col justify-start pt-[43px] w-9 flex-shrink-0">
+            {Array.from({ length: 12 }, (_, i) => i + 1).map((slotNumber) => (
               <div
-                className={[
-                  "group/panel relative border-l border-border-subtle transition-all duration-300 ease-in-out overflow-hidden",
-                  isSecondary ? "opacity-0" : "flex-1 w-0 opacity-100",
-                ].join(" ")}
-                data-testid={`voice-panel-${voice}`}
-                key={`${hookProps.kitName}-voicepanel-${voice}`}
-                style={(() => {
-                  if (isSecondary)
-                    return { flex: 0, gap: 0, minWidth: 0, padding: 0 };
-                  if (isPrimary) return { flex: 2 };
-                  return undefined;
-                })()}
+                className="h-7 flex items-center justify-center"
+                key={`global-slot-${slotNumber}`}
               >
-                {!deferredSecondaries.has(voice) && (
-                  <KitVoicePanel
-                    dataTestIdVoiceName={`voice-name-${voice}`}
-                    gainsUnknown={gainsUnknown}
-                    gainsUnreadable={gainsUnreadable}
-                    isActive={voice === hookProps.selectedVoice}
-                    isDisabled={isSecondary}
-                    isEditable={props.isEditable ?? false}
-                    isFlashing={props.flashVoices?.has(voice) ?? false}
-                    isLinkedPrimary={isPrimary}
-                    kitName={hookProps.kitName}
-                    kitSamples={kitRows}
-                    linkedAutomatically={
-                      isPrimary &&
-                      voiceData.some(
-                        (v) =>
-                          v.voice_number === voice && isLinkedAutomatically(v),
-                      )
-                    }
-                    linkedWith={linkingStatus.linkedWith}
-                    onGainChange={handleGainChange}
-                    onGainCommit={handleGainCommit}
-                    onMessage={props.onMessage}
-                    onPlay={hookProps.onPlay}
-                    onSampleAdd={props.onSampleAdd}
-                    onSampleDelete={props.onSampleDelete}
-                    onSampleMove={props.onSampleMove}
-                    onSampleSelect={hookProps.onSampleSelect}
-                    onSaveVoiceName={hookProps.onSaveVoiceName}
-                    onStop={hookProps.onStop}
-                    onVoiceUnlink={handleVoiceUnlink}
-                    onWaveformPlayingChange={hookProps.onWaveformPlayingChange}
-                    playsStereo={stereoPlan.links.includes(voice)}
-                    sampleMetadata={sampleMetadata}
-                    samples={hookProps.samples[voice] || []}
-                    selectedIdx={
-                      voice === hookProps.selectedVoice
-                        ? hookProps.selectedSampleIdx
-                        : -1
-                    }
-                    setSharedDraggedSample={setInternalDraggedSample}
-                    sharedDraggedSample={internalDraggedSample}
-                    slotPlayback={hookProps.slotPlayback}
-                    stereoDrop={stereoDrop}
-                    stereoNote={(() => {
-                      const mixdown = stereoPlan.mixdowns.find(
-                        (m) => m.voiceNumber === voice,
-                      );
-                      return mixdown ? describeMixdownNote(mixdown) : undefined;
-                    })()}
-                    voice={voice}
-                    voiceName={
-                      hookProps.kit?.voices?.find(
-                        (v) => v.voice_number === voice,
-                      )?.voice_alias || null
-                    }
-                  />
-                )}
-                {/* Chain icon — right edge of panel, always visible */}
-                {showChainIcon && (
-                  <div
-                    className="absolute right-2 top-1.5 z-10"
-                    data-testid={`chain-icon-${voice}-${voice + 1}`}
-                  >
-                    <button
-                      className="btn-quiet w-6 h-6 !text-text-tertiary hover:!text-text-primary"
-                      data-testid={`link-button-${voice}-${voice + 1}`}
-                      onClick={() => handleVoiceLink(voice)}
-                      title="Click to link stereo channels"
-                      type="button"
-                    >
-                      <LinkIcon size={14} />
-                    </button>
-                  </div>
-                )}
+                <span
+                  className="text-[11px] tabular-nums text-text-tertiary select-none"
+                  data-testid={`global-slot-number-${slotNumber - 1}`}
+                >
+                  {slotNumber}
+                </span>
               </div>
-            );
-          })}
-        </div>
-        {stereoPrompt && (
-          <ModalDialog
-            aria-labelledby={stereoPromptId}
-            className="dialog-frame p-5 w-full max-w-md"
-            data-testid="stereo-drop-prompt"
-            // Escape keeps the voice as it is
-            onClose={() => answerStereoPrompt(false)}
-          >
-            <p
-              className="text-[13px] leading-5 text-text-primary"
-              id={stereoPromptId}
+            ))}
+          </div>
+
+          {/* Voice panels flex layout */}
+          <div className="flex flex-1 min-w-0" data-testid="voice-panels-flex">
+            {[1, 2, 3, 4].map((voice) => {
+              // Get voice linking status
+              const linkingStatus = stereoHandling.getVoiceLinkingStatus(
+                voice,
+                voiceData,
+              );
+              const isSecondary =
+                linkingStatus.isLinked && !linkingStatus.isPrimary;
+              const isPrimary =
+                linkingStatus.isLinked && linkingStatus.isPrimary;
+              const nextVoiceLinked =
+                voice < 4 &&
+                stereoHandling.getVoiceLinkingStatus(voice + 1, voiceData)
+                  .isLinked;
+              // Linking is an edit: no link control on a read-only kit
+              const showChainIcon =
+                Boolean(props.isEditable) &&
+                voice < 4 &&
+                !isPrimary &&
+                !isSecondary &&
+                !nextVoiceLinked;
+
+              return (
+                <div
+                  className={[
+                    "@container/voice group/panel relative border-l border-border-subtle transition-all duration-300 ease-in-out overflow-hidden",
+                    isSecondary ? "opacity-0" : "flex-1 w-0 opacity-100",
+                  ].join(" ")}
+                  data-testid={`voice-panel-${voice}`}
+                  key={`${hookProps.kitName}-voicepanel-${voice}`}
+                  style={(() => {
+                    if (isSecondary)
+                      return { flex: 0, gap: 0, minWidth: 0, padding: 0 };
+                    if (isPrimary) return { flex: 2 };
+                    return undefined;
+                  })()}
+                >
+                  {!deferredSecondaries.has(voice) && (
+                    <KitVoicePanel
+                      dataTestIdVoiceName={`voice-name-${voice}`}
+                      gainsUnknown={gainsUnknown}
+                      gainsUnreadable={gainsUnreadable}
+                      isActive={voice === hookProps.selectedVoice}
+                      isDisabled={isSecondary}
+                      isEditable={props.isEditable ?? false}
+                      isFlashing={props.flashVoices?.has(voice) ?? false}
+                      isLinkedPrimary={isPrimary}
+                      kitName={hookProps.kitName}
+                      kitSamples={kitRows}
+                      linkedAutomatically={
+                        isPrimary &&
+                        voiceData.some(
+                          (v) =>
+                            v.voice_number === voice &&
+                            isLinkedAutomatically(v),
+                        )
+                      }
+                      linkedWith={linkingStatus.linkedWith}
+                      onGainChange={handleGainChange}
+                      onGainCommit={handleGainCommit}
+                      onMessage={props.onMessage}
+                      onPlay={hookProps.onPlay}
+                      onSampleAdd={props.onSampleAdd}
+                      onSampleDelete={props.onSampleDelete}
+                      onSampleMove={props.onSampleMove}
+                      onSampleSelect={hookProps.onSampleSelect}
+                      onSaveVoiceName={hookProps.onSaveVoiceName}
+                      onStop={hookProps.onStop}
+                      onVoiceUnlink={handleVoiceUnlink}
+                      onWaveformPlayingChange={
+                        hookProps.onWaveformPlayingChange
+                      }
+                      playsStereo={stereoPlan.links.includes(voice)}
+                      sampleMetadata={sampleMetadata}
+                      samples={hookProps.samples[voice] || []}
+                      selectedIdx={
+                        voice === hookProps.selectedVoice
+                          ? hookProps.selectedSampleIdx
+                          : -1
+                      }
+                      setSharedDraggedSample={setInternalDraggedSample}
+                      sharedDraggedSample={internalDraggedSample}
+                      slotPlayback={hookProps.slotPlayback}
+                      stereoDrop={stereoDrop}
+                      stereoNote={(() => {
+                        const mixdown = stereoPlan.mixdowns.find(
+                          (m) => m.voiceNumber === voice,
+                        );
+                        return mixdown
+                          ? describeMixdownNote(mixdown)
+                          : undefined;
+                      })()}
+                      voice={voice}
+                      voiceName={
+                        hookProps.kit?.voices?.find(
+                          (v) => v.voice_number === voice,
+                        )?.voice_alias || null
+                      }
+                    />
+                  )}
+                  {/* Chain icon — right edge of panel, always visible */}
+                  {showChainIcon && (
+                    <div
+                      className="absolute right-2 top-1.5 z-10"
+                      data-testid={`chain-icon-${voice}-${voice + 1}`}
+                    >
+                      <button
+                        className="btn-quiet w-6 h-6 !text-text-tertiary hover:!text-text-primary"
+                        data-testid={`link-button-${voice}-${voice + 1}`}
+                        onClick={() => handleVoiceLink(voice)}
+                        title="Click to link stereo channels"
+                        type="button"
+                      >
+                        <LinkIcon size={14} />
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+          {openPanel && openSample && (
+            <SamplePanel
+              key={`${openPanel.voice}:${openPanel.slot}:${openPanel.source}`}
+              kitName={hookProps.kitName}
+              lookForNote={sampleTools.lookForNote}
+              note={sampleTools.notes.get(noteId(openSample))}
+              onClose={sampleTools.closePanel}
+              onEdit={(edit) =>
+                sampleTools.tools?.editSample(
+                  openPanel.voice,
+                  openPanel.slot,
+                  edit,
+                )
+              }
+              onPickKey={sampleTools.pickKey}
+              onPlay={() => hookProps.onPlay(openPanel.voice, openPanel.slot)}
+              panel={openPanel}
+              sample={openSample}
+              tuningKey={sampleTools.key}
+            />
+          )}
+          {stereoPrompt && (
+            <ModalDialog
+              aria-labelledby={stereoPromptId}
+              className="dialog-frame p-5 w-full max-w-md"
+              data-testid="stereo-drop-prompt"
+              // Escape keeps the voice as it is
+              onClose={() => answerStereoPrompt(false)}
             >
-              {describeStereoDropPrompt(
-                stereoPrompt.fileName,
-                stereoPrompt.voice,
-              )}
-            </p>
-            <div className="flex justify-end gap-2 mt-4">
-              <button
-                className="btn-secondary h-8 px-3 text-[13px]"
-                data-testid="stereo-drop-keep-mono"
-                onClick={() => answerStereoPrompt(false)}
-                type="button"
+              <p
+                className="text-[13px] leading-5 text-text-primary"
+                id={stereoPromptId}
               >
-                Keep mono
-              </button>
-              <button
-                className="btn-primary h-8 px-3 text-[13px]"
-                data-testid="stereo-drop-link"
-                onClick={() => answerStereoPrompt(true)}
-                ref={stereoLinkButtonRef}
-                type="button"
-              >
-                Link
-              </button>
-            </div>
-          </ModalDialog>
-        )}
+                {describeStereoDropPrompt(
+                  stereoPrompt.fileName,
+                  stereoPrompt.voice,
+                )}
+              </p>
+              <div className="flex justify-end gap-2 mt-4">
+                <button
+                  className="btn-secondary h-8 px-3 text-[13px]"
+                  data-testid="stereo-drop-keep-mono"
+                  onClick={() => answerStereoPrompt(false)}
+                  type="button"
+                >
+                  Keep mono
+                </button>
+                <button
+                  className="btn-primary h-8 px-3 text-[13px]"
+                  data-testid="stereo-drop-link"
+                  onClick={() => answerStereoPrompt(true)}
+                  ref={stereoLinkButtonRef}
+                  type="button"
+                >
+                  Link
+                </button>
+              </div>
+            </ModalDialog>
+          )}
+        </div>
       </div>
-    </div>
+    </SampleToolsContext.Provider>
   );
 };
 

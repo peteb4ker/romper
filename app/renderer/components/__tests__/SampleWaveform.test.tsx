@@ -464,6 +464,7 @@ describe("SampleWaveform", () => {
         gain: ReturnType<typeof createMockAudioParam>;
       }[] = [];
       const sources: {
+        buffer: AudioBuffer | null;
         connect: Mock;
         disconnect: Mock;
         onended: (() => void) | null;
@@ -478,6 +479,13 @@ describe("SampleWaveform", () => {
         sampleRate: 44100,
       };
       const mockAudioContext = createMockAudioContext({
+        createBuffer: (_: number, length: number, sampleRate: number) => ({
+          duration: length / sampleRate,
+          getChannelData: () => new Float32Array(length),
+          length,
+          numberOfChannels: 1,
+          sampleRate,
+        }),
         createBufferSource: vi.fn(() => {
           const source = {
             buffer: null,
@@ -638,6 +646,36 @@ describe("SampleWaveform", () => {
         );
       });
       expect(sources).toHaveLength(1);
+    });
+
+    it("[UC-38] plays its sample as trimmed and tuned", async () => {
+      const { sources } = setupRegionMocks();
+      const slot = (playTrigger: number, tuneCents: number) => (
+        <SampleWaveform
+          edit={{
+            trimEndFrames: null,
+            trimStartFrames: null,
+            tuneCents,
+            tuneKey: null,
+          }}
+          fileRate={44100}
+          kitName="A1"
+          playsStereo={false}
+          playTrigger={playTrigger}
+          slotNumber={1}
+          voiceNumber={1}
+        />
+      );
+      const { rerender } = render(slot(0, 0));
+      const settle = () =>
+        act(async () => {
+          await new Promise((resolve) => setTimeout(resolve, 50));
+        });
+      await settle();
+      // The change and the play it causes come in the same render
+      await act(async () => rerender(slot(1, 1200)));
+      expect(sources).toHaveLength(1);
+      expect(sources[0].buffer?.sampleRate).toBe(88200);
     });
 
     it("plays a trigger that arrives before its audio has loaded", async () => {

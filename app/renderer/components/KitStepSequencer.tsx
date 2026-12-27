@@ -817,12 +817,13 @@ const KitStepSequencer: React.FC<KitStepSequencerProps> = (props) => {
   const editingIdx = editingVoice == null ? -1 : editingVoice - 1;
   // The file in the slot the strip shows, so it loads another file that
   // takes the slot (#575)
+  const displayedRow = props.kitSamples?.find(
+    (row) =>
+      row.voice_number === editingVoice &&
+      row.slot_number === slicer.displayedSlot,
+  );
   const displayedSource = slotSampleSource(
-    props.kitSamples?.find(
-      (row) =>
-        row.voice_number === editingVoice &&
-        row.slot_number === slicer.displayedSlot,
-    ),
+    displayedRow,
     slicer.displayedSample,
   );
   const editingRowOn = (step: number) =>
@@ -878,6 +879,7 @@ const KitStepSequencer: React.FC<KitStepSequencerProps> = (props) => {
                 ? slicer.playingSlice.view
                 : null
             }
+            sample={displayedRow}
             sampleName={slicer.displayedSample}
             sampleSource={displayedSource}
             selectedStep={selectedStep}

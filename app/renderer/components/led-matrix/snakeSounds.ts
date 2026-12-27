@@ -1,4 +1,4 @@
-import { loadSampleAudio } from "../../utils/sampleAudioCache";
+import { loadEditedAudio } from "../../utils/editedAudio";
 import { getSharedAudioContext } from "../../utils/sharedAudioContext";
 import { playWithoutSlot } from "../slotSound";
 import { getLedDisplay, type LedKitSounds, type LedSample } from "./ledDisplay";
@@ -72,15 +72,13 @@ function standInSound(ctx: BaseAudioContext, voice: number): AudioBuffer {
 async function tryLoad(
   kitName: string,
   voiceNumber: number,
-  { slot, source }: LedSample,
+  { edit, slot, source }: LedSample,
 ): Promise<AudioBuffer | null> {
   try {
-    return await loadSampleAudio({
-      kitName,
-      sampleSource: source,
-      slotNumber: slot,
-      voiceNumber,
-    });
+    return await loadEditedAudio(
+      { kitName, sampleSource: source, slotNumber: slot, voiceNumber },
+      edit ?? {},
+    );
   } catch {
     return null; // it gets a stand-in
   }

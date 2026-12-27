@@ -70,6 +70,7 @@ const KitsView: React.FC = () => {
     getKitByName,
     kits,
     loadKitSamplesOnOpen,
+    markEditsSaved,
     markGainSaved,
     refreshAllKitsAndSamples,
     refreshKit,
@@ -286,6 +287,7 @@ const KitsView: React.FC = () => {
             onAddUndoAction={keyboardShortcuts.addUndoAction}
             onBack={navigation.handleBack}
             onBpmSaved={handleBpmSaved}
+            onEditsSaved={markEditsSaved}
             onGainSaved={markGainSaved}
             onKitUpdated={handleKitUpdated}
             onMessage={showMessage}

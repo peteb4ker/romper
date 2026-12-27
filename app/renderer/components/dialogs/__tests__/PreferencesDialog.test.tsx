@@ -28,6 +28,7 @@ describe("[UC-35] PreferencesDialog", () => {
   const mockSetConfirmDestructiveActions = vi.fn();
   const mockSetLocalStorePath = vi.fn();
   const mockOnClose = vi.fn();
+  const mockSetTuningKey = vi.fn();
 
   const defaultSettingsContext = {
     clearError: vi.fn(),
@@ -44,7 +45,9 @@ describe("[UC-35] PreferencesDialog", () => {
     setKeepBeat: vi.fn(),
     setLocalStorePath: mockSetLocalStorePath,
     setThemeMode: mockSetThemeMode,
+    setTuningKey: mockSetTuningKey,
     themeMode: "system" as const,
+    tuningKey: "C" as const,
   };
 
   beforeEach(() => {

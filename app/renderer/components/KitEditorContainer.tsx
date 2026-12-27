@@ -3,6 +3,7 @@ import type {
   KitEdit,
   KitWithRelations,
 } from "@romper/shared/db/schema";
+import type { SampleEditChange } from "@romper/shared/sampleEdit";
 import type { AnyUndoAction } from "@romper/shared/undoTypes";
 
 import React from "react";
@@ -20,6 +21,7 @@ interface KitEditorContainerProps {
   onAddUndoAction: (action: AnyUndoAction) => void;
   onBack: (scrollToKit?: string) => Promise<void>;
   onBpmSaved?: (kitName: string, bpm: number) => void;
+  onEditsSaved?: (kitName: string, changes: SampleEditChange[]) => void;
   onGainSaved?: (
     kitName: string,
     voiceNumber: number,
@@ -59,6 +61,7 @@ const KitEditorContainer: React.FC<KitEditorContainerProps> = (props) => {
     onAddUndoAction,
     onBack,
     onBpmSaved,
+    onEditsSaved,
     onGainSaved,
     onKitUpdated,
     onMessage,
@@ -106,6 +109,7 @@ const KitEditorContainer: React.FC<KitEditorContainerProps> = (props) => {
       onAddUndoAction={onAddUndoAction}
       onBack={handleBack}
       onBpmSaved={onBpmSaved}
+      onEditsSaved={onEditsSaved}
       onGainSaved={onGainSaved}
       onKitUpdated={onKitUpdated}
       onMessage={handleMessage}

@@ -15,12 +15,21 @@ export const createAudioContextMock = (
     getByteFrequencyData: vi.fn(),
     getFloatFrequencyData: vi.fn(),
   }),
-  createBuffer: vi.fn().mockReturnValue({
-    getChannelData: vi.fn().mockReturnValue(new Float32Array(1024)),
-    length: 1024,
-    numberOfChannels: 2,
-    sampleRate: 44100,
-  }),
+  createBuffer: vi.fn(
+    (numberOfChannels: number, length: number, sampleRate: number) => {
+      const channels = Array.from(
+        { length: numberOfChannels },
+        () => new Float32Array(length),
+      );
+      return {
+        duration: length / sampleRate,
+        getChannelData: (channel: number) => channels[channel],
+        length,
+        numberOfChannels,
+        sampleRate,
+      };
+    },
+  ),
   // Audio context methods
   createBufferSource: vi.fn().mockReturnValue({
     addEventListener: vi.fn(),

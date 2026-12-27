@@ -296,6 +296,34 @@ describe("useUndoActionHandlers", () => {
       });
     });
 
+    it("[UC-38] puts back every trim and tuning of an edit in one call", async () => {
+      const change = (tuneCents: number) => ({
+        edit: {
+          trimEndFrames: null,
+          trimStartFrames: null,
+          tuneCents,
+          tuneKey: null,
+        },
+        slotNumber: 0,
+        voiceNumber: 1,
+      });
+      const action = {
+        data: { after: [change(200)], before: [change(0)], kitName: "A0" },
+        description: "Tune kick",
+        id: "edit",
+        timestamp: new Date(),
+        type: "EDIT_SAMPLES" as const,
+      };
+      const { result } = renderHook(() => useUndoActionHandlers());
+
+      await result.current.executeUndoAction(action);
+
+      expect(globalThis.electronAPI.updateSampleEdits).toHaveBeenCalledWith(
+        "A0",
+        [change(0)],
+      );
+    });
+
     describe("[Q-02] REINDEX_SAMPLES undo", () => {
       it("restores the voice as it was before the delete, in one call", async () => {
         const { result } = renderHook(() => useUndoActionHandlers());

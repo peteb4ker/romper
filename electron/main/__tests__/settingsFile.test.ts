@@ -29,6 +29,7 @@ describe("[UC-35] settings file", () => {
       ["localStorePath", null],
       ["sdCardPath", "/sd"],
       ["sdCardPath", null],
+      ["tuningKey", "F♯"],
       ["somethingNewer", { any: "value" }],
     ])("accepts %s = %j", (key, value) => {
       expect(isValidSettingValue(key, value)).toBe(true);
@@ -41,6 +42,7 @@ describe("[UC-35] settings file", () => {
       ["confirmDestructiveActions", null],
       ["localStorePath", 1],
       ["sdCardPath", {}],
+      ["tuningKey", "H"],
     ])("refuses %s = %j", (key, value) => {
       expect(isValidSettingValue(key, value)).toBe(false);
     });

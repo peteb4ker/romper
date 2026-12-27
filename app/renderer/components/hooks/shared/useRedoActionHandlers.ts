@@ -30,6 +30,11 @@ export function useRedoActionHandlers() {
           action.data.voice,
           action.data.slot,
         );
+      case "EDIT_SAMPLES":
+        return globalThis.electronAPI?.updateSampleEdits?.(
+          action.data.kitName,
+          action.data.after,
+        );
       case "MOVE_SAMPLE":
         return globalThis.electronAPI?.moveSampleInKit?.(
           action.data.kitName,

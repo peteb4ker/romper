@@ -60,6 +60,7 @@ function firstSample(samples: Sample[], voice: number): LedSample | null {
     .sort((a, b) => a.slot_number - b.slot_number);
   if (!first) return null;
   return {
+    edit: first,
     gainDb: first.gain_db,
     slot: first.slot_number,
     source: first.source_path,

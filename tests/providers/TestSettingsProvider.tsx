@@ -64,7 +64,9 @@ export const TestSettingsProvider: React.FC<{ children: React.ReactNode }> = ({
       // Actions
       setLocalStorePath: setLocalStorePathAsync,
       setThemeMode: setThemeModeFunc,
+      setTuningKey: async () => true,
       themeMode,
+      tuningKey: "C" as const,
     }),
     [
       localStorePath,

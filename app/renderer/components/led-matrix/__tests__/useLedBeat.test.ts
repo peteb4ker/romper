@@ -35,7 +35,7 @@ describe("[UC-37] useLedBeat", () => {
     expect(beat).toMatchObject({ bpm: 99, playing: true, step: 7 });
     expect(beat?.steps.map((steps) => steps[0])).toEqual([100, 0, 100, 100]);
     expect(sounds?.voices[0]).toEqual({
-      sample: { gainDb: 0, slot: 0, source: "/1-0.wav" },
+      sample: { edit: row(1, 0), gainDb: 0, slot: 0, source: "/1-0.wav" },
       volume: 60,
     });
     expect(sounds?.voices[1]).toEqual({ sample: null, volume: 100 });

@@ -5,6 +5,7 @@
  * a sequencer step mustn't render the header. Times are performance.now()
  * in seconds.
  */
+import type { EditedSample } from "../../utils/editedAudio";
 import type { SyncProgressState } from "../dialogs/SyncUpdateDialog.types";
 
 export interface LedBeat {
@@ -39,6 +40,8 @@ export interface LedKitSounds {
 }
 
 export interface LedSample {
+  /** The sample's trim and tuning */
+  edit?: EditedSample;
   gainDb: number;
   /** Zero-based */
   slot: number;

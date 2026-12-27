@@ -130,6 +130,11 @@ export function useUndoActionHandlers() {
         return await undoAddSample(action);
       case "DELETE_SAMPLE":
         return await undoDeleteSample(action);
+      case "EDIT_SAMPLES":
+        return globalThis.electronAPI?.updateSampleEdits?.(
+          action.data.kitName,
+          action.data.before,
+        );
       case "MOVE_SAMPLE":
         return await undoMoveSample(action);
       case "MOVE_SAMPLE_BETWEEN_KITS":

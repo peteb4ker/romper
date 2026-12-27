@@ -216,6 +216,7 @@ separate file (`window-state.json`), not a setting.
 | `themeMode` | Light, dark or system | `system` (renderer) | `SettingsContext.setThemeMode` | `SettingsContext`, applied as the `dark` class |
 | `confirmDestructiveActions` | Ask before deleting a sample | `true` (renderer) | `SettingsContext.setConfirmDestructiveActions` | `SettingsContext`; read by `SampleDeleteButton`. Main never reads it |
 | `keepBeat` | Keep this beat when I change kits, in the sequencer | `false` | `SettingsContext` | `SettingsContext`. Main only validates it (`settingsFile.ts`) |
+| `tuningKey` | The key "Tune to" offers first | `C` | `SettingsContext.setTuningKey` | `SettingsContext`; `useSampleTools` holds the key picked in the open kit over it. Main only validates it |
 
 Environment overrides (launch-time, never saved): `ROMPER_LOCAL_PATH`,
 `ROMPER_SDCARD_PATH`, `ROMPER_USER_DATA_DIR`, `ROMPER_HEADLESS`,
@@ -555,7 +556,7 @@ voice and slot):
 | `source_path` | The file Romper reads: outside the store for samples you add, inside it for imported ones | none | add; scan inserts | `sampleMetadata`; undo snapshots |
 | `filename` | The readable part of the card name | writes (`cardSampleFileName`) | add, scan | `allKitSamples`; `kits[i].samples` |
 | `gain_db` | Trim from -24 to +12 dB, baked in at write | writes (no counterpart: the Rample's level is per voice) | `updateSampleGain` (`update-sample-gain`, flags the kit) | `kits[i].samples[].gain_db`, patched after a save (`markGainSaved`); `sampleMetadata`, built from it |
-| `trim_start_frames`, `trim_end_frames`, `tune_cents`, `tune_key` | What's kept of the file, in its own frames, and the pitch change in cents, both baked in at write; the key is only a label. The rules are in `shared/sampleEdit.ts` | writes | `updateSampleEdits` (`update-sample-edits`, all or none, flags the kit) | `kits[i].samples[]`; `sampleMetadata`, built from it |
+| `trim_start_frames`, `trim_end_frames`, `tune_cents`, `tune_key` | What's kept of the file, in its own frames, and the pitch change in cents, both baked in at write; the key is only a label. The rules are in `shared/sampleEdit.ts` | writes | `updateSampleEdits` (`update-sample-edits`, all or none, flags the kit) | `kits[i].samples[]`, patched after a save (`markEditsSaved`); `sampleMetadata`, built from it, with the edits still being saved on top (`useSampleTools`). Everything that plays or draws a sample goes through `app/renderer/utils/editedAudio.ts` |
 | `wav_bit_depth`, `wav_channels`, `wav_sample_rate`, `wav_bitrate`, `wav_format_tag`, `wav_frames` | The file's format and length when it was added or last read: the format tag is a WAV header's PCM, float or extensible (#576), or a tag for AIFF, FLAC or MP3; an MP3 has no bit depth | none (planning a write uses them for an unchanged file; converting it reads the header) | add (from the validation read); planning a write, for each file whose header it had to read (`recordSampleHeadersTx`); scan and the kit-open check when any is null, or when the file's size or modification time differs from `source_size` and `source_mtime_ms` (#793) | `sampleMetadata` → tooltip and format badge (`wavMetadataFormatter`, by `planConversion`) |
 | `source_size`, `source_mtime_ms` | The file's size in bytes and modification time (whole ms) when its header was read; null in older libraries and after a restore from an older undo entry, which reads as changed (#793) | none | wherever the header is read, with the `wav_*` columns: add, scan, setup import, the kit-open check (one async `stat` per sample, the header read only when it differs) | none (compared in main only) |
 | `source_status` | What Romper found when it last read the file: `readable`, `missing`, `unreadable`, or null (never checked, as in older libraries) | none | add (`readable`); scan (`mergeKitScanTx`); the kit editor's check when a kit opens (`check-kit-sample-files` → `checkKitSampleFiles`, #537); the background store check, which runs the same check over every kit (`StoreCheckService`, #812); a completed write (`completeWrite`: `missing`, `unreadable`, or null once a problem file is fine) | `kits[i].quarantined` (`isKitQuarantined`, in main); `sampleMetadata` → the slot labels "File not found" and "Can't be read", the missing-files notice, and the quarantine notice |
@@ -735,13 +736,15 @@ voice and slot):
   `useGlobalKeyboardShortcuts` in `KitsView`, and cleared when the kit name
   or the store changes. Not persisted.
 - **Writers:** `addAction` after a successful edit (sample add, delete,
-  move; `SEQUENCE_EDIT` from `useSequenceHistory` once main has
+  move; `EDIT_SAMPLES` from `useSampleTools`, one for a whole voice;
+  `SEQUENCE_EDIT` from `useSequenceHistory` once main has
   saved the edit, merged by `mergeSequenceEdit`). Sample actions keep full voice rows fetched from
   main before the edit (`VoiceSnapshot`); sequencer actions keep the
   renderer's own pattern state.
 - **Readers and copies:** undo and redo replay through
   `useUndoActionHandlers` and `useRedoActionHandlers`
   (`restore-kit-voices` for delete and move, one transaction;
+  `update-sample-edits` for trims and tunings, all or none;
   add and delete channels otherwise; `writeSequenceSnapshot` for the
   sequencer, one `restore-kit-sequence` write of the parts that differ),
   on the kit the action names (`actionKit`), never on whichever kit is

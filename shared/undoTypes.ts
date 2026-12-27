@@ -3,6 +3,7 @@
 
 import type { Sample } from "./db/schema";
 import type { RestoredMissingFile } from "./electronApi";
+import type { SampleEditChange } from "./sampleEdit";
 import type { SequenceId } from "./sequenceTypes";
 import type { SliceStep } from "./sliceTypes";
 
@@ -24,6 +25,7 @@ export interface AddSampleAction extends UndoAction {
 export type AnyUndoAction =
   | AddSampleAction
   | DeleteSampleAction
+  | EditSamplesAction
   | MoveSampleAction
   | MoveSampleBetweenKitsAction
   | ReindexSamplesAction
@@ -44,6 +46,18 @@ export interface DeleteSampleAction extends UndoAction {
     // Store deleted sample data to restore it
   };
   type: "DELETE_SAMPLE";
+}
+
+/** Samples trimmed or tuned: one of them, or a voice's in one go */
+export interface EditSamplesAction extends UndoAction {
+  data: {
+    /** Redo writes these */
+    after: SampleEditChange[];
+    /** Undo writes these */
+    before: SampleEditChange[];
+    kitName: string;
+  };
+  type: "EDIT_SAMPLES";
 }
 
 // MOVE_SAMPLE action data - for drag-and-drop moves
@@ -218,6 +232,7 @@ export interface UndoAction {
   type:
     | "ADD_SAMPLE"
     | "DELETE_SAMPLE"
+    | "EDIT_SAMPLES"
     | "MOVE_SAMPLE_BETWEEN_KITS"
     | "MOVE_SAMPLE"
     | "REINDEX_SAMPLES"
@@ -273,16 +288,17 @@ export function getActionDescription(action: AnyUndoAction): string {
       return `Undo add sample to voice ${action.data.voice}, slot ${action.data.slot + 1}`;
     case "DELETE_SAMPLE":
       return `Undo delete sample from voice ${action.data.voice}, slot ${action.data.slot + 1}`;
+    case "EDIT_SAMPLES":
+    case "REMOVE_MISSING_SAMPLES":
+    case "RESTORE_MISSING_FILE":
+    case "SEQUENCE_EDIT":
+      return `Undo ${action.description.charAt(0).toLowerCase()}${action.description.slice(1)}`;
     case "MOVE_SAMPLE":
       return `Undo move sample from voice ${action.data.fromVoice}, slot ${action.data.fromSlot + 1} to voice ${action.data.toVoice}, slot ${action.data.toSlot + 1}`;
     case "MOVE_SAMPLE_BETWEEN_KITS":
       return `Undo move sample from ${action.data.fromKit} voice ${action.data.fromVoice}, slot ${action.data.fromSlot + 1} to ${action.data.toKit} voice ${action.data.toVoice}, slot ${action.data.toSlot + 1}`;
     case "REINDEX_SAMPLES":
       return `Undo reindex samples in voice ${action.data.voice} after deleting slot ${action.data.deletedSlot + 1}`;
-    case "REMOVE_MISSING_SAMPLES":
-    case "RESTORE_MISSING_FILE":
-    case "SEQUENCE_EDIT":
-      return `Undo ${action.description.charAt(0).toLowerCase()}${action.description.slice(1)}`;
     default:
       return "Undo last action";
   }

@@ -1,3 +1,4 @@
+import { isNoteName } from "@romper/shared/sampleEdit.js";
 import fs from "node:fs";
 
 import type { InMemorySettings, KnownSettings } from "./types/settings.js";
@@ -14,6 +15,7 @@ const KNOWN_SETTING_CHECKS: Record<KnownSettingKey, (v: unknown) => boolean> = {
   localStorePath: isOptionalPath,
   sdCardPath: isOptionalPath,
   themeMode: (v) => v === "dark" || v === "light" || v === "system",
+  tuningKey: isNoteName,
 };
 
 /**

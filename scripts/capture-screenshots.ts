@@ -255,6 +255,18 @@ async function openBrokenKit(window: Page, kit: string) {
   await window.waitForTimeout(300);
 }
 
+/** Open the store's first kit, and let its waveforms decode and draw. */
+async function openFirstKit(window: Page) {
+  await window.waitForSelector('[data-testid="kit-grid"]', { timeout: 10000 });
+  const firstKit = window.locator('[data-testid^="kit-item-"]').first();
+  await firstKit.waitFor({ state: "visible", timeout: 5000 });
+  await firstKit.click();
+  await window.waitForSelector('[data-testid="kit-editor"]', {
+    timeout: 10000,
+  });
+  await window.waitForTimeout(2000);
+}
+
 /**
  * Open the slicer kit with its sequencer showing, and wait for the slice
  * strip's waveform to draw.
@@ -269,6 +281,15 @@ async function openSlicerKit(window: Page) {
   await window.locator('[data-testid="slice-strip"]').waitFor();
   // Let the long sample decode and draw
   await window.waitForTimeout(2000);
+}
+
+/** Open the showcase kit whose voice 4 is a set of samples with clear notes. */
+async function openTunableKit(window: Page) {
+  await window.waitForSelector('[data-testid="kit-grid"]', { timeout: 10000 });
+  await window.keyboard.press("b");
+  await window.locator('[data-testid="kit-item-B3"]').click();
+  await window.locator('[data-testid="trim-and-tune-4-0"]').waitFor();
+  await window.waitForTimeout(1500);
 }
 
 function paeth(left: number, up: number, upLeft: number): number {
@@ -558,20 +579,72 @@ const SCREENSHOT_TARGETS = [
     description: "Single voice panel showing sample slots and waveforms",
     name: "manual-voice-panel",
     navigate: async (window) => {
-      await window.waitForSelector('[data-testid="kit-grid"]', {
-        timeout: 10000,
-      });
-      const firstKit = window.locator('[data-testid^="kit-item-"]').first();
-      await firstKit.waitFor({ state: "visible", timeout: 5000 });
-      await firstKit.click();
-      await window.waitForSelector('[data-testid="kit-editor"]', {
-        timeout: 10000,
-      });
-      // Let the slots' waveforms decode and draw
-      await window.waitForTimeout(2000);
+      await openFirstKit(window);
     },
     output: "manual/voice-panel.png",
     selector: '[data-testid="voice-panel-1"]',
+    store: "showcase",
+  },
+  {
+    captureOverride: async (window, outputPath) => {
+      const row = await window
+        .locator('[data-testid="voice-panels-row"]')
+        .boundingBox();
+      const panel = await window
+        .locator('[data-testid="sample-panel"]')
+        .boundingBox();
+      if (!row || !panel) throw new Error("The sample panel isn't open");
+      await window.screenshot({
+        clip: {
+          height: panel.y + panel.height + 24 - row.y,
+          width: 640,
+          x: 640,
+          y: row.y,
+        },
+        path: outputPath,
+      });
+    },
+    description: "A sample's trim and tune panel, tuned to C and trimmed",
+    name: "manual-trim-and-tune",
+    navigate: async (window) => {
+      await openTunableKit(window);
+      await window.locator('[data-testid="trim-and-tune-4-1"]').click();
+      await window.locator('[data-testid="tune-sample"]').click();
+      const end = window.locator('[data-testid="trim-end"]');
+      await end.focus();
+      for (let i = 0; i < 25; i++) await end.press("ArrowLeft");
+      // The samples play as they change: wait for the last to end
+      await window.waitForTimeout(1500);
+      await blurAll(window);
+    },
+    output: "manual/trim-and-tune.png",
+    store: "showcase",
+  },
+  {
+    captureOverride: async (window, outputPath) => {
+      const voice = await window
+        .locator('[data-testid="voice-panel-4"]')
+        .boundingBox();
+      if (!voice) throw new Error("Voice 4 not visible");
+      await window.screenshot({
+        clip: { ...voice, height: Math.min(voice.height, 300) },
+        path: outputPath,
+      });
+    },
+    description: "A voice tuned to C from its header",
+    name: "manual-tune-voice",
+    navigate: async (window) => {
+      await openTunableKit(window);
+      await window.locator('[data-testid="trim-and-tune-4-0"]').hover();
+      await window.locator('[data-testid="tune-voice-4"]').click();
+      await window
+        .locator('[data-testid="tune-voice-4"][aria-pressed="true"]')
+        .waitFor();
+      await dismissMessages(window);
+      await window.locator('[data-testid="voice-name-4"]').hover();
+      await window.waitForTimeout(500);
+    },
+    output: "manual/tune-voice.png",
     store: "showcase",
   },
   {

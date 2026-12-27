@@ -9,6 +9,7 @@ import {
   keptFrames,
   NO_SAMPLE_EDIT,
   noteNameOf,
+  originalNote,
   type SampleEdit,
   sampleEditError,
   tunedRate,
@@ -37,6 +38,14 @@ describe("[UC-38] tuning to a key", () => {
       expect(Math.abs(cents)).toBeLessThanOrEqual(600);
       expect(noteNameOf(midi + cents / 100)).toBe("D");
     }
+  });
+
+  it("knows a tuned sample's own note from its key and cents", () => {
+    const tuneCents = centsToKey(41.3, "C");
+    const note = originalNote(edit({ tuneCents, tuneKey: "C" }))!;
+    expect(noteNameOf(note)).toBe("F");
+    expect(centsToKey(note, "D")).toBe(centsToKey(41.3, "D"));
+    expect(originalNote(edit({ tuneCents }))).toBeNull();
   });
 
   it("names a note without its octave", () => {

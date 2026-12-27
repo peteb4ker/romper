@@ -77,7 +77,7 @@ test.describe("[Q-06] Keyboard and assistive technology", () => {
     });
     const row = grid.getByRole("row", { name: "Sample 1_kick.wav in slot 1" });
     await expect(row).toHaveAttribute("aria-selected", "true");
-    await expect(row.getByRole("gridcell")).toHaveCount(4);
+    await expect(row.getByRole("gridcell")).toHaveCount(5);
 
     // Chromium's own accessibility tree, which screen readers read, has
     // each control inside a cell of the row
@@ -125,6 +125,8 @@ test.describe("[Q-06] Keyboard and assistive technology", () => {
       "    button Delete sample",
       "  gridcell 0 dB",
       "    slider Gain: 0 dB",
+      "  gridcell Trim and tune 1_kick.wav",
+      "    button Trim and tune 1_kick.wav",
     ]);
 
     // Tab still goes from the row through its controls to the next voice

@@ -156,6 +156,17 @@ export function noteNameOf(midi: number): NoteName {
   return NOTE_NAMES[((Math.round(midi) % 12) + 12) % 12];
 }
 
+/**
+ * The note a sample tuned to a key has at its original pitch, as a MIDI note
+ * number whose octave means nothing, or null for one not tuned to a key. A
+ * tuned sample keeps its note this way, whatever is trimmed off it later.
+ */
+export function originalNote(edit: SampleEdit): null | number {
+  return edit.tuneKey === null
+    ? null
+    : 60 + NOTE_NAMES.indexOf(edit.tuneKey) - edit.tuneCents / 100;
+}
+
 /** What's wrong with an edit sent to be saved, or null */
 export function sampleEditError(edit: unknown): null | string {
   if (typeof edit !== "object" || edit === null) {

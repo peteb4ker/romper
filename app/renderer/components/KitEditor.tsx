@@ -3,6 +3,7 @@ import type {
   KitEdit,
   KitWithRelations,
 } from "@romper/shared/db/schema";
+import type { SampleEditChange } from "@romper/shared/sampleEdit";
 
 import React from "react";
 
@@ -20,6 +21,8 @@ interface KitEditorAllProps extends KitEditorProps {
   kitError?: null | string; // Error from parent kit loading - used via useKitEditorLogic hook
   onBpmSaved?: (kitName: string, bpm: number) => void; // Patches the loaded kit after a BPM save (#565)
   onCreateKit?: () => void; // Used by useKitEditorLogic hook
+  /** Shows trims and tunings main saved, as onGainSaved does a gain */
+  onEditsSaved?: (kitName: string, changes: SampleEditChange[]) => void;
   /** Shows a gain main saved, and the kit as modified, without a reload (#452) */
   onGainSaved?: (
     kitName: string,
@@ -140,6 +143,8 @@ const KitEditor: React.FC<KitEditorAllProps> = (props) => {
           isEditable={logic.kit?.editable ?? false}
           kit={logic.kit}
           kitName={props.kitName}
+          onAddUndoAction={props.onAddUndoAction}
+          onEditsSaved={props.onEditsSaved}
           onGainSaved={props.onGainSaved}
           onKitUpdated={logic.reloadKit}
           onMessage={props.onMessage}

@@ -1,4 +1,9 @@
 import { LocalStoreValidationDetailedResult } from "@romper/shared/db/schema.js";
+import {
+  DEFAULT_TUNING_KEY,
+  isNoteName,
+  type NoteName,
+} from "@romper/shared/sampleEdit";
 import React, {
   createContext,
   useCallback,
@@ -16,6 +21,8 @@ interface Settings {
   keepBeat: boolean;
   localStorePath: null | string;
   themeMode: ThemeMode;
+  /** The key samples are tuned to until another is picked in a kit */
+  tuningKey: NoteName;
 }
 
 type SettingsAction =
@@ -25,6 +32,7 @@ type SettingsAction =
       payload: LocalStoreValidationDetailedResult | null;
       type: "UPDATE_LOCAL_STORE_STATUS";
     }
+  | { payload: NoteName; type: "UPDATE_TUNING_KEY" }
   | { payload: null | string; type: "UPDATE_LOCAL_STORE_PATH" }
   | { payload: Settings; type: "INIT_SUCCESS" }
   | { payload: string; type: "INIT_ERROR" }
@@ -71,7 +79,14 @@ interface SettingsContextProps {
    * only once it has (#570).
    */
   setThemeMode: (mode: ThemeMode) => Promise<boolean>;
+  /**
+   * Save the default key for tuning; it retunes nothing. Resolves to
+   * whether the save worked; the setting changes only once it has.
+   */
+  setTuningKey: (key: NoteName) => Promise<boolean>;
   themeMode: ThemeMode;
+  /** The key samples are tuned to until another is picked in a kit */
+  tuningKey: NoteName;
 }
 
 interface SettingsState {
@@ -94,6 +109,7 @@ const initialState: SettingsState = {
     keepBeat: false,
     localStorePath: null,
     themeMode: "system", // Default to system preference
+    tuningKey: DEFAULT_TUNING_KEY,
   },
 };
 
@@ -182,6 +198,12 @@ function settingsReducer(
         settings: { ...state.settings, themeMode: action.payload },
       };
 
+    case "UPDATE_TUNING_KEY":
+      return {
+        ...state,
+        settings: { ...state.settings, tuningKey: action.payload },
+      };
+
     default:
       return state;
   }
@@ -243,6 +265,9 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({
         localStorePath:
           config.localStorePath || loadedSettings.localStorePath || null,
         themeMode: loadedSettings.themeMode ?? "system", // Default to system preference
+        tuningKey: isNoteName(loadedSettings.tuningKey)
+          ? loadedSettings.tuningKey
+          : DEFAULT_TUNING_KEY,
       };
 
       dispatch({ payload: settings, type: "INIT_SUCCESS" });
@@ -341,6 +366,22 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({
     }
   }, []);
 
+  // Update the default key for tuning
+  const setTuningKey = useCallback(async (key: NoteName) => {
+    try {
+      await globalThis.electronAPI.setSetting("tuningKey", key);
+      dispatch({ payload: key, type: "UPDATE_TUNING_KEY" });
+      return true;
+    } catch (error) {
+      console.error("Failed to update tuningKey setting:", error);
+      dispatch({
+        payload: describeError("Failed to save the default key", error),
+        type: "SET_ERROR",
+      });
+      return false;
+    }
+  }, []);
+
   // Clear error state
   const clearError = useCallback(() => {
     dispatch({ type: "CLEAR_ERROR" });
@@ -395,7 +436,9 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({
       // Actions
       setLocalStorePath,
       setThemeMode,
+      setTuningKey,
       themeMode: state.settings.themeMode,
+      tuningKey: state.settings.tuningKey,
     }),
     [
       clearError,
@@ -412,6 +455,8 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({
       setKeepBeat,
       setLocalStorePath,
       setThemeMode,
+      setTuningKey,
+      state.settings.tuningKey,
     ],
   );
 
@@ -451,6 +496,13 @@ export const useKeepBeat = (): {
     setKeepBeat: context?.setKeepBeat,
   };
 };
+
+/**
+ * The key samples are tuned to until another is picked in a kit: C, unless
+ * it's changed in Preferences.
+ */
+export const useDefaultTuningKey = (): NoteName =>
+  useContext(SettingsContext)?.tuningKey ?? DEFAULT_TUNING_KEY;
 
 // Export types for external use
 export type { Settings, SettingsContextProps, ThemeMode };

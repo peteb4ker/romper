@@ -5,6 +5,7 @@ import {
   ScissorsIcon,
   XIcon,
 } from "@phosphor-icons/react";
+import { editOfSample } from "@romper/shared/sampleEdit";
 import {
   MAX_LENGTH_OPTIONS,
   ROLL_AMOUNTS,
@@ -17,7 +18,9 @@ import React from "react";
 import type { SliceView } from "./hooks/shared/sliceConstants";
 
 import { useAppliedTheme } from "../utils/appliedTheme";
+import { editedAudio, type EditedSample, editKey } from "../utils/editedAudio";
 import { loadSampleAudio } from "../utils/sampleAudioCache";
+import { getSharedAudioContext } from "../utils/sharedAudioContext";
 import { usePopoverDismiss } from "./hooks/shared/usePopoverDismiss";
 
 const WAVE_COLUMNS = 512;
@@ -40,6 +43,8 @@ export interface SliceStripProps {
   onSettingsChange: (update: Partial<VoiceSliceSettings>) => void;
   onUndo: () => void;
   playingView: null | SliceView;
+  /** The shown slot's row: its trim and tuning change the waveform */
+  sample?: EditedSample;
   sampleName: null | string;
   /** The file in the shown slot (`slotSampleSource`), or null until known */
   sampleSource: null | string;
@@ -164,6 +169,7 @@ function useWaveformPeaks(
   voiceNumber: number,
   slotIndex: null | number,
   sampleSource: null | string,
+  sample?: EditedSample,
 ): Float32Array | null {
   // Peaks by slot, with the file they were read from. The voice panels
   // stay usable beside the strip, and a delete or move there shifts the
@@ -181,7 +187,16 @@ function useWaveformPeaks(
   const key =
     slotIndex == null ? null : `${kitName}:${voiceNumber}:${slotIndex}`;
   const cached = key == null ? undefined : cache.get(key);
-  const isCached = sampleSource != null && cached?.source === sampleSource;
+  // Trimming or tuning the sample changes what's drawn, as another file does
+  const { trim_end_frames, trim_start_frames, tune_cents, wav_sample_rate } =
+    sample ?? {};
+  const edit = React.useMemo(
+    () => editOfSample({ trim_end_frames, trim_start_frames, tune_cents }),
+    [trim_end_frames, trim_start_frames, tune_cents],
+  );
+  const source =
+    sampleSource == null ? null : `${sampleSource}\u0000${editKey(edit)}`;
+  const isCached = source != null && cached?.source === source;
 
   React.useEffect(() => {
     if (slotIndex == null || isCached) return;
@@ -196,15 +211,21 @@ function useWaveformPeaks(
       slotNumber: slotIndex,
       voiceNumber,
     })
-      .then((buffer) => {
-        if (cancelled || !buffer) return;
+      .then((loaded) => {
+        if (cancelled || !loaded) return;
+        const buffer = editedAudio(
+          getSharedAudioContext(),
+          loaded,
+          edit,
+          wav_sample_rate,
+        );
         const next = buildPeaks(buffer.getChannelData(0), WAVE_COLUMNS);
         // Kept only when it's known which file they're from
-        if (sampleSource == null) {
+        if (source == null) {
           setUncached({ id: slotKey, peaks: next });
         } else {
           setCache((prev) =>
-            new Map(prev).set(slotKey, { peaks: next, source: sampleSource }),
+            new Map(prev).set(slotKey, { peaks: next, source }),
           );
         }
       })
@@ -214,7 +235,16 @@ function useWaveformPeaks(
     return () => {
       cancelled = true;
     };
-  }, [kitName, voiceNumber, slotIndex, sampleSource, isCached]);
+  }, [
+    edit,
+    isCached,
+    kitName,
+    sampleSource,
+    slotIndex,
+    source,
+    voiceNumber,
+    wav_sample_rate,
+  ]);
 
   if (isCached) return cached.peaks;
   if (sampleSource == null && key != null && uncached?.id === key) {
@@ -346,6 +376,7 @@ const SliceStrip: React.FC<SliceStripProps> = (props) => {
     onSettingsChange,
     onUndo,
     playingView,
+    sample,
     sampleName,
     sampleSource,
     selectedView,
@@ -363,6 +394,7 @@ const SliceStrip: React.FC<SliceStripProps> = (props) => {
     editingVoice,
     slotIndex,
     sampleSource,
+    sample,
   );
   const canvasRef = React.useRef<HTMLCanvasElement>(null);
   // The voice color is read when drawing, so another theme draws it again

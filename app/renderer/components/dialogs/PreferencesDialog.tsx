@@ -24,9 +24,11 @@ const PreferencesDialog: React.FC<PreferencesDialogProps> = ({
     localStoreStatus,
     setLocalStorePath,
     themeMode,
+    tuningKey,
   } = useSettings();
   // A setting that wasn't saved is reported (#570)
-  const { saveConfirmDestructiveActions, saveThemeMode } = usePreferenceSaves();
+  const { saveConfirmDestructiveActions, saveThemeMode, saveTuningKey } =
+    usePreferenceSaves();
 
   const [activeTab, setActiveTab] = useState<
     "advanced" | "appearance" | "samples"
@@ -117,6 +119,8 @@ const PreferencesDialog: React.FC<PreferencesDialogProps> = ({
               onConfirmDestructiveActionsChange={(checked) =>
                 void saveConfirmDestructiveActions(checked)
               }
+              onTuningKeyChange={(key) => void saveTuningKey(key)}
+              tuningKey={tuningKey}
             />
           )}
 

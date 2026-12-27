@@ -50,7 +50,7 @@ describe("[UC-38] a sample's audio as trimmed and tuned", () => {
       edit({ trimEndFrames: 600, trimStartFrames: 100 }),
     );
     expect(edited.numberOfChannels).toBe(2);
-    expect(edited.length).toBe(500);
+    expect(edited).toHaveLength(500);
     expect(edited.getChannelData(1)[250]).toBe(351);
   });
 
@@ -62,7 +62,7 @@ describe("[UC-38] a sample's audio as trimmed and tuned", () => {
       edit({ trimEndFrames: 300, trimStartFrames: 50 }),
       500,
     );
-    expect(edited.length).toBe(500);
+    expect(edited).toHaveLength(500);
     expect(edited.getChannelData(0)[250]).toBe(351);
   });
 

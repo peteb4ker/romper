@@ -1,0 +1,126 @@
+<!--
+title: Trimming and tuning samples - Specification
+priority: high
+status: proposed
+updated: 2026-12-27
+context_size: small
+-->
+
+# Trimming and tuning samples
+
+Trim a sample's start and end, tune it to a key, or tune every sample in a
+voice to the same key. Your files don't change: like
+[gain](../manual/kit-editor.md#gain-control), the result is made when a kit
+is written to the card, and previews play it.
+
+Pete's first priority is that the app stays simple to use, and the sequencer
+is already busy. So the sequencer doesn't change, and the kit editor looks
+the same until you tune something. The design is a
+[playable mockup](https://claude.ai/artifact/UZcxky9cyTzB62prkZgFpb)
+(private to Pete).
+
+## What you see
+
+**One small panel.** Clicking a sample's waveform opens it, in an editable
+kit. It holds:
+
+- the waveform, with a start and an end handle to drag;
+- the note Romper hears, for example "Sounds like F♯";
+- **Tune to C**, one click. Clicking it again goes back to the original
+  pitch, so you can compare the two. The arrow beside it picks another key;
+- − and + for a semitone down or up, or a tenth with Shift held;
+- **Tune all of Kick to C**, for the whole voice;
+- **Reset**.
+
+Each change plays the sample. Handles and buttons work from the keyboard.
+Escape or a click elsewhere closes the panel.
+
+**Tuning a voice** moves each sample to the nearest note of the key, never
+more than half an octave, so a low kick stays low. Samples without a clear
+note, such as most hats, are left alone, and a message says how many:
+"Snare: 4 samples tuned to A. 1 without a clear note left as it is." One
+undo reverses the whole voice.
+
+**In the kit editor,** a tuned sample shows its key beside the gain knob, a
+sample moved by hand shows the semitones, for example "+2", and a trimmed
+sample's waveform shows only what's kept. Samples you haven't touched show
+nothing new.
+
+**Default key** is one setting in Preferences. It's the key the panel offers
+first, and it starts as C. The [Rample manual](https://squarp.net/rample/manual/)
+says of playing a sample from a MIDI keyboard: "the midi note 60 (C) will
+trig with no pitch change". So with samples tuned to C, the note you play is
+the note you hear (unverified on hardware). Changing the setting retunes
+nothing. A key you pick in the panel is kept until you close the kit.
+
+## How tuning works
+
+- **Pitch and length change together,** as when a tape runs faster: a sample
+  tuned up gets shorter. Changing pitch without length would smear a drum's
+  attack.
+- **Finding the note.** Autocorrelation on short windows of the trimmed
+  sample, then the note it settles on, because a kick starts high and falls.
+  A sample whose pitch never settles has no clear note. − and + still work.
+- **A first test** of this method used 300 made-up kicks, toms and bass
+  notes and 100 noise hats. It found a note in 268 of the 300, each within
+  30 cents (hundredths of a semitone), and none in the hats. It hasn't been
+  tried on a real sample library. That comes before the panel is built.
+- **The range is an octave each way.** The Rample's own pitch control works
+  on top of it.
+
+## Trimming
+
+- What's kept is at least 50 ms after tuning, the manual's "minimum length
+  50ms". The handles stop there. A sample that's already shorter can't be
+  trimmed.
+- A cut end gets a fade of about a millisecond, so it doesn't click.
+- The slicer and the Rample's own start and length settings then divide the
+  trimmed sample, because that's the file on the card.
+
+## Data
+
+Four columns on `samples`, in one migration:
+
+| Column                                 | Meaning                                                       |
+| -------------------------------------- | ------------------------------------------------------------- |
+| `trim_start_frames`, `trim_end_frames` | What's kept, in the source file's frames; null keeps that end |
+| `tune_cents`                           | Pitch change, -1200 to 1200, 0 by default                     |
+| `tune_key`                             | The key it was tuned to, for the label; null when set by hand |
+
+- They travel with the sample as `gain_db` does: moving, duplicating a kit,
+  undo, and replacing a missing file.
+- If the source file's length has changed so that a trim no longer fits, the
+  trim is ignored and the panel says so.
+- The note found isn't stored; it's worked out when it's needed, off the
+  main thread.
+- The default key is a setting, not a column.
+
+## Writing to the card
+
+- Order: mix to mono, trim, resample for pitch and rate in one pass, fade,
+  gain.
+- `planConversion` gains a reason, "edit", so the format label and the write
+  summary say why a file is converted.
+- `cardFileRecipe` includes the trim and the tuning. Without that, a write
+  would leave the old file on the card.
+- An untouched sample must still give the bytes it gives today, so
+  `CONVERSION_VERSION` stays the same.
+- Previews use the same trim, pitch and fades.
+
+## Order of work
+
+1. Data, conversion and card writing, tested without any interface.
+2. Finding the note, checked against real samples.
+3. The panel: trimming, and tuning one sample.
+4. Tuning a voice, and the default key.
+
+Each is a PR. The manual, screenshots and [use cases](use-cases.md) change
+with 3 and 4.
+
+## Left out
+
+- A tuning control in the sequencer or in every sample row.
+- A key stored per kit. The default and the panel's choice cover it.
+- Fades you can adjust, looping, and changing pitch without length.
+- Two trims of one file on the same voice: a voice can't hold the same file
+  twice today.

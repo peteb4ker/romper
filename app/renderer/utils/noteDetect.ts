@@ -14,8 +14,12 @@ const HOP_SECONDS = 0.01;
 /** How alike a window and the same window a period later must be */
 const MIN_LIKENESS = 0.7;
 
-/** How much of the sound, by loudness, must hold the note */
-const MIN_CONFIDENCE = 0.45;
+/**
+ * How much of the sound, by loudness, must hold the note. High on purpose:
+ * tuning is for sounds that plainly have a pitch, and a sample left alone is
+ * better than one tuned from a wrong note.
+ */
+const MIN_CONFIDENCE = 0.8;
 const MIN_WINDOWS = 3;
 
 /** One window's pitch */
@@ -42,10 +46,8 @@ export function detectNote(
 ): null | number {
   const step = Math.max(1, Math.round(sampleRate / 11025));
   const rate = sampleRate / step;
-  const data = averageEvery(
-    audio.subarray(0, Math.round(NOTE_SECONDS * sampleRate)),
-    step,
-  );
+  const start = audio.subarray(0, Math.round(NOTE_SECONDS * sampleRate));
+  const data = averageEvery(start, step);
   const window = Math.min(
     Math.round(WINDOW_SECONDS * rate),
     Math.floor(data.length / 2),
@@ -55,10 +57,14 @@ export function detectNote(
   if (pitches.length < MIN_WINDOWS) return null;
 
   const held = longestHeld(pitches);
-  const pitched = pitches.reduce((sum, p) => sum + p.energy, 0) / total;
+  // Averaging takes hiss out of the windows, but it's heard, so it counts
+  const notHiss = Math.min(1, powerOf(data) / powerOf(start));
+  const pitched =
+    (notHiss * pitches.reduce((sum, p) => sum + p.energy, 0)) / total;
+  // Up to a quarter may be a click or a sweep: a kick starts with one
   if (held.share * Math.min(1, pitched * 1.3) < MIN_CONFIDENCE) return null;
   const note = lowestSounding(data, rate, settledPitch(pitches, held.midi));
-  return note > hzToMidi(HIGHEST_HZ) ? null : note;
+  return note === null || note > hzToMidi(HIGHEST_HZ) ? null : note;
 }
 
 /** Lower the rate by averaging each `step` frames */
@@ -117,13 +123,14 @@ function longestHeld(pitches: Pitch[]): { midi: number; share: number } {
 
 /**
  * The lowest harmonic of a pitch that's really there. Two or three tones
- * together, as in a 909 tom, repeat at a note below all of them.
+ * together, as in a 909 tom, repeat at a note below all of them. Null when
+ * that harmonic is another note, not an octave: which one it is isn't certain.
  */
 function lowestSounding(
   data: Float32Array,
   rate: number,
   midi: number,
-): number {
+): null | number {
   const hz = 440 * 2 ** ((midi - 69) / 12);
   const frames = Math.min(data.length, Math.round(rate / 2));
   const powers: number[] = [];
@@ -131,8 +138,13 @@ function lowestSounding(
     powers.push(powerAt(data, frames, (2 * Math.PI * n * hz) / rate));
   }
   const floor = 0.03 * Math.max(...powers);
-  const lowest = powers.findIndex((power) => power >= floor);
-  return midi + 12 * Math.log2(Math.max(0, lowest) + 1);
+  const harmonic =
+    Math.max(
+      0,
+      powers.findIndex((power) => power >= floor),
+    ) + 1;
+  const octaves = Math.log2(harmonic);
+  return Number.isInteger(octaves) ? midi + 12 * octaves : null;
 }
 
 /** A window's pitch, or null if it has none */
@@ -206,6 +218,13 @@ function powerAt(data: Float32Array, frames: number, omega: number): number {
     im += data[i] * fade * Math.sin(omega * i);
   }
   return re * re + im * im;
+}
+
+/** The mean square of the audio */
+function powerOf(audio: Float32Array): number {
+  let sum = 0;
+  for (const value of audio) sum += value * value;
+  return sum / audio.length;
 }
 
 /** Where the held pitch ends up: a kick starts high and falls to its note */

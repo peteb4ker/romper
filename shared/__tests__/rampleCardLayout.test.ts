@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -39,8 +39,8 @@ describe("[UC-34] rampleCardLayout", () => {
       );
     });
 
-    it("is the same for any name in either form", () => {
-      fc.assert(
+    it("is the same for any name in either form", async () => {
+      await fc.assert(
         fc.property(fc.string({ unit: "grapheme" }), (name) => {
           expect(cardNameKey(name.normalize("NFD"))).toBe(
             cardNameKey(name.normalize("NFC")),
@@ -146,8 +146,8 @@ describe("[UC-34] rampleCardLayout", () => {
       const voiceArb = fc.integer({ max: 4, min: 1 });
       const slotArb = fc.integer({ max: 11, min: 0 });
 
-      it("is a valid card sample for its voice, within the length limit", () => {
-        fc.assert(
+      it("is a valid card sample for its voice, within the length limit", async () => {
+        await fc.assert(
           fc.property(voiceArb, slotArb, fc.string(), (voice, slot, name) => {
             const fileName = cardSampleFileName(voice, slot, name);
             expect(voiceOfCardFile(fileName)).toBe(voice);
@@ -160,8 +160,8 @@ describe("[UC-34] rampleCardLayout", () => {
         );
       });
 
-      it("[Q-04] is whole characters only, whatever the name (#881)", () => {
-        fc.assert(
+      it("[Q-04] is whole characters only, whatever the name (#881)", async () => {
+        await fc.assert(
           fc.property(
             voiceArb,
             slotArb,
@@ -192,8 +192,8 @@ describe("[UC-34] rampleCardLayout", () => {
         );
       });
 
-      it("orders a voice's layers by slot under any sort", () => {
-        fc.assert(
+      it("orders a voice's layers by slot under any sort", async () => {
+        await fc.assert(
           fc.property(
             voiceArb,
             fc.array(fc.string(), { maxLength: 12, minLength: 2 }),
@@ -215,8 +215,8 @@ describe("[UC-34] rampleCardLayout", () => {
         );
       });
 
-      it("renaming a card file again keeps only the new prefix", () => {
-        fc.assert(
+      it("renaming a card file again keeps only the new prefix", async () => {
+        await fc.assert(
           fc.property(
             voiceArb,
             slotArb,

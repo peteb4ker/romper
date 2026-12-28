@@ -3,7 +3,7 @@
  * PBT-03: Invariant properties for kit name validation and sample grouping.
  * PBT-04: Idempotency properties for validation functions.
  */
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import { kitNameArb, kitPositionArb } from "../../tests/utils/pbt-generators";
@@ -11,8 +11,8 @@ import { groupSamplesByVoice, isValidKit } from "../kitUtilsShared";
 
 describe("kitUtilsShared - Property-Based Tests", () => {
   describe("PBT-03: Invariant properties", () => {
-    it("isValidKit returns true for all generated valid kit names", () => {
-      fc.assert(
+    it("isValidKit returns true for all generated valid kit names", async () => {
+      await fc.assert(
         fc.property(kitNameArb, (kitName) => {
           expect(isValidKit(kitName)).toBe(true);
         }),
@@ -23,8 +23,8 @@ describe("kitUtilsShared - Property-Based Tests", () => {
       expect(isValidKit("")).toBe(false);
     });
 
-    it("isValidKit returns false for lowercase-first names", () => {
-      fc.assert(
+    it("isValidKit returns false for lowercase-first names", async () => {
+      await fc.assert(
         fc.property(
           fc.tuple(fc.stringMatching(/^[a-z]$/), kitPositionArb),
           ([letter, pos]) => {
@@ -34,8 +34,8 @@ describe("kitUtilsShared - Property-Based Tests", () => {
       );
     });
 
-    it("groupSamplesByVoice preserves total sample count", () => {
-      fc.assert(
+    it("groupSamplesByVoice preserves total sample count", async () => {
+      await fc.assert(
         fc.property(
           fc.array(fc.stringMatching(/^[1-4][a-z]+\.wav$/), {
             maxLength: 48,
@@ -62,8 +62,8 @@ describe("kitUtilsShared - Property-Based Tests", () => {
   });
 
   describe("PBT-04: Idempotency properties", () => {
-    it("isValidKit is idempotent — calling it twice gives same result", () => {
-      fc.assert(
+    it("isValidKit is idempotent — calling it twice gives same result", async () => {
+      await fc.assert(
         fc.property(fc.string({ maxLength: 10, minLength: 0 }), (input) => {
           const first = isValidKit(input);
           const second = isValidKit(input);
@@ -72,8 +72,8 @@ describe("kitUtilsShared - Property-Based Tests", () => {
       );
     });
 
-    it("isValidKit result is stable across calls", () => {
-      fc.assert(
+    it("isValidKit result is stable across calls", async () => {
+      await fc.assert(
         fc.property(fc.string({ maxLength: 10, minLength: 0 }), (input) => {
           expect(isValidKit(input)).toBe(isValidKit(input));
         }),

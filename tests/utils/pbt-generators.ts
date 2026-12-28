@@ -2,7 +2,7 @@
  * Domain-specific fast-check generators for Romper PBT tests.
  * PBT-07 compliant: realistic, structured inputs with business constraints.
  */
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 /** Valid bank letters A-Z */
 export const bankLetterArb = fc.constantFrom(

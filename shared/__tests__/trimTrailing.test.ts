@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import { trimTrailing } from "../trimTrailing";
@@ -37,12 +37,12 @@ describe("[UC-34] [Q-07] trimTrailing", () => {
     expect(trimTrailing("/Users/me/\\\\", "\\")).toBe("/Users/me/");
   });
 
-  it("matches the regex it replaced on any text", () => {
+  it("matches the regex it replaced on any text", async () => {
     const text = fc.string({
       unit: fc.constantFrom(" ", ".", "/", "\\", "a"),
     });
     const chars = fc.constantFrom(...Object.keys(REGEX_FOR));
-    fc.assert(
+    await fc.assert(
       fc.property(text, chars, (t, c) => {
         expect(trimTrailing(t, c)).toBe(t.replace(REGEX_FOR[c], ""));
       }),

@@ -3,15 +3,15 @@
  * PBT-03: Invariant properties for error handling.
  * PBT-04: Idempotency for error creation.
  */
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import { getErrorMessage } from "../errorUtils";
 
 describe("errorUtils - Property-Based Tests", () => {
   describe("PBT-03: Invariant properties", () => {
-    it("getErrorMessage always returns a string", () => {
-      fc.assert(
+    it("getErrorMessage always returns a string", async () => {
+      await fc.assert(
         fc.property(
           fc.oneof(
             fc.string().map((s) => new Error(s)),
@@ -28,8 +28,8 @@ describe("errorUtils - Property-Based Tests", () => {
       );
     });
 
-    it("getErrorMessage preserves Error.message content", () => {
-      fc.assert(
+    it("getErrorMessage preserves Error.message content", async () => {
+      await fc.assert(
         fc.property(fc.string({ minLength: 1 }), (msg) => {
           const error = new Error(msg);
           const result = getErrorMessage(error);
@@ -40,8 +40,8 @@ describe("errorUtils - Property-Based Tests", () => {
   });
 
   describe("PBT-04: Idempotency properties", () => {
-    it("getErrorMessage is idempotent on same input", () => {
-      fc.assert(
+    it("getErrorMessage is idempotent on same input", async () => {
+      await fc.assert(
         fc.property(fc.string(), (msg) => {
           const error = new Error(msg);
           expect(getErrorMessage(error)).toBe(getErrorMessage(error));

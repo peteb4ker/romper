@@ -154,7 +154,7 @@ In an editable kit, click a sample's waveform to open its panel. You can cut the
 
 - **Trim** -- Drag the handle at either end of the waveform. What's faded isn't kept. At least 50 ms stays, because the [Rample manual](https://squarp.net/rample/manual/) gives that as a sample's "minimum length"; a sample that's already shorter can't be trimmed
 - **Tune to C** -- Moves the sample to the nearest C, never more than half an octave, so a low kick stays low. The button then says **Tuned to C**; click it again to go back to the original pitch. The arrow beside it picks another key
-- **Sounds like** -- The note Romper hears in the sample. Hats, claps and other noisy sounds often have **No clear note**, and then only − and + are offered. If the note sounds wrong to you, trust your ears and use − and +
+- **Sounds like** -- The note Romper hears in the sample. Romper only names a note it's sure of. Hats, claps, many snares and drums whose pitch keeps moving have **No clear note**, and then only − and + are offered. If the note sounds wrong to you, trust your ears and use − and +
 - **−** and **+** -- A semitone lower or higher, up to an octave each way. Hold Shift for a tenth of a semitone
 - **Reset** -- Takes the trim and the tuning off
 

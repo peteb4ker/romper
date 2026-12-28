@@ -73,12 +73,18 @@ row's waveform is half as wide, so names stay readable.
   `noteDetect.ts`, has no clear note. − and + still work.
 - **A tuned sample's note** is known from its key and its cents
   (`originalNote`), so trimming it later doesn't change what it's tuned to.
-- **Tested on recordings** on 2026-12-27, with the detector as merged: 174
-  bass, piano, cello, guitar and xylophone notes, 339 808, 909 and other
-  drum and synth sounds, and 99 hats, claps and cymbals. Of the instrument
-  notes it named 144 right and 4 wrong, and gave the other 26 no note. It
-  gave 168 of the drum and synth sounds a note, and none of the hats, claps
-  and cymbals. Pete's own library hasn't been tried.
+- **Only when it's sure.** Pete, 2026-12-28: "Tuning atonal sounds isn't
+  important. It's only for tonal sounds with high confidence." So one note has
+  to hold through most of the sound (`MIN_CONFIDENCE`), and a sound that could
+  be either of two notes has no clear note.
+- **Tested on recordings** on 2026-12-28: 174 bass, piano, cello, guitar and
+  xylophone notes, 339 808, 909 and other drum and synth sounds, and 99 hats,
+  claps and cymbals. It named 138 of the instrument notes and gave the other
+  36 no note. Of the 138, 136 match the file's name; the other two files are
+  recordings of a different note than their names say, and Romper heard what
+  they play. It gave 89 of the drum and synth sounds a note, mostly 808 kicks,
+  toms and congas, tablas and synth basses, and none of the hats, claps and
+  cymbals. Pete's own library hasn't been tried.
 - **The range is an octave each way.** The Rample's own pitch control works
   on top of it.
 

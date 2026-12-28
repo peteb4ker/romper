@@ -70,6 +70,18 @@ describe("[UC-38] finding a sample's note", () => {
     expect(hear(decay(tom, 6))).toBeCloseTo(midiOf(100), 0);
   });
 
+  it("says nothing when two notes could be it", () => {
+    // They repeat at 100 Hz, a fifth away from the lower of them
+    const chord: Sound = (t) => tone(300)(t) + 0.6 * tone(400)(t);
+    expect(hear(decay(chord, 3))).toBeNull();
+  });
+
+  it("says nothing about a pitch heard in only part of the sound", () => {
+    const hiss = noise(3);
+    const half: Sound = (t) => (t < 0.3 ? tone(110)(t) : 1.2 * hiss(t));
+    expect(hear(half, 0.6)).toBeNull();
+  });
+
   it("says nothing about noise", () => {
     expect(hear(decay(noise(1), 8))).toBeNull();
     expect(hear(decay(noise(2), 40), 0.15)).toBeNull();

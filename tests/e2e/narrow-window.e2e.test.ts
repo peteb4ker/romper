@@ -36,6 +36,9 @@ test.describe("[UC-30] The kit editor in a narrow window", () => {
       db.prepare(
         "UPDATE kits SET alias = ?, editable = 1, modified_since_sync = 1 WHERE name = 'A0'",
       ).run("A very long kit name ".repeat(6).trim());
+      db.prepare(
+        "UPDATE samples SET filename = '1 Hat 1.wav' WHERE kit_name = 'A0' AND filename = '1_kick.wav'",
+      ).run();
     } finally {
       db.close();
     }
@@ -117,4 +120,13 @@ test.describe("[UC-30] The kit editor in a narrow window", () => {
       expect(await isWhole(level)).toBe(true);
     });
   }
+
+  // The name is drawn in two parts so that a long one loses its middle
+  test("[UC-13] a sample's name keeps the space where its two parts meet", async () => {
+    await window.locator('[data-testid="kit-item-A0"]').click();
+    const name = window.getByTitle("1 Hat 1.wav", { exact: true });
+    await expect(name).toBeVisible();
+    const parts = await name.locator("span").allInnerTexts();
+    expect(parts.join("")).toBe("1 Hat 1");
+  });
 });

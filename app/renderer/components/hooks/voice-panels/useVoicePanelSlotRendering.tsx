@@ -248,7 +248,9 @@ export function useVoicePanelSlotRendering({
                   className="flex min-w-0 text-[13px] text-text-secondary group-hover/row:text-text-primary group-[.is-selected]/row:text-text-primary whitespace-pre"
                   title={sampleName}
                 >
-                  <span className="truncate">{nameHead}</span>
+                  <span className="overflow-hidden text-ellipsis">
+                    {nameHead}
+                  </span>
                   <span className="shrink-0">{nameTail}</span>
                 </span>
                 {monoInPair && (

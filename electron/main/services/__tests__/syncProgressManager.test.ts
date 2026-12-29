@@ -13,12 +13,14 @@ vi.mock("electron", () => ({
 
 import {
   PROGRESS_THROTTLE_MS,
-  syncProgressManager,
+  SyncProgressManager,
 } from "../syncProgressManager.js";
 
 const mockBrowserWindow = vi.mocked(BrowserWindow);
 
 describe("SyncProgressManager", () => {
+  let syncProgressManager: SyncProgressManager;
+
   const mockWebContents = {
     send: vi.fn(),
   };
@@ -28,6 +30,7 @@ describe("SyncProgressManager", () => {
   };
 
   beforeEach(() => {
+    syncProgressManager = new SyncProgressManager();
     mockBrowserWindow.getAllWindows.mockReturnValue([
       mockWindow as unknown as BrowserWindow,
     ]);
@@ -63,10 +66,6 @@ describe("SyncProgressManager", () => {
   describe("[UC-34] a cancel before the write's files are known (#883)", () => {
     const files = [{ filename: "a.wav", kitName: "A0" }] as SyncFileOperation[];
 
-    afterEach(() => {
-      syncProgressManager.finalizeSyncJob();
-    });
-
     it("is kept by the job made for the files", () => {
       syncProgressManager.beginSyncJob();
       syncProgressManager.cancelCurrentSync();
@@ -91,7 +90,6 @@ describe("SyncProgressManager", () => {
     });
 
     it("does nothing when no write is running", () => {
-      syncProgressManager.finalizeSyncJob();
       syncProgressManager.cancelCurrentSync();
 
       syncProgressManager.initializeSyncJob(files);
@@ -114,9 +112,6 @@ describe("SyncProgressManager", () => {
     });
 
     it("should handle no current sync job", () => {
-      // Ensure no current job exists
-      syncProgressManager.finalizeSyncJob();
-
       // Should not throw error when trying to cancel non-existent job
       expect(() => syncProgressManager.cancelCurrentSync()).not.toThrow();
       expect(syncProgressManager.getCurrentSyncJob()).toBeNull();
@@ -418,7 +413,6 @@ describe("SyncProgressManager", () => {
     });
 
     afterEach(() => {
-      syncProgressManager.finalizeSyncJob();
       vi.useRealTimers();
     });
 

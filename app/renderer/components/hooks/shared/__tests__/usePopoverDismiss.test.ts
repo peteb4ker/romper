@@ -110,7 +110,10 @@ describe("usePopoverDismiss", () => {
 
     renderHook(() => usePopoverDismiss(ref, onClose, false));
 
-    expect(addSpy).not.toHaveBeenCalled();
+    // React listens for selectionchange itself when it first renders
+    for (const event of ["mousedown", "keydown"]) {
+      expect(addSpy).not.toHaveBeenCalledWith(event, expect.any(Function));
+    }
     addSpy.mockRestore();
   });
 

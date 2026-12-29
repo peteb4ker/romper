@@ -3,7 +3,6 @@ import type {
   AnyUndoAction,
   DeleteSampleAction,
   MoveSampleAction,
-  MoveSampleBetweenKitsAction,
   ReindexSamplesAction,
   RemoveMissingSamplesAction,
   RestoreMissingFileAction,
@@ -70,27 +69,6 @@ export function useUndoActionHandlers() {
   const undoMoveSample = async (action: MoveSampleAction) => {
     log.debug(" Undoing MOVE_SAMPLE - restoring both voices");
     return restoreVoices(action.data.kitName, action.data.voicesBefore);
-  };
-
-  const undoMoveSampleBetweenKits = async (
-    action: MoveSampleBetweenKitsAction,
-  ) => {
-    try {
-      return await globalThis.electronAPI?.moveSampleBetweenKits?.(
-        action.data.toKit,
-        action.data.toVoice,
-        action.data.toSlot,
-        action.data.fromKit,
-        action.data.fromVoice,
-        action.data.fromSlot,
-        action.data.mode,
-      );
-    } catch (error) {
-      return {
-        error: error instanceof Error ? error.message : String(error),
-        success: false,
-      };
-    }
   };
 
   const undoReindexSamples = async (action: ReindexSamplesAction) => {
@@ -171,8 +149,6 @@ export function useUndoActionHandlers() {
         );
       case "MOVE_SAMPLE":
         return await undoMoveSample(action);
-      case "MOVE_SAMPLE_BETWEEN_KITS":
-        return await undoMoveSampleBetweenKits(action);
       case "REINDEX_SAMPLES":
         return await undoReindexSamples(action);
       case "REMOVE_MISSING_SAMPLES":

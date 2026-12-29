@@ -7,7 +7,6 @@ vi.mock("../crud/sampleCrudService.js", () => ({
   sampleCrudService: {
     addSampleToSlot: vi.fn(),
     deleteSampleFromSlot: vi.fn(),
-    moveSampleBetweenKits: vi.fn(),
     moveSampleInKit: vi.fn(),
   },
 }));

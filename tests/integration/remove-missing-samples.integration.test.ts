@@ -2,6 +2,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { markKitsAsSynced } from "./support/storeEdits.js";
+
 type Handler = (event: unknown, ...args: unknown[]) => unknown;
 
 const probe = vi.hoisted(() => ({
@@ -45,7 +47,6 @@ import {
   addSample,
   getKit,
   getKitSamples,
-  markKitAsSynced,
   updateSampleSourceStatusTx,
   withDbTransaction,
 } from "../../electron/main/db/romperDbCoreORM.js";
@@ -120,7 +121,7 @@ function generateStore() {
         }).success,
       ).toBe(true);
     }
-    markKitAsSynced(dbDir, kit);
+    markKitsAsSynced(dbDir, [kit]);
   }
 }
 

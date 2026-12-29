@@ -3,8 +3,6 @@ import type { AnyUndoAction } from "@romper/shared/undoTypes";
 
 import { useCallback } from "react";
 
-import type { MoveOperationResult } from "./types";
-
 import { useSampleManagementUndoActions } from "./useSampleManagementUndoActions";
 
 export interface UseSampleManagementMoveOpsOptions {
@@ -17,7 +15,7 @@ export interface UseSampleManagementMoveOpsOptions {
 }
 
 /**
- * Hook for sample move operations (within kit and cross-kit)
+ * Hook for sample move operations within a kit
  * Extracted from useSampleManagement to reduce complexity
  */
 export function useSampleManagementMoveOps({
@@ -30,47 +28,6 @@ export function useSampleManagementMoveOps({
   // Get undo action creators
   const undoActions = useSampleManagementUndoActions({ kitName });
 
-  // Helper functions to reduce cognitive complexity in handleSampleMove
-  const validateMoveAPI = useCallback(
-    (isCrossKit: boolean) => {
-      if (isCrossKit) {
-        if (!globalThis.electronAPI?.moveSampleBetweenKits) {
-          onMessage?.("Cross-kit sample move not available", "error");
-          return false;
-        }
-      } else if (!globalThis.electronAPI?.moveSampleInKit) {
-        onMessage?.("Sample move not available", "error");
-        return false;
-      }
-      return true;
-    },
-    [onMessage],
-  );
-
-  const handleMoveSuccess = useCallback(
-    async (
-      result: { data?: object },
-      _isCrossKit: boolean,
-      _targetKit: string,
-      _fromVoice: number,
-      _fromSlot: number,
-      _toVoice: number,
-      _toSlot: number,
-    ) => {
-      // Toast notifications removed per user request
-
-      // Show the kit as the move left it (#452)
-      if (onSamplesChanged) {
-        const edited =
-          result.data && "kit" in result.data
-            ? (result.data.kit as KitWithRelations | undefined)
-            : undefined;
-        await onSamplesChanged(edited);
-      }
-    },
-    [onSamplesChanged],
-  );
-
   // Resolves true once the sample has moved, false when it didn't (and a
   // message says why), so the move keys know where the sample is (#522)
   const handleSampleMove = useCallback(
@@ -79,86 +36,39 @@ export function useSampleManagementMoveOps({
       fromSlot: number,
       toVoice: number,
       toSlot: number,
-      toKit?: string,
     ): Promise<boolean> => {
-      const targetKit = toKit || kitName;
-      const isCrossKit = targetKit !== kitName;
-
-      if (!validateMoveAPI(isCrossKit)) return false;
+      if (!globalThis.electronAPI?.moveSampleInKit) {
+        onMessage?.("Sample move not available", "error");
+        return false;
+      }
 
       try {
-        let result;
-
-        if (isCrossKit) {
-          result = await globalThis.electronAPI.moveSampleBetweenKits?.(
-            kitName,
-            fromVoice,
-            fromSlot,
-            targetKit,
-            toVoice,
-            toSlot,
-            "insert",
-          );
-        } else {
-          result = await globalThis.electronAPI.moveSampleInKit?.(
-            kitName,
-            fromVoice,
-            fromSlot,
-            toVoice,
-            toSlot,
-          );
-
+        const result = await globalThis.electronAPI.moveSampleInKit(
+          kitName,
+          fromVoice,
+          fromSlot,
+          toVoice,
+          toSlot,
+        );
+        if (result.success) {
           // Main returns the voices as they were, read right before the
           // move: full rows, so undo brings back gain and WAV details too
           // (#452)
-          const voicesBefore = result?.data?.voicesBefore;
-          if (
-            result?.success &&
-            !skipUndoRecording &&
-            onAddUndoAction &&
-            result?.data &&
-            voicesBefore
-          ) {
-            const moveAction = undoActions.createSameKitMoveAction({
-              fromSlot,
-              fromVoice,
-              result,
-              toSlot,
-              toVoice,
-              voicesBefore,
-            });
-            onAddUndoAction(moveAction);
+          const voicesBefore = result.data?.voicesBefore;
+          if (!skipUndoRecording && onAddUndoAction && voicesBefore) {
+            onAddUndoAction(
+              undoActions.createSameKitMoveAction({
+                fromSlot,
+                fromVoice,
+                result,
+                toSlot,
+                toVoice,
+                voicesBefore,
+              }),
+            );
           }
-        }
-
-        if (
-          isCrossKit &&
-          result?.success &&
-          !skipUndoRecording &&
-          onAddUndoAction &&
-          result?.data
-        ) {
-          const crossKitMoveAction = undoActions.createCrossKitMoveAction({
-            fromSlot,
-            fromVoice,
-            result: result as MoveOperationResult,
-            targetKit,
-            toSlot,
-            toVoice,
-          });
-          onAddUndoAction(crossKitMoveAction);
-        }
-
-        if (result?.success) {
-          await handleMoveSuccess(
-            result,
-            isCrossKit,
-            targetKit,
-            fromVoice,
-            fromSlot,
-            toVoice,
-            toSlot,
-          );
+          // Show the kit as the move left it (#452)
+          await onSamplesChanged?.(result.data?.kit);
           return true;
         }
         onMessage?.(result?.error || "Failed to move sample", "error");
@@ -173,12 +83,11 @@ export function useSampleManagementMoveOps({
     },
     [
       kitName,
-      validateMoveAPI,
       undoActions,
       skipUndoRecording,
       onAddUndoAction,
-      handleMoveSuccess,
       onMessage,
+      onSamplesChanged,
     ],
   );
 

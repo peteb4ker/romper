@@ -24,14 +24,6 @@ export interface KitEditorProps {
   sequenceUndo?: SequenceUndo;
 }
 
-export interface KitSamplePlanSlot {
-  meta?: Record<string, unknown>;
-  source: string;
-  target: string;
-  voice: number; // 1-4
-  voiceType?: string;
-}
-
 /** How the sequencer asks a sample to play. */
 export interface PlayOptions {
   /** How loud this hit is, from 0 to 1 (a step's strength); 1 if unset. */

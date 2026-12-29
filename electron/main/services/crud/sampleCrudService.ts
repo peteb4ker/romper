@@ -7,7 +7,6 @@ import * as path from "node:path";
 import {
   addSampleTx,
   flagKitModified,
-  moveSampleBetweenKitsTx,
   requireEditableKitTx,
   requireNoSamplesOnLinkedPartnerTx,
   restoreVoicesTx,
@@ -19,7 +18,7 @@ import { sampleValidationService } from "../sampleValidation.js";
 
 /**
  * Service for sample CRUD (Create, Read, Update, Delete) operations
- * Handles adding, deleting, and moving samples between kits and slots
+ * Handles adding, deleting, and moving samples between slots
  */
 export class SampleCrudService {
   /**
@@ -111,82 +110,6 @@ export class SampleCrudService {
       voiceNumber,
       slotNumber,
     );
-  }
-
-  /**
-   * Move a sample from one kit to another with source reindexing
-   * Task: Cross-kit sample movement with gap prevention
-   */
-  moveSampleBetweenKits(
-    inMemorySettings: Record<string, unknown>,
-    params: {
-      fromKit: string;
-      fromSlot: number;
-      fromVoice: number;
-      mode: "insert";
-      toKit: string;
-      toSlot: number;
-      toVoice: number;
-    },
-  ): DbResult<{
-    affectedSamples: ({ original_slot_number: number } & Sample)[];
-    movedSample: Sample;
-  }> {
-    const localStorePath = this.getLocalStorePath(inMemorySettings);
-    if (!localStorePath) {
-      return { error: "No local store path configured", success: false };
-    }
-
-    const dbPath = this.getDbPath(localStorePath);
-    const { fromKit, fromSlot, fromVoice, toKit, toSlot, toVoice } = params;
-
-    // Validate voice and slot for both source and destination
-    const fromValidation = sampleValidationService.validateVoiceAndSlot(
-      fromVoice,
-      fromSlot,
-    );
-    if (!fromValidation.isValid) {
-      return { error: `Source ${fromValidation.error}`, success: false };
-    }
-
-    const toValidation = sampleValidationService.validateVoiceAndSlot(
-      toVoice,
-      toSlot,
-    );
-    if (!toValidation.isValid) {
-      return { error: `Destination ${toValidation.error}`, success: false };
-    }
-
-    const linkValidation =
-      sampleValidationService.validateVoiceNotLinkedPartner(
-        dbPath,
-        toKit,
-        toVoice,
-      );
-    if (!linkValidation.isValid) {
-      return { error: linkValidation.error, success: false };
-    }
-
-    // The row moves with its gain and WAV metadata, and both voices are
-    // renumbered, in one transaction, between editable kits (#572)
-    const moved = withDbTransaction(dbPath, (db) => {
-      requireEditableKitTx(db, fromKit, toKit);
-      return moveSampleBetweenKitsTx(db, {
-        fromKit,
-        fromSlot,
-        fromVoice,
-        toKit,
-        toSlot,
-        toVoice,
-      });
-    });
-    if (!moved.success || !moved.data) {
-      return {
-        error: `Failed to move sample between kits: ${moved.error}`,
-        success: false,
-      };
-    }
-    return { data: moved.data, success: true };
   }
 
   /**

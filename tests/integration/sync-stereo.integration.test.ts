@@ -2,6 +2,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { deleteSamples } from "./support/storeEdits.js";
+
 vi.mock("electron", () => ({
   BrowserWindow: {
     getAllWindows: vi.fn(() => []),
@@ -11,7 +13,6 @@ vi.mock("electron", () => ({
 import {
   addKit,
   addSample,
-  deleteSamples,
   updateVoiceStereoMode,
 } from "../../electron/main/db/romperDbCoreORM.js";
 import { syncService } from "../../electron/main/services/syncService.js";

@@ -1,7 +1,4 @@
-import type {
-  MoveSampleAction,
-  MoveSampleBetweenKitsAction,
-} from "@romper/shared/undoTypes";
+import type { MoveSampleAction } from "@romper/shared/undoTypes";
 
 import { renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -26,7 +23,6 @@ type UndoActions = ReturnType<
 // Mock window.electronAPI
 const mockElectronAPI = {
   getAllSamplesForKit: vi.fn(),
-  moveSampleBetweenKits: vi.fn(),
   moveSampleInKit: vi.fn(),
 };
 
@@ -43,13 +39,6 @@ describe("useSampleManagementMoveOps", () => {
 
   const mockUndoActions = {
     createAddSampleAction: vi.fn<UndoActions["createAddSampleAction"]>(),
-    createCrossKitMoveAction: vi.fn<UndoActions["createCrossKitMoveAction"]>(
-      () =>
-        ({
-          data: {},
-          type: "MOVE_SAMPLE_BETWEEN_KITS",
-        }) as MoveSampleBetweenKitsAction,
-    ),
     createReindexSamplesAction:
       vi.fn<UndoActions["createReindexSamplesAction"]>(),
     createSameKitMoveAction: vi.fn<UndoActions["createSameKitMoveAction"]>(
@@ -230,136 +219,6 @@ describe("useSampleManagementMoveOps", () => {
 
       expect(mockOptions.onMessage).toHaveBeenCalledWith(
         "Failed to move sample: Network error",
-        "error",
-      );
-    });
-  });
-
-  describe("handleSampleMove - cross-kit", () => {
-    it("should handle successful cross-kit move with undo recording", async () => {
-      const mockMoveResult = {
-        data: { movedSample: { id: 1 } },
-        success: true,
-      };
-      mockElectronAPI.moveSampleBetweenKits.mockResolvedValue(mockMoveResult);
-
-      const { result } = renderHook(() =>
-        useSampleManagementMoveOps(mockOptions),
-      );
-
-      await result.current.handleSampleMove(1, 0, 2, 1, "Target Kit");
-
-      expect(mockElectronAPI.moveSampleBetweenKits).toHaveBeenCalledWith(
-        "Test Kit",
-        1,
-        0,
-        "Target Kit",
-        2,
-        1,
-        "insert",
-      );
-      expect(mockUndoActions.createCrossKitMoveAction).toHaveBeenCalledWith({
-        fromSlot: 0,
-        fromVoice: 1,
-        result: mockMoveResult,
-        targetKit: "Target Kit",
-        toSlot: 1,
-        toVoice: 2,
-      });
-      expect(mockOptions.onAddUndoAction).toHaveBeenCalled();
-      // Toast notification was removed per user request
-      expect(mockOptions.onMessage).not.toHaveBeenCalledWith(
-        expect.stringContaining("Sample moved"),
-        "success",
-      );
-      expect(mockOptions.onSamplesChanged).toHaveBeenCalled();
-    });
-
-    it("should handle cross-kit move without undo recording when skipUndoRecording is true", async () => {
-      const optionsWithSkip = { ...mockOptions, skipUndoRecording: true };
-
-      const mockMoveResult = {
-        data: { movedSample: { id: 1 } },
-        success: true,
-      };
-      mockElectronAPI.moveSampleBetweenKits.mockResolvedValue(mockMoveResult);
-
-      const { result } = renderHook(() =>
-        useSampleManagementMoveOps(optionsWithSkip),
-      );
-
-      await result.current.handleSampleMove(1, 0, 2, 1, "Target Kit");
-
-      expect(mockElectronAPI.moveSampleBetweenKits).toHaveBeenCalledWith(
-        "Test Kit",
-        1,
-        0,
-        "Target Kit",
-        2,
-        1,
-        "insert",
-      );
-      expect(mockOptions.onAddUndoAction).not.toHaveBeenCalled();
-      // Toast notification was removed per user request
-      expect(mockOptions.onMessage).not.toHaveBeenCalledWith(
-        expect.stringContaining("Sample moved"),
-        "success",
-      );
-    });
-
-    it("should handle cross-kit move failure", async () => {
-      const mockMoveResult = {
-        error: "Cross-kit move failed",
-        success: false,
-      };
-      mockElectronAPI.moveSampleBetweenKits.mockResolvedValue(mockMoveResult);
-
-      const { result } = renderHook(() =>
-        useSampleManagementMoveOps(mockOptions),
-      );
-
-      await result.current.handleSampleMove(1, 0, 2, 1, "Target Kit");
-
-      expect(mockOptions.onMessage).toHaveBeenCalledWith(
-        "Cross-kit move failed",
-        "error",
-      );
-      expect(mockOptions.onSamplesChanged).not.toHaveBeenCalled();
-      expect(mockOptions.onAddUndoAction).not.toHaveBeenCalled();
-    });
-
-    it("should handle cross-kit move API unavailable", async () => {
-      setupElectronAPIMock({
-        moveSampleBetweenKits: undefined,
-        moveSampleInKit: vi.fn(),
-      });
-
-      const { result } = renderHook(() =>
-        useSampleManagementMoveOps(mockOptions),
-      );
-
-      await result.current.handleSampleMove(1, 0, 2, 1, "Target Kit");
-
-      expect(mockOptions.onMessage).toHaveBeenCalledWith(
-        "Cross-kit sample move not available",
-        "error",
-      );
-
-      // Restore
-      setupElectronAPIMock(mockElectronAPI);
-    });
-
-    it("should handle cross-kit move exception", async () => {
-      mockElectronAPI.moveSampleBetweenKits.mockRejectedValue("String error");
-
-      const { result } = renderHook(() =>
-        useSampleManagementMoveOps(mockOptions),
-      );
-
-      await result.current.handleSampleMove(1, 0, 2, 1, "Target Kit");
-
-      expect(mockOptions.onMessage).toHaveBeenCalledWith(
-        "Failed to move sample: String error",
         "error",
       );
     });

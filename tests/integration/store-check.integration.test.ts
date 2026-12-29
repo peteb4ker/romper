@@ -2,6 +2,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { setSampleColumns } from "./support/storeEdits.js";
+
 type Handler = (event: unknown, ...args: unknown[]) => unknown;
 
 const probe = vi.hoisted(() => ({
@@ -43,7 +45,6 @@ import {
   addKit,
   addSample,
   getKitSamples,
-  updateSampleMetadata,
   updateSampleSourceStatusTx,
   withDbTransaction,
 } from "../../electron/main/db/romperDbCoreORM.js";
@@ -747,7 +748,7 @@ describe("[UC-05] [Q-01] the store check finds missing and unreadable sample fil
         );
         await vi.waitFor(() => expect(answer).toBeDefined());
         expect(
-          updateSampleMetadata(dbDir, row.id, { source_path: edited }).success,
+          setSampleColumns(dbDir, row.id, { source_path: edited }).success,
         ).toBe(true);
         answer();
         await check;

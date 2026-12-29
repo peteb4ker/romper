@@ -15,7 +15,6 @@ const undoMethods = [
   "addSampleToSlot",
   "deleteSampleFromSlot",
   "getAllSamplesForKit",
-  "moveSampleBetweenKits",
   "moveSampleInKit",
   "restoreKitVoices",
 ] as const;
@@ -28,7 +27,6 @@ beforeEach(() => {
   api.addSampleToSlot.mockResolvedValue({ success: true });
   api.deleteSampleFromSlot.mockResolvedValue({ success: true });
   api.getAllSamplesForKit.mockResolvedValue({ data: [], success: true });
-  api.moveSampleBetweenKits.mockResolvedValue({ success: true });
   api.moveSampleInKit.mockResolvedValue({ success: true });
   api.restoreKitVoices.mockResolvedValue({ success: true });
 });

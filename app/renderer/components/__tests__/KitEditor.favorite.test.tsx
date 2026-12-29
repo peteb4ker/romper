@@ -13,7 +13,6 @@ import KitEditor from "../KitEditor";
 // aren't part of the favorite path, so they're stubbed out.
 vi.mock("../KitVoicePanels", () => ({ default: () => null }));
 vi.mock("../KitStepSequencer", () => ({ default: () => null }));
-vi.mock("../KitForm", () => ({ default: () => null }));
 vi.mock("../hooks/kit-management/useKitPlayback", () => ({
   useKitPlayback: vi.fn(() => ({
     handlePlay: vi.fn(),

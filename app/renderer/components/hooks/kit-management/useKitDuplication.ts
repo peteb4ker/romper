@@ -12,13 +12,6 @@ interface UseKitDuplicationProps {
 const ANIMATION_CLEAR_MS = 1000;
 
 export function useKitDuplication({ onRefreshKits }: UseKitDuplicationProps) {
-  const [duplicateKitSource, setDuplicateKitSource] = useState<null | string>(
-    null,
-  );
-  const [duplicateKitDest, setDuplicateKitDest] = useState("");
-  const [duplicateKitError, setDuplicateKitError] = useState<null | string>(
-    null,
-  );
   const [newlyDuplicatedKit, setNewlyDuplicatedKit] = useState<null | string>(
     null,
   );
@@ -40,26 +33,6 @@ export function useKitDuplication({ onRefreshKits }: UseKitDuplicationProps) {
     );
   }, []);
 
-  const handleDuplicateKit = async () => {
-    setDuplicateKitError(null);
-    if (!duplicateKitSource || !validateKitSlot(duplicateKitDest)) {
-      setDuplicateKitError("Invalid destination slot. Use format A0-Z99.");
-      return;
-    }
-
-    try {
-      const created = await duplicateKit(duplicateKitSource, duplicateKitDest);
-
-      const kitNameToScrollTo = duplicateKitDest;
-      trackNewKit(kitNameToScrollTo);
-      setDuplicateKitSource(null);
-      setDuplicateKitDest("");
-      if (onRefreshKits) onRefreshKits(kitNameToScrollTo, created);
-    } catch (err) {
-      setDuplicateKitError(err instanceof Error ? err.message : String(err));
-    }
-  };
-
   // Stable, since it reaches every memoized kit card (#462)
   const duplicateKitDirect = useCallback(
     async (source: string, dest: string): Promise<{ error?: string }> => {
@@ -79,14 +52,7 @@ export function useKitDuplication({ onRefreshKits }: UseKitDuplicationProps) {
   );
 
   return {
-    duplicateKitDest,
     duplicateKitDirect,
-    duplicateKitError,
-    duplicateKitSource,
-    handleDuplicateKit,
     newlyDuplicatedKit,
-    setDuplicateKitDest,
-    setDuplicateKitError,
-    setDuplicateKitSource,
   };
 }

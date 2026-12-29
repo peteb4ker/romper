@@ -27,11 +27,7 @@ export { toggleKitFavorite } from "./kitFavoritesOperations.js";
 export {
   getSyncPlanData,
   getSyncPlanDataTx,
-  markAllKitsAsSyncedExcept,
   markAllKitsAsSyncedExceptTx,
-  markKitAsModified,
-  markKitAsSynced,
-  markKitsAsSynced,
   markKitsAsSyncedTx,
 } from "./kitSyncOperations.js";
 

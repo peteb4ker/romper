@@ -2,6 +2,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { deleteSamples } from "./support/storeEdits.js";
+
 // Mock Electron's BrowserWindow to prevent getAllWindows error
 vi.mock("electron", () => ({
   BrowserWindow: {
@@ -13,7 +15,6 @@ import {
   addKit,
   addSample,
   deleteKit,
-  deleteSamples,
   getKitSamples,
 } from "../../electron/main/db/romperDbCoreORM.js";
 import { syncService } from "../../electron/main/services/syncService.js";

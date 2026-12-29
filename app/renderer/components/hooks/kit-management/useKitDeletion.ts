@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
 
 import {
   deleteKit,
@@ -26,55 +26,6 @@ export function useKitDeletion({
     },
     [onKitDeleted, onRefreshKits],
   );
-
-  const [kitToDelete, setKitToDelete] = useState<null | string>(null);
-  const [deleteSummary, setDeleteSummary] = useState<{
-    sampleCount: number;
-    voiceCount: number;
-  } | null>(null);
-  const [isDeleting, setIsDeleting] = useState(false);
-
-  const handleRequestDelete = async (kitName: string) => {
-    try {
-      const summary = await getKitDeleteSummary(kitName);
-      if (summary.locked) {
-        onMessage?.(
-          "Kit is locked. Unlock it before deleting.",
-          "warning",
-          4000,
-        );
-        return;
-      }
-      setDeleteSummary({
-        sampleCount: summary.sampleCount,
-        voiceCount: summary.voiceCount,
-      });
-      setKitToDelete(kitName);
-    } catch (err) {
-      onMessage?.(formatKitOperationError(err, "delete"), "error", 5000);
-    }
-  };
-
-  const handleConfirmDelete = async () => {
-    if (!kitToDelete) return;
-    setIsDeleting(true);
-    try {
-      await deleteKit(kitToDelete);
-      // Success feedback handled by exit animation — no toast needed
-      showDeleted(kitToDelete);
-    } catch (err) {
-      onMessage?.(formatKitOperationError(err, "delete"), "error", 5000);
-    } finally {
-      setIsDeleting(false);
-      setKitToDelete(null);
-      setDeleteSummary(null);
-    }
-  };
-
-  const handleCancelDelete = () => {
-    setKitToDelete(null);
-    setDeleteSummary(null);
-  };
 
   // Stable, like deleteKitDirect: both reach every memoized kit card (#462)
   const requestDeleteSummary = useCallback(
@@ -118,12 +69,6 @@ export function useKitDeletion({
 
   return {
     deleteKitDirect,
-    deleteSummary,
-    handleCancelDelete,
-    handleConfirmDelete,
-    handleRequestDelete,
-    isDeleting,
-    kitToDelete,
     requestDeleteSummary,
   };
 }

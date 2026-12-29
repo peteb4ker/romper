@@ -17,7 +17,6 @@ const mockKits = [
 const baseProps = {
   bankNames: { A: "Bank A", B: "Bank B", C: "Bank C" },
   kits: mockKits,
-  onDuplicate: vi.fn<GridProps["onDuplicate"]>(),
   onSelectKit: vi.fn<GridProps["onSelectKit"]>(),
 };
 
@@ -168,7 +167,6 @@ describe("KitGrid", () => {
     const minimalProps = {
       bankNames: {},
       kits: [],
-      onDuplicate: vi.fn(),
       onSelectKit: vi.fn(),
     };
 
@@ -176,25 +174,6 @@ describe("KitGrid", () => {
 
     // Should render without errors even with minimal props
     expect(screen.getByTestId("kit-grid")).toBeInTheDocument();
-  });
-
-  it("accepts all required props without errors", () => {
-    const onDuplicate = vi.fn();
-    const onSelectKit = vi.fn();
-
-    // Test that all props are accepted without throwing errors
-    expect(() => {
-      render(
-        <KitGrid
-          {...baseProps}
-          onDuplicate={onDuplicate}
-          onSelectKit={onSelectKit}
-        />,
-      );
-    }).not.toThrow();
-
-    expect(onDuplicate).toBeDefined();
-    expect(onSelectKit).toBeDefined();
   });
 
   describe("imperative handle", () => {

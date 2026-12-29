@@ -42,7 +42,7 @@ The IDs are fixed, and how they're used is in
 [`validation-and-traceability.md`](validation-and-traceability.md). Add new
 use cases at the end of their group with the next free ID, and create its
 label (`gh label create UC-NN --description "<statement>"`); never reuse an
-ID.
+ID. UC-22, moving a sample to another kit, was never built and is retired.
 
 Everything traces from a user-oriented statement: a use case (what you can
 do) or a quality (how Romper behaves while you do it, under
@@ -240,8 +240,8 @@ a local store is refused with the reason. See
   `app/renderer/utils/SettingsContext.tsx` (`setLocalStorePath`);
   `app/renderer/components/hooks/kit-management/useKitDataManager.ts` (`loadKitsData`).
 - **IPC:** push `menu-change-local-store-directory`;
-  `select-local-store-path`, `validate-local-store-basic`,
-  `select-existing-local-store`, `write-settings`, `get-local-store-status`.
+  `select-local-store-path`, `select-existing-local-store`, `write-settings`,
+  `get-local-store-status`.
 - **Main:** `electron/main/applicationMenu.ts`; `electron/main/services/settingsService.ts`;
   `electron/main/localStoreValidator.ts`.
 
@@ -330,7 +330,7 @@ The Modified filter shows the kits the next write will change on the card
 - **Renderer:** `app/renderer/components/hooks/kit-management/useKitFilters.ts` (`handleToggleModifiedFilter`);
   `app/renderer/components/KitGridItem.tsx` (orange dot).
 - **Main:** `electron/main/db/operations/kitSyncOperations.ts` (`flagKitModified`,
-  `flagBankKitsModified`, `markAllKitsAsSyncedExcept`); each writer sets it
+  `flagBankKitsModified`, `markAllKitsAsSyncedExceptTx`); each writer sets it
   once, in its transaction:
   sample add, delete, move and undo's restore
   (`electron/main/services/sampleBatchOperations.ts`, `electron/main/services/crud/sampleCrudService.ts`,
@@ -542,24 +542,6 @@ describe both; the FAQ mentions reordering
   (`moveSampleInKit`, refuses the linked partner voice, one transaction) →
   `electron/main/db/operations/sampleMovement.ts` (`moveSampleTx`).
 
-### UC-22 Move a sample to another kit
-
-**Status:** not built
-
-Move a sample from one kit to another. Main implements it, but the UI never
-passes a target kit: only one kit is open at a time and kit cards aren't
-drop targets. No user doc promises it.
-
-**Concepts:** [Sample](domain-model.md#sample).
-
-- **Renderer:** the cross-kit branch of `app/renderer/components/hooks/sample-management/useSampleManagementMoveOps.ts`,
-  unreachable from `app/renderer/components/hooks/shared/useInternalDragHandlers.ts`.
-- **IPC:** `move-sample-between-kits`.
-- **Main:** `electron/main/services/sampleService.ts` → `electron/main/services/crud/sampleCrudService.ts` →
-  `electron/main/db/operations/sampleMovement.ts` (`moveSampleBetweenKitsTx`,
-  one transaction that carries the row).
-- **Decision needed:** build it, or delete the backend.
-
 ### UC-23 Delete a sample
 
 Delete a sample with its trash button in an editable kit; the samples after
@@ -577,7 +559,7 @@ asks first. Undo puts it back. See
 - **IPC:** `delete-sample-from-slot`; undo uses `restore-kit-voices`.
 - **Main:** `electron/main/services/sampleService.ts` → `electron/main/services/crud/sampleCrudService.ts` →
   `electron/main/services/sampleBatchOperations.ts` (`deleteSampleFromSlot`) →
-  `electron/main/db/operations/sampleCrudOperations.ts` (`deleteSamples`) and
+  `electron/main/db/operations/sampleCrudOperations.ts` (`deleteSamplesTx`) and
   `electron/main/db/operations/sampleManagementOps.ts` (`performVoiceReindexing`).
 
 ### UC-24 Set a sample's gain

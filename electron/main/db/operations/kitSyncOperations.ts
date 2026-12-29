@@ -43,10 +43,9 @@ export function flagBankKitsModified(db: RomperDb, bankLetter: string): void {
 }
 
 /**
- * Flag kits as modified, on a connection the caller already has open, so
+ * Flag a kit as modified, on a connection the caller already has open, so
  * an edit and its flag cost one connection. It's a single update by primary
- * key, cheap enough for every gain step; a move between kits flags
- * both in that one update.
+ * key, cheap enough for every gain step.
  *
  * "Modified" means the next write will change this kit on the card (#566).
  * Every edit that changes what the write puts there calls this (or
@@ -58,17 +57,10 @@ export function flagBankKitsModified(db: RomperDb, bankLetter: string): void {
  * conditions, slicer data and settings, level and sample mode. A new or
  * duplicated kit's row starts flagged.
  */
-export function flagKitModified(
-  db: RomperDb,
-  ...kitNames: [string, ...string[]]
-): void {
+export function flagKitModified(db: RomperDb, kitName: string): void {
   db.update(kits)
     .set({ modified_since_sync: true })
-    .where(
-      kitNames.length === 1
-        ? eq(kits.name, kitNames[0])
-        : inArray(kits.name, kitNames),
-    )
+    .where(eq(kits.name, kitName))
     .run();
 }
 
@@ -105,18 +97,11 @@ export function getSyncPlanDataTx(db: RomperDb): SyncPlanData {
 
 /**
  * After a completed write, clear the flag on every kit except the ones
- * the write left behind. The card then mirrors the store, so a kit with
- * no samples (a renamed voice, a renamed bank, a new kit) is in step with
- * it too, not only the kits that had files to write.
+ * the write left behind, on the caller's transaction. The card then mirrors
+ * the store, so a kit with no samples (a renamed voice, a renamed bank, a
+ * new kit) is in step with it too, not only the kits that had files to
+ * write.
  */
-export function markAllKitsAsSyncedExcept(
-  dbDir: string,
-  stillModified: string[],
-): DbResult<number> {
-  return withDb(dbDir, (db) => markAllKitsAsSyncedExceptTx(db, stillModified));
-}
-
-/** markAllKitsAsSyncedExcept on the caller's transaction */
 export function markAllKitsAsSyncedExceptTx(
   db: RomperDb,
   stillModified: string[],
@@ -132,43 +117,6 @@ export function markAllKitsAsSyncedExceptTx(
     )
     .run();
   return result.changes;
-}
-
-/**
- * Mark a kit as modified (sets modified_since_sync = true)
- */
-export function markKitAsModified(
-  dbDir: string,
-  kitName: string,
-): DbResult<void> {
-  return withDb(dbDir, (db) => flagKitModified(db, kitName));
-}
-
-/**
- * Mark a kit as synced (sets modified_since_sync = false)
- */
-export function markKitAsSynced(
-  dbDir: string,
-  kitName: string,
-): DbResult<void> {
-  return withDb(dbDir, (db) => {
-    db.update(kits)
-      .set({
-        modified_since_sync: false,
-      })
-      .where(eq(kits.name, kitName))
-      .run();
-  });
-}
-
-/**
- * Mark multiple kits as synced
- */
-export function markKitsAsSynced(
-  dbDir: string,
-  kitNames: string[],
-): DbResult<void> {
-  return withDb(dbDir, (db) => markKitsAsSyncedTx(db, kitNames));
 }
 
 /** Mark kits as synced on the caller's handle */

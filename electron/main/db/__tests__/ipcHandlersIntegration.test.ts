@@ -17,7 +17,6 @@ vi.mock("../romperDbCoreORM.js", () => ({
   addKit: vi.fn(),
   addSample: vi.fn(),
   createRomperDbFile: vi.fn(),
-  deleteSamples: vi.fn(),
   getAllBanks: vi.fn(),
   getKit: vi.fn(),
   getKits: vi.fn(),

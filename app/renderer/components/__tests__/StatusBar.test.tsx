@@ -71,46 +71,6 @@ describe("StatusBar", () => {
     });
   });
 
-  describe("progress bar", () => {
-    it("should not show progress bar when progress is null", () => {
-      render(<StatusBar progress={null} />);
-      expect(screen.queryByTestId("progress-bar")).not.toBeInTheDocument();
-    });
-
-    it("should show progress bar when progress is provided", () => {
-      render(<StatusBar progress={50} />);
-      expect(screen.getByTestId("progress-bar")).toBeInTheDocument();
-    });
-
-    it("should display correct progress width", () => {
-      render(<StatusBar progress={75} />);
-      const progressBar = screen.getByTestId("progress-bar");
-      const progressFill = progressBar.querySelector(".bg-accent-primary");
-      expect(progressFill).toHaveStyle({ width: "75%" });
-    });
-
-    it("should handle progress greater than 100", () => {
-      render(<StatusBar progress={150} />);
-      const progressBar = screen.getByTestId("progress-bar");
-      const progressFill = progressBar.querySelector(".bg-accent-primary");
-      expect(progressFill).toHaveStyle({ width: "100%" });
-    });
-
-    it("should handle negative progress", () => {
-      render(<StatusBar progress={-10} />);
-      const progressBar = screen.getByTestId("progress-bar");
-      const progressFill = progressBar.querySelector(".bg-accent-primary");
-      expect(progressFill).toHaveStyle({ width: "0%" });
-    });
-
-    it("should handle zero progress", () => {
-      render(<StatusBar progress={0} />);
-      const progressBar = screen.getByTestId("progress-bar");
-      const progressFill = progressBar.querySelector(".bg-accent-primary");
-      expect(progressFill).toHaveStyle({ width: "0%" });
-    });
-  });
-
   describe("theme toggle", () => {
     it("should show moon icon in light mode", () => {
       mockSettings.themeMode = "light";
@@ -249,13 +209,6 @@ describe("StatusBar", () => {
     it("should have database icon", () => {
       render(<StatusBar />);
       expect(screen.getByTestId("database-icon")).toBeInTheDocument();
-    });
-  });
-
-  describe("edge cases", () => {
-    it("should handle undefined progress", () => {
-      render(<StatusBar progress={undefined} />);
-      expect(screen.queryByTestId("progress-bar")).not.toBeInTheDocument();
     });
   });
 });

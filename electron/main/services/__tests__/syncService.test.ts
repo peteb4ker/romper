@@ -964,20 +964,6 @@ describe("[UC-34] SyncService", () => {
   });
 
   describe("private methods", () => {
-    it("estimates sync time", () => {
-      const estimatedTime = (
-        syncService as unknown as {
-          estimateSyncTime(totalFiles: number, conversions: number): number;
-        }
-      ).estimateSyncTime(
-        5, // totalFiles
-        2, // conversions
-      );
-
-      expect(typeof estimatedTime).toBe("number");
-      expect(estimatedTime).toBeGreaterThan(0);
-    });
-
     it("categorizes errors correctly", () => {
       const permissionError = syncValidationService.categorizeError(
         new Error("EACCES: permission denied"),

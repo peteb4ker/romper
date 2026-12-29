@@ -98,7 +98,6 @@ describe("useSampleManagementUndoActions", () => {
         "createAddSampleAction",
         "createReindexSamplesAction",
         "createSameKitMoveAction",
-        "createCrossKitMoveAction",
       ];
 
       expectedMethods.forEach((method) => {
@@ -242,63 +241,6 @@ describe("useSampleManagementUndoActions", () => {
         id: "test-action-id",
         timestamp: expect.any(Date),
         type: "MOVE_SAMPLE",
-      });
-    });
-  });
-
-  describe("createCrossKitMoveAction", () => {
-    it("should create cross kit move action with correct structure", () => {
-      const { result } = renderHook(() =>
-        useSampleManagementUndoActions(mockOptions),
-      );
-
-      const moveResult = {
-        data: {
-          affectedSamples: [{ ...mockSample, original_slot_number: 0 }],
-          movedSample: { ...mockSample, original_slot_number: 0 },
-        },
-        success: true,
-      };
-
-      const action = result.current.createCrossKitMoveAction({
-        fromSlot: 0,
-        fromVoice: 1,
-        result: moveResult,
-        targetKit: "TargetKit",
-        toSlot: 1,
-        toVoice: 2,
-      });
-
-      expect(action).toEqual({
-        data: {
-          affectedSamples: [
-            {
-              newSlot: 0,
-              oldSlot: 0,
-              sample: {
-                filename: "test.wav",
-                source_path: "/path/to/test.wav",
-              },
-              voice: 1,
-            },
-          ],
-          fromKit: "TestKit",
-          fromSlot: 0,
-          fromVoice: 1,
-          mode: "insert",
-          movedSample: {
-            filename: "test.wav",
-            source_path: "/path/to/test.wav",
-          },
-          toKit: "TargetKit",
-          toSlot: 1,
-          toVoice: 2,
-        },
-        description:
-          "Move sample from TestKit voice 1, slot 1 to TargetKit voice 2, slot 2",
-        id: "test-action-id",
-        timestamp: expect.any(Date),
-        type: "MOVE_SAMPLE_BETWEEN_KITS",
       });
     });
   });

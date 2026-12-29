@@ -2,17 +2,13 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 
 import { createStoreDb } from "../../../../../tests/integration/support/storeDb.js";
+import { deleteSamples } from "../../../../../tests/integration/support/storeEdits.js";
 import {
   createTempStore,
   removeTempStore,
 } from "../../../../../tests/integration/support/tempStore.js";
 import { addKit } from "../kitCrudOperations.js";
-import {
-  addSample,
-  deleteSamples,
-  getKitSamples,
-  updateSampleMetadata,
-} from "../sampleCrudOperations.js";
+import { addSample, getKitSamples } from "../sampleCrudOperations.js";
 
 describe("Sample CRUD Operations - Integration Tests", () => {
   let tempDir: string;
@@ -162,71 +158,6 @@ describe("Sample CRUD Operations - Integration Tests", () => {
       const result = getKitSamples(dbDir, testKitName);
       expect(result.success).toBe(true);
       expect(result.data).toEqual([]);
-    });
-  });
-
-  describe("updateSampleMetadata", () => {
-    test("updates WAV metadata fields", () => {
-      const addResult = addSample(dbDir, {
-        filename: "kick.wav",
-        kit_name: testKitName,
-        slot_number: 0,
-        source_path: "/samples/kick.wav",
-        voice_number: 1,
-      });
-
-      const sampleId = addResult.data!.sampleId;
-
-      const result = updateSampleMetadata(dbDir, sampleId, {
-        wav_bit_depth: 16,
-        wav_sample_rate: 44100,
-      });
-      expect(result.success).toBe(true);
-
-      const samples = getKitSamples(dbDir, testKitName);
-      expect(samples.data![0].wav_bit_depth).toBe(16);
-      expect(samples.data![0].wav_sample_rate).toBe(44100);
-    });
-
-    test("updates filename and source_path", () => {
-      const addResult = addSample(dbDir, {
-        filename: "old.wav",
-        kit_name: testKitName,
-        slot_number: 0,
-        source_path: "/old/path.wav",
-        voice_number: 1,
-      });
-
-      updateSampleMetadata(dbDir, addResult.data!.sampleId, {
-        filename: "new.wav",
-        source_path: "/new/path.wav",
-      });
-
-      const samples = getKitSamples(dbDir, testKitName);
-      expect(samples.data![0].filename).toBe("new.wav");
-      expect(samples.data![0].source_path).toBe("/new/path.wav");
-    });
-
-    test("fails when updating non-existent sample", () => {
-      const result = updateSampleMetadata(dbDir, 99999, {
-        wav_bit_depth: 16,
-      });
-      expect(result.success).toBe(false);
-      expect(result.error).toContain("not found");
-    });
-
-    test("succeeds with no-op when no recognized fields provided", () => {
-      const addResult = addSample(dbDir, {
-        filename: "kick.wav",
-        kit_name: testKitName,
-        slot_number: 0,
-        source_path: "/samples/kick.wav",
-        voice_number: 1,
-      });
-
-      // Passing empty updates should succeed (nothing to update)
-      const result = updateSampleMetadata(dbDir, addResult.data!.sampleId, {});
-      expect(result.success).toBe(true);
     });
   });
 

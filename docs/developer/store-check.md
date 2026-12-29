@@ -350,8 +350,7 @@ does nothing to a sample whose state changed since the pass.
     overwrites. Then the file is checked as any other.
   - A sample whose old place is outside the store: copying there writes
     outside the store, which Q-03 doesn't allow today. Recommended:
-    point the sample at the file found, without copying
-    (`updateSampleMetadata` already sets `source_path`). D2 decides.
+    point the sample at the file found, without copying. D2 decides.
 - **Undo.** Pointing a sample elsewhere is undone by pointing it back.
   A copy is undone by deleting the copied file, only if its size and
   modification time are still what Romper wrote; otherwise undo says the

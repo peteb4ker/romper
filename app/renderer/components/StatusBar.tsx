@@ -15,11 +15,7 @@ import {
 } from "./hooks/kit-management/storeCheckStore";
 import { usePreferenceSaves } from "./hooks/shared/usePreferenceSaves";
 
-interface StatusBarProps {
-  progress?: null | number; // 0-100, or null for none
-}
-
-const StatusBar: React.FC<StatusBarProps> = ({ progress = null }) => {
+const StatusBar: React.FC = () => {
   const { isDarkMode, localStorePath, themeMode } = useSettings();
   // A theme that wasn't saved is reported (#570)
   const { saveThemeMode } = usePreferenceSaves();
@@ -68,17 +64,6 @@ const StatusBar: React.FC<StatusBarProps> = ({ progress = null }) => {
             <FileXIcon aria-hidden="true" size={16} weight="fill" />
             {itemText}
           </button>
-        )}
-        {progress !== null && (
-          <div
-            className="ml-4 w-32 h-2 bg-surface-3 rounded overflow-hidden"
-            data-testid="progress-bar"
-          >
-            <div
-              className="h-2 bg-accent-primary transition-all"
-              style={{ width: `${Math.max(0, Math.min(100, progress))}%` }}
-            />
-          </div>
         )}
       </div>
       <div className="flex items-center gap-4">

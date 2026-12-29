@@ -15,22 +15,6 @@ const HMR_SELECTED_KIT_KEY = "hmr_selected_kit";
 const HMR_EXPLICIT_NAVIGATION_KEY = "hmr_explicit_navigation";
 
 /**
- * Clear the explicit navigation marker
- */
-export function clearExplicitNavigation(): void {
-  sessionStorage.removeItem(HMR_EXPLICIT_NAVIGATION_KEY);
-}
-
-/**
- * Clear all HMR state from session storage
- */
-export function clearHmrState(): void {
-  sessionStorage.removeItem(HMR_ROUTE_KEY);
-  sessionStorage.removeItem(HMR_SELECTED_KIT_KEY);
-  sessionStorage.removeItem(HMR_EXPLICIT_NAVIGATION_KEY);
-}
-
-/**
  * Clear the saved selected kit from session storage
  */
 export function clearSavedSelectedKit(): void {

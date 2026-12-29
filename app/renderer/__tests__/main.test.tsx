@@ -12,10 +12,6 @@ vi.mock("../views/KitsView", () => ({
   default: () => <div data-testid="kits-view">KitsView</div>,
 }));
 
-vi.mock("../views/AboutView", () => ({
-  default: () => <div data-testid="about-view">AboutView</div>,
-}));
-
 vi.mock("../components/StatusBar", () => ({
   default: () => <div data-testid="status-bar">StatusBar</div>,
 }));

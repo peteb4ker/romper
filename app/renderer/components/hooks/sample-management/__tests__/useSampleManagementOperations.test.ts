@@ -28,7 +28,6 @@ type UndoActions = ReturnType<
 /** The undo hook's return, with the given action creators replaced */
 const undoActionsWith = (overrides: Partial<UndoActions>): UndoActions => ({
   createAddSampleAction: vi.fn(),
-  createCrossKitMoveAction: vi.fn(),
   createReindexSamplesAction: vi.fn(),
   createSameKitMoveAction: vi.fn(),
   ...overrides,

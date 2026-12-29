@@ -82,18 +82,6 @@ export function buildDeleteConditions(
   return result;
 }
 
-/**
- * Delete samples and close the gaps they leave in their voices, in one
- * transaction
- */
-export function deleteSamples(
-  dbDir: string,
-  kitName: string,
-  filter?: { slotNumber?: number; voiceNumber?: number },
-): DbResult<{ affectedSamples: Sample[]; deletedSamples: Sample[] }> {
-  return withDbTransaction(dbDir, (db) => deleteSamplesTx(db, kitName, filter));
-}
-
 /** Delete samples and reindex their voices, on the caller's transaction */
 export function deleteSamplesTx(
   db: RomperDb,
@@ -339,51 +327,6 @@ export function updateSampleGain(
       );
     }
     flagKitModified(db, kitName);
-  });
-}
-
-/**
- * Update sample WAV metadata
- */
-export function updateSampleMetadata(
-  dbDir: string,
-  sampleId: number,
-  updates: Partial<Sample>,
-): DbResult<void> {
-  return withDb(dbDir, (db) => {
-    const updateData: Partial<Sample> = {};
-
-    // Only include metadata fields that exist in the Sample schema
-    if (updates.filename !== undefined) updateData.filename = updates.filename;
-    if (updates.source_path !== undefined)
-      updateData.source_path = updates.source_path;
-
-    // Handle WAV metadata fields that actually exist in the schema
-    if (updates.wav_bit_depth !== undefined)
-      updateData.wav_bit_depth = updates.wav_bit_depth;
-    if (updates.wav_bitrate !== undefined)
-      updateData.wav_bitrate = updates.wav_bitrate;
-    if (updates.wav_channels !== undefined)
-      updateData.wav_channels = updates.wav_channels;
-    if (updates.wav_format_tag !== undefined)
-      updateData.wav_format_tag = updates.wav_format_tag;
-    if (updates.wav_sample_rate !== undefined)
-      updateData.wav_sample_rate = updates.wav_sample_rate;
-    if (updates.gain_db !== undefined) updateData.gain_db = updates.gain_db;
-
-    if (Object.keys(updateData).length === 0) {
-      return; // Nothing to update
-    }
-
-    const result = db
-      .update(samples)
-      .set(updateData)
-      .where(eq(samples.id, sampleId))
-      .run();
-
-    if (result.changes === 0) {
-      throw new Error(`Sample with ID ${sampleId} not found`);
-    }
   });
 }
 

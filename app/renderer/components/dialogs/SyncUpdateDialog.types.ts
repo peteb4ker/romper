@@ -8,17 +8,6 @@ import type {
   SyncChangeSummary,
   SyncProgress,
 } from "@romper/shared/electronApi.js";
-
-export interface SyncFileOperation {
-  destinationPath: string;
-  filename: string;
-  operation: "convert" | "copy";
-  originalFormat?: string;
-  reason?: string;
-  sourcePath: string;
-  targetFormat?: string;
-}
-
 /**
  * What the write panel shows: main's latest progress event (SyncProgress),
  * or the state the renderer sets before the first event ("preparing") and

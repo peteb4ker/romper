@@ -2,15 +2,12 @@ import type { Sample } from "@romper/shared/db/schema.js";
 import type {
   AddSampleAction,
   MoveSampleAction,
-  MoveSampleBetweenKitsAction,
   ReindexSamplesAction,
   VoiceSnapshot,
 } from "@romper/shared/undoTypes";
 
 import { createActionId } from "@romper/shared/undoTypes";
 import { useCallback } from "react";
-
-import type { MoveOperationResult } from "./types.js";
 
 export interface UseSampleManagementUndoActionsOptions {
   kitName: string;
@@ -135,49 +132,8 @@ export function useSampleManagementUndoActions({
     [kitName],
   );
 
-  const createCrossKitMoveAction = useCallback(
-    (params: {
-      fromSlot: number;
-      fromVoice: number;
-      result: MoveOperationResult;
-      targetKit: string;
-      toSlot: number;
-      toVoice: number;
-    }): MoveSampleBetweenKitsAction => ({
-      data: {
-        affectedSamples:
-          params.result.data?.affectedSamples?.map((sample) => ({
-            newSlot: sample.slot_number,
-            oldSlot: sample.original_slot_number,
-            sample: {
-              filename: sample.filename,
-              source_path: sample.source_path,
-            },
-            voice: sample.voice_number,
-          })) || [],
-        fromKit: kitName,
-        fromSlot: params.fromSlot,
-        fromVoice: params.fromVoice,
-        mode: "insert",
-        movedSample: {
-          filename: params.result.data?.movedSample?.filename || "",
-          source_path: params.result.data?.movedSample?.source_path || "",
-        },
-        toKit: params.targetKit,
-        toSlot: params.toSlot,
-        toVoice: params.toVoice,
-      },
-      description: `Move sample from ${kitName} voice ${params.fromVoice}, slot ${params.fromSlot + 1} to ${params.targetKit} voice ${params.toVoice}, slot ${params.toSlot + 1}`,
-      id: createActionId(),
-      timestamp: new Date(),
-      type: "MOVE_SAMPLE_BETWEEN_KITS",
-    }),
-    [kitName],
-  );
-
   return {
     createAddSampleAction,
-    createCrossKitMoveAction,
     createReindexSamplesAction,
     createSameKitMoveAction,
   };

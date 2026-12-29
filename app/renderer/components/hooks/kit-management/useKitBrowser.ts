@@ -55,20 +55,14 @@ export function useKitBrowser({
     // From bankNavigation
     bankNames: bankNavigation.bankNames,
     // From kitDuplication
-    duplicateKitDest: kitDuplication.duplicateKitDest,
     duplicateKitDirect: kitDuplication.duplicateKitDirect,
-    duplicateKitError: kitDuplication.duplicateKitError,
-    duplicateKitSource: kitDuplication.duplicateKitSource,
     focusBankInKitList: bankNavigation.focusBankInKitList,
     focusedKit: bankNavigation.focusedKit,
     globalBankHotkeyHandler: bankNavigation.globalBankHotkeyHandler,
-    handleBankClick: bankNavigation.handleBankClick,
-    handleBankClickWithScroll: bankNavigation.handleBankClickWithScroll,
     handleBankNameChange,
     // From kitCreation
     handleCreateKitInBank: kitCreation.handleCreateKitInBank,
 
-    handleDuplicateKit: kitDuplication.handleDuplicateKit,
     handleVisibleBankChange: bankNavigation.handleVisibleBankChange,
     // From kitCreation
     isCreatingKit: kitCreation.isCreatingKit,
@@ -79,13 +73,8 @@ export function useKitBrowser({
       kitCreation.newlyCreatedKit || kitDuplication.newlyDuplicatedKit,
     scrollContainerRef: bankNavigation.scrollContainerRef,
     selectedBank: bankNavigation.selectedBank,
-    setBankNames: bankNavigation.setBankNames,
-    setDuplicateKitDest: kitDuplication.setDuplicateKitDest,
 
-    setDuplicateKitError: kitDuplication.setDuplicateKitError,
-    setDuplicateKitSource: kitDuplication.setDuplicateKitSource,
     setFocusedKit: bankNavigation.setFocusedKit,
-    setSelectedBank: bankNavigation.setSelectedBank,
     showEmptyBank: bankNavigation.showEmptyBank,
     shownEmptyBank: bankNavigation.shownEmptyBank,
   };

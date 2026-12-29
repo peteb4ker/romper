@@ -232,8 +232,7 @@ in `electron/main/security/`, `navigationPolicy.ts` and `appProtocol.ts`.
   take the handle (`RomperDb`) and throw on failure, so an operation
   composes them in one `withDbTransaction`: a kit with its voices, a delete
   with its reindex, every sample edit with the kit's modified flag, a setup
-  import with its scan merge. A move between kits moves the row itself, so
-  gain and WAV metadata go with it. Undo keeps the full rows of
+  import with its scan merge. Undo keeps the full rows of
   the voices an edit touches (`VoiceSnapshot` in `shared/undoTypes.ts`)
   and puts them back with one `restoreVoicesTx` call. An add
   stores the WAV header its validation read.

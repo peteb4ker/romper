@@ -53,10 +53,6 @@ interface KitBrowserProps {
 // Constants
 const SCROLL_DELAY_MS = 100;
 
-// The grid's card duplicate action is its own popover (onDuplicateKit); one
-// no-op, so the memoized grid gets the same prop each render (#462)
-const noop = () => {};
-
 const KitBrowser: React.FC<KitBrowserProps> = (props) => {
   const {
     // Use props from parent instead of duplicate hook
@@ -237,7 +233,6 @@ const KitBrowser: React.FC<KitBrowserProps> = (props) => {
           onBankNameChange={handleBankNameChange}
           onCreateKitInBank={handleCreateKitInBank}
           onDeleteKit={deletion.deleteKitDirect}
-          onDuplicate={noop}
           onDuplicateKit={duplicateKitDirect}
           onFocusKit={setFocusedKit}
           onPreview={togglePreview}

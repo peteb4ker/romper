@@ -28,7 +28,6 @@ vi.mock("../../services/storeCheckService.js", () => ({
 
 vi.mock("../../services/sampleService.js", () => ({
   sampleService: {
-    moveSampleBetweenKits: vi.fn(),
     moveSampleInKit: vi.fn(),
     restoreVoices: vi.fn(() => ({ success: true })),
   },
@@ -77,7 +76,7 @@ describe("registerSampleIpcHandlers - Unit Tests", () => {
     it("[Q-03] should register all 11 sample IPC handlers", () => {
       registerSampleIpcHandlers(mockInMemorySettings);
 
-      expect(mockIpcMain.handle).toHaveBeenCalledTimes(11);
+      expect(mockIpcMain.handle).toHaveBeenCalledTimes(10);
     });
 
     it("should register handlers with correct IPC channel names", () => {
@@ -91,7 +90,6 @@ describe("registerSampleIpcHandlers - Unit Tests", () => {
         "add-sample-to-slot",
         "delete-sample-from-slot",
         "move-sample-in-kit",
-        "move-sample-between-kits",
         "restore-kit-voices",
         "remove-missing-samples",
         "pick-search-folder",
@@ -158,22 +156,6 @@ describe("registerSampleIpcHandlers - undo source grants", () => {
   it("remembers the kit's sources before moving within a kit", async () => {
     await handlerFor("move-sample-in-kit")({}, "A0", 1, 0, 2, 0);
     expect(rememberKitSampleSources).toHaveBeenCalledWith(settings, "A0");
-  });
-
-  it("remembers both kits' sources before moving between kits", async () => {
-    await handlerFor("move-sample-between-kits")(
-      {},
-      {
-        fromKit: "A0",
-        fromSlot: 0,
-        fromVoice: 1,
-        mode: "insert",
-        toKit: "B1",
-        toSlot: 0,
-        toVoice: 1,
-      },
-    );
-    expect(rememberKitSampleSources).toHaveBeenCalledWith(settings, "A0", "B1");
   });
 
   describe("[UC-26] [Q-02] restore-kit-voices", () => {

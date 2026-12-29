@@ -7,7 +7,6 @@ import {
   type DeleteSampleAction,
   getActionDescription,
   type MoveSampleAction,
-  type MoveSampleBetweenKitsAction,
   type ReindexSamplesAction,
 } from "../undoTypes";
 
@@ -187,60 +186,6 @@ describe("undoTypes", () => {
 
         expect(description).toBe(
           "Undo move sample from voice 3, slot 8 to voice 1, slot 3",
-        );
-      });
-    });
-
-    describe("MOVE_SAMPLE_BETWEEN_KITS action", () => {
-      it("returns correct description for move sample between kits action", () => {
-        const action: MoveSampleBetweenKitsAction = {
-          data: {
-            affectedSamples: [],
-            fromKit: "A0",
-            fromSlot: 0,
-            fromVoice: 1,
-            mode: "insert",
-            movedSample: mockSample,
-            toKit: "B5",
-            toSlot: 2,
-            toVoice: 3,
-          },
-          description: "Test action",
-          id: "test-id",
-          timestamp: new Date(),
-          type: "MOVE_SAMPLE_BETWEEN_KITS",
-        };
-
-        const description = getActionDescription(action);
-
-        expect(description).toBe(
-          "Undo move sample from A0 voice 1, slot 1 to B5 voice 3, slot 3",
-        );
-      });
-
-      it("handles same kit names", () => {
-        const action: MoveSampleBetweenKitsAction = {
-          data: {
-            affectedSamples: [],
-            fromKit: "DrumKit",
-            fromSlot: 5,
-            fromVoice: 2,
-            mode: "insert",
-            movedSample: mockSample,
-            toKit: "DrumKit",
-            toSlot: 0,
-            toVoice: 4,
-          },
-          description: "Test action",
-          id: "test-id",
-          timestamp: new Date(),
-          type: "MOVE_SAMPLE_BETWEEN_KITS",
-        };
-
-        const description = getActionDescription(action);
-
-        expect(description).toBe(
-          "Undo move sample from DrumKit voice 2, slot 6 to DrumKit voice 4, slot 1",
         );
       });
     });

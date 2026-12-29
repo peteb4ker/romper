@@ -27,7 +27,6 @@ export type AnyUndoAction =
   | DeleteSampleAction
   | EditSamplesAction
   | MoveSampleAction
-  | MoveSampleBetweenKitsAction
   | ReindexSamplesAction
   | RemoveMissingSamplesAction
   | RestoreMissingFileAction
@@ -88,33 +87,6 @@ export interface MoveSampleAction extends UndoAction {
     voicesBefore: VoiceSnapshot[];
   };
   type: "MOVE_SAMPLE";
-}
-
-// MOVE_SAMPLE_BETWEEN_KITS action data - for cross-kit moves
-export interface MoveSampleBetweenKitsAction extends UndoAction {
-  data: {
-    affectedSamples: Array<{
-      newSlot: number;
-      oldSlot: number;
-      sample: {
-        filename: string;
-        source_path: string;
-      };
-      voice: number;
-    }>;
-    fromKit: string;
-    fromSlot: number;
-    fromVoice: number;
-    mode: "insert";
-    movedSample: {
-      filename: string;
-      source_path: string;
-    };
-    toKit: string;
-    toSlot: number;
-    toVoice: number;
-  };
-  type: "MOVE_SAMPLE_BETWEEN_KITS";
 }
 
 // REINDEX_SAMPLES action data - for automatic reindexing after deletion
@@ -248,7 +220,6 @@ export interface UndoAction {
     | "ADD_SAMPLE"
     | "DELETE_SAMPLE"
     | "EDIT_SAMPLES"
-    | "MOVE_SAMPLE_BETWEEN_KITS"
     | "MOVE_SAMPLE"
     | "REINDEX_SAMPLES"
     | "REMOVE_MISSING_SAMPLES"
@@ -265,13 +236,10 @@ export interface VoiceSnapshot {
 
 /**
  * The kit an action was made in, and the kit its undo and redo act on
- * (#887): every action records it when it's made. A move between kits
- * belongs to the kit it was moved from.
+ * (#887): every action records it when it's made.
  */
 export function actionKit(action: AnyUndoAction): string {
-  return action.type === "MOVE_SAMPLE_BETWEEN_KITS"
-    ? action.data.fromKit
-    : action.data.kitName;
+  return action.data.kitName;
 }
 
 /**
@@ -313,8 +281,6 @@ export function getActionDescription(action: AnyUndoAction): string {
       return `Undo ${action.description.charAt(0).toLowerCase()}${action.description.slice(1)}`;
     case "MOVE_SAMPLE":
       return `Undo move sample from voice ${action.data.fromVoice}, slot ${action.data.fromSlot + 1} to voice ${action.data.toVoice}, slot ${action.data.toSlot + 1}`;
-    case "MOVE_SAMPLE_BETWEEN_KITS":
-      return `Undo move sample from ${action.data.fromKit} voice ${action.data.fromVoice}, slot ${action.data.fromSlot + 1} to ${action.data.toKit} voice ${action.data.toVoice}, slot ${action.data.toSlot + 1}`;
     case "REINDEX_SAMPLES":
       return `Undo reindex samples in voice ${action.data.voice} after deleting slot ${action.data.deletedSlot + 1}`;
     default:

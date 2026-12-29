@@ -65,35 +65,23 @@ const createMockReturnValue = (
   overrides: Partial<KitBrowserState> = {},
 ): KitBrowserState => ({
   bankNames: {},
-  duplicateKitDest: "",
   duplicateKitDirect: vi
     .fn<KitBrowserState["duplicateKitDirect"]>()
     .mockResolvedValue({}),
-  duplicateKitError: null,
-  duplicateKitSource: null,
   focusBankInKitList: vi.fn<KitBrowserState["focusBankInKitList"]>(),
   focusedKit: "A0",
   globalBankHotkeyHandler: vi.fn<KitBrowserState["globalBankHotkeyHandler"]>(),
-  handleBankClick: vi.fn<KitBrowserState["handleBankClick"]>(),
-  handleBankClickWithScroll:
-    vi.fn<KitBrowserState["handleBankClickWithScroll"]>(),
   handleBankNameChange: vi
     .fn<KitBrowserState["handleBankNameChange"]>()
     .mockResolvedValue(undefined),
   handleCreateKitInBank: vi.fn<KitBrowserState["handleCreateKitInBank"]>(),
-  handleDuplicateKit: vi.fn<KitBrowserState["handleDuplicateKit"]>(),
   handleVisibleBankChange: vi.fn<KitBrowserState["handleVisibleBankChange"]>(),
   isCreatingKit: false,
   kits: baseProps.kits,
   newlyAnimatedKit: null,
   scrollContainerRef: { current: null },
   selectedBank: "A",
-  setBankNames: vi.fn<KitBrowserState["setBankNames"]>(),
-  setDuplicateKitDest: vi.fn<KitBrowserState["setDuplicateKitDest"]>(),
-  setDuplicateKitError: vi.fn<KitBrowserState["setDuplicateKitError"]>(),
-  setDuplicateKitSource: vi.fn<KitBrowserState["setDuplicateKitSource"]>(),
   setFocusedKit: vi.fn<KitBrowserState["setFocusedKit"]>(),
-  setSelectedBank: vi.fn<KitBrowserState["setSelectedBank"]>(),
   showEmptyBank: vi.fn<KitBrowserState["showEmptyBank"]>(),
   shownEmptyBank: null,
   ...overrides,
@@ -339,28 +327,6 @@ describe("KitBrowser", () => {
   });
 
   describe("Kit duplication", () => {
-    it("handles kit duplication setup from KitList", () => {
-      const mockSetDuplicateKitSource = vi.fn();
-      const mockSetDuplicateKitDest = vi.fn();
-      const mockSetDuplicateKitError = vi.fn();
-
-      mockUseKitBrowser.mockReturnValue(
-        createMockReturnValue({
-          setDuplicateKitDest: mockSetDuplicateKitDest,
-          setDuplicateKitError: mockSetDuplicateKitError,
-          setDuplicateKitSource: mockSetDuplicateKitSource,
-        }),
-      );
-
-      render(
-        <MockMessageDisplayProvider>
-          <KitBrowser {...baseProps} />
-        </MockMessageDisplayProvider>,
-      );
-
-      expect(mockSetDuplicateKitSource).not.toHaveBeenCalled();
-    });
-
     it("passes onDuplicateKit to KitGrid for popover-based duplication", () => {
       mockUseKitBrowser.mockReturnValue(
         createMockReturnValue({

@@ -17,21 +17,13 @@ export {
   getKits,
   getSyncPlanData,
   getSyncPlanDataTx,
-  markAllKitsAsSyncedExcept,
   markAllKitsAsSyncedExceptTx,
-  markKitAsModified,
-  markKitAsSynced,
-  markKitsAsSynced,
   markKitsAsSyncedTx,
   toggleKitFavorite,
   updateKit,
 } from "./kitCrudOperations.js";
 
-export {
-  isKitEditableTx,
-  requireEditableKitTx,
-  requireKitForMissingSampleRemovalTx,
-} from "./kitEditableGuard.js";
+export { isKitEditableTx, requireEditableKitTx } from "./kitEditableGuard.js";
 
 export {
   mergeKitScan,
@@ -55,17 +47,13 @@ export {
 export {
   addSample,
   addSampleTx,
-  buildDeleteConditions,
-  deleteSamples,
   deleteSamplesTx,
   getKitSamples,
-  getSamplesToDelete,
   recordSampleHeadersTx,
   requireNoSamplesOnLinkedPartnerTx,
   restoreVoicesTx,
   updateSampleEdits,
   updateSampleGain,
-  updateSampleMetadata,
   updateSampleSourceStatusTx,
 } from "./sampleCrudOperations.js";
 

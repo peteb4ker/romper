@@ -11,10 +11,9 @@ import {
   addSample,
   clearMigrationCache,
   getKit,
-  markKitAsModified,
-  markKitsAsSynced,
 } from "../../electron/main/db/romperDbCoreORM";
 import { createStoreDb } from "./support/storeDb.js";
+import { markKitAsModified, markKitsAsSynced } from "./support/storeEdits.js";
 import { createTempStore, removeTempStore } from "./support/tempStore.js";
 
 describe("[UC-11] [UC-34] Sync Unsaved State Integration", () => {

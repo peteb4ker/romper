@@ -50,7 +50,6 @@ describe("KitGridItem", () => {
       modified_since_sync: false,
       name: "A0",
     }),
-    onDuplicate: vi.fn<ItemProps["onDuplicate"]>(),
     onSelect: vi.fn<ItemProps["onSelect"]>(),
     sampleCounts: [4, 3, 2, 1] satisfies ItemProps["sampleCounts"],
   };
@@ -361,34 +360,6 @@ describe("KitGridItem", () => {
 
       const duplicateButton = screen.getByTitle("Duplicate kit");
       expect(duplicateButton).toBeInTheDocument();
-    });
-
-    it("calls onDuplicate when duplicate button is clicked", () => {
-      const mockOnDuplicate = vi.fn();
-      render(<KitGridItem {...defaultProps} onDuplicate={mockOnDuplicate} />);
-
-      const duplicateButton = screen.getByTitle("Duplicate kit");
-      fireEvent.click(duplicateButton);
-
-      expect(mockOnDuplicate).toHaveBeenCalledTimes(1);
-    });
-
-    it("stops propagation when duplicate button is clicked", () => {
-      const mockOnSelect = vi.fn();
-      const mockOnDuplicate = vi.fn();
-      render(
-        <KitGridItem
-          {...defaultProps}
-          onDuplicate={mockOnDuplicate}
-          onSelect={mockOnSelect}
-        />,
-      );
-
-      const duplicateButton = screen.getByTitle("Duplicate kit");
-      fireEvent.click(duplicateButton);
-
-      expect(mockOnDuplicate).toHaveBeenCalledTimes(1);
-      expect(mockOnSelect).not.toHaveBeenCalled();
     });
 
     it("does not render duplicate button for invalid kits", () => {
@@ -1091,19 +1062,6 @@ describe("KitGridItem", () => {
         screen.queryByTestId("confirm-delete-button"),
       ).not.toBeInTheDocument();
     });
-
-    it("falls back to onDelete when onRequestDeleteSummary is not provided", () => {
-      const mockOnDelete = vi.fn();
-      render(
-        <KitGridItem
-          {...defaultProps}
-          kitData={{ ...defaultProps.kitData, editable: true, locked: false }}
-          onDelete={mockOnDelete}
-        />,
-      );
-      fireEvent.click(screen.getByTestId("delete-kit-button"));
-      expect(mockOnDelete).toHaveBeenCalledTimes(1);
-    });
   });
 
   describe("[UC-15] Duplicate popover", () => {
@@ -1127,17 +1085,6 @@ describe("KitGridItem", () => {
       fireEvent.click(screen.getByTitle("Duplicate kit"));
 
       expect(screen.getByTestId("duplicate-dest-input")).toHaveFocus();
-    });
-
-    it("calls onDuplicate (legacy) when onDuplicateKit not provided", () => {
-      const mockOnDuplicate = vi.fn();
-      render(<KitGridItem {...defaultProps} onDuplicate={mockOnDuplicate} />);
-      fireEvent.click(screen.getByTitle("Duplicate kit"));
-
-      expect(mockOnDuplicate).toHaveBeenCalledTimes(1);
-      expect(
-        screen.queryByTestId("duplicate-dest-input"),
-      ).not.toBeInTheDocument();
     });
 
     it("updates destination input value", () => {

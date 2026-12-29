@@ -67,28 +67,6 @@ export class SampleService {
   }
 
   /**
-   * Move a sample from one kit to another with source reindexing
-   * Task: Cross-kit sample movement with gap prevention
-   */
-  moveSampleBetweenKits(
-    inMemorySettings: Record<string, unknown>,
-    params: {
-      fromKit: string;
-      fromSlot: number;
-      fromVoice: number;
-      mode: "insert";
-      toKit: string;
-      toSlot: number;
-      toVoice: number;
-    },
-  ): DbResult<{
-    affectedSamples: ({ original_slot_number: number } & Sample)[];
-    movedSample: Sample;
-  }> {
-    return sampleCrudService.moveSampleBetweenKits(inMemorySettings, params);
-  }
-
-  /**
    * Move a sample from one slot to another with contiguity maintenance
    * Task 22.2: Cross-voice sample movement within same kit
    */

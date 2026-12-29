@@ -5,6 +5,8 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { markKitsAsSynced } from "./support/storeEdits.js";
+
 // Capture the IPC handlers main registers, to call them as the renderer would
 const handlers = new Map<string, (...args: unknown[]) => unknown>();
 vi.mock("electron", () => ({
@@ -24,7 +26,6 @@ import {
   addKit,
   addSample,
   getKit,
-  markKitAsSynced,
 } from "../../electron/main/db/romperDbCoreORM.js";
 import { registerDbIpcHandlers } from "../../electron/main/dbIpcHandlers.js";
 import { createStoreDb } from "./support/storeDb.js";
@@ -75,7 +76,7 @@ describe("[UC-28] Main refuses a stereo link the kit editor would refuse (#541)"
       source_path: path.join(tempDir, "snare.wav"),
       voice_number: 2,
     });
-    markKitAsSynced(dbDir, "A0");
+    markKitsAsSynced(dbDir, ["A0"]);
     handlers.clear();
     registerDbIpcHandlers({ localStorePath });
   });
@@ -110,7 +111,7 @@ describe("[UC-28] Main refuses a stereo link the kit editor would refuse (#541)"
 
   it("refuses a voice next to a pair, and the right-hand voice of a pair", async () => {
     expect((await link(2)).success).toBe(true);
-    markKitAsSynced(dbDir, "A0");
+    markKitsAsSynced(dbDir, ["A0"]);
 
     expect(await link(1)).toEqual({
       error: "Voices 1 and 2 can't be linked: voice 2 has samples.",

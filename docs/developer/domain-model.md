@@ -370,7 +370,7 @@ Kit fields, each owned by a column of `kits`:
   names, the kit alias, `editable`, BPM, swing, steps, sequence order, slicer
   data and settings, level and sample mode. Cleared on every kit by a
   completed, uncancelled write, except kits with a skipped sample
-  (`markAllKitsAsSyncedExcept`), and by setup import (`markKitsAsSyncedTx`,
+  (`markAllKitsAsSyncedExceptTx`), and by setup import (`markKitsAsSyncedTx`,
   whose bank names are saved with `source: "scan"` and set nothing). It
   drives only the UI: every write sends the whole store, whatever the flag
   says. Deleting a kit can't set it (the row is gone), though the next
@@ -540,7 +540,7 @@ A sample is one layer: a file reference in one slot of one voice.
 
 - **Meaning:** a WAV, AIFF, FLAC or MP3 file you put in a voice, in a position (1 to 12), with
   a gain.
-- **Use cases:** [UC-08](use-cases.md#uc-08-read-kit-card-details), [UC-09](use-cases.md#uc-09-search-kits), [UC-15](use-cases.md#uc-15-duplicate-a-kit), [UC-19](use-cases.md#uc-19-drop-samples-onto-a-voice), [UC-20](use-cases.md#uc-20-replace-a-sample), [UC-21](use-cases.md#uc-21-move-samples-within-a-kit), [UC-22](use-cases.md#uc-22-move-a-sample-to-another-kit), [UC-23](use-cases.md#uc-23-delete-a-sample), [UC-24](use-cases.md#uc-24-set-a-samples-gain), [UC-25](use-cases.md#uc-25-reveal-a-sample-in-finder-or-explorer), [UC-29](use-cases.md#uc-29-play-a-sample), [UC-33](use-cases.md#uc-33-slicer), [UC-34](use-cases.md#uc-34-write-kits-to-the-sd-card), [Q-01](use-cases.md#q-01-romper-stays-responsive-as-your-library-grows), [Q-04](use-cases.md#q-04-the-card-ends-up-exactly-matching-your-library).
+- **Use cases:** [UC-08](use-cases.md#uc-08-read-kit-card-details), [UC-09](use-cases.md#uc-09-search-kits), [UC-15](use-cases.md#uc-15-duplicate-a-kit), [UC-19](use-cases.md#uc-19-drop-samples-onto-a-voice), [UC-20](use-cases.md#uc-20-replace-a-sample), [UC-21](use-cases.md#uc-21-move-samples-within-a-kit), [UC-23](use-cases.md#uc-23-delete-a-sample), [UC-24](use-cases.md#uc-24-set-a-samples-gain), [UC-25](use-cases.md#uc-25-reveal-a-sample-in-finder-or-explorer), [UC-29](use-cases.md#uc-29-play-a-sample), [UC-33](use-cases.md#uc-33-slicer), [UC-34](use-cases.md#uc-34-write-kits-to-the-sd-card), [Q-01](use-cases.md#q-01-romper-stays-responsive-as-your-library-grows), [Q-04](use-cases.md#q-04-the-card-ends-up-exactly-matching-your-library).
 - **Rample manual:** [How to make your own sample kits](https://squarp.net/rample/manual/#Gssvcjr)
   ("The first character must be the number of the voice", "standard .wav
   mono format, 16–bit or 8–bit, 44100 Hz, minimum length 50ms") and
@@ -759,8 +759,6 @@ voice and slot):
   put back (`carriesItsKit`) go on whichever history is open and undo with
   any kit open (#822, #823).
 - **Disagreements on main:**
-  - Undoing a move between kits refreshes only the selected kit; the move
-    itself can't be reached from the UI (UC-22).
   - Undo isn't offered for gain, voice names, links, BPM, level, sample mode
     or slicer settings ("Promised, not built" in
     [`use-cases.md`](use-cases.md)).
@@ -895,6 +893,3 @@ in order. Why the last three matter, and how to measure them, is in
 4. **Undo as transactional intents.** Each undo or redo goes through main as
    one call, and the stack lives with the kits store instead of in the
    keyboard-shortcut hook.
-
-A move between kits (UC-22) can't be reached from the UI. If it's built, it
-must patch both kits.

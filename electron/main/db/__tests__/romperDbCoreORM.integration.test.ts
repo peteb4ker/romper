@@ -9,21 +9,20 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { createStoreDb } from "../../../../tests/integration/support/storeDb.js";
 import {
+  deleteSamples,
+  moveSample,
+} from "../../../../tests/integration/support/storeEdits.js";
+import {
   createTempStore,
   removeTempStore,
 } from "../../../../tests/integration/support/tempStore.js";
-import { moveSampleInsertOnly } from "../operations/sampleMovement.js";
 import {
   addKit,
   addSample,
   createRomperDbFile,
-  deleteSamples,
   getKit,
   getKits,
   getKitSamples,
-  markKitAsModified,
-  markKitAsSynced,
-  markKitsAsSynced,
   updateKit,
   updateVoiceAlias,
   validateDatabaseSchema,
@@ -455,7 +454,7 @@ describe("Drizzle ORM Database Operations", () => {
       // Move sample6 from slot 5 to slot 3 (0-based indexing)
       // Expected: [sample1, sample2, sample3, sample6, sample4, sample5]
 
-      const result = moveSampleInsertOnly(TEST_DB_DIR, "TestKit", 1, 5, 1, 3);
+      const result = moveSample(TEST_DB_DIR, "TestKit", 1, 5, 1, 3);
       if (!result.success) {
         console.error("moveSampleInsertOnly failed:", result.error);
       }
@@ -483,7 +482,7 @@ describe("Drizzle ORM Database Operations", () => {
       // Move sample2 from slot 2 to slot 5
       // After reindexing: [sample1, sample3, sample4, sample2, sample5, sample6]
 
-      const result = moveSampleInsertOnly(TEST_DB_DIR, "TestKit", 1, 1, 1, 4);
+      const result = moveSample(TEST_DB_DIR, "TestKit", 1, 1, 1, 4);
       expect(result.success).toBe(true);
       if (!result.success) {
         throw new Error(`Forward move failed: ${result.error}`);
@@ -517,7 +516,7 @@ describe("Drizzle ORM Database Operations", () => {
       });
 
       // Move sample4 from voice 1 slot 3 to voice 2 slot 0 (0-based indexing)
-      const result = moveSampleInsertOnly(TEST_DB_DIR, "TestKit", 1, 3, 2, 0);
+      const result = moveSample(TEST_DB_DIR, "TestKit", 1, 3, 2, 0);
       expect(result.success).toBe(true);
 
       // Verify voice 1 was reindexed (sample4 removed, others shifted up)
@@ -678,71 +677,6 @@ describe("Drizzle ORM Database Operations", () => {
       expect(voiceOneSamples[1].slot_number).toBe(1); // Reindexed to contiguous slot
       expect(voiceOneSamples[2].filename).toBe("sample4.wav");
       expect(voiceOneSamples[2].slot_number).toBe(2); // Reindexed to contiguous slot
-    });
-  });
-
-  describe("Kit Modification Tracking", () => {
-    beforeEach(() => {
-      createStoreDb(TEST_DB_DIR);
-      addKit(TEST_DB_DIR, {
-        editable: true,
-        locked: false,
-        modified_since_sync: false,
-        name: "TrackingKit",
-      });
-    });
-
-    it("should mark kit as modified", () => {
-      const result = markKitAsModified(TEST_DB_DIR, "TrackingKit");
-      expect(result.success).toBe(true);
-
-      // Verify kit is marked as modified
-      const kit = getKit(TEST_DB_DIR, "TrackingKit");
-      expect(kit.success).toBe(true);
-      expect(kit.data!.modified_since_sync).toBe(true);
-    });
-
-    it("should mark kit as synced", () => {
-      // First mark as modified
-      markKitAsModified(TEST_DB_DIR, "TrackingKit");
-
-      // Then mark as synced
-      const result = markKitAsSynced(TEST_DB_DIR, "TrackingKit");
-      expect(result.success).toBe(true);
-
-      // Verify kit is no longer marked as modified
-      const kit = getKit(TEST_DB_DIR, "TrackingKit");
-      expect(kit.success).toBe(true);
-      expect(kit.data!.modified_since_sync).toBe(false);
-    });
-
-    it("should mark multiple kits as synced", () => {
-      // Add another kit
-      addKit(TEST_DB_DIR, {
-        editable: true,
-        locked: false,
-        modified_since_sync: false,
-        name: "TrackingKit2",
-      });
-
-      // Mark both as modified
-      markKitAsModified(TEST_DB_DIR, "TrackingKit");
-      markKitAsModified(TEST_DB_DIR, "TrackingKit2");
-
-      // Mark both as synced in batch
-      const result = markKitsAsSynced(TEST_DB_DIR, [
-        "TrackingKit",
-        "TrackingKit2",
-      ]);
-      expect(result.success).toBe(true);
-
-      // Verify both kits are no longer marked as modified
-      const kit1 = getKit(TEST_DB_DIR, "TrackingKit");
-      const kit2 = getKit(TEST_DB_DIR, "TrackingKit2");
-      expect(kit1.success).toBe(true);
-      expect(kit2.success).toBe(true);
-      expect(kit1.data!.modified_since_sync).toBe(false);
-      expect(kit2.data!.modified_since_sync).toBe(false);
     });
   });
 });

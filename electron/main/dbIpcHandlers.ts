@@ -517,11 +517,6 @@ export function registerDbIpcHandlers(inMemorySettings: InMemorySettings) {
       return validate(pathToValidate);
     };
 
-  handle(
-    "validate-local-store-basic",
-    validateStore((p) => localStoreService.validateLocalStoreBasic(p)),
-  );
-
   // The "Can't open your library" dialog checks only that a store opens (#813)
   handle(
     "validate-local-store-opens",
@@ -615,7 +610,7 @@ function isGridOrUnset(part: unknown): boolean {
 }
 
 /**
- * The store a validate-local-store-basic or -opens call checks (#472): the path it names,
+ * The store a validate-local-store-opens call checks (#472): the path it names,
  * else the ROMPER_LOCAL_PATH override, else the saved store. The override
  * stands in for the saved store, not for a folder the caller chose.
  */

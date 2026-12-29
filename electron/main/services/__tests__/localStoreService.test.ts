@@ -25,13 +25,9 @@ vi.mock("../setupRecord.js", () => ({ hasSetupRecord: vi.fn(() => false) }));
 // Mock local store validator
 vi.mock("../../localStoreValidator.js", () => ({
   validateLocalStoreAndDb: vi.fn(),
-  validateLocalStoreBasic: vi.fn(),
 }));
 
-import {
-  validateLocalStoreAndDb,
-  validateLocalStoreBasic,
-} from "../../localStoreValidator.js";
+import { validateLocalStoreAndDb } from "../../localStoreValidator.js";
 import {
   CARD_NOT_RESPONDING_SETUP_MESSAGE,
   CARD_OPERATION_TIMEOUT_MS,
@@ -47,7 +43,6 @@ import { hasSetupRecord } from "../setupRecord.js";
 const mockFs = vi.mocked(fs);
 const mockPath = vi.mocked(path);
 const mockValidateAndDb = vi.mocked(validateLocalStoreAndDb);
-const mockValidateBasic = vi.mocked(validateLocalStoreBasic);
 
 describe("LocalStoreService", () => {
   let localStoreService: LocalStoreService;
@@ -254,20 +249,6 @@ describe("LocalStoreService", () => {
     });
   });
 
-  describe("validateLocalStoreBasic", () => {
-    it("delegates to validateLocalStoreBasic", () => {
-      const mockResult = {
-        isValid: true,
-      };
-      mockValidateBasic.mockReturnValue(mockResult);
-
-      const result = localStoreService.validateLocalStoreBasic("/test/path");
-
-      expect(result).toBe(mockResult);
-      expect(mockValidateBasic).toHaveBeenCalledWith("/test/path");
-    });
-  });
-
   describe("[UC-04] validateExistingLocalStore", () => {
     it("refuses a library whose setup never finished", () => {
       vi.mocked(hasSetupRecord).mockReturnValueOnce(true);
@@ -401,56 +382,6 @@ describe("LocalStoreService", () => {
         localStoreService.listFilesInRoot("/Volumes/RAMPLE"),
       ).resolves.toEqual({
         error: CARD_NOT_RESPONDING_SETUP_MESSAGE,
-        success: false,
-      });
-    });
-  });
-
-  describe("ensureDirectory", () => {
-    it("returns success when directory already exists", () => {
-      mockFs.existsSync.mockReturnValue(true);
-
-      const result = localStoreService.ensureDirectory("/existing/dir");
-
-      expect(result).toEqual({ success: true });
-      expect(mockFs.mkdirSync).not.toHaveBeenCalled();
-    });
-
-    it("creates directory when it doesn't exist", () => {
-      mockFs.existsSync.mockReturnValue(false);
-
-      const result = localStoreService.ensureDirectory("/new/dir");
-
-      expect(result).toEqual({ success: true });
-      expect(mockFs.mkdirSync).toHaveBeenCalledWith("/new/dir", {
-        recursive: true,
-      });
-    });
-
-    it("returns error when directory creation fails", () => {
-      mockFs.existsSync.mockReturnValue(false);
-      mockFs.mkdirSync.mockImplementation(() => {
-        throw new Error("Permission denied");
-      });
-
-      const result = localStoreService.ensureDirectory("/forbidden/dir");
-
-      expect(result).toEqual({
-        error: "Permission denied",
-        success: false,
-      });
-    });
-
-    it("handles non-Error exceptions", () => {
-      mockFs.existsSync.mockReturnValue(false);
-      mockFs.mkdirSync.mockImplementation(() => {
-        throw "String error";
-      });
-
-      const result = localStoreService.ensureDirectory("/error/dir");
-
-      expect(result).toEqual({
-        error: "String error",
         success: false,
       });
     });

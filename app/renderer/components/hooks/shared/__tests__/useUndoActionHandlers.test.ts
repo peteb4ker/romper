@@ -3,7 +3,6 @@ import type {
   AnyUndoAction,
   DeleteSampleAction,
   MoveSampleAction,
-  MoveSampleBetweenKitsAction,
   ReindexSamplesAction,
   RemoveMissingSamplesAction,
   RestoreMissingFilesAction,
@@ -80,11 +79,6 @@ describe("useUndoActionHandlers", () => {
       vi.mocked(window.electronAPI.restoreKitVoices).mockResolvedValue({
         success: true,
       });
-      if (window.electronAPI.moveSampleBetweenKits) {
-        vi.mocked(window.electronAPI.moveSampleBetweenKits).mockResolvedValue({
-          success: true,
-        });
-      }
     }
   });
 
@@ -215,83 +209,6 @@ describe("useUndoActionHandlers", () => {
 
         expect(await result.current.executeUndoAction(action)).toEqual({
           error: "Database error",
-          success: false,
-        });
-      });
-    });
-
-    describe("MOVE_SAMPLE_BETWEEN_KITS undo", () => {
-      it("should move sample back between kits", async () => {
-        const { result } = renderHook(() => useUndoActionHandlers());
-
-        const action: MoveSampleBetweenKitsAction = {
-          data: {
-            affectedSamples: [],
-            fromKit: "SourceKit",
-            fromSlot: 0,
-            fromVoice: 1,
-            mode: "insert",
-            movedSample: {
-              filename: "moved.wav",
-              source_path: "/path/to/moved.wav",
-            },
-            toKit: "TargetKit",
-            toSlot: 1,
-            toVoice: 2,
-          },
-          description: "Move sample between kits",
-          id: "test-id",
-          timestamp: new Date(),
-          type: "MOVE_SAMPLE_BETWEEN_KITS",
-        };
-
-        await result.current.executeUndoAction(action);
-
-        expect(window.electronAPI?.moveSampleBetweenKits).toHaveBeenCalledWith(
-          "TargetKit", // from
-          2, // fromVoice
-          1, // fromSlot
-          "SourceKit", // to
-          1, // toVoice
-          0, // toSlot
-          "insert",
-        );
-      });
-
-      it("should handle errors during cross-kit move undo", async () => {
-        const { result } = renderHook(() => useUndoActionHandlers());
-
-        if (window.electronAPI?.moveSampleBetweenKits) {
-          vi.mocked(window.electronAPI.moveSampleBetweenKits).mockRejectedValue(
-            new Error("Cross-kit error"),
-          );
-        }
-
-        const action: MoveSampleBetweenKitsAction = {
-          data: {
-            affectedSamples: [],
-            fromKit: "SourceKit",
-            fromSlot: 0,
-            fromVoice: 1,
-            mode: "insert",
-            movedSample: {
-              filename: "moved.wav",
-              source_path: "/path/to/moved.wav",
-            },
-            toKit: "TargetKit",
-            toSlot: 1,
-            toVoice: 2,
-          },
-          description: "Move sample between kits",
-          id: "test-id",
-          timestamp: new Date(),
-          type: "MOVE_SAMPLE_BETWEEN_KITS",
-        };
-
-        const result_data = await result.current.executeUndoAction(action);
-
-        expect(result_data).toEqual({
-          error: "Cross-kit error",
           success: false,
         });
       });

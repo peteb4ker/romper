@@ -6,15 +6,15 @@ import { vi } from "vitest";
 export const createAudioContextMock = (
   overrides: Record<string, unknown> = {},
 ) => ({
-  close: vi.fn().mockResolvedValue(undefined),
-  createAnalyser: vi.fn().mockReturnValue({
+  close: vi.fn(() => Promise.resolve(undefined)),
+  createAnalyser: vi.fn(() => ({
     connect: vi.fn(),
     disconnect: vi.fn(),
     fftSize: 2048,
     frequencyBinCount: 1024,
     getByteFrequencyData: vi.fn(),
     getFloatFrequencyData: vi.fn(),
-  }),
+  })),
   createBuffer: vi.fn(
     (numberOfChannels: number, length: number, sampleRate: number) => {
       const channels = Array.from(
@@ -31,7 +31,7 @@ export const createAudioContextMock = (
     },
   ),
   // Audio context methods
-  createBufferSource: vi.fn().mockReturnValue({
+  createBufferSource: vi.fn(() => ({
     addEventListener: vi.fn(),
     buffer: null,
     connect: vi.fn(),
@@ -39,32 +39,34 @@ export const createAudioContextMock = (
     removeEventListener: vi.fn(),
     start: vi.fn(),
     stop: vi.fn(),
-  }),
-  createGain: vi.fn().mockReturnValue({
+  })),
+  createGain: vi.fn(() => ({
     connect: vi.fn(),
     disconnect: vi.fn(),
     gain: { value: 1 },
-  }),
+  })),
 
   currentTime: 0,
 
-  decodeAudioData: vi.fn().mockResolvedValue({
-    getChannelData: vi.fn().mockReturnValue(new Float32Array(1024)),
-    length: 1024,
-    numberOfChannels: 2,
-    sampleRate: 44100,
-  }),
+  decodeAudioData: vi.fn(() =>
+    Promise.resolve({
+      getChannelData: vi.fn(() => new Float32Array(1024)),
+      length: 1024,
+      numberOfChannels: 2,
+      sampleRate: 44100,
+    }),
+  ),
 
   destination: {},
 
   listener: {},
 
-  resume: vi.fn().mockResolvedValue(undefined),
+  resume: vi.fn(() => Promise.resolve(undefined)),
 
   sampleRate: 44100,
   // Audio context state
   state: "running",
-  suspend: vi.fn().mockResolvedValue(undefined),
+  suspend: vi.fn(() => Promise.resolve(undefined)),
 
   ...overrides,
 });
@@ -77,7 +79,7 @@ export const createHTMLAudioElementMock = (
 ) => ({
   // Event handling
   addEventListener: vi.fn(),
-  canPlayType: vi.fn().mockReturnValue("probably"),
+  canPlayType: vi.fn(() => "probably"),
   currentTime: 0,
   dispatchEvent: vi.fn(),
   duration: 0,
@@ -88,7 +90,7 @@ export const createHTMLAudioElementMock = (
   pause: vi.fn(),
   paused: true,
   // Audio element methods
-  play: vi.fn().mockResolvedValue(undefined),
+  play: vi.fn(() => Promise.resolve(undefined)),
   readyState: 4, // HAVE_ENOUGH_DATA
 
   removeEventListener: vi.fn(),
@@ -105,42 +107,46 @@ export const createHTMLAudioElementMock = (
 export const setupAudioMocks = () => {
   // Mock AudioContext. The implementations are functions, not arrows, so
   // `new AudioContext()` works; the object they return becomes the instance
-  globalThis.AudioContext = vi.fn().mockImplementation(function () {
+  globalThis.AudioContext = vi.fn(function () {
     return createAudioContextMock();
-  });
+  }) as unknown as typeof AudioContext;
   (
     globalThis as unknown as { webkitAudioContext: unknown }
   ).webkitAudioContext = globalThis.AudioContext;
 
   // Mock HTMLAudioElement
-  globalThis.Audio = vi.fn().mockImplementation(function () {
+  globalThis.Audio = vi.fn(function () {
     return createHTMLAudioElementMock();
-  });
+  }) as unknown as typeof Audio;
 
   // Mock MediaDevices for audio input tests
   Object.defineProperty(globalThis.navigator, "mediaDevices", {
     value: {
-      enumerateDevices: vi.fn().mockResolvedValue([
-        {
-          deviceId: "default",
-          kind: "audioinput",
-          label: "Default Microphone",
-        },
-      ]),
-      getUserMedia: vi.fn().mockResolvedValue({
-        addEventListener: vi.fn(),
-        addTrack: vi.fn(),
-        getTracks: () => [
+      enumerateDevices: vi.fn(() =>
+        Promise.resolve([
           {
-            addEventListener: vi.fn(),
-            kind: "audio",
-            removeEventListener: vi.fn(),
-            stop: vi.fn(),
+            deviceId: "default",
+            kind: "audioinput",
+            label: "Default Microphone",
           },
-        ],
-        removeEventListener: vi.fn(),
-        removeTrack: vi.fn(),
-      }),
+        ]),
+      ),
+      getUserMedia: vi.fn(() =>
+        Promise.resolve({
+          addEventListener: vi.fn(),
+          addTrack: vi.fn(),
+          getTracks: () => [
+            {
+              addEventListener: vi.fn(),
+              kind: "audio",
+              removeEventListener: vi.fn(),
+              stop: vi.fn(),
+            },
+          ],
+          removeEventListener: vi.fn(),
+          removeTrack: vi.fn(),
+        }),
+      ),
     },
     writable: true,
   });

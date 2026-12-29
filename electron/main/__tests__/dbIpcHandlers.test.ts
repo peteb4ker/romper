@@ -103,7 +103,6 @@ describe("dbIpcHandlers - Routing Tests", () => {
   };
 
   beforeEach(() => {
-    vi.clearAllMocks();
     handlerRegistry = {};
 
     // Capture handler registrations

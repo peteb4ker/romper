@@ -1,5 +1,5 @@
 import { act, renderHook } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { useKitDeletion } from "../useKitDeletion";
 
@@ -21,10 +21,6 @@ const mockGetKitDeleteSummary = vi.mocked(getKitDeleteSummary);
 describe("useKitDeletion", () => {
   const mockOnMessage = vi.fn();
   const mockOnRefreshKits = vi.fn();
-
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
 
   describe("[Q-01] [UC-16] taking a deleted kit off the list (#452)", () => {
     it("takes the kit off without reading the kits, when it can", async () => {

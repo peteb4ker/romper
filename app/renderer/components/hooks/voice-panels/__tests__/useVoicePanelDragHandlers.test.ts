@@ -1,5 +1,5 @@
 import { renderHook } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { DRAG_TYPES } from "../dragUtils";
 import { useVoicePanelDragHandlers } from "../useVoicePanelDragHandlers";
@@ -13,10 +13,6 @@ describe("useVoicePanelDragHandlers", () => {
     handleInternalDragOver: vi.fn(),
     handleInternalDrop: vi.fn(),
   };
-
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
 
   describe("when editable", () => {
     it("returns combined drag handlers", () => {

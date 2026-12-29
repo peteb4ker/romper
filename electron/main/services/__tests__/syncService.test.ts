@@ -128,8 +128,6 @@ describe("[UC-34] SyncService", () => {
   let mockWindow: { webContents: { send: Mock } };
 
   beforeEach(() => {
-    vi.clearAllMocks();
-
     mockWindow = {
       webContents: {
         send: vi.fn(),

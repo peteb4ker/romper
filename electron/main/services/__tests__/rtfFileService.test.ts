@@ -42,7 +42,6 @@ const mockPath = vi.mocked(path);
 
 describe("[UC-12] [UC-34] rtfFileService", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     mockPath.join.mockImplementation((...args: string[]) => args.join("/"));
     mockFs.promises.unlink.mockResolvedValue(undefined);
     mockFs.promises.writeFile.mockResolvedValue(undefined);

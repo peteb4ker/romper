@@ -69,7 +69,6 @@ describe("[UC-34] Sync Referenced Samples Integration Test", () => {
   afterEach(() => {
     // Clean up
     removeTempStore(tempDir);
-    vi.clearAllMocks();
   });
 
   it("should sync kits with only referenced samples (reproduces bug)", async () => {

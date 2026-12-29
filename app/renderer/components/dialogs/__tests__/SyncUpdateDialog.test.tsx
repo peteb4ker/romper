@@ -39,7 +39,6 @@ describe("[UC-34] SyncUpdateDialog", () => {
   };
 
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.useFakeTimers({ shouldAdvanceTime: true });
   });
 

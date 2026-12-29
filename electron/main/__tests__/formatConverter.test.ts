@@ -37,7 +37,6 @@ const mockCardFileHolds = vi.mocked(cardFileHolds);
 
 describe("formatConverter", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     mockCardFileHolds.mockResolvedValue(false);
     // The write flushes the file it wrote (cardFileWrite)
     mockFs.promises.open.mockResolvedValue({

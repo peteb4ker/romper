@@ -54,8 +54,6 @@ describe("useSampleManagementOperations", () => {
   };
 
   beforeEach(() => {
-    vi.clearAllMocks();
-    vi.resetAllMocks();
     // Ensure electronAPI is always available
     setupElectronAPIMock(mockElectronAPI);
   });

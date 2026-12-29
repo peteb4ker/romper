@@ -15,7 +15,6 @@ describe("useSampleProcessing", () => {
   let consoleWarn: ReturnType<typeof vi.spyOn>;
 
   beforeEach(() => {
-    vi.clearAllMocks();
     consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
     consoleWarn = vi.spyOn(console, "warn").mockImplementation(() => {});
     vi.mocked(globalThis.electronAPI.getAllSamplesForKit).mockResolvedValue({

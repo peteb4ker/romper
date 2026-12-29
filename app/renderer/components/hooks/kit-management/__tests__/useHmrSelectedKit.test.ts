@@ -34,7 +34,6 @@ function renderWith(initial: Props, setSelectedKit = vi.fn()) {
 describe("[Q-07] useHmrSelectedKit", () => {
   beforeEach(() => {
     sessionStorage.clear();
-    vi.clearAllMocks();
   });
 
   afterEach(() => {

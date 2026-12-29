@@ -24,7 +24,6 @@ describe("[UC-05] InvalidLocalStoreDialog", () => {
   const refreshLocalStoreStatus = vi.fn();
 
   beforeEach(() => {
-    vi.clearAllMocks();
     setupElectronAPIMock();
     vi.spyOn(console, "error").mockImplementation(() => {});
     setLocalStorePath.mockResolvedValue(true);

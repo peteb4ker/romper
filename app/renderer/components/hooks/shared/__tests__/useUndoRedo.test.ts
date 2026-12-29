@@ -20,8 +20,6 @@ const undoMethods = [
 ] as const;
 
 beforeEach(() => {
-  vi.clearAllMocks();
-
   // Every call succeeds by default
   const api = vi.mocked(globalThis.electronAPI);
   api.addSampleToSlot.mockResolvedValue({ success: true });

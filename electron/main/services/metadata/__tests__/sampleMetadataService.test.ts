@@ -50,7 +50,6 @@ describe("[Q-01] SampleMetadataService", () => {
   const mockSettings = { localStorePath: "/mock/store" };
 
   beforeEach(() => {
-    vi.clearAllMocks();
     service = new SampleMetadataService();
     vi.mocked(ServicePathManager.getLocalStorePath).mockReturnValue(
       "/mock/store",

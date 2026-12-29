@@ -40,7 +40,6 @@ function renderWithSettings(ui: React.ReactElement) {
 // #570: a failed theme or confirmation save used to be only logged
 describe("[Q-02] preference saves that fail", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     setupElectronAPIMock();
     vi.spyOn(console, "error").mockImplementation(() => {});
     vi.mocked(globalThis.electronAPI.readSettings).mockResolvedValue({

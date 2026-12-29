@@ -40,7 +40,6 @@ const kit: LedKitSounds = {
 
 describe("[UC-37] snake sounds", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.mocked(loadSampleAudio).mockImplementation(async ({ slotNumber }) => {
       if (slotNumber === 9) throw new Error("gone");
       return { slotNumber } as unknown as AudioBuffer;

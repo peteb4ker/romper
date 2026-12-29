@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { renderHook } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { createSlotPlaybackStore } from "../../kit-management/slotPlaybackStore";
 import {
@@ -38,10 +38,6 @@ vi.mock("../../../SampleWaveform", () => ({
 }));
 
 describe("useVoicePanelSlots", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   const mockDragAndDropHook = {
     getSampleDragHandlers: vi.fn(() => ({})),
     handleDragLeave: vi.fn(),

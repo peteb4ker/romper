@@ -21,7 +21,6 @@ const mockElectronAPI = {
 };
 
 beforeEach(() => {
-  vi.clearAllMocks();
   globalThis.electronAPI =
     mockElectronAPI as unknown as typeof globalThis.electronAPI;
 });

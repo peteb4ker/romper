@@ -75,7 +75,6 @@ const clickFavoriteButton = async (title: string) => {
 
 describe("[UC-10] KitEditor favorite (#554)", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     setupElectronAPIMock();
   });
 

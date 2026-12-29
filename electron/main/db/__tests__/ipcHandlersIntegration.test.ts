@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 const mockIpcHandlers = new Map();
 vi.mock("electron", () => ({
   ipcMain: {
-    handle: vi.fn().mockImplementation((channel, handler) => {
+    handle: vi.fn((channel, handler) => {
       mockIpcHandlers.set(channel, handler);
     }),
   },
@@ -38,7 +38,6 @@ describe("IPC Handlers Integration Tests", () => {
   const mockDbDir = "/test/local/store/.romperdb"; // Actual computed path
 
   beforeEach(() => {
-    vi.clearAllMocks();
     mockIpcHandlers.clear();
   });
 

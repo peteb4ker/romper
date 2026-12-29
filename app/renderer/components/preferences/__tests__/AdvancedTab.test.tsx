@@ -2,7 +2,7 @@ import type { LocalStoreValidationDetailedResult } from "@romper/shared/db/schem
 
 import { fireEvent, render, screen } from "@testing-library/react";
 import React from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import AdvancedTab from "../AdvancedTab";
 
@@ -25,10 +25,6 @@ describe("AdvancedTab", () => {
     hasLocalStore: false,
     isValid: false,
   };
-
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
 
   describe("Component rendering", () => {
     it("renders the component with all sections", () => {

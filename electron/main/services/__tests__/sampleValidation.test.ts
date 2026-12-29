@@ -14,7 +14,6 @@ describe("SampleValidationService", () => {
 
   beforeEach(() => {
     service = new SampleValidationService();
-    vi.clearAllMocks();
   });
 
   describe("validateVoiceAndSlot", () => {

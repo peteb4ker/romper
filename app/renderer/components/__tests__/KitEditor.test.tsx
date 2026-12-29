@@ -2,15 +2,7 @@ import type { KitWithRelations } from "@romper/shared/db/schema";
 
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import React from "react";
-import {
-  afterEach,
-  beforeAll,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  vi,
-} from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createMockKitWithRelations } from "../../../../tests/factories/kit.factory";
 import { createMockSample } from "../../../../tests/factories/sample.factory";
@@ -147,10 +139,6 @@ describe("KitEditor", () => {
     // Reset mock implementation to default
     mockUseKitEditorLogic.mockClear();
     mockUseKitEditorLogic.mockReturnValue(createMockLogic());
-  });
-
-  afterEach(() => {
-    vi.clearAllMocks();
   });
 
   describe("voice name controls", () => {

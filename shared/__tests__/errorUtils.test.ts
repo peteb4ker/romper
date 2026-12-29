@@ -1,12 +1,9 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
 import { getErrorMessage } from "../errorUtils";
 
 describe("errorUtils", () => {
-  beforeEach(() => {
-    // Reset console mocks before each test
-    vi.clearAllMocks();
-  });
+  beforeEach(() => {});
 
   describe("getErrorMessage", () => {
     it("should return error message for Error instances", () => {

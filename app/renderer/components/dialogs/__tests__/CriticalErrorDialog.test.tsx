@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import React from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import CriticalErrorDialog from "../CriticalErrorDialog";
 
@@ -17,10 +17,6 @@ describe("CriticalErrorDialog", () => {
     onConfirm: vi.fn(),
     title: "Critical Configuration Error",
   };
-
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
 
   it("should not render when closed", () => {
     render(<CriticalErrorDialog {...defaultProps} isOpen={false} />);

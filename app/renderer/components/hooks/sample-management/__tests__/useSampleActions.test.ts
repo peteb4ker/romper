@@ -19,8 +19,6 @@ describe("useSampleActions", () => {
   };
 
   beforeEach(() => {
-    vi.clearAllMocks();
-
     // Set up centralized electronAPI mock
     setupElectronAPIMock({
       showItemInFolder: mockShowItemInFolder,

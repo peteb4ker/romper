@@ -4,7 +4,6 @@ import { createRomperDb } from "../utils/romperDb";
 
 describe("romperDb", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     // Set up default mock behavior
     vi.mocked(window.electronAPI.createRomperDb).mockImplementation(
       async (dbDir: string) => ({

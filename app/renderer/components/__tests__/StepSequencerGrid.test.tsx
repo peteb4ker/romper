@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import React from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import StepSequencerGrid from "../StepSequencerGrid";
 
@@ -23,10 +23,6 @@ describe("StepSequencerGrid", () => {
       setFocusedStep: vi.fn<Props["setFocusedStep"]>(),
       toggleStep: vi.fn<Props["toggleStep"]>(),
     };
-  });
-
-  afterEach(() => {
-    vi.clearAllMocks();
   });
 
   it("renders a grid with correct dimensions", () => {

@@ -15,7 +15,7 @@ const ctx = vi.hoisted(() => ({
     const data = new Float32Array(length);
     return { getChannelData: () => data, length, sampleRate };
   },
-  resume: vi.fn().mockResolvedValue(undefined),
+  resume: vi.fn(() => Promise.resolve(undefined)),
   state: "running",
 }));
 vi.mock("../../utils/sharedAudioContext", () => ({
@@ -32,9 +32,9 @@ const worker = {
   postMessage: vi.fn(),
   terminate: vi.fn(),
 };
-globalThis.Worker = vi.fn().mockImplementation(function () {
+globalThis.Worker = vi.fn(function () {
   return worker;
-});
+}) as unknown as typeof Worker;
 
 const off = () => new Array<number>(16).fill(0);
 const on = (...steps: number[]) =>
@@ -88,7 +88,6 @@ describe("[UC-30] Kit preview", () => {
 
   beforeEach(() => {
     vi.useFakeTimers();
-    vi.clearAllMocks();
     resetLedDisplay();
     vi.mocked(loadSampleAudio).mockImplementation(
       async ({ slotNumber, voiceNumber }) =>

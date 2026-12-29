@@ -5,7 +5,7 @@ import { vi } from "vitest";
  * Used for file drop/drag operations in renderer tests
  */
 export const createElectronFileAPIMock = () => ({
-  getDroppedFilePath: vi.fn().mockImplementation(async (file) => {
+  getDroppedFilePath: vi.fn(async (file) => {
     if (file && typeof file === "object" && "path" in file) {
       return file.path;
     }

@@ -20,7 +20,6 @@ describe("[UC-37] LedMatrix", () => {
 
   beforeEach(() => {
     resetLedDisplay();
-    vi.clearAllMocks();
     frames = [];
     vi.useFakeTimers();
     vi.stubGlobal("requestAnimationFrame", (draw: FrameRequestCallback) =>

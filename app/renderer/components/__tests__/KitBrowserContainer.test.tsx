@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import React from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type KitBrowser from "../KitBrowser";
 
@@ -38,10 +38,6 @@ describe("KitBrowserContainer", () => {
       TestKit: [1, 2, 3, 4],
     } satisfies ContainerProps["sampleCounts"],
   };
-
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
 
   describe("rendering", () => {
     it("should render without crashing", () => {

@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import LocalStoreWizardModal from "../LocalStoreWizardModal";
 
@@ -31,10 +31,6 @@ describe("LocalStoreWizardModal", () => {
     onSuccess: vi.fn(),
     setLocalStorePath: vi.fn(),
   };
-
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
 
   describe("Rendering", () => {
     it("renders nothing when isOpen is false", () => {

@@ -1,7 +1,7 @@
 // Test suite for KitBrowserHeader component
 import { fireEvent, screen } from "@testing-library/react";
 import React from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { render } from "../../../../tests/utils/renderWithProviders";
 import KitBrowserHeader from "../KitBrowserHeader";
@@ -11,10 +11,6 @@ describe("KitBrowserHeader", () => {
   const defaultProps = {
     onShowSettings: vi.fn(),
   };
-
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
 
   it("does not render a New Kit button", () => {
     render(<KitBrowserHeader {...defaultProps} />);

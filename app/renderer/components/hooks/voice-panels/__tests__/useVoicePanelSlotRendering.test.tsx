@@ -1,6 +1,6 @@
 import { SAMPLE_FILE_LABELS } from "@romper/shared/stereoLinkRules";
 import { render, renderHook } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { slotKey } from "../../../../utils/slotKey";
 import { createSlotPlaybackStore } from "../../kit-management/slotPlaybackStore";
@@ -59,10 +59,6 @@ describe("useVoicePanelSlotRendering", () => {
     },
     voice: 1,
   };
-
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
 
   function TestComponent() {
     const { renderSampleSlots } = useVoicePanelSlotRendering(mockProps);

@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import React from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import SampleManagementTab from "../SampleManagementTab";
 
@@ -11,10 +11,6 @@ describe("SampleManagementTab", () => {
     onTuningKeyChange: vi.fn(),
     tuningKey: "C" as const,
   };
-
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
 
   describe("Component rendering", () => {
     it("renders the section heading", () => {

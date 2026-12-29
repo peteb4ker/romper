@@ -171,7 +171,6 @@ const DENIED = { error: "Access denied: outside granted folders", ok: false };
 
 beforeEach(() => {
   Object.keys(ipcMainHandlers).forEach((k) => delete ipcMainHandlers[k]);
-  vi.clearAllMocks();
 });
 
 describe("registerIpcHandlers", () => {

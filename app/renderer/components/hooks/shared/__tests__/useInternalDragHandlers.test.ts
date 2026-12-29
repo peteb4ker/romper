@@ -27,7 +27,6 @@ beforeEach(() => {
 afterEach(() => {
   console.log = originalConsole.log;
   console.error = originalConsole.error;
-  vi.clearAllMocks();
 });
 
 describe("useInternalDragHandlers", () => {
@@ -42,10 +41,6 @@ describe("useInternalDragHandlers", () => {
     samples: ["sample1.wav", "sample2.wav", "", "sample4.wav"],
     voice: 1,
   };
-
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
 
   describe("initialization", () => {
     it("initializes with null draggedSample", () => {

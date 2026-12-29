@@ -21,10 +21,10 @@ const mockWorker = {
   terminate: vi.fn(),
 };
 
-global.Worker = vi.fn().mockImplementation(function () {
+global.Worker = vi.fn(function () {
   return mockWorker;
-});
-global.URL.createObjectURL = vi.fn().mockReturnValue("mock-worker-url");
+}) as unknown as typeof Worker;
+global.URL.createObjectURL = vi.fn(() => "mock-worker-url");
 
 describe("useKitStepSequencerLogic", () => {
   const defaultSamples = {
@@ -46,7 +46,6 @@ describe("useKitStepSequencerLogic", () => {
   let mockSetSequencerOpen: Mock<Params["setSequencerOpen"]>;
 
   beforeEach(() => {
-    vi.clearAllMocks();
     mockOnPlaySample = vi.fn();
     mockSetStepPattern = vi.fn();
     mockSetSequencerOpen = vi.fn();

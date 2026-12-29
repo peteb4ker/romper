@@ -14,7 +14,6 @@ beforeEach(() => {
 afterEach(() => {
   console.log = originalConsole.log;
   console.error = originalConsole.error;
-  vi.clearAllMocks();
 });
 
 interface DragEventInit {
@@ -45,17 +44,21 @@ const validFile = (channels?: number): DroppedFileCheck => ({
 
 describe("useExternalDragHandlers", () => {
   const mockFileValidation = {
-    getFilePathFromDrop:
-      vi.fn<Options["fileValidation"]["getFilePathFromDrop"]>(),
-    validateDroppedFile:
-      vi.fn<Options["fileValidation"]["validateDroppedFile"]>(),
+    getFilePathFromDrop: vi.fn<
+      Options["fileValidation"]["getFilePathFromDrop"]
+    >(async () => "/path/to/file.wav"),
+    validateDroppedFile: vi.fn<
+      Options["fileValidation"]["validateDroppedFile"]
+    >(async () => validFile()),
   };
 
   const mockSampleProcessing = {
-    getCurrentKitSamples:
-      vi.fn<Options["sampleProcessing"]["getCurrentKitSamples"]>(),
-    isDuplicateSample:
-      vi.fn<Options["sampleProcessing"]["isDuplicateSample"]>(),
+    getCurrentKitSamples: vi.fn<
+      Options["sampleProcessing"]["getCurrentKitSamples"]
+    >(async () => []),
+    isDuplicateSample: vi.fn<Options["sampleProcessing"]["isDuplicateSample"]>(
+      async () => false,
+    ),
     processAssignment:
       vi.fn<Options["sampleProcessing"]["processAssignment"]>(),
   };
@@ -78,10 +81,6 @@ describe("useExternalDragHandlers", () => {
   // A drop or dragover carrying files: one "file" item per file
   const createMockEvent = (files: File[]) =>
     makeDragEvent({ files, items: files.map(() => ({ kind: "file" })) });
-
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
 
   describe("initialization", () => {
     it("initializes with null state", () => {
@@ -209,12 +208,6 @@ describe("useExternalDragHandlers", () => {
 
   describe("[UC-19] handleDrop", () => {
     beforeEach(() => {
-      mockFileValidation.getFilePathFromDrop.mockResolvedValue(
-        "/path/to/file.wav",
-      );
-      mockFileValidation.validateDroppedFile.mockResolvedValue(validFile());
-      mockSampleProcessing.getCurrentKitSamples.mockResolvedValue([]);
-      mockSampleProcessing.isDuplicateSample.mockResolvedValue(false);
       mockSampleProcessing.processAssignment.mockResolvedValue(true);
     });
 
@@ -542,13 +535,10 @@ describe("useExternalDragHandlers", () => {
 
   describe("[UC-19] 12-sample limit handling", () => {
     beforeEach(() => {
-      vi.clearAllMocks();
       mockFileValidation.getFilePathFromDrop.mockResolvedValue("test.wav");
-      mockFileValidation.validateDroppedFile.mockResolvedValue(validFile());
       mockSampleProcessing.getCurrentKitSamples.mockResolvedValue([
         "sample1.wav",
       ]);
-      mockSampleProcessing.isDuplicateSample.mockResolvedValue(false);
       mockSampleProcessing.processAssignment.mockResolvedValue(true);
     });
 
@@ -665,9 +655,6 @@ describe("useExternalDragHandlers", () => {
       mockFileValidation.getFilePathFromDrop.mockImplementation(
         async (file: File) => `/src/${file.name}`,
       );
-      mockFileValidation.validateDroppedFile.mockResolvedValue(validFile());
-      mockSampleProcessing.getCurrentKitSamples.mockResolvedValue([]);
-      mockSampleProcessing.isDuplicateSample.mockResolvedValue(false);
       mockSampleProcessing.processAssignment.mockResolvedValue(true);
     });
 
@@ -829,8 +816,6 @@ describe("useExternalDragHandlers", () => {
       mockFileValidation.validateDroppedFile.mockImplementation(
         async (path: string) => validFile(path.includes("pad") ? 2 : 1),
       );
-      mockSampleProcessing.getCurrentKitSamples.mockResolvedValue([]);
-      mockSampleProcessing.isDuplicateSample.mockResolvedValue(false);
     });
 
     it("doesn't count a refused add as added", async () => {
@@ -894,7 +879,6 @@ describe("useExternalDragHandlers", () => {
         async (file: File) => `/src/${file.name}`,
       );
       mockFileValidation.validateDroppedFile.mockResolvedValue(validFile(1));
-      mockSampleProcessing.isDuplicateSample.mockResolvedValue(false);
       // Only a fresh read shows what the first drop added
       mockSampleProcessing.getCurrentKitSamples.mockImplementation(
         async (fresh) => (fresh ? [...rows] : []),

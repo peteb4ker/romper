@@ -89,8 +89,6 @@ const createMockReturnValue = (
 
 describe("KitBrowser", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
-
     // Set up default mock behavior
     mockUseKitBrowser.mockReturnValue(createMockReturnValue());
 

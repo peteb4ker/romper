@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 // Mock dependencies
 vi.mock("electron", () => ({
@@ -28,10 +28,6 @@ describe("registerFavoritesIpcHandlers - Unit Tests", () => {
   const mockInMemorySettings = {
     databaseDirectory: "/test/db",
   };
-
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
 
   describe("Handler Registration", () => {
     it("[Q-03] should register only the toggle-kit-favorite handler", () => {

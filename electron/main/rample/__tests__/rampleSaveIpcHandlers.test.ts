@@ -31,7 +31,6 @@ describe("[UC-08] [Q-08] the get-kit-rample-save channel (#800)", () => {
   const savedEnv = process.env.ROMPER_LOCAL_PATH;
 
   beforeEach(() => {
-    vi.clearAllMocks();
     delete process.env.ROMPER_LOCAL_PATH;
   });
 

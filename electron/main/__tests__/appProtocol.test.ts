@@ -26,7 +26,6 @@ describe("[Q-03] app:// scheme", () => {
   let root: string;
 
   beforeEach(() => {
-    vi.clearAllMocks();
     // realpath: macOS's temp folder is behind a /var -> /private/var link
     base = fs.realpathSync(
       fs.mkdtempSync(path.join(os.tmpdir(), "romper-app-scheme-")),

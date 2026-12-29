@@ -9,10 +9,6 @@ import KitBankNav from "../KitBankNav";
 const isDisabled = (el: HTMLElement) => el.matches(":disabled");
 
 describe("KitBankNav", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   it("renders all 26 bank buttons", () => {
     render(<KitBankNav kits={[]} onBankClick={() => {}} />);
     for (let i = 0; i < 26; i++) {
@@ -130,10 +126,6 @@ describe("KitBankNav", () => {
 });
 
 describe("[UC-07] A-Z hotkey navigation and bank highlighting", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   it("highlights the correct bank when selectedBank is set", () => {
     const mockKits = [
       createMockKitWithRelations({ bank_letter: "A", name: "A1" }),
@@ -191,7 +183,6 @@ describe("[UC-07] A-Z hotkey navigation and bank highlighting", () => {
 
 describe("KitBankNav fisheye hover behavior", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => {
       cb(0);
       return 1;

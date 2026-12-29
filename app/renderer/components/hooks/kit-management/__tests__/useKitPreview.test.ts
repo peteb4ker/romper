@@ -20,7 +20,6 @@ describe("[UC-30] useKitPreview", () => {
     });
 
   beforeEach(() => {
-    vi.clearAllMocks();
     stops = [];
     vi.mocked(startKitPreview).mockImplementation(() => {
       const stop = vi.fn<() => void>();

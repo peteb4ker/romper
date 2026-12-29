@@ -2,7 +2,7 @@ import type { Sample } from "@romper/shared/db/schema";
 
 import { render, screen, waitFor } from "@testing-library/react";
 import React from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { createMockKitWithRelations } from "../../../../tests/factories/kit.factory";
 import { createMockSample } from "../../../../tests/factories/sample.factory";
@@ -102,10 +102,6 @@ const playsStereo = (voice: number) =>
   screen.getByTestId(`waveform-${voice}-0`).getAttribute("data-plays-stereo");
 
 describe("[UC-29] [UC-28] previewing a sample plays what the card gets (#569)", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   it("plays a stereo sample on a mono voice as mono", async () => {
     // Keep mono was chosen, so the write mixes it down
     storedSamples([

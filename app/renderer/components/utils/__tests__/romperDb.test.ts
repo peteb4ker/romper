@@ -14,7 +14,6 @@ const imported = {
 
 describe("romperDb", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.mocked(window.electronAPI.createRomperDb).mockImplementation(
       async (dbDir: string) => ({
         dbPath: dbDir + "/romper.sqlite",

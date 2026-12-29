@@ -55,7 +55,6 @@ describe("[UC-08] KitGridCard", () => {
   };
 
   beforeEach(() => {
-    vi.clearAllMocks();
     mockIsValidKit.mockImplementation((name: string) =>
       /^[A-Z]\d{1,2}$/.test(name),
     );

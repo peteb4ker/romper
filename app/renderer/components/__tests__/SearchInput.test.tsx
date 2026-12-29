@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { SearchActions, SearchState } from "../SearchInput";
 
@@ -16,10 +16,6 @@ describe("[UC-09] SearchInput", () => {
     isSearching: false,
     value: "",
   };
-
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
 
   describe("rendering", () => {
     it("should render with default props", () => {

@@ -21,7 +21,6 @@ describe("[UC-01] [UC-02] closing the window during setup", () => {
   let close: () => boolean;
 
   beforeEach(() => {
-    vi.clearAllMocks();
     const listeners: ((event: { preventDefault: () => void }) => void)[] = [];
     guardSetupOnClose({
       on: (_name: string, listener: (typeof listeners)[0]) =>

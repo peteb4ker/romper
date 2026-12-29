@@ -39,7 +39,6 @@ const CLOSER = Symbol.for("romper.integration.closeAllDbConnections");
 
 afterEach(() => {
   calls.length = 0;
-  vi.clearAllMocks();
   delete (globalThis as Record<symbol, unknown>)[CLOSER];
 });
 

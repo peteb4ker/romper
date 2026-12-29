@@ -1,7 +1,7 @@
 import type { Sample, Voice } from "@romper/shared/db/schema";
 
 import { renderHook } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { createMockSample } from "../../../../../../tests/factories/sample.factory";
 import { createMockVoice } from "../../../../../../tests/factories/voice.factory";
@@ -27,11 +27,6 @@ describe("useStereoHandling", () => {
       voice_number: 1,
     }),
   ];
-
-  beforeEach(() => {
-    vi.clearAllMocks();
-    vi.resetAllMocks();
-  });
 
   describe("canLinkVoices", () => {
     it("should allow linking voice 1 to voice 2", () => {

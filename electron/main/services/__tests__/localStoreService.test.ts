@@ -48,7 +48,6 @@ describe("LocalStoreService", () => {
   let localStoreService: LocalStoreService;
 
   beforeEach(() => {
-    vi.clearAllMocks();
     localStoreService = new LocalStoreService();
 
     mockPath.join.mockImplementation((...args) => args.join("/"));

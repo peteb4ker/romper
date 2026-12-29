@@ -29,8 +29,6 @@ describe("[UC-35] SettingsService Integration Tests", () => {
   let mockInMemorySettings: InMemorySettings;
 
   beforeEach(() => {
-    vi.clearAllMocks();
-
     TEST_DATA_DIR = fs.mkdtempSync(
       path.join(os.tmpdir(), "romper-settings-service-"),
     );

@@ -1,14 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import React from "react";
-import {
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  type Mock,
-  vi,
-} from "vitest";
+import { beforeEach, describe, expect, it, type Mock, vi } from "vitest";
 
 import StepSequencerControls from "../StepSequencerControls";
 
@@ -38,10 +30,6 @@ describe("StepSequencerControls", () => {
         (value) => value >= 30 && value <= 180,
       ),
     };
-  });
-
-  afterEach(() => {
-    vi.clearAllMocks();
   });
 
   it("renders play button when sequencer is stopped", () => {

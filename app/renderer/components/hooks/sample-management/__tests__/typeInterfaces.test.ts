@@ -1,6 +1,6 @@
 import type { Sample } from "@romper/shared/db/schema.js";
 
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 
 import { createMockSample } from "../../../../../../tests/factories/sample.factory";
 import { useSampleManagementUndoActions } from "../useSampleManagementUndoActions.js";
@@ -34,10 +34,6 @@ describe("Type Interfaces for Sample Management", () => {
     kitName: "TestKit",
     skipUndoRecording: false,
   };
-
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
 
   describe("ReindexOperationResult interface", () => {
     test("should handle successful reindex result with data", () => {

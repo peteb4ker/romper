@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import React, { useRef } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import ActionPopover from "../ActionPopover";
 
@@ -22,10 +22,6 @@ const TestWrapper: React.FC<{
 };
 
 describe("ActionPopover", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   it("renders nothing when closed", () => {
     const onClose = vi.fn();
     render(<TestWrapper isOpen={false} onClose={onClose} />);

@@ -36,8 +36,6 @@ describe("ipcHandlerUtils", () => {
   let mockEvent: unknown;
 
   beforeEach(() => {
-    vi.clearAllMocks();
-
     mockInMemorySettings = {
       localStorePath: "/test/local/store",
     };

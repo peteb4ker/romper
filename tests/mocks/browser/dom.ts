@@ -10,14 +10,14 @@ import { vi } from "vitest";
  * Returns a constructor function that creates mock instances
  */
 export const createIntersectionObserverMock = () => {
-  return vi.fn().mockImplementation((callback, options) => ({
+  return vi.fn((_callback: unknown, options?: IntersectionObserverInit) => ({
     disconnect: vi.fn(),
     observe: vi.fn(),
     root: null,
     rootMargin: options?.rootMargin || "0px",
     thresholds: options?.threshold ? [options.threshold] : [0],
     unobserve: vi.fn(),
-  }));
+  })) as unknown as typeof IntersectionObserver;
 };
 
 /**

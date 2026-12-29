@@ -199,6 +199,7 @@ describe("[UC-01] [Q-01] setting up from a card that stopped responding (#724)",
     registerDbIpcHandlers(settings);
     // The folder the user picked for the new store
     pathAccess.grantRoot(target);
+    // The tests count file calls from here, not the setup's own
     vi.clearAllMocks();
   });
 

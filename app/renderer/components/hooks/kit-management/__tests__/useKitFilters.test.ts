@@ -33,7 +33,6 @@ describe("useKitFilters", () => {
   });
 
   beforeEach(() => {
-    vi.clearAllMocks();
     onToggleFavorite.mockResolvedValue({
       data: { isFavorite: true },
       success: true,

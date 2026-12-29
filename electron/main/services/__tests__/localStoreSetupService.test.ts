@@ -42,7 +42,6 @@ describe("[UC-01] [UC-02] [UC-03] LocalStoreSetupService", () => {
   let service: LocalStoreSetupService;
 
   beforeEach(() => {
-    vi.clearAllMocks();
     tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "romper-setup-"));
     target = path.join(tmpRoot, "store");
     fs.mkdirSync(target);

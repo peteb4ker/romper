@@ -32,7 +32,6 @@ describe("requestLocalStoreAccess", () => {
   afterEach(() => {
     fs.rmSync(tmp, { force: true, recursive: true });
     pathAccess.reset();
-    vi.clearAllMocks();
   });
 
   it("grants a folder already inside a root without prompting", async () => {

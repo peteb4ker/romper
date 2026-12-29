@@ -11,7 +11,6 @@ describe("[UC-27] useVoiceNameEditor", () => {
   };
 
   beforeEach(() => {
-    vi.clearAllMocks();
     defaultProps.onSaveVoiceName = vi.fn();
   });
 

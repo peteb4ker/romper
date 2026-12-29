@@ -12,8 +12,11 @@ import { vi } from "vitest";
  * A mock of one ElectronAPI method, typed by the contract, so a default
  * result that drifts from shared/electronApi.ts fails typecheck (#472)
  */
-function mockMethod<K extends keyof ElectronAPI>(_name: K) {
-  return vi.fn<ElectronAPI[K]>();
+function mockMethod<K extends keyof ElectronAPI>(
+  _name: K,
+  implementation?: ElectronAPI[K],
+) {
+  return vi.fn<ElectronAPI[K]>(implementation);
 }
 
 const kitRow = (name: string, overrides: Partial<Kit> = {}): Kit => ({
@@ -110,66 +113,69 @@ export const createElectronAPIMock = (
 ) => ({
   ...({
     // Sample operations
-    addSampleToSlot: mockMethod("addSampleToSlot").mockResolvedValue({
+    addSampleToSlot: mockMethod("addSampleToSlot", async () => ({
       success: true,
-    }),
+    })),
     cancelFindMissingFiles: mockMethod(
       "cancelFindMissingFiles",
-    ).mockResolvedValue(undefined),
-    cancelKitSync: mockMethod("cancelKitSync").mockResolvedValue(undefined),
-    cancelSetup: mockMethod("cancelSetup").mockResolvedValue({
+      async () => undefined,
+    ),
+    cancelKitSync: mockMethod("cancelKitSync", async () => undefined),
+    cancelSetup: mockMethod("cancelSetup", async () => ({
       success: true,
-    }),
+    })),
     // Filesystem pre-checks
-    checkDiskSpace: mockMethod("checkDiskSpace").mockResolvedValue({
+    checkDiskSpace: mockMethod("checkDiskSpace", async () => ({
       availableBytes: 10 * 1024 * 1024 * 1024,
       requiredBytes: 0,
       sufficient: true,
-    }),
+    })),
     checkExistingLocalStore: mockMethod(
       "checkExistingLocalStore",
-    ).mockResolvedValue({ exists: false }),
-    checkKitSampleFiles: mockMethod("checkKitSampleFiles").mockResolvedValue({
+      async () => ({ exists: false }),
+    ),
+    checkKitSampleFiles: mockMethod("checkKitSampleFiles", async () => ({
       data: { changed: 0, checked: 0 },
       success: true,
-    }),
-    checkPathWritable: mockMethod("checkPathWritable").mockResolvedValue({
+    })),
+    checkPathWritable: mockMethod("checkPathWritable", async () => ({
       writable: true,
-    }),
-    cleanupPartialInit: mockMethod("cleanupPartialInit").mockResolvedValue({
+    })),
+    cleanupPartialInit: mockMethod("cleanupPartialInit", async () => ({
       removed: true,
-    }),
+    })),
     // Application operations
-    closeApp: mockMethod("closeApp").mockResolvedValue(undefined),
-    copyDir: mockMethod("copyDir").mockResolvedValue({ success: true }),
+    closeApp: mockMethod("closeApp", async () => undefined),
+    copyDir: mockMethod("copyDir", async () => ({ success: true })),
 
-    copyKit: mockMethod("copyKit").mockResolvedValue({ success: true }),
+    copyKit: mockMethod("copyKit", async () => ({ success: true })),
 
     // Kit operations
-    createKit: mockMethod("createKit").mockResolvedValue({ success: true }),
+    createKit: mockMethod("createKit", async () => ({ success: true })),
     // Database setup
-    createRomperDb: mockMethod("createRomperDb").mockResolvedValue({
+    createRomperDb: mockMethod("createRomperDb", async () => ({
       success: true,
-    }),
-    deleteKit: mockMethod("deleteKit").mockResolvedValue({ success: true }),
-    deleteSampleFromSlot: mockMethod("deleteSampleFromSlot").mockResolvedValue({
+    })),
+    deleteKit: mockMethod("deleteKit", async () => ({ success: true })),
+    deleteSampleFromSlot: mockMethod("deleteSampleFromSlot", async () => ({
       success: true,
-    }),
+    })),
 
-    dismissSequenceNote: mockMethod("dismissSequenceNote").mockResolvedValue({
+    dismissSequenceNote: mockMethod("dismissSequenceNote", async () => ({
       success: true,
-    }),
+    })),
 
     // Archive operations
     downloadAndExtractArchive: mockMethod(
       "downloadAndExtractArchive",
-    ).mockResolvedValue({ success: true }),
-    ensureDir: mockMethod("ensureDir").mockResolvedValue({ success: true }),
-    findAllMissingFiles: mockMethod("findAllMissingFiles").mockResolvedValue({
+      async () => ({ success: true }),
+    ),
+    ensureDir: mockMethod("ensureDir", async () => ({ success: true })),
+    findAllMissingFiles: mockMethod("findAllMissingFiles", async () => ({
       data: { cancelled: false, folderName: "", incomplete: null, kits: [] },
       success: true,
-    }),
-    findMissingFiles: mockMethod("findMissingFiles").mockResolvedValue({
+    })),
+    findMissingFiles: mockMethod("findMissingFiles", async () => ({
       data: {
         cancelled: false,
         files: [],
@@ -178,155 +184,154 @@ export const createElectronAPIMock = (
         kitEditable: true,
       },
       success: true,
-    }),
-    finishSetup: mockMethod("finishSetup").mockResolvedValue({
+    })),
+    finishSetup: mockMethod("finishSetup", async () => ({
       success: true,
-    }),
+    })),
     // Sync operations
     generateSyncChangeSummary: mockMethod(
       "generateSyncChangeSummary",
-    ).mockResolvedValue({ success: true }),
-    getAllBanks: mockMethod("getAllBanks").mockResolvedValue({
+      async () => ({ success: true }),
+    ),
+    getAllBanks: mockMethod("getAllBanks", async () => ({
       data: [],
       success: true,
-    }),
+    })),
 
-    getAllSamplesForKit: mockMethod("getAllSamplesForKit").mockImplementation(
-      () =>
-        Promise.resolve({
-          data: [
-            sampleRow(1, "1 Kick.wav", 1),
-            sampleRow(2, "2 Snare.wav", 2),
-            sampleRow(3, "3 Hat.wav", 3),
-            sampleRow(4, "4 Tom.wav", 4),
-          ],
-          success: true,
-        }),
+    getAllSamplesForKit: mockMethod("getAllSamplesForKit", () =>
+      Promise.resolve({
+        data: [
+          sampleRow(1, "1 Kick.wav", 1),
+          sampleRow(2, "2 Snare.wav", 2),
+          sampleRow(3, "3 Hat.wav", 3),
+          sampleRow(4, "4 Tom.wav", 4),
+        ],
+        success: true,
+      }),
     ),
-    getKit: mockMethod("getKit").mockResolvedValue({
+    getKit: mockMethod("getKit", async () => ({
       data: mockKit,
       success: true,
-    }),
-    getKitDeleteSummary: mockMethod("getKitDeleteSummary").mockResolvedValue({
+    })),
+    getKitDeleteSummary: mockMethod("getKitDeleteSummary", async () => ({
       data: { kitName: "A0", locked: false, sampleCount: 0, voiceCount: 4 },
       success: true,
-    }),
-    getKitRampleSave: mockMethod("getKitRampleSave").mockResolvedValue({
+    })),
+    getKitRampleSave: mockMethod("getKitRampleSave", async () => ({
       data: { kitName: "A0", status: "noCopy" },
       success: true,
-    }),
+    })),
     // Database operations
-    getKits: mockMethod("getKits").mockResolvedValue({
+    getKits: mockMethod("getKits", async () => ({
       data: [kitRow("A0"), kitRow("A1")],
       success: true,
-    }),
+    })),
     // Local store operations
-    getLocalStoreStatus: mockMethod("getLocalStoreStatus").mockResolvedValue({
+    getLocalStoreStatus: mockMethod("getLocalStoreStatus", async () => ({
       hasLocalStore: true,
       isValid: true,
-    }),
-    getSampleAudioBuffer: mockMethod("getSampleAudioBuffer").mockResolvedValue({
+    })),
+    getSampleAudioBuffer: mockMethod("getSampleAudioBuffer", async () => ({
       data: { bytes: new ArrayBuffer(8), version: "mock-version" },
       success: true,
-    }),
-    getStoreCheckStatus: mockMethod("getStoreCheckStatus").mockResolvedValue({
+    })),
+    getStoreCheckStatus: mockMethod("getStoreCheckStatus", async () => ({
       data: { kits: [], lastCompletedAt: null, state: "idle" },
       success: true,
-    }),
+    })),
     // Settings operations
-    getUserHomeDir:
-      mockMethod("getUserHomeDir").mockResolvedValue("/mock/home"),
-    listFilesInRoot: mockMethod("listFilesInRoot").mockImplementation(
-      (path: string) => {
-        // When called with common local store paths, return kit folders
-        if (
-          path === "/sd" ||
-          path === "/mock/local/store" ||
-          path.includes("local")
-        ) {
-          return Promise.resolve({ data: ["A0", "A1", "B0"], success: true });
-        }
-        // When called with specific kit paths, return WAV files
-        return Promise.resolve({
-          data: ["1 kick.wav", "2 snare.wav", "3 hat.wav", "4 tom.wav"],
-          success: true,
-        });
-      },
-    ),
-    // Move operations
-    moveSampleInKit: mockMethod("moveSampleInKit").mockResolvedValue({
-      success: true,
+    getUserHomeDir: mockMethod("getUserHomeDir", async () => "/mock/home"),
+    listFilesInRoot: mockMethod("listFilesInRoot", (path: string) => {
+      // When called with common local store paths, return kit folders
+      if (
+        path === "/sd" ||
+        path === "/mock/local/store" ||
+        path.includes("local")
+      ) {
+        return Promise.resolve({ data: ["A0", "A1", "B0"], success: true });
+      }
+      // When called with specific kit paths, return WAV files
+      return Promise.resolve({
+        data: ["1 kick.wav", "2 snare.wav", "3 hat.wav", "4 tom.wav"],
+        success: true,
+      });
     }),
+    // Move operations
+    moveSampleInKit: mockMethod("moveSampleInKit", async () => ({
+      success: true,
+    })),
     onLocalStoreDatabaseMissing: mockMethod(
       "onLocalStoreDatabaseMissing",
-    ).mockReturnValue(() => {}),
-    onStoreCheckUpdated: mockMethod("onStoreCheckUpdated").mockReturnValue(
-      () => {},
+      () => () => {},
     ),
+    onStoreCheckUpdated: mockMethod("onStoreCheckUpdated", () => () => {}),
 
-    onSyncProgress: mockMethod("onSyncProgress").mockReturnValue(() => {}),
-    openExternal: mockMethod("openExternal").mockResolvedValue({
+    onSyncProgress: mockMethod("onSyncProgress", () => () => {}),
+    openExternal: mockMethod("openExternal", async () => ({
       success: true,
-    }),
-    pickSearchFolder: mockMethod("pickSearchFolder").mockResolvedValue({
+    })),
+    pickSearchFolder: mockMethod("pickSearchFolder", async () => ({
       data: null,
       success: true,
-    }),
-    readSettings: mockMethod("readSettings").mockResolvedValue({
+    })),
+    readSettings: mockMethod("readSettings", async () => ({
       localStorePath: "/mock/local/store",
       sdCardPath: "/mock/sd/card",
       themeMode: "light",
-    }),
-    removeMissingSamples: mockMethod("removeMissingSamples").mockResolvedValue({
+    })),
+    removeMissingSamples: mockMethod("removeMissingSamples", async () => ({
       data: { samples: 0, voicesBefore: [] },
       success: true,
-    }),
+    })),
     requestLocalStoreAccess: mockMethod(
       "requestLocalStoreAccess",
-    ).mockResolvedValue({ granted: true }),
-    rescanKit: mockMethod("rescanKit").mockResolvedValue({
+      async () => ({ granted: true }),
+    ),
+    rescanKit: mockMethod("rescanKit", async () => ({
       data: { ...emptyScan, scannedSamples: 4, updatedVoices: 4 },
       success: true,
-    }),
-    restoreKitSequence: mockMethod("restoreKitSequence").mockResolvedValue({
+    })),
+    restoreKitSequence: mockMethod("restoreKitSequence", async () => ({
       success: true,
-    }),
-    restoreKitVoices: mockMethod("restoreKitVoices").mockResolvedValue({
+    })),
+    restoreKitVoices: mockMethod("restoreKitVoices", async () => ({
       success: true,
-    }),
-    restoreMissingFile: mockMethod("restoreMissingFile").mockResolvedValue({
+    })),
+    restoreMissingFile: mockMethod("restoreMissingFile", async () => ({
       data: { changed: false, restored: null },
       success: true,
-    }),
+    })),
     selectExistingLocalStore: mockMethod(
       "selectExistingLocalStore",
-    ).mockResolvedValue({
-      error: null,
-      path: "/mock/existing/path",
-      success: true,
-    }),
+      async () => ({
+        error: null,
+        path: "/mock/existing/path",
+        success: true,
+      }),
+    ),
 
-    selectLocalStorePath: mockMethod("selectLocalStorePath").mockResolvedValue(
-      "/mock/custom/path",
+    selectLocalStorePath: mockMethod(
+      "selectLocalStorePath",
+      async () => "/mock/custom/path",
     ),
     // File operations
-    selectSdCard: mockMethod("selectSdCard").mockResolvedValue("/sd"),
-    setSetting: mockMethod("setSetting").mockResolvedValue(undefined),
-    setupBackupRampleSave: mockMethod(
-      "setupBackupRampleSave",
-    ).mockResolvedValue({ data: { status: "missing" }, success: true }),
-    setupImportBankNames: mockMethod("setupImportBankNames").mockResolvedValue({
+    selectSdCard: mockMethod("selectSdCard", async () => "/sd"),
+    setSetting: mockMethod("setSetting", async () => undefined),
+    setupBackupRampleSave: mockMethod("setupBackupRampleSave", async () => ({
+      data: { status: "missing" },
+      success: true,
+    })),
+    setupImportBankNames: mockMethod("setupImportBankNames", async () => ({
       data: { importedBanks: 0 },
       success: true,
-    }),
-    setupImportKit: mockMethod("setupImportKit").mockResolvedValue({
+    })),
+    setupImportKit: mockMethod("setupImportKit", async () => ({
       data: emptyScan,
       success: true,
-    }),
+    })),
 
-    showItemInFolder:
-      mockMethod("showItemInFolder").mockResolvedValue(undefined),
-    startKitSync: mockMethod("startKitSync").mockResolvedValue({
+    showItemInFolder: mockMethod("showItemInFolder", async () => undefined),
+    startKitSync: mockMethod("startKitSync", async () => ({
       data: {
         cancelled: false,
         skippedFiles: [],
@@ -334,59 +339,62 @@ export const createElectronAPIMock = (
         warnings: [],
       },
       success: true,
-    }),
-    toggleKitFavorite: mockMethod("toggleKitFavorite").mockResolvedValue({
+    })),
+    toggleKitFavorite: mockMethod("toggleKitFavorite", async () => ({
       data: { isFavorite: true },
       success: true,
-    }),
-    updateBank: mockMethod("updateBank").mockResolvedValue({ success: true }),
-    updateKit: mockMethod("updateKit").mockResolvedValue({ success: true }),
-    updateKitBpm: mockMethod("updateKitBpm").mockResolvedValue({
+    })),
+    updateBank: mockMethod("updateBank", async () => ({ success: true })),
+    updateKit: mockMethod("updateKit", async () => ({ success: true })),
+    updateKitBpm: mockMethod("updateKitBpm", async () => ({
       success: true,
-    }),
-    updateKitSequenceOrder: mockMethod(
-      "updateKitSequenceOrder",
-    ).mockResolvedValue({ success: true }),
+    })),
+    updateKitSequenceOrder: mockMethod("updateKitSequenceOrder", async () => ({
+      success: true,
+    })),
     updateKitSlicerDivision: mockMethod(
       "updateKitSlicerDivision",
-    ).mockResolvedValue({ success: true }),
-    updateKitSwing: mockMethod("updateKitSwing").mockResolvedValue({
+      async () => ({ success: true }),
+    ),
+    updateKitSwing: mockMethod("updateKitSwing", async () => ({
       success: true,
-    }),
-    updateSampleEdits: mockMethod("updateSampleEdits").mockResolvedValue({
+    })),
+    updateSampleEdits: mockMethod("updateSampleEdits", async () => ({
       success: true,
-    }),
-    updateSampleGain: mockMethod("updateSampleGain").mockResolvedValue({
+    })),
+    updateSampleGain: mockMethod("updateSampleGain", async () => ({
       success: true,
-    }),
-    updateSliceSteps: mockMethod("updateSliceSteps").mockResolvedValue({
+    })),
+    updateSliceSteps: mockMethod("updateSliceSteps", async () => ({
       success: true,
-    }),
-    updateStepPattern: mockMethod("updateStepPattern").mockResolvedValue({
+    })),
+    updateStepPattern: mockMethod("updateStepPattern", async () => ({
       success: true,
-    }),
-    updateVoiceAlias: mockMethod("updateVoiceAlias").mockResolvedValue({
+    })),
+    updateVoiceAlias: mockMethod("updateVoiceAlias", async () => ({
       success: true,
-    }),
-    updateVoiceSampleMode: mockMethod(
-      "updateVoiceSampleMode",
-    ).mockResolvedValue({ success: true }),
+    })),
+    updateVoiceSampleMode: mockMethod("updateVoiceSampleMode", async () => ({
+      success: true,
+    })),
     updateVoiceSliceSettings: mockMethod(
       "updateVoiceSliceSettings",
-    ).mockResolvedValue({ success: true }),
-    updateVoiceStereoMode: mockMethod(
-      "updateVoiceStereoMode",
-    ).mockResolvedValue({ success: true }),
-    updateVoiceVolume: mockMethod("updateVoiceVolume").mockResolvedValue({
+      async () => ({ success: true }),
+    ),
+    updateVoiceStereoMode: mockMethod("updateVoiceStereoMode", async () => ({
       success: true,
-    }),
+    })),
+    updateVoiceVolume: mockMethod("updateVoiceVolume", async () => ({
+      success: true,
+    })),
     validateLocalStoreOpens: mockMethod(
       "validateLocalStoreOpens",
-    ).mockResolvedValue({ isValid: true }),
+      async () => ({ isValid: true }),
+    ),
 
-    validateSampleFormat: mockMethod("validateSampleFormat").mockResolvedValue({
+    validateSampleFormat: mockMethod("validateSampleFormat", async () => ({
       success: true,
-    }),
+    })),
   } satisfies ElectronAPI),
 
   // Apply any overrides

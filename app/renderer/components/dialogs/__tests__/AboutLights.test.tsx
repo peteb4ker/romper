@@ -56,7 +56,6 @@ describe("[UC-37] AboutLights", () => {
 
   beforeEach(() => {
     vi.useFakeTimers();
-    vi.clearAllMocks();
     resetLedDisplay();
     frames = [];
     vi.stubGlobal("requestAnimationFrame", (draw: FrameRequestCallback) =>

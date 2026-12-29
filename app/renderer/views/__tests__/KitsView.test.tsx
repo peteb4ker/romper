@@ -138,7 +138,6 @@ vi.mock("../../components/LocalStoreWizardUI", () => ({
 
 describe("KitsView", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     sessionStorage.clear();
 
     // Re-setup electronAPI mock after clearAllMocks

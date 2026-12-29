@@ -140,10 +140,6 @@ describe("fileSystemUtils", () => {
   });
 
   describe("checkDiskSpace", () => {
-    beforeEach(() => {
-      vi.clearAllMocks();
-    });
-
     it("should return available bytes when path exists", async () => {
       vi.mocked(fs.promises.stat).mockResolvedValue(aDirectory);
       vi.mocked(fs.promises.statfs).mockResolvedValue({
@@ -179,10 +175,6 @@ describe("fileSystemUtils", () => {
   });
 
   describe("checkDiskSpaceSufficient", () => {
-    beforeEach(() => {
-      vi.clearAllMocks();
-    });
-
     it("should return sufficient when enough space", async () => {
       vi.mocked(fs.promises.stat).mockResolvedValue(aDirectory);
       vi.mocked(fs.promises.statfs).mockResolvedValue({
@@ -215,10 +207,6 @@ describe("fileSystemUtils", () => {
   });
 
   describe("checkPathWritable", () => {
-    beforeEach(() => {
-      vi.clearAllMocks();
-    });
-
     it("should return writable when write and delete succeed", async () => {
       vi.mocked(fs.promises.stat).mockResolvedValue(aDirectory);
       vi.mocked(fs.promises.writeFile).mockResolvedValue(undefined);
@@ -265,7 +253,6 @@ describe("fileSystemUtils", () => {
     const never = <T>() => new Promise<T>(() => undefined);
 
     beforeEach(() => {
-      vi.clearAllMocks();
       cardWatchdogSettings.timeoutMs = 20;
     });
 

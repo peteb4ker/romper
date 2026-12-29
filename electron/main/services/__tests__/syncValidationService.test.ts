@@ -2,7 +2,7 @@ import type { DbResult } from "@romper/shared/db/schema.js";
 import type { SyncValidationError } from "@romper/shared/electronApi.js";
 
 import * as fs from "node:fs";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   CARD_NOT_RESPONDING_MESSAGE,
@@ -32,10 +32,6 @@ const mockFs = vi.mocked(fs);
 const mockValidateSampleFormat = vi.mocked(validateSampleFormatAsync);
 
 describe("SyncValidationService", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   describe("validateSyncSourceFile", () => {
     it("should return invalid result when file does not exist", async () => {
       vi.mocked(mockFs.promises.stat).mockRejectedValue(

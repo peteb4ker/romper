@@ -56,9 +56,6 @@ function waitForAsync(fn: () => boolean, timeout = 1000) {
 
 describe("useLocalStoreWizard", () => {
   beforeEach(() => {
-    // Clear all mocks
-    vi.clearAllMocks();
-
     // Set up scanner mock with default successful response
 
     // DRY: Always mock all required electronAPI methods for all tests

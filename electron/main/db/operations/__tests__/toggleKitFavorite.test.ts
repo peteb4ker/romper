@@ -1,6 +1,6 @@
 import type BetterSqlite3 from "better-sqlite3";
 
-import { beforeEach, describe, expect, type Mock, test, vi } from "vitest";
+import { describe, expect, type Mock, test, vi } from "vitest";
 
 // Mock the database utilities
 vi.mock("../../utils/dbUtilities.js", () => ({
@@ -22,10 +22,6 @@ function mockTransaction(mockDb: { select: Mock; update?: Mock }) {
 describe("toggleKitFavorite - Unit Tests", () => {
   const mockDbDir = "/test/db";
   const mockKitName = "A0";
-
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
 
   test("should toggle favorite status from false to true", () => {
     const mockKit = {

@@ -1,6 +1,6 @@
 import { fireEvent, render } from "@testing-library/react";
 import { renderHook } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useConfirmDestructiveActions } from "../../../../utils/SettingsContext";
 import { useVoicePanelButtons } from "../useVoicePanelButtons";
@@ -35,12 +35,7 @@ describe("useVoicePanelButtons", () => {
   };
 
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.mocked(useConfirmDestructiveActions).mockReturnValue(false);
-  });
-
-  afterEach(() => {
-    vi.clearAllMocks();
   });
 
   describe("initialization", () => {

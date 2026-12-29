@@ -29,7 +29,6 @@ describe("useKitNavigation", () => {
   const mockRefreshAllKitsAndSamples = vi.fn();
 
   beforeEach(() => {
-    vi.clearAllMocks();
     // Use fake timers to control timeout behavior
     vi.useFakeTimers();
   });

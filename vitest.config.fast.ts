@@ -76,6 +76,9 @@ export default defineConfig({
         : ["**/*.test.{js,ts,jsx,tsx}"],
       // Sized to the free cores, so a busy machine doesn't time workers out
       maxWorkers: testWorkerCount(),
+      // Before each test, put every mock back to the implementation it was made
+      // with: `vi.fn(() => x)` still returns x, a `mockReturnValue` is gone
+      mockReset: true,
       pool: "threads",
       // Optimized reporters - dot is fastest
       reporter: ["dot"],

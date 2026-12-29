@@ -35,7 +35,6 @@ describe("SettingsService", () => {
   let mockInMemorySettings: InMemorySettings;
 
   beforeEach(() => {
-    vi.clearAllMocks();
     settingsService = new SettingsService();
     mockInMemorySettings = {
       localStorePath: "/test/local/store",

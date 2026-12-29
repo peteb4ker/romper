@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import React from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { VoiceSamples } from "../kitTypes";
 
@@ -42,10 +42,6 @@ describe("KitEditorContainer", () => {
     onRequestSamplesReload: vi.fn().mockResolvedValue(undefined),
     samples: mockSamples,
   };
-
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
 
   describe("rendering", () => {
     it("should render without crashing", () => {

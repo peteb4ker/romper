@@ -47,8 +47,6 @@ describe("useSampleManagementMoveOps", () => {
   } satisfies UndoActions;
 
   beforeEach(() => {
-    vi.clearAllMocks();
-    vi.resetAllMocks();
     mockUseSampleManagementUndoActions.mockReturnValue(mockUndoActions);
     // Ensure electronAPI is always available
     setupElectronAPIMock(mockElectronAPI);

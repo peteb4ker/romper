@@ -25,7 +25,6 @@ describe("SampleCrudService", () => {
 
   beforeEach(() => {
     service = new SampleCrudService();
-    vi.clearAllMocks();
 
     // Setup common mocks
     mockFileSystem.ServicePathManager.getLocalStorePath.mockReturnValue(

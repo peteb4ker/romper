@@ -172,6 +172,8 @@ export default defineConfig({
         : ["**/*.test.{js,ts,jsx,tsx}"],
       // Performance optimizations
       maxWorkers: isCI ? 8 : 2,
+      // As in vitest.config.fast.ts: no mock leaks into the next test
+      mockReset: true,
       pool: "threads",
       // Optimized reporters for CI
       reporter: isCI ? ["dot"] : ["verbose"],

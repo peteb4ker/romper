@@ -1,7 +1,7 @@
 import type { KitWithRelations } from "@romper/shared/db/schema";
 
 import { act, renderHook } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { createMockKitWithRelations } from "../../../../../../tests/factories/kit.factory";
 import { useKitCreation } from "../useKitCreation";
@@ -47,10 +47,6 @@ describe("useKitCreation", () => {
     onMessage: vi.fn(),
     onRefreshKits: vi.fn(),
   };
-
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
 
   describe("initial state", () => {
     it("should initialize with isCreatingKit as false", () => {

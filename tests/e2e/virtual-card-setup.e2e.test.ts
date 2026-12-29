@@ -94,11 +94,7 @@ test.describe("[UC-01] Set up from a virtual SD card", () => {
     for (const [i, file] of FILES.entries()) {
       await fs.outputFile(
         path.join(card.path, file),
-        encodeTestWav([sine(220 * (i + 1), 0.5, 44100)], {
-          bitDepth: 16,
-          encoding: "pcm",
-          sampleRate: 44100,
-        }),
+        encodeTestWav([sine(220 * (i + 1), 0.5, 44100)]),
       );
     }
     app = await electron.launch({

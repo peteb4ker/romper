@@ -1,14 +1,9 @@
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import {
-  _electron as electron,
-  type ElectronApplication,
-  type Locator,
-  type Page,
-} from "playwright";
+import { type ElectronApplication, type Locator, type Page } from "playwright";
 
-import { appEnv } from "../utils/e2e-app-env";
+import { launchApp } from "../utils/e2e-app";
 import { expect, test } from "../utils/e2e-error-guard";
 import {
   cleanupE2EFixture,
@@ -42,13 +37,9 @@ test.describe("[UC-30] The kit editor in a narrow window", () => {
     } finally {
       db.close();
     }
-    electronApp = await electron.launch({
-      args: ["dist/electron/main/index.js"],
-      env: appEnv({
-        ...testEnv.environment,
-        ROMPER_USER_DATA_DIR: userDataDir,
-      }),
-      timeout: 30000,
+    electronApp = await launchApp({
+      ...testEnv.environment,
+      ROMPER_USER_DATA_DIR: userDataDir,
     });
     window = await electronApp.firstWindow();
   });

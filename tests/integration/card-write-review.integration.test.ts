@@ -11,24 +11,16 @@ vi.mock("electron", () => ({
   BrowserWindow: { getAllWindows: vi.fn(() => []) },
 }));
 
-import {
-  addKit,
-  addSample,
-  getKit,
-} from "../../electron/main/db/romperDbCoreORM.js";
+import { getKit } from "../../electron/main/db/romperDbCoreORM.js";
 import { syncProgressManager } from "../../electron/main/services/syncProgressManager.js";
 import { syncService } from "../../electron/main/services/syncService.js";
 import { encodeTestWav, sine } from "../validation/support/wav.js";
 import { createStoreDb } from "./support/storeDb.js";
+import { putKit, putSample } from "./support/storeRows.js";
 import { createTempStore, removeTempStore } from "./support/tempStore.js";
 
 /** A tone the Rample plays as it is, so the write copies its bytes */
-const tone = (hz: number) =>
-  encodeTestWav([sine(hz, 0.1, 44100)], {
-    bitDepth: 16,
-    encoding: "pcm",
-    sampleRate: 44100,
-  });
+const tone = (hz: number) => encodeTestWav([sine(hz, 0.1, 44100)]);
 
 // Q-03: the write changes only what the user pointed it at and agreed to
 describe("[UC-34] [Q-03] What a write may change on the card", () => {
@@ -61,26 +53,14 @@ describe("[UC-34] [Q-03] What a write may change on the card", () => {
 
   /** A kit whose voice 1 layers play these files, in this order */
   function kitWith(name: string, files: string[], gainDb = 0) {
-    addKit(dbDir, {
-      alias: null,
-      bank_letter: name[0],
-      editable: true,
-      locked: false,
-      modified_since_sync: true,
-      name,
-      step_pattern: null,
-    });
+    putKit(dbDir, name, { modified_since_sync: true });
     for (const [slot, file] of files.entries()) {
-      expect(
-        addSample(dbDir, {
-          filename: path.basename(file),
-          gain_db: gainDb,
-          kit_name: name,
-          slot_number: slot,
-          source_path: file,
-          voice_number: 1,
-        }).success,
-      ).toBe(true);
+      putSample(dbDir, name, {
+        filename: path.basename(file),
+        gain_db: gainDb,
+        slot_number: slot,
+        source_path: file,
+      });
     }
   }
 

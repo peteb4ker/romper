@@ -25,16 +25,18 @@ describe("AdvancedTab", () => {
     hasLocalStore: false,
     isValid: false,
   };
+  const renderAdvancedTab = () =>
+    render(
+      <AdvancedTab
+        localStorePath="/test/path"
+        localStoreStatus={validStatus}
+        onChangeLocalStore={mockOnChangeLocalStore}
+      />,
+    );
 
   describe("Component rendering", () => {
     it("renders the component with all sections", () => {
-      render(
-        <AdvancedTab
-          localStorePath="/test/path"
-          localStoreStatus={validStatus}
-          onChangeLocalStore={mockOnChangeLocalStore}
-        />,
-      );
+      renderAdvancedTab();
 
       expect(screen.getByText("Local Store")).toBeInTheDocument();
       expect(screen.getByText("Local Store Path")).toBeInTheDocument();
@@ -45,13 +47,7 @@ describe("AdvancedTab", () => {
     });
 
     it("renders with proper structure and accessibility", () => {
-      render(
-        <AdvancedTab
-          localStorePath="/test/path"
-          localStoreStatus={validStatus}
-          onChangeLocalStore={mockOnChangeLocalStore}
-        />,
-      );
+      renderAdvancedTab();
 
       // Check proper ARIA label associations
       const pathElement = document.getElementById("local-store-path");
@@ -123,13 +119,7 @@ describe("AdvancedTab", () => {
 
   describe("Local store status display", () => {
     it("displays valid status with checkmark and green color", () => {
-      render(
-        <AdvancedTab
-          localStorePath="/test/path"
-          localStoreStatus={validStatus}
-          onChangeLocalStore={mockOnChangeLocalStore}
-        />,
-      );
+      renderAdvancedTab();
 
       const statusElements = screen.getAllByText("✓ Valid local store");
       expect(statusElements.length).toBeGreaterThanOrEqual(1);
@@ -203,13 +193,7 @@ describe("AdvancedTab", () => {
 
   describe("Change button interaction", () => {
     it("calls onChangeLocalStore when change button is clicked", () => {
-      render(
-        <AdvancedTab
-          localStorePath="/test/path"
-          localStoreStatus={validStatus}
-          onChangeLocalStore={mockOnChangeLocalStore}
-        />,
-      );
+      renderAdvancedTab();
 
       const changeButtons = screen.getAllByRole("button", {
         name: "Change...",
@@ -220,13 +204,7 @@ describe("AdvancedTab", () => {
     });
 
     it("button is accessible via keyboard navigation", () => {
-      render(
-        <AdvancedTab
-          localStorePath="/test/path"
-          localStoreStatus={validStatus}
-          onChangeLocalStore={mockOnChangeLocalStore}
-        />,
-      );
+      renderAdvancedTab();
 
       const changeButtons = screen.getAllByRole("button", {
         name: "Change...",
@@ -244,13 +222,7 @@ describe("AdvancedTab", () => {
     });
 
     it("button has proper visual styling and hover states", () => {
-      render(
-        <AdvancedTab
-          localStorePath="/test/path"
-          localStoreStatus={validStatus}
-          onChangeLocalStore={mockOnChangeLocalStore}
-        />,
-      );
+      renderAdvancedTab();
 
       const changeButtons = screen.getAllByRole("button", {
         name: "Change...",
@@ -265,13 +237,7 @@ describe("AdvancedTab", () => {
     });
 
     it("calls onChangeLocalStore multiple times correctly", () => {
-      render(
-        <AdvancedTab
-          localStorePath="/test/path"
-          localStoreStatus={validStatus}
-          onChangeLocalStore={mockOnChangeLocalStore}
-        />,
-      );
+      renderAdvancedTab();
 
       const changeButtons = screen.getAllByRole("button", {
         name: "Change...",
@@ -288,13 +254,7 @@ describe("AdvancedTab", () => {
 
   describe("Component styling and layout", () => {
     it("has proper spacing and responsive design classes", () => {
-      render(
-        <AdvancedTab
-          localStorePath="/test/path"
-          localStoreStatus={validStatus}
-          onChangeLocalStore={mockOnChangeLocalStore}
-        />,
-      );
+      renderAdvancedTab();
 
       // Check that elements have proper gap and flex classes
       const pathElements = screen.getAllByText("/test/path");
@@ -367,13 +327,7 @@ describe("AdvancedTab", () => {
 
   describe("Icon rendering", () => {
     it("renders folder icon in the change button", () => {
-      render(
-        <AdvancedTab
-          localStorePath="/test/path"
-          localStoreStatus={validStatus}
-          onChangeLocalStore={mockOnChangeLocalStore}
-        />,
-      );
+      renderAdvancedTab();
 
       const changeButtons = screen.getAllByRole("button", {
         name: "Change...",

@@ -3,6 +3,7 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { deleteSamples } from "./support/storeEdits.js";
+import { putKit, putSample } from "./support/storeRows.js";
 
 // Mock Electron's BrowserWindow to prevent getAllWindows error
 vi.mock("electron", () => ({
@@ -141,23 +142,12 @@ describe("[UC-34] Sync Referenced Samples Integration Test", () => {
     const kitName = "B3";
 
     // Create kit
-    addKit(dbDir, {
-      alias: "Mixed Kit",
-      bank_letter: "B",
-      editable: true,
-      locked: false,
-      modified_since_sync: false,
-      name: kitName,
-      step_pattern: null,
-    });
+    putKit(dbDir, kitName, { alias: "Mixed Kit" });
 
     // Add external referenced sample
-    addSample(dbDir, {
+    putSample(dbDir, kitName, {
       filename: "kick.wav",
-      kit_name: kitName,
-      slot_number: 0,
       source_path: externalSamplePath,
-      voice_number: 1,
     });
 
     // Create and add local store sample
@@ -166,10 +156,8 @@ describe("[UC-34] Sync Referenced Samples Integration Test", () => {
     const localSamplePath = path.join(localKitDir, "snare.wav");
     fs.copyFileSync(externalSamplePath, localSamplePath); // Copy WAV for testing
 
-    addSample(dbDir, {
+    putSample(dbDir, kitName, {
       filename: "snare.wav",
-      kit_name: kitName,
-      slot_number: 0,
       source_path: localSamplePath,
       voice_number: 2,
     });
@@ -195,15 +183,7 @@ describe("[UC-34] Sync Referenced Samples Integration Test", () => {
   it("should not sync truly empty kits (no samples at all)", async () => {
     // Create an empty kit with no samples
     const kitName = "C0";
-    addKit(dbDir, {
-      alias: "Empty Kit",
-      bank_letter: "C",
-      editable: true,
-      locked: false,
-      modified_since_sync: false,
-      name: kitName,
-      step_pattern: null,
-    });
+    putKit(dbDir, kitName, { alias: "Empty Kit" });
 
     // Verify no samples exist
     const samplesResult = getKitSamples(dbDir, kitName);
@@ -229,31 +209,18 @@ describe("[UC-34] Sync Referenced Samples Integration Test", () => {
     const kitName = "D5";
 
     // Create kit
-    addKit(dbDir, {
-      alias: "Test Kit",
-      bank_letter: "D",
-      editable: true,
-      locked: false,
-      modified_since_sync: false,
-      name: kitName,
-      step_pattern: null,
-    });
+    putKit(dbDir, kitName, { alias: "Test Kit" });
 
     // Add sample with non-existent source path
     const nonExistentPath = path.join(tempDir, "missing.wav");
-    addSample(dbDir, {
+    putSample(dbDir, kitName, {
       filename: "missing.wav",
-      kit_name: kitName,
-      slot_number: 0,
       source_path: nonExistentPath,
-      voice_number: 1,
     });
 
     // Also add a valid sample
-    addSample(dbDir, {
+    putSample(dbDir, kitName, {
       filename: "kick.wav",
-      kit_name: kitName,
-      slot_number: 0,
       source_path: externalSamplePath,
       voice_number: 2,
     });

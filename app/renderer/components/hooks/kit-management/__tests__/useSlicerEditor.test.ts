@@ -176,11 +176,12 @@ describe("[UC-33] useSlicerEditor", () => {
     });
   });
 
+  const renderHarness = () =>
+    renderHook(() => useHarness({ voices: voice1Sliced }, onPlaySample));
+
   describe("closing the editor", () => {
     it("hides the strip but leaves every sliced voice in slice mode", () => {
-      const { result } = renderHook(() =>
-        useHarness({ voices: voice1Sliced }, onPlaySample),
-      );
+      const { result } = renderHarness();
       act(() => result.current.editor.handleSliceToggle(2));
       act(() => result.current.editor.handleStepClick(1, 4));
       expect(result.current.editor.editorOpen).toBe(true);
@@ -200,9 +201,7 @@ describe("[UC-33] useSlicerEditor", () => {
     });
 
     it("reopens when a step on a sliced row is clicked", () => {
-      const { result } = renderHook(() =>
-        useHarness({ voices: voice1Sliced }, onPlaySample),
-      );
+      const { result } = renderHarness();
       act(() => result.current.editor.closeEditor());
 
       act(() => result.current.editor.handleStepClick(0, 3));
@@ -213,9 +212,7 @@ describe("[UC-33] useSlicerEditor", () => {
     });
 
     it("stays closed while clicking steps on rows that aren't sliced", () => {
-      const { result } = renderHook(() =>
-        useHarness({ voices: voice1Sliced }, onPlaySample),
-      );
+      const { result } = renderHarness();
       act(() => result.current.editor.closeEditor());
 
       act(() => result.current.editor.handleStepClick(1, 3));
@@ -224,9 +221,7 @@ describe("[UC-33] useSlicerEditor", () => {
     });
 
     it("reopens on the voice whose slice mode is turned on", () => {
-      const { result } = renderHook(() =>
-        useHarness({ voices: voice1Sliced }, onPlaySample),
-      );
+      const { result } = renderHarness();
       act(() => result.current.editor.closeEditor());
 
       act(() => result.current.editor.handleSliceToggle(2));
@@ -244,9 +239,7 @@ describe("[UC-33] useSlicerEditor", () => {
     });
 
     it("on a slice row: turns an off step on and selects it", () => {
-      const { result } = renderHook(() =>
-        useHarness({ voices: voice1Sliced }, onPlaySample),
-      );
+      const { result } = renderHarness();
       act(() => result.current.editor.handleStepClick(0, 5));
       expect(result.current.pattern[0][5]).toBe(127);
       expect(result.current.editor.selectedStep).toBe(5);
@@ -269,9 +262,7 @@ describe("[UC-33] useSlicerEditor", () => {
     });
 
     it("keyboard focus on a slice row selects that step", () => {
-      const { result } = renderHook(() =>
-        useHarness({ voices: voice1Sliced }, onPlaySample),
-      );
+      const { result } = renderHarness();
       act(() => result.current.setFocusedStep({ step: 7, voice: 0 }));
       expect(result.current.editor.selectedStep).toBe(7);
     });
@@ -313,9 +304,7 @@ describe("[UC-33] useSlicerEditor", () => {
     });
 
     it("only auditions when no step is selected", () => {
-      const { result } = renderHook(() =>
-        useHarness({ voices: voice1Sliced }, onPlaySample),
-      );
+      const { result } = renderHarness();
       act(() => result.current.editor.assignSlice(4, 1));
       expect(onPlaySample).toHaveBeenCalled();
       expect(result.current.sliceSteps).toEqual(createEmptySliceSteps());
@@ -329,6 +318,14 @@ describe("[UC-33] useSlicerEditor", () => {
       expect(onPlaySample).not.toHaveBeenCalled();
     });
   });
+
+  const renderFirstStepSliced = () =>
+    renderHook(() =>
+      useHarness(
+        { pattern: patternWith([0]), voices: voice1Sliced },
+        onPlaySample,
+      ),
+    );
 
   describe("rolls", () => {
     it("rolls active steps as one named undo step", () => {
@@ -388,21 +385,14 @@ describe("[UC-33] useSlicerEditor", () => {
     });
 
     it("explains when there is nothing to roll, and records nothing", () => {
-      const { result } = renderHook(() =>
-        useHarness({ voices: voice1Sliced }, onPlaySample),
-      );
+      const { result } = renderHarness();
       act(() => result.current.editor.roll(1));
       expect(result.current.editor.notice).toMatch(/Nothing to roll/);
       expect(result.current.edits.current).toEqual([]);
     });
 
     it("merges repeated edits of one step's slice", () => {
-      const { result } = renderHook(() =>
-        useHarness(
-          { pattern: patternWith([0]), voices: voice1Sliced },
-          onPlaySample,
-        ),
-      );
+      const { result } = renderFirstStepSliced();
       act(() => result.current.editor.handleStepWheel(0, 0, 1, false));
       act(() => result.current.editor.handleStepWheel(0, 0, 1, true));
       expect(result.current.edits.current.map((e) => e?.mergeKey)).toEqual([
@@ -414,12 +404,7 @@ describe("[UC-33] useSlicerEditor", () => {
 
   describe("keyboard shortcuts", () => {
     function setup() {
-      const rendered = renderHook(() =>
-        useHarness(
-          { pattern: patternWith([0]), voices: voice1Sliced },
-          onPlaySample,
-        ),
-      );
+      const rendered = renderFirstStepSliced();
       return rendered;
     }
     const focus = { step: 0, voice: 0 };
@@ -515,12 +500,7 @@ describe("[UC-33] useSlicerEditor", () => {
 
   describe("scroll wheel", () => {
     it("nudges start, or length with Shift, on active slice steps only", () => {
-      const { result } = renderHook(() =>
-        useHarness(
-          { pattern: patternWith([0]), voices: voice1Sliced },
-          onPlaySample,
-        ),
-      );
+      const { result } = renderFirstStepSliced();
       act(() => result.current.editor.handleStepWheel(0, 0, 1, false));
       act(() => result.current.editor.handleStepWheel(0, 0, 1, true));
       act(() => result.current.editor.handleStepWheel(0, 5, 1, false)); // off step
@@ -556,9 +536,7 @@ describe("[UC-33] useSlicerEditor", () => {
   });
 
   it("shows slice views with sequential defaults for steps without data", () => {
-    const { result } = renderHook(() =>
-      useHarness({ voices: voice1Sliced }, onPlaySample),
-    );
+    const { result } = renderHarness();
     expect(result.current.editor.sliceViews[0][6]).toEqual({
       lengthSlices: 1,
       startSlice: 6,

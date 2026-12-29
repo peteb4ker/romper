@@ -114,22 +114,13 @@ const DROPS: {
     // them (#537 rule 1). On the stereo pair it would quarantine the kit.
     // Dropped first, so the stereo file isn't offered a link.
     file: "mono pcm16 44k1.wav",
-    make: () =>
-      encodeTestWav([sine(110, 0.3, 44100)], {
-        bitDepth: 16,
-        encoding: "pcm",
-        sampleRate: 44100,
-      }),
+    make: () => encodeTestWav([sine(110, 0.3, 44100)]),
     voice: 3,
   },
   {
     file: "3 stereo on a mono voice.wav",
     make: () =>
-      encodeTestWav([sine(660, 0.3, 44100), sine(880, 0.3, 44100, 0.2)], {
-        bitDepth: 16,
-        encoding: "pcm",
-        sampleRate: 44100,
-      }),
+      encodeTestWav([sine(660, 0.3, 44100), sine(880, 0.3, 44100, 0.2)]),
     voice: 3,
   },
   {
@@ -144,12 +135,7 @@ const DROPS: {
   },
   {
     file: "4 gain mono.wav",
-    make: () =>
-      encodeTestWav([sine(150, 0.3, 44100, 0.6)], {
-        bitDepth: 16,
-        encoding: "pcm",
-        sampleRate: 44100,
-      }),
+    make: () => encodeTestWav([sine(150, 0.3, 44100, 0.6)]),
     voice: 4,
   },
 ];

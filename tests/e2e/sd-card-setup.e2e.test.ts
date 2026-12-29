@@ -41,24 +41,13 @@ function linkedVoices(storePath: string): string[] {
 async function writeStereoWav(file: string) {
   await fs.outputFile(
     file,
-    encodeTestWav([sine(220, 0.05, 44100), sine(330, 0.05, 44100)], {
-      bitDepth: 16,
-      encoding: "pcm",
-      sampleRate: 44100,
-    }),
+    encodeTestWav([sine(220, 0.05, 44100), sine(330, 0.05, 44100)]),
   );
 }
 
 /** A short mono tone, as a Rample would play it */
 async function writeWav(file: string, hz = 220) {
-  await fs.outputFile(
-    file,
-    encodeTestWav([sine(hz, 0.05, 44100)], {
-      bitDepth: 16,
-      encoding: "pcm",
-      sampleRate: 44100,
-    }),
-  );
+  await fs.outputFile(file, encodeTestWav([sine(hz, 0.05, 44100)]));
 }
 
 const kickName = (i: number) => `1 KICK ${String(i).padStart(2, "0")}.wav`;

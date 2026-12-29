@@ -2,18 +2,14 @@ import fs from "fs-extra";
 import os from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import {
-  _electron as electron,
-  type ElectronApplication,
-  type Page,
-} from "playwright";
+import { type ElectronApplication, type Page } from "playwright";
 
 import {
   createBrokenKitStore,
   createMovedSamplesStore,
   removeBrokenKitStore,
 } from "../utils/broken-kit-store";
-import { appEnv } from "../utils/e2e-app-env";
+import { launchApp } from "../utils/e2e-app";
 import { chooseFolderInOpenDialog } from "../utils/e2e-dialogs";
 import { expect, test } from "../utils/e2e-error-guard";
 import {
@@ -62,11 +58,7 @@ test.describe("[UC-05] [Q-01] The store check finds broken sample files without 
   test.beforeEach(async () => {
     // A0's snare is gone and B1's kick isn't a WAV any more
     testEnv = await createBrokenKitStore();
-    electronApp = await electron.launch({
-      args: ["dist/electron/main/index.js"],
-      env: appEnv(testEnv.environment),
-      timeout: 30000,
-    });
+    electronApp = await launchApp(testEnv.environment);
     window = await electronApp.firstWindow();
     await window.waitForSelector('[data-testid="kit-grid"]', {
       timeout: 10000,
@@ -156,11 +148,7 @@ test.describe("[UC-05] [Q-01] The store check is silent when the library matches
 
   test.beforeEach(async () => {
     testEnv = await extractE2EFixture();
-    electronApp = await electron.launch({
-      args: ["dist/electron/main/index.js"],
-      env: appEnv(testEnv.environment),
-      timeout: 30000,
-    });
+    electronApp = await launchApp(testEnv.environment);
     window = await electronApp.firstWindow();
     await window.waitForSelector('[data-testid="kit-grid"]', {
       timeout: 10000,
@@ -228,11 +216,7 @@ test.describe("[UC-05] [Q-06] A drive that isn't connected shows in the status b
     } finally {
       db.close();
     }
-    electronApp = await electron.launch({
-      args: ["dist/electron/main/index.js"],
-      env: appEnv(testEnv.environment),
-      timeout: 30000,
-    });
+    electronApp = await launchApp(testEnv.environment);
     window = await electronApp.firstWindow();
     await window.waitForSelector('[data-testid="kit-grid"]', {
       timeout: 10000,
@@ -295,11 +279,7 @@ test.describe("[UC-05] [Q-01] The store check lists WAVs in a read-only kit's fo
       "AppleDouble",
     );
     await fs.writeFile(path.join(store, "A0", "4_dropped.wav"), wav);
-    electronApp = await electron.launch({
-      args: ["dist/electron/main/index.js"],
-      env: appEnv(testEnv.environment),
-      timeout: 30000,
-    });
+    electronApp = await launchApp(testEnv.environment);
     window = await electronApp.firstWindow();
     await window.waitForSelector('[data-testid="kit-grid"]', {
       timeout: 10000,
@@ -454,11 +434,7 @@ test.describe("[UC-05] Remove missing samples (#822)", () => {
     } finally {
       db.close();
     }
-    electronApp = await electron.launch({
-      args: ["dist/electron/main/index.js"],
-      env: appEnv(testEnv.environment),
-      timeout: 30000,
-    });
+    electronApp = await launchApp(testEnv.environment);
     window = await electronApp.firstWindow();
     await window.waitForSelector('[data-testid="kit-grid"]', {
       timeout: 10000,
@@ -577,11 +553,7 @@ test.describe("[UC-05] Find missing files (#823)", () => {
     } finally {
       db.close();
     }
-    electronApp = await electron.launch({
-      args: ["dist/electron/main/index.js"],
-      env: appEnv(testEnv.environment),
-      timeout: 30000,
-    });
+    electronApp = await launchApp(testEnv.environment);
     window = await electronApp.firstWindow();
     await window.waitForSelector('[data-testid="kit-grid"]', {
       timeout: 10000,
@@ -669,11 +641,7 @@ test.describe("[UC-05] Find all missing files", () => {
     const testEnv = await createMovedSamplesStore(samples);
     let electronApp: ElectronApplication | undefined;
     try {
-      electronApp = await electron.launch({
-        args: ["dist/electron/main/index.js"],
-        env: appEnv(testEnv.environment),
-        timeout: 30000,
-      });
+      electronApp = await launchApp(testEnv.environment);
       const window = await electronApp.firstWindow();
       await window.waitForSelector('[data-testid="kit-grid"]', {
         timeout: 10000,

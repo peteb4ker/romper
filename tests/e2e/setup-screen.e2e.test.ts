@@ -87,11 +87,7 @@ test.describe("[UC-01] [UC-03] the setup screen", () => {
     for (const kit of kits) {
       await fs.outputFile(
         path.join(card, kit, "1 KICK.wav"),
-        encodeTestWav([sine(220, 0.05, 44100)], {
-          bitDepth: 16,
-          encoding: "pcm",
-          sampleRate: 44100,
-        }),
+        encodeTestWav([sine(220, 0.05, 44100)]),
       );
     }
     return card;
@@ -200,11 +196,7 @@ test.describe("[UC-01] [UC-03] the setup screen", () => {
     const letters = [..."ABCDEFGHIJ"];
     const card = path.join(dir, "STEREO");
     const tone = sine(220, 0.02, 44100);
-    const stereo = encodeTestWav([tone, tone], {
-      bitDepth: 16,
-      encoding: "pcm",
-      sampleRate: 44100,
-    });
+    const stereo = encodeTestWav([tone, tone]);
     for (const letter of letters) {
       for (const n of [0, 1, 2, 3, 4]) {
         await fs.outputFile(

@@ -39,14 +39,17 @@ describe("useKitNavigation", () => {
     vi.useRealTimers();
   });
 
-  it("should initialize with no selected kit", () => {
-    const { result } = renderHook(() =>
+  const renderKitNavigation = () =>
+    renderHook(() =>
       useKitNavigation({
         allKitSamples: mockAllKitSamples,
         kits: mockKits,
         refreshAllKitsAndSamples: mockRefreshAllKitsAndSamples,
       }),
     );
+
+  it("should initialize with no selected kit", () => {
+    const { result } = renderKitNavigation();
 
     expect(result.current.selectedKit).toBeNull();
     expect(result.current.selectedKitSamples).toBeNull();
@@ -54,13 +57,7 @@ describe("useKitNavigation", () => {
   });
 
   it("should select a kit", () => {
-    const { result } = renderHook(() =>
-      useKitNavigation({
-        allKitSamples: mockAllKitSamples,
-        kits: mockKits,
-        refreshAllKitsAndSamples: mockRefreshAllKitsAndSamples,
-      }),
-    );
+    const { result } = renderKitNavigation();
 
     act(() => {
       result.current.handleSelectKit("A0");
@@ -70,115 +67,22 @@ describe("useKitNavigation", () => {
     expect(result.current.currentKitIndex).toBe(0);
   });
 
-  it("should navigate to next kit", () => {
-    const { result } = renderHook(() =>
-      useKitNavigation({
-        allKitSamples: mockAllKitSamples,
-        kits: mockKits,
-        refreshAllKitsAndSamples: mockRefreshAllKitsAndSamples,
-      }),
-    );
+  it.each([
+    { from: "A0", step: "handleNextKit", to: "A1" },
+    { from: "B0", step: "handleNextKit", to: "B0" },
+    { from: "A1", step: "handlePrevKit", to: "A0" },
+    { from: "A0", step: "handlePrevKit", to: "A0" },
+  ] as const)("$step goes from $from to $to", ({ from, step, to }) => {
+    const { result } = renderKitNavigation();
+    act(() => result.current.handleSelectKit(from));
 
-    act(() => {
-      result.current.handleSelectKit("A0");
-    });
+    act(() => result.current[step]());
 
-    act(() => {
-      result.current.handleNextKit();
-    });
-
-    expect(result.current.selectedKit).toBe("A1");
-  });
-
-  it("should navigate to previous kit", () => {
-    const { result } = renderHook(() =>
-      useKitNavigation({
-        allKitSamples: mockAllKitSamples,
-        kits: mockKits,
-        refreshAllKitsAndSamples: mockRefreshAllKitsAndSamples,
-      }),
-    );
-
-    act(() => {
-      result.current.handleSelectKit("A1");
-    });
-
-    act(() => {
-      result.current.handlePrevKit();
-    });
-
-    expect(result.current.selectedKit).toBe("A0");
-  });
-
-  it("should handle next kit at the end of list", () => {
-    const { result } = renderHook(() =>
-      useKitNavigation({
-        allKitSamples: mockAllKitSamples,
-        kits: mockKits,
-        refreshAllKitsAndSamples: mockRefreshAllKitsAndSamples,
-      }),
-    );
-
-    act(() => {
-      result.current.handleSelectKit("B0");
-    });
-
-    act(() => {
-      result.current.handleNextKit();
-    });
-
-    expect(result.current.selectedKit).toBe("B0"); // Should stay at last kit
-  });
-
-  it("should handle previous kit at the beginning of list", () => {
-    const { result } = renderHook(() =>
-      useKitNavigation({
-        allKitSamples: mockAllKitSamples,
-        kits: mockKits,
-        refreshAllKitsAndSamples: mockRefreshAllKitsAndSamples,
-      }),
-    );
-
-    act(() => {
-      result.current.handleSelectKit("A0");
-    });
-
-    act(() => {
-      result.current.handlePrevKit();
-    });
-
-    expect(result.current.selectedKit).toBe("A0"); // Should stay at first kit
-  });
-
-  it("should handle back navigation", () => {
-    const { result } = renderHook(() =>
-      useKitNavigation({
-        allKitSamples: mockAllKitSamples,
-        kits: mockKits,
-        refreshAllKitsAndSamples: mockRefreshAllKitsAndSamples,
-      }),
-    );
-
-    act(() => {
-      result.current.handleSelectKit("A0");
-    });
-
-    act(() => {
-      result.current.handleBack();
-    });
-
-    expect(result.current.selectedKit).toBeNull();
-    expect(result.current.selectedKitSamples).toBeNull();
+    expect(result.current.selectedKit).toBe(to);
   });
 
   it("should sort kits correctly", () => {
-    const { result } = renderHook(() =>
-      useKitNavigation({
-        allKitSamples: mockAllKitSamples,
-        kits: mockKits,
-        refreshAllKitsAndSamples: mockRefreshAllKitsAndSamples,
-      }),
-    );
+    const { result } = renderKitNavigation();
 
     expect(result.current.sortedKits.map((k) => k.name)).toEqual([
       "A0",
@@ -201,13 +105,7 @@ describe("useKitNavigation", () => {
   });
 
   it("should update selected kit samples when kit is selected", () => {
-    const { result } = renderHook(() =>
-      useKitNavigation({
-        allKitSamples: mockAllKitSamples,
-        kits: mockKits,
-        refreshAllKitsAndSamples: mockRefreshAllKitsAndSamples,
-      }),
-    );
+    const { result } = renderKitNavigation();
 
     act(() => {
       result.current.handleSelectKit("A0");
@@ -222,13 +120,7 @@ describe("useKitNavigation", () => {
   });
 
   it("should handle selecting non-existent kit", () => {
-    const { result } = renderHook(() =>
-      useKitNavigation({
-        allKitSamples: mockAllKitSamples,
-        kits: mockKits,
-        refreshAllKitsAndSamples: mockRefreshAllKitsAndSamples,
-      }),
-    );
+    const { result } = renderKitNavigation();
 
     act(() => {
       result.current.handleSelectKit("NONEXISTENT");
@@ -246,13 +138,7 @@ describe("useKitNavigation", () => {
   });
 
   it("should handle navigation with no selected kit", () => {
-    const { result } = renderHook(() =>
-      useKitNavigation({
-        allKitSamples: mockAllKitSamples,
-        kits: mockKits,
-        refreshAllKitsAndSamples: mockRefreshAllKitsAndSamples,
-      }),
-    );
+    const { result } = renderKitNavigation();
 
     // Initially no kit selected
     expect(result.current.selectedKit).toBeNull();
@@ -310,148 +196,35 @@ describe("useKitNavigation", () => {
   });
 
   describe("handleBack", () => {
-    it("should reset selected kit and samples to null", async () => {
-      const { result } = renderHook(() =>
-        useKitNavigation({
-          allKitSamples: mockAllKitSamples,
-          kits: mockKits,
-          refreshAllKitsAndSamples: mockRefreshAllKitsAndSamples,
-        }),
-      );
+    it.each([
+      ["no parameters", undefined, 0],
+      ["a kit to scroll to", "A0", 0],
+      ["no refresh", { refresh: false, scrollToKit: "A1" }, 0],
+      ["a refresh", { refresh: true, scrollToKit: null }, 1],
+    ])("closes the open kit with %s", async (_case, options, refreshes) => {
+      const { result } = renderKitNavigation();
+      act(() => result.current.handleSelectKit("A0"));
 
-      // First select a kit
-      act(() => {
-        result.current.handleSelectKit("A0");
-      });
-
-      expect(result.current.selectedKit).toBe("A0");
-      expect(result.current.selectedKitSamples).toEqual({
-        1: ["kick.wav"],
-        2: [],
-        3: [],
-        4: [],
-      });
-
-      // Then go back
       await act(async () => {
-        await result.current.handleBack();
+        await result.current.handleBack(options);
       });
 
       expect(result.current.selectedKit).toBeNull();
       expect(result.current.selectedKitSamples).toBeNull();
+      expect(mockRefreshAllKitsAndSamples).toHaveBeenCalledTimes(refreshes);
     });
 
     it("should mark explicit navigation when going back", async () => {
       const { markExplicitNavigation } =
         await import("../../../../utils/hmrStateManager");
 
-      const { result } = renderHook(() =>
-        useKitNavigation({
-          allKitSamples: mockAllKitSamples,
-          kits: mockKits,
-          refreshAllKitsAndSamples: mockRefreshAllKitsAndSamples,
-        }),
-      );
+      const { result } = renderKitNavigation();
 
       await act(async () => {
         await result.current.handleBack();
       });
 
       expect(markExplicitNavigation).toHaveBeenCalled();
-    });
-
-    it("should call refresh when refresh parameter is true", async () => {
-      const { result } = renderHook(() =>
-        useKitNavigation({
-          allKitSamples: mockAllKitSamples,
-          kits: mockKits,
-          refreshAllKitsAndSamples: mockRefreshAllKitsAndSamples,
-        }),
-      );
-
-      await act(async () => {
-        await result.current.handleBack({ refresh: true, scrollToKit: null });
-      });
-
-      expect(mockRefreshAllKitsAndSamples).toHaveBeenCalled();
-    });
-
-    it("should not call refresh when refresh parameter is false", async () => {
-      const { result } = renderHook(() =>
-        useKitNavigation({
-          allKitSamples: mockAllKitSamples,
-          kits: mockKits,
-          refreshAllKitsAndSamples: mockRefreshAllKitsAndSamples,
-        }),
-      );
-
-      await act(async () => {
-        await result.current.handleBack({ refresh: false, scrollToKit: null });
-      });
-
-      expect(mockRefreshAllKitsAndSamples).not.toHaveBeenCalled();
-    });
-
-    it("should handle back navigation with scroll to kit parameter", async () => {
-      const { result } = renderHook(() =>
-        useKitNavigation({
-          allKitSamples: mockAllKitSamples,
-          kits: mockKits,
-          refreshAllKitsAndSamples: mockRefreshAllKitsAndSamples,
-        }),
-      );
-
-      await act(async () => {
-        await result.current.handleBack({ refresh: false, scrollToKit: "A1" });
-      });
-
-      expect(result.current.selectedKit).toBeNull();
-      expect(result.current.selectedKitSamples).toBeNull();
-
-      // Fast-forward any pending timers to prevent them from firing after test
-      act(() => {
-        vi.runAllTimers();
-      });
-    });
-
-    it("should handle back navigation with string parameter", async () => {
-      const { result } = renderHook(() =>
-        useKitNavigation({
-          allKitSamples: mockAllKitSamples,
-          kits: mockKits,
-          refreshAllKitsAndSamples: mockRefreshAllKitsAndSamples,
-        }),
-      );
-
-      await act(async () => {
-        await result.current.handleBack("A0");
-      });
-
-      expect(result.current.selectedKit).toBeNull();
-      expect(result.current.selectedKitSamples).toBeNull();
-
-      // Fast-forward any pending timers to prevent them from firing after test
-      act(() => {
-        vi.runAllTimers();
-      });
-    });
-
-    it("should handle back navigation with no parameters", async () => {
-      const { result } = renderHook(() =>
-        useKitNavigation({
-          allKitSamples: mockAllKitSamples,
-          kits: mockKits,
-          refreshAllKitsAndSamples: mockRefreshAllKitsAndSamples,
-        }),
-      );
-
-      await act(async () => {
-        await result.current.handleBack();
-      });
-
-      expect(result.current.selectedKit).toBeNull();
-      expect(result.current.selectedKitSamples).toBeNull();
-      expect(mockRefreshAllKitsAndSamples).not.toHaveBeenCalled();
     });
   });
 

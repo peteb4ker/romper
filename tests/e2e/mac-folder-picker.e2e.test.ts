@@ -92,11 +92,7 @@ test.describe("the macOS folder picker", () => {
     for (const kit of ["A0", "B1"]) {
       await fs.outputFile(
         path.join(card!.path, kit, "1 KICK.wav"),
-        encodeTestWav([sine(220, 0.05, 44100)], {
-          bitDepth: 16,
-          encoding: "pcm",
-          sampleRate: 44100,
-        }),
+        encodeTestWav([sine(220, 0.05, 44100)]),
       );
     }
     await launch();

@@ -283,8 +283,7 @@ describe("KitHeader", () => {
       expect(screen.getByText("Locked")).toBeInTheDocument();
       expect(screen.getByTitle("Enable editable mode")).toBeInTheDocument();
     });
-
-    it("shows correct visual state when editable mode is off", () => {
+    const renderKitHeader = () =>
       render(
         <KitHeader
           {...baseProps}
@@ -292,6 +291,9 @@ describe("KitHeader", () => {
           onToggleEditableMode={vi.fn()}
         />,
       );
+
+    it("shows correct visual state when editable mode is off", () => {
+      renderKitHeader();
 
       expect(screen.getByText("Locked")).toBeInTheDocument();
       // The toggle switch should be in the "off" position (gray background)
@@ -347,13 +349,7 @@ describe("KitHeader", () => {
     });
 
     it("toggle button has correct accessibility attributes", () => {
-      render(
-        <KitHeader
-          {...baseProps}
-          isEditable={false}
-          onToggleEditableMode={vi.fn()}
-        />,
-      );
+      renderKitHeader();
 
       const toggleButton = screen.getByRole("button", {
         name: /enable editable mode/i,
@@ -365,13 +361,7 @@ describe("KitHeader", () => {
     });
 
     it("toggle button title changes based on editable state", () => {
-      const { rerender } = render(
-        <KitHeader
-          {...baseProps}
-          isEditable={false}
-          onToggleEditableMode={vi.fn()}
-        />,
-      );
+      const { rerender } = renderKitHeader();
 
       expect(screen.getByTitle("Enable editable mode")).toBeInTheDocument();
 

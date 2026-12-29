@@ -7,6 +7,7 @@ import fs from "fs-extra";
 import os from "node:os";
 import path from "node:path";
 
+import { kitsWindow } from "../utils/e2e-app";
 import { appEnv } from "../utils/e2e-app-env";
 import { expect, test } from "../utils/e2e-error-guard";
 import {
@@ -35,10 +36,7 @@ test.describe("[UC-35] Preferences survive a relaunch", () => {
       }),
       timeout: 30000,
     });
-    const window = await electronApp.firstWindow();
-    await window.waitForSelector('[data-testid="kits-view"]', {
-      timeout: 15000,
-    });
+    const window = await kitsWindow(electronApp);
     return window;
   }
 

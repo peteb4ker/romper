@@ -149,31 +149,26 @@ describe("[UC-34] SyncUpdateDialog", () => {
     });
   });
 
+  const renderSyncUpdateDialog = () =>
+    render(
+      <SyncUpdateDialog
+        isOpen={true}
+        kitName="A0"
+        localChangeSummary={mockChangeSummary}
+        onClose={mockOnClose}
+        onConfirm={mockOnConfirm}
+      />,
+    );
+
   describe("when dialog is open", () => {
     it("should render panel with title", () => {
-      render(
-        <SyncUpdateDialog
-          isOpen={true}
-          kitName="A0"
-          localChangeSummary={mockChangeSummary}
-          onClose={mockOnClose}
-          onConfirm={mockOnConfirm}
-        />,
-      );
+      renderSyncUpdateDialog();
 
       expect(screen.getByText("Write to SD Card")).toBeInTheDocument();
     });
 
     it("should render bank summary table with totals", () => {
-      render(
-        <SyncUpdateDialog
-          isOpen={true}
-          kitName="A0"
-          localChangeSummary={mockChangeSummary}
-          onClose={mockOnClose}
-          onConfirm={mockOnConfirm}
-        />,
-      );
+      renderSyncUpdateDialog();
 
       expect(screen.getByTestId("bank-summary")).toBeInTheDocument();
       // Column headers
@@ -193,15 +188,7 @@ describe("[UC-34] SyncUpdateDialog", () => {
     });
 
     it("should show conversion indicator for banks needing conversion", () => {
-      render(
-        <SyncUpdateDialog
-          isOpen={true}
-          kitName="A0"
-          localChangeSummary={mockChangeSummary}
-          onClose={mockOnClose}
-          onConfirm={mockOnConfirm}
-        />,
-      );
+      renderSyncUpdateDialog();
 
       // Bank B has conversions, shown as "convert" in its row
       expect(screen.getByText("convert")).toBeInTheDocument();
@@ -242,15 +229,7 @@ describe("[UC-34] SyncUpdateDialog", () => {
     });
 
     it("says nothing about conversions when there are none", () => {
-      render(
-        <SyncUpdateDialog
-          isOpen={true}
-          kitName="A0"
-          localChangeSummary={mockChangeSummary}
-          onClose={mockOnClose}
-          onConfirm={mockOnConfirm}
-        />,
-      );
+      renderSyncUpdateDialog();
       expect(screen.queryByTestId("conversion-count")).not.toBeInTheDocument();
     });
 
@@ -278,15 +257,7 @@ describe("[UC-34] SyncUpdateDialog", () => {
     });
 
     it("shows no removals when the card has nothing stale", () => {
-      render(
-        <SyncUpdateDialog
-          isOpen={true}
-          kitName="A0"
-          localChangeSummary={mockChangeSummary}
-          onClose={mockOnClose}
-          onConfirm={mockOnConfirm}
-        />,
-      );
+      renderSyncUpdateDialog();
 
       expect(screen.queryByTestId("card-removals")).not.toBeInTheDocument();
     });
@@ -321,15 +292,7 @@ describe("[UC-34] SyncUpdateDialog", () => {
     });
 
     it("should require SD card selection before writing", () => {
-      render(
-        <SyncUpdateDialog
-          isOpen={true}
-          kitName="A0"
-          localChangeSummary={mockChangeSummary}
-          onClose={mockOnClose}
-          onConfirm={mockOnConfirm}
-        />,
-      );
+      renderSyncUpdateDialog();
 
       const startSyncButton = screen.getByText("Start Write");
       expect(startSyncButton).toBeDisabled();
@@ -477,15 +440,7 @@ describe("[UC-34] SyncUpdateDialog", () => {
     it("should call onClose when Cancel button is clicked", async () => {
       const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
 
-      render(
-        <SyncUpdateDialog
-          isOpen={true}
-          kitName="A0"
-          localChangeSummary={mockChangeSummary}
-          onClose={mockOnClose}
-          onConfirm={mockOnConfirm}
-        />,
-      );
+      renderSyncUpdateDialog();
 
       await user.click(screen.getByText("Cancel"));
       vi.advanceTimersByTime(250);
@@ -497,15 +452,7 @@ describe("[UC-34] SyncUpdateDialog", () => {
     it("[Q-07] doesn't call onClose if it unmounts while closing (#709)", async () => {
       const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
 
-      const { unmount } = render(
-        <SyncUpdateDialog
-          isOpen={true}
-          kitName="A0"
-          localChangeSummary={mockChangeSummary}
-          onClose={mockOnClose}
-          onConfirm={mockOnConfirm}
-        />,
-      );
+      const { unmount } = renderSyncUpdateDialog();
 
       await user.click(screen.getByText("Cancel"));
       unmount();
@@ -817,15 +764,7 @@ describe("[UC-34] SyncUpdateDialog", () => {
     });
 
     it("should show SD card selection button", () => {
-      render(
-        <SyncUpdateDialog
-          isOpen={true}
-          kitName="A0"
-          localChangeSummary={mockChangeSummary}
-          onClose={mockOnClose}
-          onConfirm={mockOnConfirm}
-        />,
-      );
+      renderSyncUpdateDialog();
 
       const selectButton = screen.getByTestId("select-sd-card");
       expect(selectButton).toBeInTheDocument();
@@ -1017,15 +956,7 @@ describe("[UC-34] SyncUpdateDialog", () => {
 
   describe("accessibility", () => {
     it("should have proper aria labels", () => {
-      render(
-        <SyncUpdateDialog
-          isOpen={true}
-          kitName="A0"
-          localChangeSummary={mockChangeSummary}
-          onClose={mockOnClose}
-          onConfirm={mockOnConfirm}
-        />,
-      );
+      renderSyncUpdateDialog();
 
       expect(
         screen.getByRole("button", { name: /close write dialog/i }),

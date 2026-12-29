@@ -9,17 +9,14 @@ vi.mock("electron", () => ({
   },
 }));
 
-import {
-  addKit,
-  addSample,
-  getKit,
-} from "../../electron/main/db/romperDbCoreORM.js";
+import { getKit } from "../../electron/main/db/romperDbCoreORM.js";
 import { closeAllDbConnections } from "../../electron/main/db/utils/dbConnections.js";
 import { syncProgressManager } from "../../electron/main/services/syncProgressManager.js";
 import { syncService } from "../../electron/main/services/syncService.js";
 import { CARD_REMOVED_MESSAGE } from "../../shared/cardMessages.js";
 import { encodeTestWav, sine } from "../validation/support/wav.js";
 import { createStoreDb } from "./support/storeDb.js";
+import { putKit, putSample } from "./support/storeRows.js";
 
 const KITS = ["A0", "A1"];
 const VOICES = [1, 2, 3];
@@ -67,29 +64,15 @@ describe("[UC-34] [Q-07] A write that goes wrong", () => {
 
     // Two edited kits, a tone on voices 1-3 of each: six files to write
     for (const kit of KITS) {
-      addKit(dbDir, {
-        alias: null,
-        bank_letter: "A",
-        editable: true,
-        locked: false,
-        modified_since_sync: true,
-        name: kit,
-        step_pattern: null,
-      });
+      putKit(dbDir, kit, { modified_since_sync: true });
       fs.mkdirSync(path.join(store, kit));
       for (const voice of VOICES) {
         fs.writeFileSync(
           source(kit, voice),
-          encodeTestWav([sine(110 * voice, 0.2, 44100)], {
-            bitDepth: 16,
-            encoding: "pcm",
-            sampleRate: 44100,
-          }),
+          encodeTestWav([sine(110 * voice, 0.2, 44100)]),
         );
-        addSample(dbDir, {
+        putSample(dbDir, kit, {
           filename: `tone${voice}.wav`,
-          kit_name: kit,
-          slot_number: 0,
           source_path: source(kit, voice),
           voice_number: voice,
         });

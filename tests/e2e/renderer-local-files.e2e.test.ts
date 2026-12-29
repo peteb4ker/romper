@@ -3,9 +3,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { _electron as electron } from "playwright";
 
-import { appEnv } from "../utils/e2e-app-env";
+import { kitsWindow, launchApp } from "../utils/e2e-app";
 import { expect, test } from "../utils/e2e-error-guard";
 import {
   cleanupE2EFixture,
@@ -144,15 +143,8 @@ test.describe("[Q-03] The renderer can't read local files or open any site (GHSA
     // Outside the local store, the SD card and every other folder the app
     // is pointed at
     secretDir = fs.mkdtempSync(path.join(os.tmpdir(), "romper-not-shared-"));
-    electronApp = await electron.launch({
-      args: ["dist/electron/main/index.js"],
-      env: appEnv(testEnv.environment),
-      timeout: 30000,
-    });
-    window = await electronApp.firstWindow();
-    await window.waitForSelector('[data-testid="kits-view"]', {
-      timeout: 10000,
-    });
+    electronApp = await launchApp(testEnv.environment);
+    window = await kitsWindow(electronApp);
   });
 
   test.afterEach(async () => {

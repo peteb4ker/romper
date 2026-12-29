@@ -1,11 +1,7 @@
-import {
-  _electron as electron,
-  type ElectronApplication,
-  type Page,
-} from "playwright";
+import { type ElectronApplication, type Page } from "playwright";
 
 import { RAMPLE_SAVE_TEXT } from "../../app/renderer/components/rample-save/rampleSaveText";
-import { appEnv } from "../utils/e2e-app-env";
+import { launchApp } from "../utils/e2e-app";
 import { expect, test } from "../utils/e2e-error-guard";
 import {
   cleanupE2EFixture,
@@ -24,11 +20,7 @@ test.describe("[UC-08] [Q-08] [Q-06] The Rample's saved settings in the kit edit
   let testEnv: E2ETestEnvironment;
 
   async function launch() {
-    electronApp = await electron.launch({
-      args: ["dist/electron/main/index.js"],
-      env: appEnv(testEnv.environment),
-      timeout: 30000,
-    });
+    electronApp = await launchApp(testEnv.environment);
     window = await electronApp.firstWindow();
     await window.waitForSelector('[data-testid="kit-grid"]', {
       timeout: 10000,

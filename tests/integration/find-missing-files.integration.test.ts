@@ -3,54 +3,13 @@ import { syncBuiltinESMExports } from "node:module";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { fakeElectron, invoke } from "./support/fakeElectron.js";
 import { markKitsAsSynced } from "./support/storeEdits.js";
+import { putKit, putSample } from "./support/storeRows.js";
 
-type Handler = (event: unknown, ...args: unknown[]) => unknown;
-
-const probe = vi.hoisted(() => ({
-  dialog: {
-    answer: null as null | string,
-    asked: [] as { defaultPath?: string; message: string; title: string }[],
-  },
-  handlers: new Map<string, (event: unknown, ...args: unknown[]) => unknown>(),
-  userData: "",
-}));
-
-vi.mock("electron", () => ({
-  app: {
-    getPath: () => probe.userData,
-    getVersion: () => "0.0.0-test",
-    isPackaged: false,
-    quit: () => undefined,
-  },
-  BrowserWindow: {
-    getAllWindows: () => [
-      { isDestroyed: () => false, webContents: { send: () => undefined } },
-    ],
-  },
-  dialog: {
-    showOpenDialog: (options: {
-      defaultPath?: string;
-      message: string;
-      title: string;
-    }) => {
-      probe.dialog.asked.push(options);
-      const answer = probe.dialog.answer;
-      return Promise.resolve(
-        answer === null
-          ? { canceled: true, filePaths: [] }
-          : { canceled: false, filePaths: [answer] },
-      );
-    },
-  },
-  ipcMain: {
-    handle: (channel: string, handler: Handler) => {
-      probe.handlers.set(channel, handler);
-    },
-    removeHandler: (channel: string) => probe.handlers.delete(channel),
-  },
-  shell: { openExternal: () => undefined, showItemInFolder: () => undefined },
-}));
+vi.mock("electron", async () =>
+  (await import("./support/fakeElectron.js")).electronModule(),
+);
 
 import type {
   FindAllMissingFilesResult,
@@ -60,8 +19,6 @@ import type {
 } from "../../shared/electronApi.js";
 
 import {
-  addKit,
-  addSample,
   getKit,
   getKitSamples,
 } from "../../electron/main/db/romperDbCoreORM.js";
@@ -119,15 +76,12 @@ let dbDir: string;
 let samples: string;
 
 function addRow(kit: string, voice: number, slot: number, file: string) {
-  expect(
-    addSample(dbDir, {
-      filename: path.basename(file),
-      kit_name: kit,
-      slot_number: slot,
-      source_path: file,
-      voice_number: voice,
-    }).success,
-  ).toBe(true);
+  putSample(dbDir, kit, {
+    filename: path.basename(file),
+    slot_number: slot,
+    source_path: file,
+    voice_number: voice,
+  });
 }
 
 /**
@@ -142,17 +96,7 @@ async function generateStore() {
     ["A0", true],
     ["B0", false],
   ] as const) {
-    expect(
-      addKit(dbDir, {
-        alias: null,
-        bank_letter: kit[0],
-        editable,
-        locked: false,
-        modified_since_sync: false,
-        name: kit,
-        step_pattern: null,
-      }).success,
-    ).toBe(true);
+    putKit(dbDir, kit, { editable });
     const names = editable
       ? ["1 tom.wav", "1 hat.wav"]
       : ["1 kick.wav", "1 snare.wav"];
@@ -169,12 +113,6 @@ async function generateStore() {
   markKitsAsSynced(dbDir, ["B0"]);
   // Every row is checked once, so each has its size and header
   await passFinds([]);
-}
-
-async function invoke(channel: string, ...args: unknown[]) {
-  const handler = probe.handlers.get(channel);
-  if (!handler) throw new Error(`no handler for ${channel}`);
-  return handler({}, ...args);
 }
 
 /** A WAV file; `hz` and `seconds` change its bytes and size */
@@ -209,7 +147,7 @@ const undo = (kit: string, restored: RestoredMissingFile) =>
 
 /** Pick `folder` in the dialog and search it */
 async function search(kit: string, folder = samples) {
-  probe.dialog.answer = folder;
+  fakeElectron.dialog.answer = folder;
   const picked = await pick(kit);
   expect(picked).toEqual({ data: folder, success: true });
   const found = await find(kit, folder);
@@ -219,7 +157,7 @@ async function search(kit: string, folder = samples) {
 
 /** Pick `folder` for every kit's missing files, and search it */
 async function searchAll(folder = samples) {
-  probe.dialog.answer = folder;
+  fakeElectron.dialog.answer = folder;
   expect(await invoke("pick-search-folder", null)).toEqual({
     data: folder,
     success: true,
@@ -293,14 +231,12 @@ describe("[UC-05] find missing files and put them back (#823, stage 6)", () => {
     dbDir = path.join(store, ".romperdb");
     samples = path.join(work, "Samples");
     fs.mkdirSync(samples);
-    probe.userData = path.join(work, "user-data");
-    fs.mkdirSync(probe.userData);
-    probe.dialog.answer = null;
-    probe.dialog.asked.length = 0;
+    fakeElectron.reset();
+    fakeElectron.userData = path.join(work, "user-data");
+    fs.mkdirSync(fakeElectron.userData);
     pathAccess.reset();
     missingFileSearch.reset();
     forgetMadeCopies();
-    probe.handlers.clear();
     const settings = { localStorePath: store };
     registerIpcHandlers(settings);
     registerDbIpcHandlers(settings);
@@ -329,7 +265,7 @@ describe("[UC-05] find missing files and put them back (#823, stage 6)", () => {
     const found = await search("B0");
 
     // The dialog asks for the file, and opens where it was (D1)
-    expect(probe.dialog.asked).toEqual([
+    expect(fakeElectron.dialog.asked).toEqual([
       expect.objectContaining({
         defaultPath: path.join(store, "B0"),
         message: "Choose a folder to search for 1 kick.wav",
@@ -684,7 +620,7 @@ describe("[UC-05] find missing files and put them back (#823, stage 6)", () => {
 
     await search("B0");
 
-    expect(probe.dialog.asked[0].message).toBe(
+    expect(fakeElectron.dialog.asked[0].message).toBe(
       "Choose a folder to search for 2 missing files",
     );
   });
@@ -716,7 +652,7 @@ describe("[UC-05] find missing files and put them back (#823, stage 6)", () => {
 
   it("can be cancelled, and a drive that doesn't answer doesn't hold it up", async () => {
     await lose("B0", "1 kick.wav", path.join(samples, "1 kick.wav"));
-    probe.dialog.answer = samples;
+    fakeElectron.dialog.answer = samples;
     await pick("B0");
     const realReaddir = fs.promises.readdir;
     const hung = vi
@@ -751,7 +687,7 @@ describe("[UC-05] find missing files and put them back (#823, stage 6)", () => {
     const moved = path.join(samples, "Deep", "1 kick.wav");
     await lose("B0", "1 kick.wav", moved);
     const kick = rowOf("B0", "1 kick.wav");
-    probe.dialog.answer = samples;
+    fakeElectron.dialog.answer = samples;
 
     const calls = await countSyncFsCalls(async () => {
       await pick("B0");
@@ -772,7 +708,7 @@ describe("[UC-05] find missing files and put them back (#823, stage 6)", () => {
 
       const found = await searchAll();
 
-      expect(probe.dialog.asked.at(-1)?.message).toBe(
+      expect(fakeElectron.dialog.asked.at(-1)?.message).toBe(
         "Choose a folder to search for 2 missing files",
       );
       expect(found.kits.map((k) => [k.kitName, k.kitEditable])).toEqual([

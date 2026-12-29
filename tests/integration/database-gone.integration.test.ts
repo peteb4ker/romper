@@ -3,11 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import {
-  addKit,
-  getKit,
-  updateKit,
-} from "../../electron/main/db/romperDbCoreORM.js";
+import { getKit, updateKit } from "../../electron/main/db/romperDbCoreORM.js";
 import {
   connectionKey,
   openDbConnectionCount,
@@ -20,6 +16,7 @@ import {
 } from "../../electron/main/db/utils/dbUtilities.js";
 import { localStoreService } from "../../electron/main/services/localStoreService.js";
 import { createStoreDb } from "./support/storeDb.js";
+import { putKit } from "./support/storeRows.js";
 import { createTempStore, removeTempStore } from "./support/tempStore.js";
 
 // Romper keeps one connection open per store (#513). If the database file
@@ -75,17 +72,7 @@ describe.skipIf(process.platform === "win32")(
       dbDir = path.join(localStorePath, ".romperdb");
       fs.mkdirSync(localStorePath, { recursive: true });
       dbPath = createStoreDb(dbDir).dbPath;
-      expect(
-        addKit(dbDir, {
-          alias: null,
-          bank_letter: "A",
-          editable: true,
-          locked: false,
-          modified_since_sync: false,
-          name: "A0",
-          step_pattern: null,
-        }).success,
-      ).toBe(true);
+      putKit(dbDir, "A0");
       // The connection is open, as it is while Romper runs
       expect(renameKit("Before").success).toBe(true);
       expect(status().isValid).toBe(true);

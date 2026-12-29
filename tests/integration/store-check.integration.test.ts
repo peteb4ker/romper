@@ -2,48 +2,15 @@ import fs from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { fakeElectron, invoke } from "./support/fakeElectron.js";
 import { setSampleColumns } from "./support/storeEdits.js";
+import { putKit, putSample } from "./support/storeRows.js";
 
-type Handler = (event: unknown, ...args: unknown[]) => unknown;
-
-const probe = vi.hoisted(() => ({
-  handlers: new Map<string, (event: unknown, ...args: unknown[]) => unknown>(),
-  pushes: [] as { channel: string; payload: unknown }[],
-  /** Where main keeps its settings file */
-  userData: "",
-}));
-
-vi.mock("electron", () => ({
-  app: {
-    getPath: () => probe.userData,
-    getVersion: () => "0.0.0-test",
-    isPackaged: false,
-    quit: () => undefined,
-  },
-  BrowserWindow: {
-    getAllWindows: () => [
-      {
-        isDestroyed: () => false,
-        webContents: {
-          send: (channel: string, payload: unknown) =>
-            probe.pushes.push({ channel, payload }),
-        },
-      },
-    ],
-  },
-  dialog: { showOpenDialog: () => Promise.resolve({ canceled: true }) },
-  ipcMain: {
-    handle: (channel: string, handler: Handler) => {
-      probe.handlers.set(channel, handler);
-    },
-    removeHandler: (channel: string) => probe.handlers.delete(channel),
-  },
-  shell: { openExternal: () => undefined, showItemInFolder: () => undefined },
-}));
+vi.mock("electron", async () =>
+  (await import("./support/fakeElectron.js")).electronModule(),
+);
 
 import {
-  addKit,
-  addSample,
   getKitSamples,
   updateSampleSourceStatusTx,
   withDbTransaction,
@@ -116,47 +83,19 @@ let dbDir: string;
 function generateStore() {
   expect(createStoreDb(dbDir).success).toBe(true);
   for (const kit of KITS) {
-    expect(
-      addKit(dbDir, {
-        alias: null,
-        bank_letter: kit[0],
-        editable: !READ_ONLY.has(kit),
-        locked: false,
-        modified_since_sync: false,
-        name: kit,
-        step_pattern: null,
-      }).success,
-    ).toBe(true);
+    putKit(dbDir, kit, { editable: !READ_ONLY.has(kit) });
     for (const slot of [0, 1]) {
       const filename = `1 ${slot}.wav`;
       const file = path.join(store, kit, filename);
       fs.mkdirSync(path.dirname(file), { recursive: true });
       fs.writeFileSync(file, goodWav());
-      expect(
-        addSample(dbDir, {
-          filename,
-          kit_name: kit,
-          slot_number: slot,
-          source_path: file,
-          voice_number: 1,
-        }).success,
-      ).toBe(true);
+      putSample(dbDir, kit, { filename, slot_number: slot, source_path: file });
     }
   }
 }
 
 function goodWav() {
-  return encodeTestWav([sine(220, 0.05, 44100)], {
-    bitDepth: 16,
-    encoding: "pcm",
-    sampleRate: 44100,
-  });
-}
-
-async function invoke(channel: string, ...args: unknown[]) {
-  const handler = probe.handlers.get(channel);
-  if (!handler) throw new Error(`no handler for ${channel}`);
-  return handler({}, ...args);
+  return encodeTestWav([sine(220, 0.05, 44100)]);
 }
 
 const fileOf = (kit: string, slot = 0) =>
@@ -187,7 +126,7 @@ async function untilPassEnds() {
 }
 
 const allPushes = () =>
-  probe.pushes
+  fakeElectron.pushes
     .filter((push) => push.channel === "store-check-updated")
     .map((push) => push.payload as Status["data"]);
 
@@ -202,12 +141,11 @@ describe("[UC-05] [Q-01] the store check finds missing and unreadable sample fil
     work = createTempStore("romper-store-check-");
     store = path.join(work, "store");
     dbDir = path.join(store, ".romperdb");
-    probe.userData = path.join(work, "user-data");
-    fs.mkdirSync(probe.userData);
+    fakeElectron.reset();
+    fakeElectron.userData = path.join(work, "user-data");
+    fs.mkdirSync(fakeElectron.userData);
     generateStore();
     pathAccess.reset();
-    probe.handlers.clear();
-    probe.pushes.length = 0;
     const settings = { localStorePath: store };
     registerIpcHandlers(settings);
     registerDbIpcHandlers(settings);
@@ -321,15 +259,11 @@ describe("[UC-05] [Q-01] the store check finds missing and unreadable sample fil
 
   it("reports a file on a drive that isn't connected as the drive, not as a missing file (D6, #824)", async () => {
     const volume = "/Volumes/RomperDriveThatIsNotThere";
-    expect(
-      addSample(dbDir, {
-        filename: "away.wav",
-        kit_name: "A0",
-        slot_number: 2,
-        source_path: `${volume}/away.wav`,
-        voice_number: 1,
-      }).success,
-    ).toBe(true);
+    putSample(dbDir, "A0", {
+      filename: "away.wav",
+      slot_number: 2,
+      source_path: `${volume}/away.wav`,
+    });
     fs.rmSync(fileOf("A0", 1));
 
     await gridLoaded();
@@ -528,7 +462,7 @@ describe("[UC-05] [Q-01] the store check finds missing and unreadable sample fil
 
       await gridLoaded();
       await untilPassEnds();
-      probe.pushes.length = 0;
+      fakeElectron.pushes.length = 0;
       fs.rmSync(folderOf("B0"), { force: true, recursive: true });
       const failed = (await invoke("rescan-kit", "B0")) as {
         error: string;

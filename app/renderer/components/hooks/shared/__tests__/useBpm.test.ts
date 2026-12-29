@@ -1,6 +1,6 @@
 import type { ElectronAPI } from "@romper/shared/electronApi";
 
-import { act, renderHook, waitFor } from "@testing-library/react";
+import { act, renderHook } from "@testing-library/react";
 import {
   afterEach,
   beforeEach,
@@ -18,9 +18,7 @@ describe("useBpm", () => {
   let mockUpdateKitBpm: Mock<ElectronAPI["updateKitBpm"]>;
 
   beforeEach(() => {
-    // Get the global electronAPI mock (set up by test setup)
     mockUpdateKitBpm = vi.mocked(globalThis.electronAPI.updateKitBpm);
-    // Reset the mock to default behavior
     mockUpdateKitBpm.mockResolvedValue({ success: true });
   });
 
@@ -58,96 +56,46 @@ describe("useBpm", () => {
     expect(result.current.bpm).toBe(150);
   });
 
-  it("calls electronAPI.updateKitBpm when setBpm is called with valid value", async () => {
-    const { result } = renderHook(() =>
-      useBpm({ initialBpm: 120, kitName: "A1" }),
-    );
+  const renderBpm = () =>
+    renderHook(() => useBpm({ initialBpm: 120, kitName: "A1" }));
+
+  it.each([
+    ["saves", 140, 140],
+    ["clamps up to 30", 20, 30],
+    ["clamps down to 180", 200, 180],
+  ])("%s a BPM of %i", async (_case, typed, saved) => {
+    const { result } = renderBpm();
+
+    await act(async () => {
+      await result.current.setBpm(typed);
+    });
+
+    expect(mockUpdateKitBpm).toHaveBeenCalledWith("A1", saved);
+    expect(result.current.bpm).toBe(saved);
+  });
+
+  // updateKitBpm answers a failed save with success: false; it rejects only
+  // when the call itself fails
+  it.each([
+    [
+      "main refuses it",
+      async () => ({ error: "disk full", success: false as const }),
+    ],
+    [
+      "the call fails",
+      async () => {
+        throw new Error("API Error");
+      },
+    ],
+  ])("goes back to the last BPM when %s", async (_case, answer) => {
+    mockUpdateKitBpm.mockImplementation(answer);
+    const { result } = renderBpm();
 
     await act(async () => {
       await result.current.setBpm(140);
     });
 
-    expect(mockUpdateKitBpm).toHaveBeenCalledWith("A1", 140);
-    expect(result.current.bpm).toBe(140);
-  });
-
-  it("clamps BPM values below 30 to 30", async () => {
-    const { result } = renderHook(() =>
-      useBpm({ initialBpm: 120, kitName: "A1" }),
-    );
-
-    await act(async () => {
-      await result.current.setBpm(20);
-    });
-
-    expect(mockUpdateKitBpm).toHaveBeenCalledWith("A1", 30);
-    expect(result.current.bpm).toBe(30); // Should be clamped to 30
-  });
-
-  it("clamps BPM values above 180 to 180", async () => {
-    const { result } = renderHook(() =>
-      useBpm({ initialBpm: 120, kitName: "A1" }),
-    );
-
-    await act(async () => {
-      await result.current.setBpm(200);
-    });
-
-    expect(mockUpdateKitBpm).toHaveBeenCalledWith("A1", 180);
-    expect(result.current.bpm).toBe(180); // Should be clamped to 180
-  });
-
-  it("reverts BPM on API failure", async () => {
-    mockUpdateKitBpm.mockRejectedValue(new Error("API Error"));
-
-    const { result } = renderHook(() =>
-      useBpm({ initialBpm: 120, kitName: "A1" }),
-    );
-
-    await act(async () => {
-      await result.current.setBpm(140);
-    });
-
-    await waitFor(() => {
-      expect(result.current.bpm).toBe(120); // Should revert to original value
-    });
-  });
-
-  it("reverts BPM when the DbResult reports failure (no rejection)", async () => {
-    // updateKitBpm returns a DbResult and does NOT reject on a DB failure;
-    // the hook must inspect result.success rather than only catching.
-    mockUpdateKitBpm.mockResolvedValue({
-      error: "disk full",
-      success: false,
-    });
-
-    const { result } = renderHook(() =>
-      useBpm({ initialBpm: 120, kitName: "A1" }),
-    );
-
-    await act(async () => {
-      await result.current.setBpm(140);
-    });
-
-    await waitFor(() => {
-      expect(result.current.bpm).toBe(120); // reverted, value was not persisted
-    });
-  });
-
-  it("reverts BPM on API exception", async () => {
-    mockUpdateKitBpm.mockRejectedValue(new Error("Network error"));
-
-    const { result } = renderHook(() =>
-      useBpm({ initialBpm: 120, kitName: "A1" }),
-    );
-
-    await act(async () => {
-      await result.current.setBpm(140);
-    });
-
-    await waitFor(() => {
-      expect(result.current.bpm).toBe(120); // Should revert to original value
-    });
+    expect(result.current.bpm).toBe(120);
   });
 
   it("does not call API when kitName is empty", async () => {
@@ -166,9 +114,7 @@ describe("useBpm", () => {
     // Temporarily remove electronAPI
     vi.stubGlobal("electronAPI", undefined);
 
-    const { result } = renderHook(() =>
-      useBpm({ initialBpm: 120, kitName: "A1" }),
-    );
+    const { result } = renderBpm();
 
     await act(async () => {
       await result.current.setBpm(140);

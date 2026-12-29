@@ -1,27 +1,16 @@
 import Database from "better-sqlite3";
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// Capture the IPC handlers main registers, to call them as the renderer would
-const handlers = new Map<string, (...args: unknown[]) => unknown>();
-vi.mock("electron", () => ({
-  app: { getPath: vi.fn(() => os.tmpdir()) },
-  BrowserWindow: { getAllWindows: vi.fn(() => []) },
-  dialog: { showOpenDialog: vi.fn() },
-  ipcMain: {
-    handle: vi.fn((channel: string, handler: (...args: unknown[]) => unknown) =>
-      handlers.set(channel, handler),
-    ),
-    on: vi.fn(),
-    removeHandler: vi.fn(),
-  },
-}));
+vi.mock("electron", async () =>
+  (await import("./support/fakeElectron.js")).electronModule(),
+);
 
 import { getAllBanks } from "../../electron/main/db/romperDbCoreORM.js";
 import { registerDbIpcHandlers } from "../../electron/main/dbIpcHandlers.js";
 import { syncService } from "../../electron/main/services/syncService.js";
+import { fakeElectron, invoke as invokeMain } from "./support/fakeElectron.js";
 import { createStoreDb } from "./support/storeDb.js";
 import { createTempStore, removeTempStore } from "./support/tempStore.js";
 
@@ -36,8 +25,7 @@ describe("[UC-12] Naming and clearing a bank", () => {
   let sdCardPath: string;
   let savedEnvPath: string | undefined;
 
-  const invoke = (channel: string, ...args: unknown[]) =>
-    handlers.get(channel)!({}, ...args) as Promise<Result>;
+  const invoke = invokeMain<Result>;
   const bankA = () =>
     getAllBanks(dbDir).data?.find((bank) => bank.letter === "A");
   const rtfFiles = (dir: string) =>
@@ -59,7 +47,7 @@ describe("[UC-12] Naming and clearing a bank", () => {
     fs.mkdirSync(sdCardPath, { recursive: true });
     dbDir = path.join(localStorePath, ".romperdb");
     createStoreDb(dbDir);
-    handlers.clear();
+    fakeElectron.reset();
     registerDbIpcHandlers({ localStorePath });
   });
 
@@ -143,7 +131,7 @@ describe("[UC-12] Naming and clearing a bank", () => {
 
     // A reload: main starts again, and the browser loads the kits and the
     // banks
-    handlers.clear();
+    fakeElectron.reset();
     registerDbIpcHandlers({ localStorePath });
     const kits = (await invoke("get-all-kits")) as {
       data?: unknown[];
@@ -162,7 +150,7 @@ describe("[UC-12] Naming and clearing a bank", () => {
   // from it, never read back, and change with it or not at all.
   describe("one owner (#567)", () => {
     const banksOnReload = async () => {
-      handlers.clear();
+      fakeElectron.reset();
       registerDbIpcHandlers({ localStorePath });
       const banks = (await invoke("get-all-banks")) as {
         data?: { artist: null | string; letter: string }[];

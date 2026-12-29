@@ -80,18 +80,17 @@ describe("useSampleManagementUndoActions", () => {
     }
   });
 
+  const renderSampleManagementUndoActions = () =>
+    renderHook(() => useSampleManagementUndoActions(mockOptions));
+
   describe("hook initialization", () => {
     it("should initialize without error", () => {
-      const { result } = renderHook(() =>
-        useSampleManagementUndoActions(mockOptions),
-      );
+      const { result } = renderSampleManagementUndoActions();
       expect(result.current).toBeDefined();
     });
 
     it("should provide all expected action creator functions", () => {
-      const { result } = renderHook(() =>
-        useSampleManagementUndoActions(mockOptions),
-      );
+      const { result } = renderSampleManagementUndoActions();
 
       const expectedMethods: (keyof typeof result.current)[] = [
         "createAddSampleAction",
@@ -108,9 +107,7 @@ describe("useSampleManagementUndoActions", () => {
 
   describe("createAddSampleAction", () => {
     it("should create add sample action with correct structure", () => {
-      const { result } = renderHook(() =>
-        useSampleManagementUndoActions(mockOptions),
-      );
+      const { result } = renderSampleManagementUndoActions();
 
       const action = result.current.createAddSampleAction(
         1,
@@ -138,9 +135,7 @@ describe("useSampleManagementUndoActions", () => {
 
   describe("createReindexSamplesAction", () => {
     it("should create reindex samples action with correct structure", () => {
-      const { result } = renderHook(() =>
-        useSampleManagementUndoActions(mockOptions),
-      );
+      const { result } = renderSampleManagementUndoActions();
 
       const reindexResult = {
         data: {
@@ -189,9 +184,7 @@ describe("useSampleManagementUndoActions", () => {
 
   describe("createSameKitMoveAction", () => {
     it("should create same kit move action with correct structure", () => {
-      const { result } = renderHook(() =>
-        useSampleManagementUndoActions(mockOptions),
-      );
+      const { result } = renderSampleManagementUndoActions();
 
       const moveResult = {
         data: {

@@ -238,11 +238,7 @@ describe("[UC-01] Quitting after setup built the store (#616)", () => {
       fs.mkdirSync(path.join(target, "A0"));
       fs.writeFileSync(
         path.join(target, "A0", "1 kick.wav"),
-        encodeTestWav([sine(220, 0.05, 44100)], {
-          bitDepth: 16,
-          encoding: "pcm",
-          sampleRate: 44100,
-        }),
+        encodeTestWav([sine(220, 0.05, 44100)]),
       );
     });
     expect(setup.createSetupDatabase(dbDir).success).toBe(true);

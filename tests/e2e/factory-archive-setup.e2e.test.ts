@@ -35,11 +35,7 @@ function bankNames(storePath: string): Record<string, string> {
  * kits.
  */
 function buildArchive(zipPath: string) {
-  const wav = encodeTestWav([sine(220, 0.05, 44100)], {
-    bitDepth: 16,
-    encoding: "pcm",
-    sampleRate: 44100,
-  });
+  const wav = encodeTestWav([sine(220, 0.05, 44100)]);
   const rtf = Buffer.from(String.raw`{\rtf1\ansi ALWIS}`);
   const zip = new AdmZip();
   zip.addFile("A0/1 KICK.wav", wav);

@@ -10,8 +10,6 @@ vi.mock("electron", () => ({
 }));
 
 import {
-  addKit,
-  addSample,
   updateBank,
   updateSampleGain,
 } from "../../electron/main/db/romperDbCoreORM.js";
@@ -19,14 +17,9 @@ import { closeAllDbConnections } from "../../electron/main/db/utils/dbConnection
 import { syncService } from "../../electron/main/services/syncService.js";
 import { encodeTestWav, sine } from "../validation/support/wav.js";
 import { createStoreDb } from "./support/storeDb.js";
+import { putKit, putSample } from "./support/storeRows.js";
 
-const WAV = Buffer.from(
-  encodeTestWav([sine(220, 0.2, 44100)], {
-    bitDepth: 16,
-    encoding: "pcm",
-    sampleRate: 44100,
-  }),
-);
+const WAV = Buffer.from(encodeTestWav([sine(220, 0.2, 44100)]));
 
 /** Bytes in the files under a folder */
 function sizeOf(folder: string): number {
@@ -61,24 +54,14 @@ describe("[UC-34] [Q-04] Writing to a nearly full card", () => {
     fs.mkdirSync(path.join(card, "A0"), { recursive: true });
     createStoreDb(dbDir);
     settings = { localStorePath: store };
-    addKit(dbDir, {
-      alias: null,
-      bank_letter: "A",
-      editable: true,
-      locked: false,
-      modified_since_sync: true,
-      name: "A0",
-      step_pattern: null,
-    });
+    putKit(dbDir, "A0", { modified_since_sync: true });
     for (const [slot, filename] of ["kick.wav", "snare.wav"].entries()) {
       const file = path.join(store, "A0", filename);
       fs.writeFileSync(file, WAV);
-      addSample(dbDir, {
+      putSample(dbDir, "A0", {
         filename,
-        kit_name: "A0",
         slot_number: slot,
         source_path: file,
-        voice_number: 1,
       });
     }
     // The card has the kit as it was before the two were swapped

@@ -22,29 +22,13 @@ import type { InMemorySettings } from "../../electron/main/types/settings.js";
 import { type BudgetName, enforceBudgets } from "../perf/budgets";
 import { encodeTestWav, sine } from "../validation/support/wav";
 
-type Handler = (event: unknown, ...args: unknown[]) => unknown;
-
 const probe = vi.hoisted(() => ({
   counts: { connections: 0, statements: 0 },
-  handlers: new Map<string, (event: unknown, ...args: unknown[]) => unknown>(),
 }));
 
-vi.mock("electron", () => ({
-  app: {
-    getPath: () => "/nonexistent",
-    getVersion: () => "0.0.0-test",
-    isPackaged: false,
-  },
-  BrowserWindow: { getAllWindows: () => [] },
-  dialog: { showOpenDialog: () => Promise.resolve({ canceled: true }) },
-  ipcMain: {
-    handle: (channel: string, handler: Handler) => {
-      probe.handlers.set(channel, handler);
-    },
-    removeHandler: (channel: string) => probe.handlers.delete(channel),
-  },
-  shell: { openExternal: () => undefined, showItemInFolder: () => undefined },
-}));
+vi.mock("electron", async () =>
+  (await import("./support/fakeElectron.js")).electronModule(),
+);
 
 // The real driver, counting connections and statements
 vi.mock("better-sqlite3", async (importOriginal) => {
@@ -73,10 +57,7 @@ vi.mock("better-sqlite3", async (importOriginal) => {
   return { default: CountingDatabase };
 });
 
-import {
-  addKit,
-  getKitSamples,
-} from "../../electron/main/db/romperDbCoreORM.js";
+import { getKitSamples } from "../../electron/main/db/romperDbCoreORM.js";
 import { withDbTransaction } from "../../electron/main/db/utils/dbUtilities.js";
 import { registerDbIpcHandlers } from "../../electron/main/dbIpcHandlers.js";
 import { registerIpcHandlers } from "../../electron/main/ipcHandlers.js";
@@ -88,7 +69,9 @@ import {
 } from "../../electron/main/services/storeCheckService.js";
 import { syncService } from "../../electron/main/services/syncService.js";
 import { kits, type NewSample, samples } from "../../shared/db/schema.js";
+import { fakeElectron, invoke } from "./support/fakeElectron.js";
 import { createStoreDb } from "./support/storeDb.js";
+import { putKit } from "./support/storeRows.js";
 import { createTempStore, removeTempStore } from "./support/tempStore.js";
 
 const BANKS = ["A", "B", "C"];
@@ -153,17 +136,7 @@ function generateStore() {
   for (const bank of BANKS) {
     for (let k = 0; k < KITS_PER_BANK; k++) {
       const kit = `${bank}${k}`;
-      expect(
-        addKit(dbDir, {
-          alias: null,
-          bank_letter: bank,
-          editable: true,
-          locked: false,
-          modified_since_sync: false,
-          name: kit,
-          step_pattern: null,
-        }).success,
-      ).toBe(true);
+      putKit(dbDir, kit, { bank_letter: bank });
       for (let voice = 1; voice <= 4; voice++) {
         for (let slot = 0; slot < SAMPLES_PER_VOICE; slot++) {
           const filename = `${voice}_${slot}.wav`;
@@ -185,12 +158,6 @@ function generateStore() {
       .success,
   ).toBe(true);
   return dbDir;
-}
-
-async function invoke(channel: string, ...args: unknown[]) {
-  const handler = probe.handlers.get(channel);
-  if (!handler) throw new Error(`no handler for ${channel}`);
-  return handler({}, ...args);
 }
 
 /** Imported kits are read-only, and the store check lists their folders (#820) */
@@ -253,14 +220,7 @@ async function measure(run: () => Promise<unknown>) {
 
 function wav(file: string, hz: number) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(
-    file,
-    encodeTestWav([sine(hz, 0.05, 44100)], {
-      bitDepth: 16,
-      encoding: "pcm",
-      sampleRate: 44100,
-    }),
-  );
+  fs.writeFileSync(file, encodeTestWav([sine(hz, 0.05, 44100)]));
 }
 
 describe("[Q-01] performance budgets: main-process operations", () => {
@@ -272,7 +232,7 @@ describe("[Q-01] performance budgets: main-process operations", () => {
     fs.mkdirSync(card, { recursive: true });
     generateStore();
     pathAccess.reset();
-    probe.handlers.clear();
+    fakeElectron.reset();
     settings = { localStorePath: store, sdCardPath: card };
     registerDbIpcHandlers(settings);
     registerIpcHandlers(settings);

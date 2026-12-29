@@ -20,7 +20,6 @@ vi.mock("electron", () => ({
 }));
 
 import {
-  addKit,
   addSample,
   getKit,
   getKitSamples,
@@ -33,6 +32,7 @@ import { kitService } from "../../electron/main/services/kitService.js";
 import { sampleService } from "../../electron/main/services/sampleService.js";
 import { encodeTestWav, sine } from "../validation/support/wav.js";
 import { createStoreDb } from "./support/storeDb.js";
+import { putKit } from "./support/storeRows.js";
 import { createTempStore, removeTempStore } from "./support/tempStore.js";
 
 let work: string;
@@ -69,14 +69,7 @@ function state(kitName: string) {
 function wav(name: string): string {
   const file = path.join(work, "in", name);
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(
-    file,
-    encodeTestWav([sine(220, 0.02, 44100)], {
-      bitDepth: 16,
-      encoding: "pcm",
-      sampleRate: 44100,
-    }),
-  );
+  fs.writeFileSync(file, encodeTestWav([sine(220, 0.02, 44100)]));
   return file;
 }
 
@@ -90,14 +83,7 @@ beforeEach(() => {
     [READ_ONLY, false],
     [EDITABLE, true],
   ] as const) {
-    expect(
-      addKit(dbDir, {
-        bank_letter: "A",
-        editable,
-        modified_since_sync: false,
-        name,
-      }).success,
-    ).toBe(true);
+    putKit(dbDir, name, { editable });
     expect(addSample(dbDir, sampleRow(name, 1, 0)).success).toBe(true);
     expect(addSample(dbDir, sampleRow(name, 1, 1)).success).toBe(true);
   }

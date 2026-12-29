@@ -1,9 +1,9 @@
 import { type Page } from "@playwright/test";
 import fs from "fs-extra";
 import path from "node:path";
-import { _electron as electron, type ElectronApplication } from "playwright";
+import { type ElectronApplication } from "playwright";
 
-import { appEnv } from "../utils/e2e-app-env";
+import { launchApp } from "../utils/e2e-app";
 import { expect, test } from "../utils/e2e-error-guard";
 import {
   cleanupE2EFixture,
@@ -20,11 +20,7 @@ test.describe("[UC-14] Create a kit", () => {
   let testEnv: E2ETestEnvironment;
 
   async function launch() {
-    electronApp = await electron.launch({
-      args: ["dist/electron/main/index.js"],
-      env: appEnv(testEnv.environment),
-      timeout: 30000,
-    });
+    electronApp = await launchApp(testEnv.environment);
     window = await electronApp.firstWindow();
     await window.waitForLoadState("domcontentloaded");
     await window.waitForSelector('[data-testid="kit-grid"]', {

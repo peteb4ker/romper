@@ -2,26 +2,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-type Handler = (event: unknown, ...args: unknown[]) => unknown;
-
-const probe = vi.hoisted(() => ({
-  handlers: new Map<string, (event: unknown, ...args: unknown[]) => unknown>(),
-}));
-
-vi.mock("electron", () => ({
-  app: {
-    getPath: () => "/nonexistent",
-    getVersion: () => "0.0.0-test",
-    isPackaged: false,
-  },
-  BrowserWindow: { getAllWindows: () => [] },
-  ipcMain: {
-    handle: (channel: string, handler: Handler) => {
-      probe.handlers.set(channel, handler);
-    },
-    removeHandler: (channel: string) => probe.handlers.delete(channel),
-  },
-}));
+vi.mock("electron", async () =>
+  (await import("./support/fakeElectron.js")).electronModule(),
+);
 
 import { registerDbIpcHandlers } from "../../electron/main/dbIpcHandlers.js";
 import { pathAccess } from "../../electron/main/security/pathAccess.js";
@@ -31,6 +14,7 @@ import {
   cardWatchdogSettings,
 } from "../../electron/main/services/cardWatchdog.js";
 import { syncService } from "../../electron/main/services/syncService.js";
+import { fakeElectron, invoke as invokeMain } from "./support/fakeElectron.js";
 import { createStoreDb } from "./support/storeDb.js";
 import { createTempStore, removeTempStore } from "./support/tempStore.js";
 
@@ -48,11 +32,7 @@ interface HandlerResult {
   success: boolean;
 }
 
-async function invoke(channel: string, ...args: unknown[]) {
-  const handler = probe.handlers.get(channel);
-  if (!handler) throw new Error(`no handler for ${channel}`);
-  return (await handler({}, ...args)) as HandlerResult;
-}
+const invoke = invokeMain<HandlerResult>;
 
 /**
  * Run `call` and count the event-loop turns and timers that ran while it
@@ -92,7 +72,7 @@ describe("[UC-34] [Q-01] starting a write on a card that stopped responding (#71
     createStoreDb(path.join(localStorePath, ".romperdb"));
 
     pathAccess.reset();
-    probe.handlers.clear();
+    fakeElectron.reset();
     registerDbIpcHandlers({ localStorePath, sdCardPath });
 
     // The card's driver stops responding: resolving any path on it never

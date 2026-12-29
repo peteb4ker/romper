@@ -9,11 +9,11 @@ vi.mock("electron", () => ({
   },
 }));
 
-import { addKit, addSample } from "../../electron/main/db/romperDbCoreORM.js";
 import { closeAllDbConnections } from "../../electron/main/db/utils/dbConnections.js";
 import { syncService } from "../../electron/main/services/syncService.js";
 import { encodeTestWav, sine } from "../validation/support/wav.js";
 import { createStoreDb } from "./support/storeDb.js";
+import { putKit, putSample } from "./support/storeRows.js";
 
 /** Every file in a card folder, sorted */
 function listFolder(folder: string): string[] {
@@ -56,15 +56,7 @@ describe("[UC-34] [Q-04] A write that stops partway through a file", () => {
     createStoreDb(dbDir);
     settings = { localStorePath: store };
 
-    addKit(dbDir, {
-      alias: null,
-      bank_letter: "A",
-      editable: true,
-      locked: false,
-      modified_since_sync: true,
-      name: "A0",
-      step_pattern: null,
-    });
+    putKit(dbDir, "A0", { modified_since_sync: true });
     // Voice 1 is copied as it is; voice 2 is 24-bit, so it's converted
     fs.writeFileSync(path.join(store, "A0", "copied.wav"), tone(220, 16));
     fs.writeFileSync(path.join(store, "A0", "converted.wav"), tone(330, 24));
@@ -72,10 +64,8 @@ describe("[UC-34] [Q-04] A write that stops partway through a file", () => {
       [1, "copied.wav"],
       [2, "converted.wav"],
     ] as const) {
-      addSample(dbDir, {
+      putSample(dbDir, "A0", {
         filename,
-        kit_name: "A0",
-        slot_number: 0,
         source_path: path.join(store, "A0", filename),
         voice_number: voice,
       });

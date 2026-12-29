@@ -5,28 +5,15 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { fakeElectron } from "./support/fakeElectron.js";
 import { markKitsAsSynced } from "./support/storeEdits.js";
+import { putKit, putSample } from "./support/storeRows.js";
 
-// Capture the IPC handlers main registers, to call them as the renderer would
-const handlers = new Map<string, (...args: unknown[]) => unknown>();
-vi.mock("electron", () => ({
-  app: { getPath: vi.fn(() => os.tmpdir()) },
-  BrowserWindow: { getAllWindows: vi.fn(() => []) },
-  dialog: { showOpenDialog: vi.fn() },
-  ipcMain: {
-    handle: vi.fn((channel: string, handler: (...args: unknown[]) => unknown) =>
-      handlers.set(channel, handler),
-    ),
-    on: vi.fn(),
-    removeHandler: vi.fn(),
-  },
-}));
+vi.mock("electron", async () =>
+  (await import("./support/fakeElectron.js")).electronModule(),
+);
 
-import {
-  addKit,
-  addSample,
-  getKit,
-} from "../../electron/main/db/romperDbCoreORM.js";
+import { getKit } from "../../electron/main/db/romperDbCoreORM.js";
 import { registerDbIpcHandlers } from "../../electron/main/dbIpcHandlers.js";
 import { createStoreDb } from "./support/storeDb.js";
 
@@ -41,7 +28,7 @@ describe("[UC-28] Main refuses a stereo link the kit editor would refuse (#541)"
   let savedEnvPath: string | undefined;
 
   const link = (voiceNumber: number, stereoMode = true) =>
-    handlers.get("update-voice-stereo-mode")!(
+    fakeElectron.handlers.get("update-voice-stereo-mode")!(
       {},
       "A0",
       voiceNumber,
@@ -61,23 +48,15 @@ describe("[UC-28] Main refuses a stereo link the kit editor would refuse (#541)"
     fs.mkdirSync(localStorePath, { recursive: true });
     dbDir = path.join(localStorePath, ".romperdb");
     createStoreDb(dbDir);
-    addKit(dbDir, {
-      bank_letter: "A",
-      editable: true,
-      locked: false,
-      modified_since_sync: false,
-      name: "A0",
-    });
+    putKit(dbDir, "A0");
     // A snare on voice 2; voices 1, 3 and 4 empty
-    addSample(dbDir, {
+    putSample(dbDir, "A0", {
       filename: "snare.wav",
-      kit_name: "A0",
-      slot_number: 0,
       source_path: path.join(tempDir, "snare.wav"),
       voice_number: 2,
     });
     markKitsAsSynced(dbDir, ["A0"]);
-    handlers.clear();
+    fakeElectron.reset();
     registerDbIpcHandlers({ localStorePath });
   });
 
@@ -141,10 +120,8 @@ describe("[UC-28] Main refuses a stereo link the kit editor would refuse (#541)"
     expect(kit().modified_since_sync).toBe(true);
 
     // Even with voice 4 now holding a sample, unlinking goes through
-    addSample(dbDir, {
+    putSample(dbDir, "A0", {
       filename: "hat.wav",
-      kit_name: "A0",
-      slot_number: 0,
       source_path: path.join(tempDir, "hat.wav"),
       voice_number: 4,
     });

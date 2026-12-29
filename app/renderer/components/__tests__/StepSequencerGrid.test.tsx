@@ -589,11 +589,13 @@ describe("StepSequencerGrid", () => {
     beforeEach(() => {
       onPaintSteps = vi.fn<NonNullable<Props["onPaintSteps"]>>();
     });
-
-    it("turns on every step it crosses, even ones a quick drag skipped", () => {
+    const renderStepSequencerGrid = () =>
       render(
         <StepSequencerGrid {...defaultProps} onPaintSteps={onPaintSteps} />,
       );
+
+    it("turns on every step it crosses, even ones a quick drag skipped", () => {
+      renderStepSequencerGrid();
       fireEvent.mouseDown(pad(1, 2), { button: 0, buttons: 1 });
       fireEvent.mouseEnter(pad(1, 5), { buttons: 1 });
       expect(onPaintSteps).toHaveBeenCalledWith(
@@ -605,18 +607,14 @@ describe("StepSequencerGrid", () => {
 
     it("erases when it starts on a lit step", () => {
       defaultProps.safeStepPattern[0][0] = 84;
-      render(
-        <StepSequencerGrid {...defaultProps} onPaintSteps={onPaintSteps} />,
-      );
+      renderStepSequencerGrid();
       fireEvent.mouseDown(pad(0, 0), { button: 0, buttons: 1 });
       fireEvent.mouseEnter(pad(0, 1), { buttons: 1 });
       expect(onPaintSteps.mock.calls[0][1]).toBe(false);
     });
 
     it("doesn't also toggle the step it ends on, but the next click does", () => {
-      render(
-        <StepSequencerGrid {...defaultProps} onPaintSteps={onPaintSteps} />,
-      );
+      renderStepSequencerGrid();
       fireEvent.mouseDown(pad(0, 0), { button: 0, buttons: 1 });
       fireEvent.mouseEnter(pad(0, 1), { buttons: 1 });
       fireEvent.mouseEnter(pad(0, 0), { buttons: 1 });
@@ -628,9 +626,7 @@ describe("StepSequencerGrid", () => {
     });
 
     it("paints nothing once the button is up", () => {
-      render(
-        <StepSequencerGrid {...defaultProps} onPaintSteps={onPaintSteps} />,
-      );
+      renderStepSequencerGrid();
       fireEvent.mouseDown(pad(0, 0), { button: 0, buttons: 1 });
       fireEvent.mouseEnter(pad(0, 1), { buttons: 0 });
       expect(onPaintSteps).not.toHaveBeenCalled();

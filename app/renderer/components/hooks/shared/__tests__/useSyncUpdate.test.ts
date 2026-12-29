@@ -44,11 +44,12 @@ describe("useSyncUpdate", () => {
     mockElectronAPI = vi.mocked(createAPI());
   });
 
+  const renderSyncUpdate = () =>
+    renderHook(() => useSyncUpdate({ electronAPI: mockElectronAPI }));
+
   describe("initialization", () => {
     it("should initialize with correct default state", () => {
-      const { result } = renderHook(() =>
-        useSyncUpdate({ electronAPI: mockElectronAPI }),
-      );
+      const { result } = renderSyncUpdate();
 
       expect(result.current.syncProgressStore.get()).toBeNull();
       expect(result.current.isLoading).toBe(false);
@@ -67,9 +68,7 @@ describe("useSyncUpdate", () => {
         success: true,
       });
 
-      const { result } = renderHook(() =>
-        useSyncUpdate({ electronAPI: mockElectronAPI }),
-      );
+      const { result } = renderSyncUpdate();
 
       let summary: null | SyncChangeSummary = null;
       await act(async () => {
@@ -90,9 +89,7 @@ describe("useSyncUpdate", () => {
         success: false,
       });
 
-      const { result } = renderHook(() =>
-        useSyncUpdate({ electronAPI: mockElectronAPI }),
-      );
+      const { result } = renderSyncUpdate();
 
       let summary: null | SyncChangeSummary = null;
       await act(async () => {
@@ -109,9 +106,7 @@ describe("useSyncUpdate", () => {
         new Error("Network error"),
       );
 
-      const { result } = renderHook(() =>
-        useSyncUpdate({ electronAPI: mockElectronAPI }),
-      );
+      const { result } = renderSyncUpdate();
 
       let summary: null | SyncChangeSummary = null;
       await act(async () => {
@@ -150,9 +145,7 @@ describe("useSyncUpdate", () => {
       });
       mockElectronAPI.generateSyncChangeSummary.mockReturnValue(promise);
 
-      const { result } = renderHook(() =>
-        useSyncUpdate({ electronAPI: mockElectronAPI }),
-      );
+      const { result } = renderSyncUpdate();
 
       act(() => {
         result.current.generateChangeSummary();
@@ -176,9 +169,7 @@ describe("useSyncUpdate", () => {
         success: true,
       });
 
-      const { result } = renderHook(() =>
-        useSyncUpdate({ electronAPI: mockElectronAPI }),
-      );
+      const { result } = renderSyncUpdate();
 
       let success = false;
       await act(async () => {
@@ -218,9 +209,7 @@ describe("useSyncUpdate", () => {
           data: { ...syncOutcome({ syncedFiles: 1 }), rampleSaveBackup },
           success: true,
         });
-        const { result } = renderHook(() =>
-          useSyncUpdate({ electronAPI: mockElectronAPI }),
-        );
+        const { result } = renderSyncUpdate();
 
         await act(async () => {
           await result.current.startSync({ sdCardPath: "/path/to/sd" });
@@ -239,9 +228,7 @@ describe("useSyncUpdate", () => {
         success: false,
       });
 
-      const { result } = renderHook(() =>
-        useSyncUpdate({ electronAPI: mockElectronAPI }),
-      );
+      const { result } = renderSyncUpdate();
 
       let success = true;
       await act(async () => {
@@ -259,9 +246,7 @@ describe("useSyncUpdate", () => {
         success: true,
       });
 
-      const { result } = renderHook(() =>
-        useSyncUpdate({ electronAPI: mockElectronAPI }),
-      );
+      const { result } = renderSyncUpdate();
 
       await act(async () => {
         await result.current.startSync({
@@ -283,9 +268,7 @@ describe("useSyncUpdate", () => {
         success: true,
       });
 
-      const { result } = renderHook(() =>
-        useSyncUpdate({ electronAPI: mockElectronAPI }),
-      );
+      const { result } = renderSyncUpdate();
 
       await act(async () => {
         await result.current.startSync({ sdCardPath: "/path/to/sd" });
@@ -301,9 +284,7 @@ describe("useSyncUpdate", () => {
         error: "card removed",
         success: false,
       });
-      const { result } = renderHook(() =>
-        useSyncUpdate({ electronAPI: mockElectronAPI }),
-      );
+      const { result } = renderSyncUpdate();
 
       await act(async () => {
         await result.current.startSync({ sdCardPath: "/path/to/sd" });
@@ -331,9 +312,7 @@ describe("useSyncUpdate", () => {
 
   describe("[UC-34] cancelSync", () => {
     it("asks main to stop and leaves the result to the running write", () => {
-      const { result } = renderHook(() =>
-        useSyncUpdate({ electronAPI: mockElectronAPI }),
-      );
+      const { result } = renderSyncUpdate();
 
       act(() => {
         result.current.cancelSync();
@@ -354,9 +333,7 @@ describe("useSyncUpdate", () => {
         data: syncOutcome({ cancelled: true, syncedFiles: 2 }),
         success: true,
       });
-      const { result } = renderHook(() =>
-        useSyncUpdate({ electronAPI: mockElectronAPI }),
-      );
+      const { result } = renderSyncUpdate();
 
       await act(async () => {
         await result.current.startSync({ sdCardPath: "/sd" });
@@ -430,9 +407,7 @@ describe("useSyncUpdate", () => {
         data: syncOutcome({ cancelled: true, syncedFiles: 2 }),
         success: true,
       });
-      const { result } = renderHook(() =>
-        useSyncUpdate({ electronAPI: mockElectronAPI }),
-      );
+      const { result } = renderSyncUpdate();
 
       let success = false;
       await act(async () => {
@@ -462,9 +437,7 @@ describe("useSyncUpdate", () => {
 
   describe("clearError", () => {
     it("should clear error state", () => {
-      const { result } = renderHook(() =>
-        useSyncUpdate({ electronAPI: mockElectronAPI }),
-      );
+      const { result } = renderSyncUpdate();
 
       // Set error first
       act(() => {

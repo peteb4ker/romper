@@ -21,13 +21,13 @@ vi.mock("electron", () => ({
 import { ipcMain } from "electron";
 
 import {
-  addKit,
   getKit,
   updateKit,
   withDbTransaction,
 } from "../../electron/main/db/romperDbCoreORM.js";
 import { registerDbIpcHandlers } from "../../electron/main/dbIpcHandlers.js";
 import { createStoreDb } from "./support/storeDb.js";
+import { putKit } from "./support/storeRows.js";
 import { createTempStore, removeTempStore } from "./support/tempStore.js";
 
 type Handler = (
@@ -71,14 +71,7 @@ beforeEach(() => {
   store = createTempStore("romper-sequence-undo-");
   dbDir = path.join(store, ".romperdb");
   expect(createStoreDb(dbDir).success).toBe(true);
-  expect(
-    addKit(dbDir, {
-      bank_letter: "A",
-      editable: true,
-      modified_since_sync: false,
-      name: "A0",
-    }).success,
-  ).toBe(true);
+  putKit(dbDir, "A0");
   expect(
     updateKit(dbDir, "A0", {
       slice_steps: grid(null),

@@ -20,7 +20,6 @@ vi.mock("electron", () => ({
 }));
 
 import {
-  addKit,
   closeAllDbConnections,
   getKit,
   getKitSamples,
@@ -32,6 +31,7 @@ import {
 import { sampleService } from "../../electron/main/services/sampleService.js";
 import { encodeTestWav, sine } from "../validation/support/wav.js";
 import { createStoreDb } from "./support/storeDb.js";
+import { putKit } from "./support/storeRows.js";
 
 let work: string;
 let store: string;
@@ -70,14 +70,7 @@ beforeEach(() => {
   dbDir = path.join(store, ".romperdb");
   expect(createStoreDb(dbDir).success).toBe(true);
   settings = { localStorePath: store };
-  expect(
-    addKit(dbDir, {
-      bank_letter: "A",
-      editable: true,
-      modified_since_sync: false,
-      name: "A0",
-    }).success,
-  ).toBe(true);
+  putKit(dbDir, "A0");
 });
 
 afterEach(() => {

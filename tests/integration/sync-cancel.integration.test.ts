@@ -33,17 +33,14 @@ vi.mock(
   },
 );
 
-import {
-  addKit,
-  addSample,
-  getKit,
-} from "../../electron/main/db/romperDbCoreORM.js";
+import { getKit } from "../../electron/main/db/romperDbCoreORM.js";
 import { closeAllDbConnections } from "../../electron/main/db/utils/dbConnections.js";
 import { syncProgressManager } from "../../electron/main/services/syncProgressManager.js";
 import { syncSampleProcessingService } from "../../electron/main/services/syncSampleProcessing.js";
 import { syncService } from "../../electron/main/services/syncService.js";
 import { encodeTestWav, sine } from "../validation/support/wav.js";
 import { createStoreDb } from "./support/storeDb.js";
+import { putKit, putSample } from "./support/storeRows.js";
 
 const KITS = ["A0", "A1"];
 const VOICES = [1, 2, 3];
@@ -86,37 +83,16 @@ describe("[UC-34] Cancelling a write to the card", () => {
 
     // Two edited kits, a tone on voices 1-3 of each: six files to write
     for (const kit of KITS) {
-      expect(
-        addKit(dbDir, {
-          alias: null,
-          bank_letter: "A",
-          editable: true,
-          locked: false,
-          modified_since_sync: true,
-          name: kit,
-          step_pattern: null,
-        }).success,
-      ).toBe(true);
+      putKit(dbDir, kit, { modified_since_sync: true });
       fs.mkdirSync(path.join(store, kit));
       for (const voice of VOICES) {
         const file = path.join(store, kit, `tone${voice}.wav`);
-        fs.writeFileSync(
-          file,
-          encodeTestWav([sine(110 * voice, 0.5, 44100)], {
-            bitDepth: 16,
-            encoding: "pcm",
-            sampleRate: 44100,
-          }),
-        );
-        expect(
-          addSample(dbDir, {
-            filename: `tone${voice}.wav`,
-            kit_name: kit,
-            slot_number: 0,
-            source_path: file,
-            voice_number: voice,
-          }).success,
-        ).toBe(true);
+        fs.writeFileSync(file, encodeTestWav([sine(110 * voice, 0.5, 44100)]));
+        putSample(dbDir, kit, {
+          filename: `tone${voice}.wav`,
+          source_path: file,
+          voice_number: voice,
+        });
         sources.set(path.join(kit, cardName(voice)), file);
       }
     }

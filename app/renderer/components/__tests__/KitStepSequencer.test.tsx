@@ -217,6 +217,20 @@ describe("KitStepSequencer", () => {
     expect(onAddUndoAction).not.toHaveBeenCalled();
   });
 
+  const renderOpenSequencer = () =>
+    render(
+      <KitStepSequencer
+        bpm={120}
+        kitName="TestKit"
+        onPlaySample={onPlaySample}
+        samples={defaultSamples}
+        sequencerOpen={true}
+        setSequencerOpen={setSequencerOpen}
+        setStepPattern={setStepPattern}
+        stepPattern={stepPattern}
+      />,
+    );
+
   it("initializes voice state from voice data prop", () => {
     const voices = [
       { sample_mode: "random", voice_number: 1, voice_volume: 80 },
@@ -261,18 +275,7 @@ describe("KitStepSequencer", () => {
       setIsSeqPlaying: mockSetIsSeqPlaying,
     });
 
-    render(
-      <KitStepSequencer
-        bpm={120}
-        kitName="TestKit"
-        onPlaySample={onPlaySample}
-        samples={defaultSamples}
-        sequencerOpen={true}
-        setSequencerOpen={setSequencerOpen}
-        setStepPattern={setStepPattern}
-        stepPattern={stepPattern}
-      />,
-    );
+    renderOpenSequencer();
 
     const playButton = screen.getByRole("button", { name: "Play sequencer" });
     fireEvent.click(playButton);
@@ -305,18 +308,7 @@ describe("KitStepSequencer", () => {
   });
 
   it("passes drawer state to the logic hook", () => {
-    render(
-      <KitStepSequencer
-        bpm={120}
-        kitName="TestKit"
-        onPlaySample={onPlaySample}
-        samples={defaultSamples}
-        sequencerOpen={true}
-        setSequencerOpen={setSequencerOpen}
-        setStepPattern={setStepPattern}
-        stepPattern={stepPattern}
-      />,
-    );
+    renderOpenSequencer();
 
     expect(mockUseKitStepSequencerLogic).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -487,18 +479,7 @@ describe("KitStepSequencer", () => {
   });
 
   it("passes voiceMutes to the logic hook", () => {
-    render(
-      <KitStepSequencer
-        bpm={120}
-        kitName="TestKit"
-        onPlaySample={onPlaySample}
-        samples={defaultSamples}
-        sequencerOpen={true}
-        setSequencerOpen={setSequencerOpen}
-        setStepPattern={setStepPattern}
-        stepPattern={stepPattern}
-      />,
-    );
+    renderOpenSequencer();
 
     // Hook should receive voiceMutes initialized to all false
     expect(mockUseKitStepSequencerLogic).toHaveBeenCalledWith(
@@ -509,18 +490,7 @@ describe("KitStepSequencer", () => {
   });
 
   it("renders mute buttons and toggles mute state on click", () => {
-    render(
-      <KitStepSequencer
-        bpm={120}
-        kitName="TestKit"
-        onPlaySample={onPlaySample}
-        samples={defaultSamples}
-        sequencerOpen={true}
-        setSequencerOpen={setSequencerOpen}
-        setStepPattern={setStepPattern}
-        stepPattern={stepPattern}
-      />,
-    );
+    renderOpenSequencer();
 
     // Mute buttons should be rendered
     const muteButton = screen.getByTestId("voice-mute-0");
@@ -891,7 +861,7 @@ describe("KitStepSequencer", () => {
   });
 
   describe("Stereo linking", () => {
-    it("hides secondary voice row when voices are stereo-linked", () => {
+    const renderKitStepSequencer = () =>
       render(
         <KitStepSequencer
           bpm={120}
@@ -910,6 +880,9 @@ describe("KitStepSequencer", () => {
           ]}
         />,
       );
+
+    it("hides secondary voice row when voices are stereo-linked", () => {
+      renderKitStepSequencer();
 
       // Voice 1 (primary) row should be visible
       expect(screen.getByTestId("seq-row-0")).toBeInTheDocument();
@@ -921,24 +894,7 @@ describe("KitStepSequencer", () => {
     });
 
     it("shows stereo label '1+2' on primary row when linked", () => {
-      render(
-        <KitStepSequencer
-          bpm={120}
-          kitName="TestKit"
-          onPlaySample={onPlaySample}
-          samples={defaultSamples}
-          sequencerOpen={true}
-          setSequencerOpen={setSequencerOpen}
-          setStepPattern={setStepPattern}
-          stepPattern={stepPattern}
-          voices={[
-            { stereo_mode: true, voice_number: 1, voice_volume: 100 },
-            { voice_number: 2, voice_volume: 100 },
-            { voice_number: 3, voice_volume: 100 },
-            { voice_number: 4, voice_volume: 100 },
-          ]}
-        />,
-      );
+      renderKitStepSequencer();
 
       const label = screen.getByTestId("seq-voice-label-0");
       expect(label.textContent).toBe("1+2");
@@ -971,24 +927,7 @@ describe("KitStepSequencer", () => {
     });
 
     it("passes stereoLinks to the logic hook", () => {
-      render(
-        <KitStepSequencer
-          bpm={120}
-          kitName="TestKit"
-          onPlaySample={onPlaySample}
-          samples={defaultSamples}
-          sequencerOpen={true}
-          setSequencerOpen={setSequencerOpen}
-          setStepPattern={setStepPattern}
-          stepPattern={stepPattern}
-          voices={[
-            { stereo_mode: true, voice_number: 1, voice_volume: 100 },
-            { voice_number: 2, voice_volume: 100 },
-            { voice_number: 3, voice_volume: 100 },
-            { voice_number: 4, voice_volume: 100 },
-          ]}
-        />,
-      );
+      renderKitStepSequencer();
 
       const lastCall =
         mockUseKitStepSequencerLogic.mock.calls[

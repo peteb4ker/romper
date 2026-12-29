@@ -3,6 +3,7 @@ import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
 import { _electron as electron } from "playwright";
 
+import { kitsWindow } from "../utils/e2e-app";
 import { appEnv } from "../utils/e2e-app-env";
 import { expect, test } from "../utils/e2e-error-guard";
 import {
@@ -24,10 +25,7 @@ test.describe("[Q-02] [Q-03] App startup", () => {
       env: appEnv(testEnv.environment),
       timeout: 30000,
     });
-    const window = await electronApp.firstWindow();
-    await window.waitForSelector('[data-testid="kits-view"]', {
-      timeout: 10000,
-    });
+    await kitsWindow(electronApp);
   });
 
   test.afterEach(async () => {

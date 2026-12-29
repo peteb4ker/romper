@@ -3,6 +3,7 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { deleteSamples } from "./support/storeEdits.js";
+import { putKit } from "./support/storeRows.js";
 
 vi.mock("electron", () => ({
   BrowserWindow: {
@@ -11,7 +12,6 @@ vi.mock("electron", () => ({
 }));
 
 import {
-  addKit,
   addSample,
   updateVoiceStereoMode,
 } from "../../electron/main/db/romperDbCoreORM.js";
@@ -75,15 +75,7 @@ describe("[UC-28] [UC-34] Writing stereo files to the card", () => {
       fs.writeFileSync(sources[name], buffer);
     }
 
-    addKit(dbDir, {
-      alias: null,
-      bank_letter: "A",
-      editable: true,
-      locked: false,
-      modified_since_sync: false,
-      name: "A0",
-      step_pattern: null,
-    });
+    putKit(dbDir, "A0");
     updateVoiceStereoMode(dbDir, "A0", 1, true);
     const add = (filename: string, voice: number) =>
       addSample(dbDir, {

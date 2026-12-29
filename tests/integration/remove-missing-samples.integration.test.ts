@@ -2,49 +2,17 @@ import fs from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { fakeElectron, invoke } from "./support/fakeElectron.js";
 import { markKitsAsSynced } from "./support/storeEdits.js";
+import { putKit, putSample } from "./support/storeRows.js";
 
-type Handler = (event: unknown, ...args: unknown[]) => unknown;
-
-const probe = vi.hoisted(() => ({
-  handlers: new Map<string, (event: unknown, ...args: unknown[]) => unknown>(),
-  pushes: [] as { channel: string; payload: unknown }[],
-  userData: "",
-}));
-
-vi.mock("electron", () => ({
-  app: {
-    getPath: () => probe.userData,
-    getVersion: () => "0.0.0-test",
-    isPackaged: false,
-    quit: () => undefined,
-  },
-  BrowserWindow: {
-    getAllWindows: () => [
-      {
-        isDestroyed: () => false,
-        webContents: {
-          send: (channel: string, payload: unknown) =>
-            probe.pushes.push({ channel, payload }),
-        },
-      },
-    ],
-  },
-  dialog: { showOpenDialog: () => Promise.resolve({ canceled: true }) },
-  ipcMain: {
-    handle: (channel: string, handler: Handler) => {
-      probe.handlers.set(channel, handler);
-    },
-    removeHandler: (channel: string) => probe.handlers.delete(channel),
-  },
-  shell: { openExternal: () => undefined, showItemInFolder: () => undefined },
-}));
+vi.mock("electron", async () =>
+  (await import("./support/fakeElectron.js")).electronModule(),
+);
 
 import type { VoiceSnapshot } from "../../shared/undoTypes.js";
 
 import {
-  addKit,
-  addSample,
   getKit,
   getKitSamples,
   updateSampleSourceStatusTx,
@@ -89,17 +57,7 @@ function generateStore() {
     ["A0", true],
     ["B0", false],
   ] as const) {
-    expect(
-      addKit(dbDir, {
-        alias: null,
-        bank_letter: kit[0],
-        editable,
-        locked: false,
-        modified_since_sync: false,
-        name: kit,
-        step_pattern: null,
-      }).success,
-    ).toBe(true);
+    putKit(dbDir, kit, { editable });
     const files: [number, number, string][] = [
       [1, 0, "1 kick.wav"],
       [1, 1, "1 snare.wav"],
@@ -110,33 +68,20 @@ function generateStore() {
       const file = path.join(store, kit, filename);
       fs.mkdirSync(path.dirname(file), { recursive: true });
       fs.writeFileSync(file, goodWav());
-      expect(
-        addSample(dbDir, {
-          filename,
-          gain_db: slot === 2 ? -3 : 0,
-          kit_name: kit,
-          slot_number: slot,
-          source_path: file,
-          voice_number: voice,
-        }).success,
-      ).toBe(true);
+      putSample(dbDir, kit, {
+        filename,
+        gain_db: slot === 2 ? -3 : 0,
+        slot_number: slot,
+        source_path: file,
+        voice_number: voice,
+      });
     }
     markKitsAsSynced(dbDir, [kit]);
   }
 }
 
 function goodWav() {
-  return encodeTestWav([sine(220, 0.05, 44100)], {
-    bitDepth: 16,
-    encoding: "pcm",
-    sampleRate: 44100,
-  });
-}
-
-async function invoke(channel: string, ...args: unknown[]) {
-  const handler = probe.handlers.get(channel);
-  if (!handler) throw new Error(`no handler for ${channel}`);
-  return handler({}, ...args);
+  return encodeTestWav([sine(220, 0.05, 44100)]);
 }
 
 const remove = (kit: string, undo?: VoiceSnapshot[]) =>
@@ -178,12 +123,11 @@ describe("[UC-05] remove missing samples (#822, stage 5)", () => {
     work = createTempStore("romper-remove-missing-");
     store = path.join(work, "store");
     dbDir = path.join(store, ".romperdb");
-    probe.userData = path.join(work, "user-data");
-    fs.mkdirSync(probe.userData);
+    fakeElectron.reset();
+    fakeElectron.userData = path.join(work, "user-data");
+    fs.mkdirSync(fakeElectron.userData);
     generateStore();
     pathAccess.reset();
-    probe.handlers.clear();
-    probe.pushes.length = 0;
     const settings = { localStorePath: store };
     registerIpcHandlers(settings);
     registerDbIpcHandlers(settings);
@@ -242,15 +186,12 @@ describe("[UC-05] remove missing samples (#822, stage 5)", () => {
   });
 
   it("never removes a row whose file is on a drive that isn't connected (D6)", async () => {
-    expect(
-      addSample(dbDir, {
-        filename: "away.wav",
-        kit_name: "A0",
-        slot_number: 1,
-        source_path: `${OFFLINE}/away.wav`,
-        voice_number: 2,
-      }).success,
-    ).toBe(true);
+    putSample(dbDir, "A0", {
+      filename: "away.wav",
+      slot_number: 1,
+      source_path: `${OFFLINE}/away.wav`,
+      voice_number: 2,
+    });
     fs.rmSync(fileOf("A0", "1 snare.wav"));
     await passFinds(["A0"]);
     expect(kitsFound()[0]).toMatchObject({

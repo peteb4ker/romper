@@ -102,13 +102,16 @@ describe("KitBrowser", () => {
     vi.restoreAllMocks();
   });
 
+  const renderKitBrowser = () =>
+    render(
+      <MockMessageDisplayProvider>
+        <KitBrowser {...baseProps} />
+      </MockMessageDisplayProvider>,
+    );
+
   describe("rendering", () => {
     it("renders kit list and header without New Kit button", async () => {
-      render(
-        <MockMessageDisplayProvider>
-          <KitBrowser {...baseProps} />
-        </MockMessageDisplayProvider>,
-      );
+      renderKitBrowser();
       // New Kit button should no longer exist
       expect(screen.queryByText("New Kit")).not.toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Settings" })).toBeTruthy();
@@ -118,11 +121,7 @@ describe("KitBrowser", () => {
     });
 
     it("renders add kit cards when not filtered", () => {
-      render(
-        <MockMessageDisplayProvider>
-          <KitBrowser {...baseProps} />
-        </MockMessageDisplayProvider>,
-      );
+      renderKitBrowser();
       // Add kit cards should appear for each bank
       expect(screen.getByTestId("add-kit-A")).toBeInTheDocument();
       expect(screen.getByTestId("add-kit-B")).toBeInTheDocument();
@@ -161,11 +160,7 @@ describe("KitBrowser", () => {
 
   describe("actions", () => {
     it("calls onSelectKit when a kit is clicked", () => {
-      render(
-        <MockMessageDisplayProvider>
-          <KitBrowser {...baseProps} />
-        </MockMessageDisplayProvider>,
-      );
+      renderKitBrowser();
       const kit = screen.getByTestId("kit-item-A0");
       fireEvent.click(kit);
       expect(baseProps.onSelectKit).toHaveBeenCalledWith("A0");
@@ -179,11 +174,7 @@ describe("KitBrowser", () => {
         }),
       );
 
-      render(
-        <MockMessageDisplayProvider>
-          <KitBrowser {...baseProps} />
-        </MockMessageDisplayProvider>,
-      );
+      renderKitBrowser();
 
       const addKitCard = screen.getByTestId("add-kit-A");
       fireEvent.click(addKitCard);
@@ -332,11 +323,7 @@ describe("KitBrowser", () => {
         }),
       );
 
-      render(
-        <MockMessageDisplayProvider>
-          <KitBrowser {...baseProps} />
-        </MockMessageDisplayProvider>,
-      );
+      renderKitBrowser();
 
       // Duplicate UI is now handled by popovers in KitGridItem, not banners in KitBrowser
       expect(screen.getByTestId("kit-grid")).toBeInTheDocument();
@@ -354,11 +341,7 @@ describe("KitBrowser", () => {
         }),
       );
 
-      render(
-        <MockMessageDisplayProvider>
-          <KitBrowser {...baseProps} />
-        </MockMessageDisplayProvider>,
-      );
+      renderKitBrowser();
 
       // Find and click a bank button by aria-label
       const bankButton = screen.getByLabelText("Jump to bank B");
@@ -378,11 +361,7 @@ describe("KitBrowser", () => {
         }),
       );
 
-      const { unmount } = render(
-        <MockMessageDisplayProvider>
-          <KitBrowser {...baseProps} />
-        </MockMessageDisplayProvider>,
-      );
+      const { unmount } = renderKitBrowser();
 
       expect(addEventListenerSpy).toHaveBeenCalledWith(
         "keydown",
@@ -423,11 +402,7 @@ describe("KitBrowser", () => {
   describe("Kit duplication cancellation", () => {
     it("duplicate cancellation is handled by KitGridItem popover, not KitBrowser", () => {
       // Cancellation is now handled at the card level via ActionPopover in KitGridItem
-      render(
-        <MockMessageDisplayProvider>
-          <KitBrowser {...baseProps} />
-        </MockMessageDisplayProvider>,
-      );
+      renderKitBrowser();
 
       expect(screen.getByTestId("kit-grid")).toBeInTheDocument();
     });

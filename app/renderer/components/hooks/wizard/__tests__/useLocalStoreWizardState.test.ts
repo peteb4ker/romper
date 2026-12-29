@@ -4,11 +4,12 @@ import { describe, expect, it } from "vitest";
 import { useLocalStoreWizardState } from "../useLocalStoreWizardState";
 
 describe("useLocalStoreWizardState", () => {
+  const renderLocalStoreWizardState = () =>
+    renderHook(() => useLocalStoreWizardState({ api: globalThis.electronAPI }));
+
   describe("initial state", () => {
     it("should initialize with default state values", () => {
-      const { result } = renderHook(() =>
-        useLocalStoreWizardState({ api: globalThis.electronAPI }),
-      );
+      const { result } = renderLocalStoreWizardState();
 
       expect(result.current.state).toEqual({
         error: null,
@@ -23,9 +24,7 @@ describe("useLocalStoreWizardState", () => {
 
   describe("state setters", () => {
     it("should update targetPath", () => {
-      const { result } = renderHook(() =>
-        useLocalStoreWizardState({ api: globalThis.electronAPI }),
-      );
+      const { result } = renderLocalStoreWizardState();
 
       act(() => {
         result.current.setTargetPath("/new/target/path");
@@ -35,18 +34,14 @@ describe("useLocalStoreWizardState", () => {
     });
 
     it("clears an error when the target changes", () => {
-      const { result } = renderHook(() =>
-        useLocalStoreWizardState({ api: globalThis.electronAPI }),
-      );
+      const { result } = renderLocalStoreWizardState();
       act(() => result.current.setError("This folder can't be used"));
       act(() => result.current.setTargetPath("/another"));
       expect(result.current.errorMessage).toBeNull();
     });
 
     it("should update source", () => {
-      const { result } = renderHook(() =>
-        useLocalStoreWizardState({ api: globalThis.electronAPI }),
-      );
+      const { result } = renderLocalStoreWizardState();
 
       act(() => {
         result.current.setSource("sdcard");
@@ -56,9 +51,7 @@ describe("useLocalStoreWizardState", () => {
     });
 
     it("should update error", () => {
-      const { result } = renderHook(() =>
-        useLocalStoreWizardState({ api: globalThis.electronAPI }),
-      );
+      const { result } = renderLocalStoreWizardState();
 
       act(() => {
         result.current.setError("Test error");
@@ -74,9 +67,7 @@ describe("useLocalStoreWizardState", () => {
     });
 
     it("should update isInitializing", () => {
-      const { result } = renderHook(() =>
-        useLocalStoreWizardState({ api: globalThis.electronAPI }),
-      );
+      const { result } = renderLocalStoreWizardState();
 
       act(() => {
         result.current.setIsInitializing(true);
@@ -86,9 +77,7 @@ describe("useLocalStoreWizardState", () => {
     });
 
     it("should update sdCardPath and clear validation error", () => {
-      const { result } = renderHook(() =>
-        useLocalStoreWizardState({ api: globalThis.electronAPI }),
-      );
+      const { result } = renderLocalStoreWizardState();
 
       // First set a validation error using setWizardState
       act(() => {
@@ -113,17 +102,13 @@ describe("useLocalStoreWizardState", () => {
 
   describe("progress tracking", () => {
     it("should initialize progress as null", () => {
-      const { result } = renderHook(() =>
-        useLocalStoreWizardState({ api: globalThis.electronAPI }),
-      );
+      const { result } = renderLocalStoreWizardState();
 
       expect(result.current.progress).toBeNull();
     });
 
     it("should update progress via setProgress", () => {
-      const { result } = renderHook(() =>
-        useLocalStoreWizardState({ api: globalThis.electronAPI }),
-      );
+      const { result } = renderLocalStoreWizardState();
 
       const progressEvent = {
         file: "test.wav",
@@ -139,9 +124,7 @@ describe("useLocalStoreWizardState", () => {
     });
 
     it("should clear progress by setting to null", () => {
-      const { result } = renderHook(() =>
-        useLocalStoreWizardState({ api: globalThis.electronAPI }),
-      );
+      const { result } = renderLocalStoreWizardState();
 
       // Set progress first
       act(() => {
@@ -161,9 +144,7 @@ describe("useLocalStoreWizardState", () => {
 
   describe("default path management", () => {
     it("should initialize defaultPath as empty string", () => {
-      const { result } = renderHook(() =>
-        useLocalStoreWizardState({ api: globalThis.electronAPI }),
-      );
+      const { result } = renderLocalStoreWizardState();
 
       expect(result.current.defaultPath).toBe("");
     });
@@ -173,9 +154,7 @@ describe("useLocalStoreWizardState", () => {
 
   describe("direct state manipulation", () => {
     it("should allow direct state updates via setWizardState", () => {
-      const { result } = renderHook(() =>
-        useLocalStoreWizardState({ api: globalThis.electronAPI }),
-      );
+      const { result } = renderLocalStoreWizardState();
 
       act(() => {
         result.current.setWizardState({
@@ -195,9 +174,7 @@ describe("useLocalStoreWizardState", () => {
     });
 
     it("should preserve other state properties when updating via setWizardState", () => {
-      const { result } = renderHook(() =>
-        useLocalStoreWizardState({ api: globalThis.electronAPI }),
-      );
+      const { result } = renderLocalStoreWizardState();
 
       // Set initial state
       act(() => {
@@ -223,9 +200,7 @@ describe("useLocalStoreWizardState", () => {
 
   describe("state immutability", () => {
     it("should not mutate previous state when updating", () => {
-      const { result } = renderHook(() =>
-        useLocalStoreWizardState({ api: globalThis.electronAPI }),
-      );
+      const { result } = renderLocalStoreWizardState();
 
       const initialState = result.current.state;
 
@@ -239,9 +214,7 @@ describe("useLocalStoreWizardState", () => {
     });
 
     it("should create new state object on each update", () => {
-      const { result } = renderHook(() =>
-        useLocalStoreWizardState({ api: globalThis.electronAPI }),
-      );
+      const { result } = renderLocalStoreWizardState();
 
       const state1 = result.current.state;
 
@@ -267,9 +240,7 @@ describe("useLocalStoreWizardState", () => {
 
   describe("return values", () => {
     it("should return all expected functions and state", () => {
-      const { result } = renderHook(() =>
-        useLocalStoreWizardState({ api: globalThis.electronAPI }),
-      );
+      const { result } = renderLocalStoreWizardState();
 
       expect(result.current).toEqual({
         canInitialize: expect.any(Boolean),
@@ -290,9 +261,7 @@ describe("useLocalStoreWizardState", () => {
 
   describe("edge cases", () => {
     it("should handle rapid successive updates", () => {
-      const { result } = renderHook(() =>
-        useLocalStoreWizardState({ api: globalThis.electronAPI }),
-      );
+      const { result } = renderLocalStoreWizardState();
 
       act(() => {
         result.current.setError("Error 1");
@@ -304,9 +273,7 @@ describe("useLocalStoreWizardState", () => {
     });
 
     it("should handle setting same value multiple times", () => {
-      const { result } = renderHook(() =>
-        useLocalStoreWizardState({ api: globalThis.electronAPI }),
-      );
+      const { result } = renderLocalStoreWizardState();
 
       const initialState = result.current.state;
 
@@ -321,9 +288,7 @@ describe("useLocalStoreWizardState", () => {
     });
 
     it("should handle undefined and empty string values", () => {
-      const { result } = renderHook(() =>
-        useLocalStoreWizardState({ api: globalThis.electronAPI }),
-      );
+      const { result } = renderLocalStoreWizardState();
 
       act(() => {
         result.current.setTargetPath("");

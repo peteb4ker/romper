@@ -130,14 +130,7 @@ test.describe("[Q-01] Performance budgets: IPC calls per action", () => {
     });
 
     const wav = path.join(sourceDir, "budget drop.wav");
-    await fs.writeFile(
-      wav,
-      encodeTestWav([sine(220, 0.2, 44100)], {
-        bitDepth: 16,
-        encoding: "pcm",
-        sampleRate: 44100,
-      }),
-    );
+    await fs.writeFile(wav, encodeTestWav([sine(220, 0.2, 44100)]));
     await action("e2e/drop a sample", async () => {
       await dropFiles(page, 4, [wav]);
     });

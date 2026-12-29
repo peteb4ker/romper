@@ -116,7 +116,6 @@ describe("useKitEditorLogic", () => {
   };
 
   beforeEach(() => {
-    // Re-setup electronAPI mock after clearAllMocks
     setupElectronAPIMock();
 
     // Setup default mock for electronAPI methods used in this hook using centralized mocks

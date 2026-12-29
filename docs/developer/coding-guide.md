@@ -136,6 +136,27 @@ fill 2 mono voices."
   (`afterEach(cleanup)`), after the file's own `afterEach` hooks, so a
   test file doesn't call `cleanup()` itself. Call it only to unmount part
   way through a test.
+- Each test stands alone: it passes on its own and in any order. Vitest
+  shuffles the tests in each file and prints the seed; repeat a run's order
+  with `--sequence.seed=<seed>`. Before every test Vitest puts each mock
+  back to the implementation it was made with (`mockReset` in both Vitest
+  configs), so `vi.fn(() => x)` still returns `x` while a `mockReturnValue`
+  from another test is gone. Give a default as `vi.fn(impl)`, set what one
+  test needs inside that test, and leave `vi.clearAllMocks()` out of
+  `beforeEach`.
+- Say each thing once. Put a file's shared setup in one helper, cases that
+  differ only in values in an `it.each` table, and setup that several files
+  need in `tests/utils/` or `tests/integration/support/`. Test a rule where
+  it lives; a caller's test checks that the rule is used, not every case of
+  it again. There are helpers for WAV files (`tests/utils/wavFiles.ts`),
+  main's IPC handlers in a unit test (`tests/utils/ipcHandler.ts`), the
+  whole `electron` module in an integration test
+  (`tests/integration/support/fakeElectron.ts`) and launching the app in an
+  e2e test (`tests/utils/e2e-app.ts`).
+- An integration test of the database layer gets a store, and short ways to
+  add kits and samples, from `useTestStore()`
+  (`tests/integration/support/testStore.ts`). One that lays out its own
+  folders adds rows with `putKit` and `putSample` (`storeRows.ts`).
 - An integration test that needs a store on disk makes it with
   `createTempStore("<prefix>-")` and deletes it with `removeTempStore(dir)`
   in `afterEach` (`tests/integration/support/tempStore.ts`). Don't close

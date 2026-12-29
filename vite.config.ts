@@ -183,6 +183,9 @@ export default defineConfig({
       runner: isIntegration
         ? "./tests/integration/support/runner.ts"
         : undefined,
+      // Shuffle each file's tests, so one that leans on another fails. The
+      // run prints its seed; repeat it with --sequence.seed=<seed>
+      sequence: { shuffle: { files: false, tests: true } },
       setupFiles: isIntegration
         ? ["./vitest.setup.ts", "./tests/integration/support/setup.ts"]
         : ["./vitest.setup.ts"],

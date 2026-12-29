@@ -19,7 +19,6 @@ import StatusBar from "./components/StatusBar";
 import { installDocumentDropGuard } from "./utils/documentDropGuard";
 import { SettingsProvider } from "./utils/SettingsContext";
 import { installUnhandledRejectionReporter } from "./utils/unhandledRejectionReporter";
-import AboutView from "./views/AboutView";
 import KitsView from "./views/KitsView";
 
 const AppContent = () => {
@@ -55,7 +54,6 @@ const AppContent = () => {
               <Routes>
                 <Route element={<Navigate replace to="/kits" />} path="/" />
                 <Route element={<KitsView />} path="/kits" />
-                <Route element={<AboutView />} path="/about" />
               </Routes>
             </ErrorBoundary>
           </main>

@@ -5,10 +5,7 @@ import type {
 
 import * as fs from "node:fs";
 
-import {
-  validateLocalStoreAndDb,
-  validateLocalStoreBasic,
-} from "../localStoreValidator.js";
+import { validateLocalStoreAndDb } from "../localStoreValidator.js";
 import { logger } from "../utils/logger.js";
 import {
   CARD_NOT_RESPONDING_SETUP_MESSAGE,
@@ -28,23 +25,6 @@ export const UNFINISHED_SETUP_MESSAGE =
  * Extracted from ipcHandlers.ts and dbIpcHandlers.ts to separate business logic from IPC routing
  */
 export class LocalStoreService {
-  /**
-   * Check if a directory exists and create it if needed
-   */
-  ensureDirectory(dirPath: string): { error?: string; success: boolean } {
-    try {
-      if (!fs.existsSync(dirPath)) {
-        fs.mkdirSync(dirPath, { recursive: true });
-      }
-      return { success: true };
-    } catch (error) {
-      return {
-        error: error instanceof Error ? error.message : String(error),
-        success: false,
-      };
-    }
-  }
-
   /**
    * Get local store status with comprehensive validation
    */
@@ -176,11 +156,6 @@ export class LocalStoreService {
   /**
    * Basic validation of local store path (filesystem only)
    */
-  validateLocalStoreBasic(
-    localStorePath: string,
-  ): LocalStoreValidationDetailedResult {
-    return validateLocalStoreBasic(localStorePath);
-  }
 
   /**
    * Check that a store opens: its folder, its database file and the

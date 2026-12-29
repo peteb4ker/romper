@@ -334,20 +334,6 @@ describe("[Q-01] performance budgets: main-process operations", () => {
     ).toBe(true);
   });
 
-  it("move sample between kits", async () => {
-    await expectWithinBudget("integration/move sample between kits", () =>
-      invoke("move-sample-between-kits", {
-        fromKit: "A0",
-        fromSlot: 0,
-        fromVoice: 1,
-        mode: "insert",
-        toKit: "B0",
-        toSlot: SAMPLES_PER_VOICE,
-        toVoice: 1,
-      }),
-    );
-  });
-
   it("load a slot's audio", async () => {
     await expectWithinBudget(
       "integration/load a slot's audio",

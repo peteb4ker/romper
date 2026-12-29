@@ -63,9 +63,7 @@ const KitGridItem = React.memo(
         isValid,
         kit,
         kitData,
-        onDelete,
         onDeleteKit,
-        onDuplicate,
         onDuplicateKit,
         onPreview,
         onRequestDeleteSummary,
@@ -87,9 +85,7 @@ const KitGridItem = React.memo(
       // Delete/duplicate popover state machines and exit animation
       const actions = useKitItemActions({
         kitName: kit,
-        onDelete,
         onDeleteKit,
-        onDuplicate,
         onDuplicateKit,
         onRequestDeleteSummary,
       });
@@ -320,24 +316,6 @@ const KitGridItem = React.memo(
                   <TrashIcon size={15} />
                 </button>
               )}
-              {/* Legacy: support old onDelete without popover */}
-              {isValid &&
-                !onDeleteKit &&
-                onDelete &&
-                kitData?.editable &&
-                !kitData?.locked && (
-                  <button
-                    className="btn-quiet w-6 h-6 !text-text-tertiary hover:!text-accent-danger opacity-0 group-hover/card:opacity-100 group-focus-within/card:opacity-100"
-                    data-testid="delete-kit-button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onDelete();
-                    }}
-                    title="Delete kit"
-                  >
-                    <TrashIcon size={15} />
-                  </button>
-                )}
             </div>
           </div>
 

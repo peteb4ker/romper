@@ -18,13 +18,8 @@ vi.mock("../useKitCreation", () => ({
 
 vi.mock("../useKitDuplication", () => ({
   useKitDuplication: vi.fn(() => ({
-    duplicateKitDest: "",
-    duplicateKitError: null,
-    duplicateKitSource: null,
-    handleDuplicateKit: vi.fn(),
-    setDuplicateKitDest: vi.fn(),
-    setDuplicateKitError: vi.fn(),
-    setDuplicateKitSource: vi.fn(),
+    duplicateKitDirect: vi.fn(),
+    newlyDuplicatedKit: null,
   })),
 }));
 
@@ -34,15 +29,11 @@ vi.mock("../useKitBankNavigation", () => ({
     focusBankInKitList: vi.fn(),
     focusedKit: null,
     globalBankHotkeyHandler: vi.fn(),
-    handleBankClick: vi.fn(),
-    handleBankClickWithScroll: vi.fn(),
     handleBankNameChange: mockRenameBank,
     handleVisibleBankChange: vi.fn(),
     scrollContainerRef: { current: null },
     selectedBank: "A",
-    setBankNames: vi.fn(),
     setFocusedKit: vi.fn(),
-    setSelectedBank: vi.fn(),
   })),
 }));
 
@@ -67,24 +58,14 @@ describe("useKitBrowser", () => {
     expect(result.current.isCreatingKit).toBeDefined();
 
     // From kitDuplication
-    expect(result.current.duplicateKitSource).toBeDefined();
-    expect(result.current.duplicateKitDest).toBeDefined();
-    expect(result.current.duplicateKitError).toBeDefined();
-    expect(result.current.setDuplicateKitSource).toBeDefined();
-    expect(result.current.setDuplicateKitDest).toBeDefined();
-    expect(result.current.setDuplicateKitError).toBeDefined();
-    expect(result.current.handleDuplicateKit).toBeDefined();
+    expect(result.current.duplicateKitDirect).toBeDefined();
 
     // From bankNavigation
     expect(result.current.selectedBank).toBeDefined();
     expect(result.current.focusedKit).toBeDefined();
     expect(result.current.bankNames).toBeDefined();
     expect(result.current.scrollContainerRef).toBeDefined();
-    expect(result.current.setSelectedBank).toBeDefined();
     expect(result.current.setFocusedKit).toBeDefined();
-    expect(result.current.setBankNames).toBeDefined();
-    expect(result.current.handleBankClick).toBeDefined();
-    expect(result.current.handleBankClickWithScroll).toBeDefined();
     expect(result.current.focusBankInKitList).toBeDefined();
     expect(result.current.globalBankHotkeyHandler).toBeDefined();
     expect(result.current.handleVisibleBankChange).toBeDefined();

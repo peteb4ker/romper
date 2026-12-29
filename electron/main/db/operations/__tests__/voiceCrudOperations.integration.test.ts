@@ -4,13 +4,13 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 
 import { createStoreDb } from "../../../../../tests/integration/support/storeDb.js";
+import { markKitsAsSynced } from "../../../../../tests/integration/support/storeEdits.js";
 import {
   createTempStore,
   removeTempStore,
 } from "../../../../../tests/integration/support/tempStore.js";
 import { withDb } from "../../utils/dbUtilities.js";
 import { addKit, getKit, updateKit } from "../kitCrudOperations.js";
-import { markKitAsSynced } from "../kitSyncOperations.js";
 import {
   updateVoiceAlias,
   updateVoiceSampleMode,
@@ -140,7 +140,7 @@ describe("Voice CRUD Operations - Integration Tests", () => {
 
   describe("updateVoiceStereoMode", () => {
     test("[UC-28] links and unlinks a voice, marking the kit modified each time", () => {
-      markKitAsSynced(dbDir, testKitName);
+      markKitsAsSynced(dbDir, [testKitName]);
       expect(updateVoiceStereoMode(dbDir, testKitName, 1, true).success).toBe(
         true,
       );
@@ -151,7 +151,7 @@ describe("Voice CRUD Operations - Integration Tests", () => {
       expect(kit.modified_since_sync).toBe(true);
 
       // Unlinking changes the next write too: stereo files go out as mono
-      markKitAsSynced(dbDir, testKitName);
+      markKitsAsSynced(dbDir, [testKitName]);
       expect(updateVoiceStereoMode(dbDir, testKitName, 1, false).success).toBe(
         true,
       );

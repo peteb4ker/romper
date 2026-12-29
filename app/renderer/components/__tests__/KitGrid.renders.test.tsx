@@ -33,7 +33,6 @@ const sampleCounts = Object.fromEntries(
     [1, 1, 1, 1] as [number, number, number, number],
   ]),
 );
-const onDuplicate = vi.fn();
 const onSelectKit = vi.fn();
 
 /** The grid's scrolling list (react-window's outer element) */
@@ -62,7 +61,6 @@ describe("[Q-01] [UC-07] Kit grid renders only what changed (#462)", () => {
         bankNames={bankNames}
         kitData={kits}
         kits={kits}
-        onDuplicate={onDuplicate}
         onSelectKit={onSelectKit}
         sampleCounts={sampleCounts}
       />,
@@ -93,7 +91,6 @@ describe("[Q-01] [UC-07] Kit grid renders only what changed (#462)", () => {
         focusedKit="A0"
         kitData={kits}
         kits={kits}
-        onDuplicate={onDuplicate}
         onSelectKit={onSelectKit}
         sampleCounts={sampleCounts}
       />,
@@ -106,7 +103,6 @@ describe("[Q-01] [UC-07] Kit grid renders only what changed (#462)", () => {
         focusedKit="A1"
         kitData={kits}
         kits={kits}
-        onDuplicate={onDuplicate}
         onSelectKit={onSelectKit}
         sampleCounts={sampleCounts}
       />,

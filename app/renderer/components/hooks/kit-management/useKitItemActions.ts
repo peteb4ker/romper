@@ -15,23 +15,18 @@ const EXIT_ANIMATION_MS = 250;
 
 interface UseKitItemActionsParams {
   kitName: string;
-  onDelete?: () => void;
   onDeleteKit?: (kitName: string) => Promise<void>;
-  onDuplicate: () => void;
   onDuplicateKit?: DuplicateKitFn;
   onRequestDeleteSummary?: RequestDeleteSummaryFn;
 }
 
 /**
  * Delete/duplicate action state for a kit browser item: the confirmation
- * popover state machines, the exit animation on confirmed delete, and the
- * legacy no-popover fallbacks (plain onDelete / onDuplicate).
+ * popover state machines, the exit animation on confirmed delete.
  */
 export function useKitItemActions({
   kitName,
-  onDelete,
   onDeleteKit,
-  onDuplicate,
   onDuplicateKit,
   onRequestDeleteSummary,
 }: UseKitItemActionsParams) {
@@ -52,10 +47,7 @@ export function useKitItemActions({
 
   const handleDeleteClick = async (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (!onRequestDeleteSummary) {
-      onDelete?.();
-      return;
-    }
+    if (!onRequestDeleteSummary) return;
     const summary = await onRequestDeleteSummary(kitName);
     if (!summary) return;
     setDeleteSampleCount(summary.sampleCount);
@@ -81,10 +73,6 @@ export function useKitItemActions({
 
   const handleDuplicateClick = (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (!onDuplicateKit) {
-      onDuplicate();
-      return;
-    }
     setDuplicateDest("");
     setDuplicateError(null);
     setShowDuplicatePopover(true);

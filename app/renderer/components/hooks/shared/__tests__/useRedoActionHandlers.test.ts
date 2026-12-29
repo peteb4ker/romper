@@ -7,7 +7,6 @@ import {
   addSampleAction,
   deleteSampleAction,
   moveSampleAction,
-  moveSampleBetweenKitsAction,
   reindexSamplesAction,
 } from "../../../../../../tests/factories/undoAction.factory";
 import { useRedoActionHandlers } from "../useRedoActionHandlers";
@@ -251,39 +250,6 @@ describe("useRedoActionHandlers", () => {
         0,
         2,
         1,
-      );
-      expect(redoResult).toEqual({ success: true });
-    });
-
-    it("should handle MOVE_SAMPLE_BETWEEN_KITS redo action", async () => {
-      const { result } = renderHook(() => useRedoActionHandlers());
-
-      const moveAction = moveSampleBetweenKitsAction({
-        fromKit: "From Kit",
-        fromSlot: 0,
-        fromVoice: 1,
-        mode: "insert",
-        toKit: "To Kit",
-        toSlot: 1,
-        toVoice: 2,
-      });
-
-      vi.mocked(globalThis.electronAPI.moveSampleBetweenKits).mockResolvedValue(
-        {
-          success: true,
-        },
-      );
-
-      const redoResult = await result.current.executeRedoAction(moveAction);
-
-      expect(globalThis.electronAPI.moveSampleBetweenKits).toHaveBeenCalledWith(
-        "From Kit",
-        1,
-        0,
-        "To Kit",
-        2,
-        1,
-        "insert",
       );
       expect(redoResult).toEqual({ success: true });
     });

@@ -7,10 +7,8 @@ export {
   addKitTx,
   addSample,
   addSampleTx,
-  buildDeleteConditions,
   copyKit,
   deleteKit,
-  deleteSamples,
   deleteSamplesTx,
   flagKitModified,
   getAllBanks,
@@ -19,16 +17,11 @@ export {
   getKitNamesForCheck,
   getKits,
   getKitSamples,
-  getSamplesToDelete,
   getSyncPlanData,
   getSyncPlanDataTx,
   isKitEditableTx,
   linkVoicesAutomaticallyTx,
-  markAllKitsAsSyncedExcept,
   markAllKitsAsSyncedExceptTx,
-  markKitAsModified,
-  markKitAsSynced,
-  markKitsAsSynced,
   markKitsAsSyncedTx,
   mergeKitScan,
   mergeKitScanTx,
@@ -50,7 +43,6 @@ export {
   updateKit,
   updateSampleEdits,
   updateSampleGain,
-  updateSampleMetadata,
   updateSampleSourceStatusTx,
   updateVoiceAlias,
   updateVoiceSampleMode,
@@ -63,10 +55,7 @@ export type {
   ConfirmedMissingSample,
   KitRowsToCheck,
 } from "./operations/crudOperations.js";
-export {
-  moveSampleBetweenKitsTx,
-  moveSampleTx,
-} from "./operations/sampleMovement.js";
+export { moveSampleTx } from "./operations/sampleMovement.js";
 
 // Import and re-export database utilities
 export { DB_FILENAME } from "./utils/dbUtilities.js";

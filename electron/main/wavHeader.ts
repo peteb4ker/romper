@@ -3,9 +3,7 @@ import type { DbResult } from "@romper/shared/db/schema.js";
 import {
   type HeaderParser,
   type ReadBytes,
-  type ReadBytesAsync,
   runHeaderParser,
-  runHeaderParserAsync,
 } from "./headerParser.js";
 
 /**
@@ -59,19 +57,7 @@ export function parseWavHeader(
 }
 
 /**
- * {@link parseWavHeader} with asynchronous reads, so a caller reading many
- * headers (sync planning) doesn't hold the main thread.
- */
-export async function parseWavHeaderAsync(
-  read: ReadBytesAsync,
-  fileSize: number,
-): Promise<DbResult<WavHeader>> {
-  return runHeaderParserAsync(wavHeaderParser(fileSize), read);
-}
-
-/**
- * The chunk walk, as a generator that yields each read it needs, so the
- * synchronous and asynchronous readers share one parser.
+ * The chunk walk, as a generator that yields each read it needs.
  */
 export function* wavHeaderParser(fileSize: number): HeaderParser<WavHeader> {
   const riff = yield { length: 12, offset: 0 };

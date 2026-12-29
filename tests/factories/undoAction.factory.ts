@@ -2,7 +2,6 @@ import type {
   AddSampleAction,
   DeleteSampleAction,
   MoveSampleAction,
-  MoveSampleBetweenKitsAction,
   ReindexSamplesAction,
 } from "@romper/shared/undoTypes";
 
@@ -58,25 +57,6 @@ export const moveSampleAction = (
     ...data,
   },
   type: "MOVE_SAMPLE",
-});
-
-export const moveSampleBetweenKitsAction = (
-  data: Partial<MoveSampleBetweenKitsAction["data"]> = {},
-): MoveSampleBetweenKitsAction => ({
-  ...actionBase("Move sample between kits"),
-  data: {
-    affectedSamples: [],
-    fromKit: "A0",
-    fromSlot: 0,
-    fromVoice: 1,
-    mode: "insert",
-    movedSample: { filename: "kick.wav", source_path: "/samples/kick.wav" },
-    toKit: "A1",
-    toSlot: 1,
-    toVoice: 2,
-    ...data,
-  },
-  type: "MOVE_SAMPLE_BETWEEN_KITS",
 });
 
 export const reindexSamplesAction = (

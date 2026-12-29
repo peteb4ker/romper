@@ -10,7 +10,6 @@ import React from "react";
 import type { KitEditorProps } from "./kitTypes";
 
 import { useKitEditorLogic } from "./hooks/kit-management/useKitEditorLogic";
-import KitForm from "./KitForm";
 import KitHeader from "./KitHeader";
 import KitStepSequencer from "./KitStepSequencer";
 import KitVoicePanels from "./KitVoicePanels";
@@ -20,7 +19,6 @@ interface KitEditorAllProps extends KitEditorProps {
   kit?: KitWithRelations; // Kit data passed from parent - used via useKitEditorLogic hook
   kitError?: null | string; // Error from parent kit loading - used via useKitEditorLogic hook
   onBpmSaved?: (kitName: string, bpm: number) => void; // Patches the loaded kit after a BPM save (#565)
-  onCreateKit?: () => void; // Used by useKitEditorLogic hook
   /** Shows trims and tunings main saved, as onGainSaved does a gain */
   onEditsSaved?: (kitName: string, changes: SampleEditChange[]) => void;
   /** Shows a gain main saved, and the kit as modified, without a reload (#452) */
@@ -128,15 +126,6 @@ const KitEditor: React.FC<KitEditorAllProps> = (props) => {
         </div>
       )}
 
-      <div className="px-3 empty:hidden [&>*]:!m-0 [&>*]:!p-0">
-        <KitForm
-          error={null} // error now handled by centralized message display
-          kit={logic.kit}
-          loading={logic.kitLoading}
-          onSave={logic.updateKitAlias}
-          tagsEditable={false} // Remove tag editing
-        />
-      </div>
       <div className="flex-1 min-h-0 overflow-auto px-3 pt-3">
         <KitVoicePanels
           flashVoices={logic.flashVoices}

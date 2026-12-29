@@ -134,7 +134,6 @@ describe("Type Interfaces for Sample Management", () => {
         "createAddSampleAction",
         "createReindexSamplesAction",
         "createSameKitMoveAction",
-        "createCrossKitMoveAction",
       ];
 
       expectedMethods.forEach((method) => {

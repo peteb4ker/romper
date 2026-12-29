@@ -2,6 +2,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { markKitsAsSynced } from "./support/storeEdits.js";
+
 vi.mock("electron", () => ({
   BrowserWindow: {
     getAllWindows: vi.fn(() => []),
@@ -13,7 +15,6 @@ import {
   addSample,
   copyKit,
   getKit,
-  markKitsAsSynced,
   toggleKitFavorite,
   updateBank,
   updateKit,
@@ -198,26 +199,6 @@ describe("[UC-11] Edits the next write puts on the card mark a kit modified (#56
     ).toBe(true);
 
     expect(modified("A0")).toBe(true);
-  });
-
-  it("moving a sample to another kit does, for both kits", () => {
-    expect(
-      sampleService.moveSampleBetweenKits(settings, {
-        fromKit: "A0",
-        fromSlot: 0,
-        fromVoice: 1,
-        mode: "insert",
-        toKit: "B0",
-        toSlot: 0,
-        toVoice: 1,
-      }).success,
-    ).toBe(true);
-
-    expect([modified("A0"), modified("A1"), modified("B0")]).toEqual([
-      true,
-      false,
-      true,
-    ]);
   });
 
   it("an undo's restore of a voice's samples does", () => {

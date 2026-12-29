@@ -1,11 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type {
-  KitEditorProps,
-  KitSamplePlanSlot,
-  SampleData,
-  VoiceSamples,
-} from "../kitTypes";
+import type { KitEditorProps, SampleData, VoiceSamples } from "../kitTypes";
 
 describe("kitTypes", () => {
   describe("KitEditorProps interface", () => {
@@ -37,46 +32,6 @@ describe("kitTypes", () => {
       expect(typeof props.onPrevKit).toBe("function");
       expect(typeof props.onRequestSamplesReload).toBe("function");
       expect(props.samples).toBeNull();
-    });
-  });
-
-  describe("KitSamplePlanSlot interface", () => {
-    it("should allow valid KitSamplePlanSlot objects", () => {
-      const slot: KitSamplePlanSlot = {
-        source: "/path/to/source.wav",
-        target: "/path/to/target.wav",
-        voice: 1,
-      };
-      expect(slot.source).toBe("/path/to/source.wav");
-      expect(slot.target).toBe("/path/to/target.wav");
-      expect(slot.voice).toBe(1);
-    });
-
-    it("should allow optional properties", () => {
-      const slot: KitSamplePlanSlot = {
-        meta: { duration: 1.5, tempo: 120 },
-        source: "/path/to/source.wav",
-        target: "/path/to/target.wav",
-        voice: 2,
-        voiceType: "kick",
-      };
-      expect(slot.meta).toEqual({ duration: 1.5, tempo: 120 });
-      expect(slot.voiceType).toBe("kick");
-    });
-
-    it("should enforce voice number range (1-4)", () => {
-      const slot1: KitSamplePlanSlot = {
-        source: "test.wav",
-        target: "test.wav",
-        voice: 1,
-      };
-      const slot4: KitSamplePlanSlot = {
-        source: "test.wav",
-        target: "test.wav",
-        voice: 4,
-      };
-      expect(slot1.voice).toBe(1);
-      expect(slot4.voice).toBe(4);
     });
   });
 

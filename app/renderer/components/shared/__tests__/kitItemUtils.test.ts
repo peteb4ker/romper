@@ -31,12 +31,10 @@ describe("kitItemUtils", () => {
       const props: BaseKitItemProps = {
         isValid: true,
         kit: "A1",
-        onDuplicate: () => {},
         onSelect: () => {},
       };
       expect(props.isValid).toBe(true);
       expect(props.kit).toBe("A1");
-      expect(typeof props.onDuplicate).toBe("function");
       expect(typeof props.onSelect).toBe("function");
     });
 
@@ -45,7 +43,6 @@ describe("kitItemUtils", () => {
         isValid: false,
         kit: "B2",
         kitData: null,
-        onDuplicate: () => {},
         onSelect: () => {},
         sampleCounts: [2, 3, 1, 0],
       };

@@ -44,16 +44,6 @@ export function useRedoActionHandlers() {
           action.data.toVoice,
           action.data.toSlot,
         );
-      case "MOVE_SAMPLE_BETWEEN_KITS":
-        return globalThis.electronAPI?.moveSampleBetweenKits?.(
-          action.data.fromKit,
-          action.data.fromVoice,
-          action.data.fromSlot,
-          action.data.toKit,
-          action.data.toVoice,
-          action.data.toSlot,
-          action.data.mode,
-        );
       case "REINDEX_SAMPLES":
         return globalThis.electronAPI?.deleteSampleFromSlot?.(
           action.data.kitName,

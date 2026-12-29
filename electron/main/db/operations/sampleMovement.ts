@@ -1,10 +1,9 @@
-import type { DbResult, Sample } from "@romper/shared/db/schema.js";
+import type { Sample } from "@romper/shared/db/schema.js";
 
 import * as schema from "@romper/shared/db/schema.js";
 import { and, eq, ne } from "drizzle-orm";
 
-import { type RomperDb, withDbTransaction } from "../utils/dbUtilities.js";
-import { flagKitModified } from "./kitSyncOperations.js";
+import { type RomperDb } from "../utils/dbUtilities.js";
 
 const { samples } = schema;
 
@@ -13,134 +12,6 @@ type SampleWithOriginalPosition = {
   original_slot_number: number;
   original_voice_number: number;
 } & Sample;
-
-/**
- * Move a sample to another kit as one unit of work, on the caller's
- * transaction. The row itself moves, so it keeps its id, gain and
- * WAV metadata. The source voice closes its gap; the destination voice
- * makes room at the target slot (insert, never overwrite), and the sample
- * lands no further than the end of that voice. Both kits are flagged
- * modified. Throws, rolling everything back, when there's no sample to
- * move, the destination voice is full or already holds the same file.
- */
-export function moveSampleBetweenKitsTx(
-  db: RomperDb,
-  move: {
-    fromKit: string;
-    fromSlot: number;
-    fromVoice: number;
-    toKit: string;
-    toSlot: number;
-    toVoice: number;
-  },
-): {
-  affectedSamples: SampleWithOriginalPosition[];
-  movedSample: Sample;
-} {
-  const { fromKit, fromSlot, fromVoice, toKit, toSlot, toVoice } = move;
-  if (fromKit === toKit) {
-    const moved = moveSampleTx(
-      db,
-      fromKit,
-      fromVoice,
-      fromSlot,
-      toVoice,
-      toSlot,
-    );
-    flagKitModified(db, fromKit);
-    return moved;
-  }
-
-  const sampleToMove = db
-    .select()
-    .from(samples)
-    .where(
-      and(
-        eq(samples.kit_name, fromKit),
-        eq(samples.voice_number, fromVoice),
-        eq(samples.slot_number, fromSlot),
-      ),
-    )
-    .get();
-  if (!sampleToMove) {
-    throw new Error(
-      `No sample found in kit ${fromKit} at voice ${fromVoice}, slot ${fromSlot + 1}`,
-    );
-  }
-
-  const destination = db
-    .select()
-    .from(samples)
-    .where(and(eq(samples.kit_name, toKit), eq(samples.voice_number, toVoice)))
-    .all();
-  if (destination.length >= 12) {
-    throw new Error(
-      `Voice ${toVoice} of kit ${toKit} is full (12 samples maximum)`,
-    );
-  }
-  if (destination.some((s) => s.source_path === sampleToMove.source_path)) {
-    throw new Error(
-      `Voice ${toVoice} of kit ${toKit} already has ${sampleToMove.filename}`,
-    );
-  }
-
-  // Park the row in the destination kit, off any voice, so the source
-  // voice can close its gap
-  db.update(samples)
-    .set({ kit_name: toKit, slot_number: -1, voice_number: -1 })
-    .where(eq(samples.id, sampleToMove.id))
-    .run();
-  const sourceVoice = db
-    .select()
-    .from(samples)
-    .where(
-      and(eq(samples.kit_name, fromKit), eq(samples.voice_number, fromVoice)),
-    )
-    .orderBy(samples.slot_number)
-    .all();
-  const insertSlot = Math.min(toSlot, destination.length);
-  const affectedSamples = [
-    ...compactToContiguousSlots(db, sourceVoice),
-    ...insertAtPositionWithShift(
-      db,
-      toKit,
-      toVoice,
-      insertSlot,
-      sampleToMove.id,
-    ),
-  ];
-
-  flagKitModified(db, fromKit, toKit);
-
-  const movedSample: Sample = {
-    ...sampleToMove,
-    kit_name: toKit,
-    slot_number: insertSlot,
-    voice_number: toVoice,
-  };
-  return { affectedSamples, movedSample };
-}
-
-/**
- * Core drag and drop operation: Move sample using insert-only behavior
- * Implements the complete specification at the lowest database level
- * Frontend only needs to provide drag source and drop target
- */
-export function moveSampleInsertOnly(
-  dbDir: string,
-  kitName: string,
-  fromVoice: number,
-  fromSlot: number,
-  toVoice: number,
-  toSlot: number,
-): DbResult<{
-  affectedSamples: SampleWithOriginalPosition[];
-  movedSample: Sample;
-}> {
-  return withDbTransaction(dbDir, (db) =>
-    moveSampleTx(db, kitName, fromVoice, fromSlot, toVoice, toSlot),
-  );
-}
 
 /**
  * The move itself, on the caller's transaction: throws (and so rolls the

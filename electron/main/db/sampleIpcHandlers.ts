@@ -81,42 +81,6 @@ export function registerSampleIpcHandlers(
     },
   );
 
-  handle(
-    "move-sample-between-kits",
-    async (
-      _event,
-      params: {
-        fromKit: string;
-        fromSlot: number;
-        fromVoice: number;
-        mode: "insert";
-        toKit: string;
-        toSlot: number;
-        toVoice: number;
-      },
-    ) => {
-      try {
-        await rememberKitSampleSources(
-          inMemorySettings,
-          params?.fromKit,
-          params?.toKit,
-        );
-        const result = sampleService.moveSampleBetweenKits(
-          inMemorySettings,
-          params,
-        );
-        return result;
-      } catch (error) {
-        const errorMessage =
-          error instanceof Error ? error.message : String(error);
-        return {
-          error: `Failed to move sample between kits: ${errorMessage}`,
-          success: false,
-        };
-      }
-    },
-  );
-
   // Undo puts voices back as they were, in one transaction. Every
   // file it restores must be one Romper may read: the edit being
   // undone remembered the kit's files before it removed them.

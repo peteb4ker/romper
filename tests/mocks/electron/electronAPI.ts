@@ -253,9 +253,6 @@ export const createElectronAPIMock = (
         });
       },
     ),
-    moveSampleBetweenKits: mockMethod(
-      "moveSampleBetweenKits",
-    ).mockResolvedValue({ success: true }),
     // Move operations
     moveSampleInKit: mockMethod("moveSampleInKit").mockResolvedValue({
       success: true,
@@ -383,9 +380,6 @@ export const createElectronAPIMock = (
     updateVoiceVolume: mockMethod("updateVoiceVolume").mockResolvedValue({
       success: true,
     }),
-    validateLocalStoreBasic: mockMethod(
-      "validateLocalStoreBasic",
-    ).mockResolvedValue({ isValid: true }),
     validateLocalStoreOpens: mockMethod(
       "validateLocalStoreOpens",
     ).mockResolvedValue({ isValid: true }),

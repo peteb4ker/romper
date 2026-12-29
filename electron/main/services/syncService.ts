@@ -376,20 +376,6 @@ class SyncService {
   }
 
   /**
-   * Estimate sync time based on file count, size, and conversion needs
-   */
-  private estimateSyncTime(totalFiles: number, conversions: number): number {
-    // Base time per file (seconds)
-    const baseTimePerFile = 0.5;
-    // Additional time per conversion
-    const timePerConversion = 2;
-
-    return Math.ceil(
-      totalFiles * baseTimePerFile + conversions * timePerConversion,
-    );
-  }
-
-  /**
    * Flush the folders the write changed, so everything it wrote is on the
    * card before it says it's complete (#896). The files are flushed as
    * they're written.

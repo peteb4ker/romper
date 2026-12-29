@@ -1,8 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
-  clearExplicitNavigation,
-  clearHmrState,
   clearSavedSelectedKit,
   getSavedSelectedKit,
   isHmrAvailable,
@@ -172,16 +170,6 @@ describe("hmrStateManager", () => {
         expect(wasRecentExplicitNavigation()).toBe(false);
       });
     });
-
-    describe("clearExplicitNavigation", () => {
-      it("should remove explicit navigation marker", () => {
-        markExplicitNavigation();
-        expect(sessionStorage.getItem("hmr_explicit_navigation")).toBeTruthy();
-
-        clearExplicitNavigation();
-        expect(sessionStorage.getItem("hmr_explicit_navigation")).toBeNull();
-      });
-    });
   });
 
   describe("getSavedSelectedKit", () => {
@@ -197,22 +185,6 @@ describe("hmrStateManager", () => {
       const result = getSavedSelectedKit();
 
       expect(result).toBeNull();
-    });
-  });
-
-  describe("clearHmrState", () => {
-    it("should remove all HMR keys from session storage", () => {
-      sessionStorage.setItem("hmr_route", "#/kits");
-      sessionStorage.setItem("hmr_selected_kit", "MyKit");
-      sessionStorage.setItem("hmr_explicit_navigation", "123456");
-      sessionStorage.setItem("other_key", "value");
-
-      clearHmrState();
-
-      expect(sessionStorage.getItem("hmr_route")).toBeNull();
-      expect(sessionStorage.getItem("hmr_selected_kit")).toBeNull();
-      expect(sessionStorage.getItem("hmr_explicit_navigation")).toBeNull();
-      expect(sessionStorage.getItem("other_key")).toBe("value");
     });
   });
 
@@ -367,7 +339,7 @@ describe("hmrStateManager", () => {
       it("restores straight away once the marker is cleared", () => {
         saveSelectedKitState("Kit1");
         markExplicitNavigation();
-        clearExplicitNavigation();
+        sessionStorage.removeItem("hmr_explicit_navigation");
         const setSelectedKit = vi.fn();
 
         restoreSelectedKitIfExists(kits, null, setSelectedKit);

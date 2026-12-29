@@ -1,320 +1,69 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
-// Mock withDbTransaction before importing the module under test
-vi.mock("../../utils/dbUtilities.js", () => ({
-  withDbTransaction: vi.fn(),
-}));
+import type { RomperDb } from "../../utils/dbUtilities.js";
 
-import { withDbTransaction } from "../../utils/dbUtilities.js";
-import { moveSampleInsertOnly } from "../sampleMovement.js";
+import { moveSampleTx } from "../sampleMovement.js";
 
-const mockWithDbTransaction = vi.mocked(withDbTransaction);
+const kick = {
+  filename: "kick.wav",
+  gain_db: 0,
+  id: 1,
+  kit_name: "A0",
+  slot_number: 0,
+  source_path: "/samples/kick.wav",
+  voice_number: 1,
+  wav_bit_depth: 16,
+  wav_channels: 1,
+  wav_sample_rate: 44100,
+};
 
-// Helper to create a mock sample
-function createMockSample(overrides: Record<string, unknown> = {}) {
+/** A database whose every lookup finds `sample` */
+function dbFinding(sample: typeof kick | undefined): RomperDb {
   return {
-    filename: "kick.wav",
-    gain_db: 0,
-    id: 1,
-    kit_name: "A0",
-    slot_number: 0,
-    source_path: "/samples/kick.wav",
-    voice_number: 1,
-    wav_bit_depth: 16,
-    wav_channels: 1,
-    wav_sample_rate: 44100,
-    ...overrides,
-  };
+    select: () => ({ from: () => ({ where: () => ({ get: () => sample }) }) }),
+  } as unknown as RomperDb;
 }
 
-describe("sampleMovement", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
+// Real moves, in a real store, are in dragDropOperations.integration.test.ts
+describe("[UC-21] moveSampleTx", () => {
+  it.each([
+    ["from below the first", -1, 0],
+    ["from past the last", 12, 0],
+    ["to below the first", 0, -1],
+    ["to past the last", 0, 12],
+  ])("refuses a move %s slot", (_label, fromSlot, toSlot) => {
+    expect(() =>
+      moveSampleTx(dbFinding(kick), "A0", 1, fromSlot, 2, toSlot),
+    ).toThrow(/Invalid slot numbers.*Must be 0-11/);
   });
 
-  describe("[UC-21] moveSampleInsertOnly", () => {
-    it("validates fromSlot lower bound", () => {
-      mockWithDbTransaction.mockImplementation((_dbDir, fn) => {
-        try {
-          const result = fn({} as never, {} as never);
-          return { data: result, success: true };
-        } catch (e) {
-          return {
-            error: (e as Error).message,
-            success: false,
-          };
-        }
-      });
-
-      const result = moveSampleInsertOnly("/tmp/db", "A0", 1, -1, 2, 0);
-
-      expect(result.success).toBe(false);
-      expect(result.error).toContain("Invalid slot numbers");
-      expect(result.error).toContain("Must be 0-11");
-    });
-
-    it("validates fromSlot upper bound", () => {
-      mockWithDbTransaction.mockImplementation((_dbDir, fn) => {
-        try {
-          const result = fn({} as never, {} as never);
-          return { data: result, success: true };
-        } catch (e) {
-          return {
-            error: (e as Error).message,
-            success: false,
-          };
-        }
-      });
-
-      const result = moveSampleInsertOnly("/tmp/db", "A0", 1, 12, 2, 0);
-
-      expect(result.success).toBe(false);
-      expect(result.error).toContain("Invalid slot numbers");
-    });
-
-    it("validates toSlot lower bound", () => {
-      mockWithDbTransaction.mockImplementation((_dbDir, fn) => {
-        try {
-          const result = fn({} as never, {} as never);
-          return { data: result, success: true };
-        } catch (e) {
-          return {
-            error: (e as Error).message,
-            success: false,
-          };
-        }
-      });
-
-      const result = moveSampleInsertOnly("/tmp/db", "A0", 1, 0, 2, -1);
-
-      expect(result.success).toBe(false);
-      expect(result.error).toContain("Invalid slot numbers");
-    });
-
-    it("validates toSlot upper bound", () => {
-      mockWithDbTransaction.mockImplementation((_dbDir, fn) => {
-        try {
-          const result = fn({} as never, {} as never);
-          return { data: result, success: true };
-        } catch (e) {
-          return {
-            error: (e as Error).message,
-            success: false,
-          };
-        }
-      });
-
-      const result = moveSampleInsertOnly("/tmp/db", "A0", 1, 0, 2, 12);
-
-      expect(result.success).toBe(false);
-      expect(result.error).toContain("Invalid slot numbers");
-    });
-
-    it("validates fromVoice lower bound", () => {
-      mockWithDbTransaction.mockImplementation((_dbDir, fn) => {
-        try {
-          const result = fn({} as never, {} as never);
-          return { data: result, success: true };
-        } catch (e) {
-          return {
-            error: (e as Error).message,
-            success: false,
-          };
-        }
-      });
-
-      const result = moveSampleInsertOnly("/tmp/db", "A0", 0, 0, 2, 0);
-
-      expect(result.success).toBe(false);
-      expect(result.error).toContain("Invalid voice numbers");
-      expect(result.error).toContain("Must be 1-4");
-    });
-
-    it("validates fromVoice upper bound", () => {
-      mockWithDbTransaction.mockImplementation((_dbDir, fn) => {
-        try {
-          const result = fn({} as never, {} as never);
-          return { data: result, success: true };
-        } catch (e) {
-          return {
-            error: (e as Error).message,
-            success: false,
-          };
-        }
-      });
-
-      const result = moveSampleInsertOnly("/tmp/db", "A0", 5, 0, 2, 0);
-
-      expect(result.success).toBe(false);
-      expect(result.error).toContain("Invalid voice numbers");
-    });
-
-    it("validates toVoice lower bound", () => {
-      mockWithDbTransaction.mockImplementation((_dbDir, fn) => {
-        try {
-          const result = fn({} as never, {} as never);
-          return { data: result, success: true };
-        } catch (e) {
-          return {
-            error: (e as Error).message,
-            success: false,
-          };
-        }
-      });
-
-      const result = moveSampleInsertOnly("/tmp/db", "A0", 1, 0, 0, 0);
-
-      expect(result.success).toBe(false);
-      expect(result.error).toContain("Invalid voice numbers");
-    });
-
-    it("validates toVoice upper bound", () => {
-      mockWithDbTransaction.mockImplementation((_dbDir, fn) => {
-        try {
-          const result = fn({} as never, {} as never);
-          return { data: result, success: true };
-        } catch (e) {
-          return {
-            error: (e as Error).message,
-            success: false,
-          };
-        }
-      });
-
-      const result = moveSampleInsertOnly("/tmp/db", "A0", 1, 0, 5, 0);
-
-      expect(result.success).toBe(false);
-      expect(result.error).toContain("Invalid voice numbers");
-    });
-
-    it("throws when no sample found at source position", () => {
-      mockWithDbTransaction.mockImplementation((_dbDir, fn) => {
-        try {
-          const mockDb = {
-            select: () => ({
-              from: () => ({
-                where: () => ({
-                  get: () => undefined,
-                }),
-              }),
-            }),
-          };
-
-          const result = fn(mockDb as never, {} as never);
-          return { data: result, success: true };
-        } catch (e) {
-          return {
-            error: (e as Error).message,
-            success: false,
-          };
-        }
-      });
-
-      const result = moveSampleInsertOnly("/tmp/db", "A0", 1, 0, 2, 0);
-
-      expect(result.success).toBe(false);
-      expect(result.error).toContain("No sample found");
-    });
-
-    it("returns no-op when moving to same position", () => {
-      const mockSample = createMockSample({
-        id: 1,
-        slot_number: 0,
-        voice_number: 1,
-      });
-
-      mockWithDbTransaction.mockImplementation((_dbDir, fn) => {
-        const mockDb = {
-          select: () => ({
-            from: () => ({
-              where: () => ({
-                get: () => mockSample,
-              }),
-            }),
-          }),
-        };
-
-        const result = fn(mockDb as never, {} as never);
-        return { data: result, success: true };
-      });
-
-      const result = moveSampleInsertOnly("/tmp/db", "A0", 1, 0, 1, 0);
-
-      expect(result.success).toBe(true);
-      expect(result.data).toEqual({
-        affectedSamples: [],
-        movedSample: mockSample,
-      });
-    });
-
-    it("accepts valid slot boundary values (0 and 11)", () => {
-      mockWithDbTransaction.mockImplementation((_dbDir, fn) => {
-        try {
-          const mockSample = createMockSample({
-            id: 1,
-            slot_number: 0,
-            voice_number: 1,
-          });
-
-          const mockDb = {
-            select: () => ({
-              from: () => ({
-                where: () => ({
-                  get: () => mockSample,
-                }),
-              }),
-            }),
-          };
-
-          const result = fn(mockDb as never, {} as never);
-          return { data: result, success: true };
-        } catch (e) {
-          return {
-            error: (e as Error).message,
-            success: false,
-          };
-        }
-      });
-
-      // Slot 0 to slot 0 (same position no-op) should not throw validation error
-      const result = moveSampleInsertOnly("/tmp/db", "A0", 1, 0, 1, 0);
-
-      expect(result.success).toBe(true);
-    });
-
-    it("accepts valid voice boundary values (1 and 4)", () => {
-      const mockSample = createMockSample({
-        id: 1,
-        slot_number: 0,
-        voice_number: 1,
-      });
-
-      mockWithDbTransaction.mockImplementation((_dbDir, fn) => {
-        try {
-          const mockDb = {
-            select: () => ({
-              from: () => ({
-                where: () => ({
-                  get: () => mockSample,
-                }),
-              }),
-            }),
-          };
-
-          const result = fn(mockDb as never, {} as never);
-          return { data: result, success: true };
-        } catch (e) {
-          return {
-            error: (e as Error).message,
-            success: false,
-          };
-        }
-      });
-
-      // Voice 1, slot 0 to voice 1, slot 0 is same position, should not throw
-      const result = moveSampleInsertOnly("/tmp/db", "A0", 1, 0, 1, 0);
-
-      expect(result.success).toBe(true);
-    });
+  it.each([
+    ["from below the first", 0, 2],
+    ["from past the last", 5, 2],
+    ["to below the first", 1, 0],
+    ["to past the last", 1, 5],
+  ])("refuses a move %s voice", (_label, fromVoice, toVoice) => {
+    expect(() =>
+      moveSampleTx(dbFinding(kick), "A0", fromVoice, 0, toVoice, 0),
+    ).toThrow(/Invalid voice numbers.*Must be 1-4/);
   });
+
+  it("throws when the source slot is empty", () => {
+    expect(() => moveSampleTx(dbFinding(undefined), "A0", 1, 0, 2, 0)).toThrow(
+      "No sample found",
+    );
+  });
+
+  it.each([
+    ["first", 1, 0],
+    ["last", 4, 11],
+  ])(
+    "changes nothing when the %s slot is moved onto itself",
+    (_label, voice, slot) => {
+      const sample = { ...kick, slot_number: slot, voice_number: voice };
+      expect(
+        moveSampleTx(dbFinding(sample), "A0", voice, slot, voice, slot),
+      ).toEqual({ affectedSamples: [], movedSample: sample });
+    },
+  );
 });

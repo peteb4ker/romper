@@ -44,7 +44,6 @@ describe("[UC-08] KitGridCard", () => {
     focusedIdx: null as null | number,
     kit: kitA0,
     kitsToDisplay,
-    onDuplicate: vi.fn(),
     onSelectKit: vi.fn(),
     setFocus: vi.fn(),
   };
@@ -346,29 +345,6 @@ describe("[UC-08] KitGridCard", () => {
 
       expect(mockOnSelectKit).toHaveBeenCalledWith("A0");
       expect(mockSetFocus).toHaveBeenCalledWith(0);
-    });
-  });
-
-  describe("onDuplicate handler", () => {
-    it("calls onDuplicate with kit name for valid kits", () => {
-      const mockOnDuplicate = vi.fn();
-
-      render(<KitGridCard {...defaultProps} onDuplicate={mockOnDuplicate} />);
-
-      firstItemProps().onDuplicate();
-
-      expect(mockOnDuplicate).toHaveBeenCalledWith("A0");
-    });
-
-    it("does not call onDuplicate for invalid kits", () => {
-      mockIsValidKit.mockReturnValue(false);
-      const mockOnDuplicate = vi.fn();
-
-      render(<KitGridCard {...defaultProps} onDuplicate={mockOnDuplicate} />);
-
-      firstItemProps().onDuplicate();
-
-      expect(mockOnDuplicate).not.toHaveBeenCalled();
     });
   });
 

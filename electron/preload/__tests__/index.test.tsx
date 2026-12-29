@@ -89,7 +89,6 @@ describe("preload/index.tsx", () => {
         updateStepPattern: expect.any(Function),
         updateVoiceAlias: expect.any(Function),
         updateVoiceStereoMode: expect.any(Function),
-        validateLocalStoreBasic: expect.any(Function),
         validateLocalStoreOpens: expect.any(Function),
         validateSampleFormat: expect.any(Function),
       }),
@@ -650,11 +649,6 @@ describe("preload/index.tsx", () => {
       },
       {
         args: ["/local/store"],
-        ipcChannel: "validate-local-store-basic",
-        method: "validateLocalStoreBasic",
-      },
-      {
-        args: ["/local/store"],
         ipcChannel: "validate-local-store-opens",
         method: "validateLocalStoreOpens",
       },
@@ -824,33 +818,6 @@ describe("preload/index.tsx", () => {
         0,
         2,
         1,
-      );
-    });
-
-    // Test moveSampleBetweenKits method specifically (uses object parameter)
-    it("should forward moveSampleBetweenKits with object parameter", async () => {
-      await import("../index");
-
-      const electronAPICall =
-        mockElectron.contextBridge.exposeInMainWorld.mock.calls.find(
-          (call) => call[0] === "electronAPI",
-        );
-      const api = electronAPICall[1];
-
-      mockElectron.ipcRenderer.invoke.mockResolvedValue("mock-result");
-
-      await api.moveSampleBetweenKits("Kit1", 1, 0, "Kit2", 2, 1, "insert");
-      expect(mockElectron.ipcRenderer.invoke).toHaveBeenCalledWith(
-        "move-sample-between-kits",
-        {
-          fromKit: "Kit1",
-          fromSlot: 0,
-          fromVoice: 1,
-          mode: "insert",
-          toKit: "Kit2",
-          toSlot: 1,
-          toVoice: 2,
-        },
       );
     });
 

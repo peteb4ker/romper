@@ -3,15 +3,14 @@ import { afterEach, beforeEach, describe, expect, test } from "vitest";
 
 import { createStoreDb } from "../../../../../tests/integration/support/storeDb.js";
 import {
+  markKitAsModified,
+  markKitsAsSynced,
+} from "../../../../../tests/integration/support/storeEdits.js";
+import {
   createTempStore,
   removeTempStore,
 } from "../../../../../tests/integration/support/tempStore.js";
 import { addKit, getKit } from "../kitCrudOperations.js";
-import {
-  markKitAsModified,
-  markKitAsSynced,
-  markKitsAsSynced,
-} from "../kitSyncOperations.js";
 
 describe("[UC-34] Kit Sync Operations - Integration Tests", () => {
   let tempDir: string;
@@ -58,7 +57,7 @@ describe("[UC-34] Kit Sync Operations - Integration Tests", () => {
       addKit(dbDir, { bank_letter: "A", name: "A0" });
       markKitAsModified(dbDir, "A0");
 
-      const result = markKitAsSynced(dbDir, "A0");
+      const result = markKitsAsSynced(dbDir, ["A0"]);
       expect(result.success).toBe(true);
 
       const kit = getKit(dbDir, "A0");
@@ -69,7 +68,7 @@ describe("[UC-34] Kit Sync Operations - Integration Tests", () => {
       addKit(dbDir, { bank_letter: "A", name: "A0" });
 
       // Kit starts with modified_since_sync = false
-      markKitAsSynced(dbDir, "A0");
+      markKitsAsSynced(dbDir, ["A0"]);
 
       const kit = getKit(dbDir, "A0");
       expect(kit.data!.modified_since_sync).toBe(false);

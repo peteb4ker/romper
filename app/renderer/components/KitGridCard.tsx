@@ -15,9 +15,7 @@ interface KitGridCardProps {
   kit: Kit;
   kitData?: KitWithRelations[] | null;
   kitsToDisplay: Kit[];
-  onDelete?: (kitName: string) => void;
   onDeleteKit?: (kitName: string) => Promise<void>;
-  onDuplicate: (kitName: string) => void;
   onDuplicateKit?: (
     source: string,
     dest: string,
@@ -51,9 +49,7 @@ export const KitGridCard = React.memo(function KitGridCard({
   kit,
   kitData,
   kitsToDisplay,
-  onDelete,
   onDeleteKit,
-  onDuplicate,
   onDuplicateKit,
   onFocusKit,
   onPreview,
@@ -80,14 +76,6 @@ export const KitGridCard = React.memo(function KitGridCard({
     }
   }, [globalIndex, isValid, kitName, onFocusKit, onSelectKit, setFocus]);
 
-  const handleDelete = useCallback(() => {
-    if (isValid) onDelete?.(kitName);
-  }, [isValid, kitName, onDelete]);
-
-  const handleDuplicate = useCallback(() => {
-    if (isValid) onDuplicate(kitName);
-  }, [isValid, kitName, onDuplicate]);
-
   const expanded = hasSearchSampleMatches(kitDataItem);
 
   return (
@@ -105,9 +93,7 @@ export const KitGridCard = React.memo(function KitGridCard({
         isValid={isValid}
         kit={kit.name}
         kitData={kitDataItem}
-        onDelete={onDelete ? handleDelete : undefined}
         onDeleteKit={onDeleteKit}
-        onDuplicate={handleDuplicate}
         onDuplicateKit={onDuplicateKit}
         onPreview={onPreview}
         onRequestDeleteSummary={onRequestDeleteSummary}

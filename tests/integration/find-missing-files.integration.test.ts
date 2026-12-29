@@ -3,6 +3,8 @@ import { syncBuiltinESMExports } from "node:module";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { markKitsAsSynced } from "./support/storeEdits.js";
+
 type Handler = (event: unknown, ...args: unknown[]) => unknown;
 
 const probe = vi.hoisted(() => ({
@@ -62,7 +64,6 @@ import {
   addSample,
   getKit,
   getKitSamples,
-  markKitAsSynced,
 } from "../../electron/main/db/romperDbCoreORM.js";
 import { registerDbIpcHandlers } from "../../electron/main/dbIpcHandlers.js";
 import { registerIpcHandlers } from "../../electron/main/ipcHandlers.js";
@@ -164,8 +165,8 @@ async function generateStore() {
   const loop = path.join(work, "elsewhere", "2 loop.wav");
   wav(loop, 330);
   addRow("A0", 2, 0, loop);
-  markKitAsSynced(dbDir, "A0");
-  markKitAsSynced(dbDir, "B0");
+  markKitsAsSynced(dbDir, ["A0"]);
+  markKitsAsSynced(dbDir, ["B0"]);
   // Every row is checked once, so each has its size and header
   await passFinds([]);
 }

@@ -54,7 +54,6 @@ vi.mock("../audioUtils.js", () => ({
 
 vi.mock("../services/localStoreService.js", () => ({
   localStoreService: {
-    validateLocalStoreBasic: vi.fn(() => ({ isValid: true })),
     validateLocalStoreOpens: vi.fn(() => ({ isValid: true })),
   },
 }));
@@ -161,7 +160,6 @@ describe("dbIpcHandlers - Routing Tests", () => {
         "get-all-kits",
         "update-voice-alias",
         "update-step-pattern",
-        "validate-local-store-basic",
         "validate-local-store-opens",
         "get-all-samples-for-kit",
         "rescan-kit",
@@ -667,69 +665,56 @@ describe("dbIpcHandlers - Routing Tests", () => {
       expect(romperDbCore.getKits).toHaveBeenCalledWith("/test/path/.romperdb");
     });
 
-    it.each(["validate-local-store-basic", "validate-local-store-opens"])(
-      "%s refuses a renderer path outside the roots",
-      async (channel) => {
-        vi.mocked(checkPathAccess).mockResolvedValueOnce(DENIED);
-        const result = await handlerRegistry[channel]({}, "/Users/me");
-        expect(checkPathAccess).toHaveBeenCalledWith("/Users/me");
-        expect(result).toEqual({ error: DENIED.error, isValid: false });
-        expect(
-          localStoreService.validateLocalStoreBasic,
-        ).not.toHaveBeenCalled();
-        expect(
-          localStoreService.validateLocalStoreOpens,
-        ).not.toHaveBeenCalled();
-      },
-    );
+    it("validate-local-store-opens refuses a renderer path outside the roots", async () => {
+      vi.mocked(checkPathAccess).mockResolvedValueOnce(DENIED);
+      const result = await handlerRegistry["validate-local-store-opens"](
+        {},
+        "/Users/me",
+      );
+      expect(checkPathAccess).toHaveBeenCalledWith("/Users/me");
+      expect(result).toEqual({ error: DENIED.error, isValid: false });
+      expect(localStoreService.validateLocalStoreOpens).not.toHaveBeenCalled();
+    });
 
     describe("[Q-07] the validate-local-store channels keep to the contract (#472)", () => {
       afterEach(() => {
         vi.unstubAllEnvs();
       });
 
-      it.each(["validate-local-store-basic", "validate-local-store-opens"])(
-        "%s says no store is set in its result, rather than throwing",
-        async (channel) => {
-          vi.stubEnv("ROMPER_LOCAL_PATH", "");
-          registerDbIpcHandlers({ localStorePath: null });
+      it("validate-local-store-opens says no store is set in its result, rather than throwing", async () => {
+        vi.stubEnv("ROMPER_LOCAL_PATH", "");
+        registerDbIpcHandlers({ localStorePath: null });
 
-          await expect(handlerRegistry[channel]({})).resolves.toEqual({
-            error: "No local store path provided or configured",
-            isValid: false,
-          });
-        },
-      );
+        await expect(
+          handlerRegistry["validate-local-store-opens"]({}),
+        ).resolves.toEqual({
+          error: "No local store path provided or configured",
+          isValid: false,
+        });
+      });
 
-      it.each([
-        ["validate-local-store-basic", "validateLocalStoreBasic"],
-        ["validate-local-store-opens", "validateLocalStoreOpens"],
-      ] as const)(
-        "%s checks the folder it's given, not the ROMPER_LOCAL_PATH store",
-        async (channel, method) => {
-          vi.stubEnv("ROMPER_LOCAL_PATH", "/env/store");
+      it("validate-local-store-opens checks the folder it's given, not the ROMPER_LOCAL_PATH store", async () => {
+        vi.stubEnv("ROMPER_LOCAL_PATH", "/env/store");
 
-          await handlerRegistry[channel]({}, "/picked/store");
+        await handlerRegistry["validate-local-store-opens"](
+          {},
+          "/picked/store",
+        );
 
-          expect(localStoreService[method]).toHaveBeenCalledWith(
-            "/picked/store",
-          );
-        },
-      );
+        expect(localStoreService.validateLocalStoreOpens).toHaveBeenCalledWith(
+          "/picked/store",
+        );
+      });
 
-      it.each([
-        ["validate-local-store-basic", "validateLocalStoreBasic"],
-        ["validate-local-store-opens", "validateLocalStoreOpens"],
-      ] as const)(
-        "%s checks the ROMPER_LOCAL_PATH store ahead of the saved one",
-        async (channel, method) => {
-          vi.stubEnv("ROMPER_LOCAL_PATH", "/env/store");
+      it("validate-local-store-opens checks the ROMPER_LOCAL_PATH store ahead of the saved one", async () => {
+        vi.stubEnv("ROMPER_LOCAL_PATH", "/env/store");
 
-          await handlerRegistry[channel]({});
+        await handlerRegistry["validate-local-store-opens"]({});
 
-          expect(localStoreService[method]).toHaveBeenCalledWith("/env/store");
-        },
-      );
+        expect(localStoreService.validateLocalStoreOpens).toHaveBeenCalledWith(
+          "/env/store",
+        );
+      });
     });
 
     it("[UC-05] validate-local-store-opens checks only that the store opens (#813)", async () => {
@@ -739,18 +724,6 @@ describe("dbIpcHandlers - Routing Tests", () => {
       );
       expect(result).toEqual({ isValid: true });
       expect(localStoreService.validateLocalStoreOpens).toHaveBeenCalledWith(
-        "/picked/store",
-      );
-      expect(localStoreService.validateLocalStoreBasic).not.toHaveBeenCalled();
-    });
-
-    it("validate-local-store-basic validates an allowed path", async () => {
-      const result = await handlerRegistry["validate-local-store-basic"](
-        {},
-        "/picked/store",
-      );
-      expect(result).toEqual({ isValid: true });
-      expect(localStoreService.validateLocalStoreBasic).toHaveBeenCalledWith(
         "/picked/store",
       );
     });

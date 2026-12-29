@@ -336,32 +336,6 @@ const electronAPI = {
     isDev && console.debug("[IPC] listFilesInRoot invoked", localStorePath);
     return invoke("list-files-in-root", localStorePath);
   },
-  // Cross-kit sample movement with source reindexing
-  moveSampleBetweenKits: (
-    fromKit: string,
-    fromVoice: number,
-    fromSlot: number,
-    toKit: string,
-    toVoice: number,
-    toSlot: number,
-    mode: "insert",
-  ) => {
-    isDev &&
-      console.debug(
-        "[IPC] moveSampleBetweenKits invoked",
-        `${fromKit}:${fromVoice}:${fromSlot} -> ${toKit}:${toVoice}:${toSlot}`,
-        mode,
-      );
-    return invoke("move-sample-between-kits", {
-      fromKit,
-      fromSlot,
-      fromVoice,
-      mode,
-      toKit,
-      toSlot,
-      toVoice,
-    });
-  },
   // Task 22.2: Move samples within kit with contiguity maintenance
   moveSampleInKit: (
     kitName: string,
@@ -639,12 +613,6 @@ const electronAPI = {
         volume,
       );
     return invoke("update-voice-volume", kitName, voiceNumber, volume);
-  },
-
-  validateLocalStoreBasic: (localStorePath?: string) => {
-    isDev &&
-      console.debug("[IPC] validateLocalStoreBasic invoked", localStorePath);
-    return invoke("validate-local-store-basic", localStorePath);
   },
 
   validateLocalStoreOpens: (localStorePath?: string) => {

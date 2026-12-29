@@ -27,7 +27,6 @@ const log = createLogger("KitEditor");
 interface UseKitEditorLogicParams extends KitEditorProps {
   kit?: KitWithRelations; // Kit data passed from parent
   kitError?: null | string; // Error from parent kit loading
-  onCreateKit?: () => void;
   /**
    * Shows the kit an edit was made in, and only that kit: as the edit
    * returned it, or else read again (#452)

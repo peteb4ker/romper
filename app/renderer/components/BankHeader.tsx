@@ -5,7 +5,6 @@ export interface BankHeaderProps {
   bank: string;
   bankName?: string;
   onBankNameChange?: (bank: string, newName: string) => void;
-  onBankVisible?: (bank: string) => void;
   variant?: "grid" | "list";
 }
 
@@ -13,32 +12,12 @@ const BankHeader: React.FC<BankHeaderProps> = ({
   bank,
   bankName,
   onBankNameChange,
-  onBankVisible,
   variant = "grid",
 }) => {
   const headerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const [isEditing, setIsEditing] = useState(false);
   const [editValue, setEditValue] = useState(bankName ?? "");
-
-  useEffect(() => {
-    if (!headerRef.current || !onBankVisible) return;
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          onBankVisible(bank);
-        }
-      },
-      {
-        rootMargin: "-10% 0px -80% 0px",
-        threshold: 0.5,
-      },
-    );
-
-    observer.observe(headerRef.current);
-    return () => observer.disconnect();
-  }, [bank, onBankVisible]);
 
   // Show the bank's new name when it changes
   const [shownName, setShownName] = useState(bankName);

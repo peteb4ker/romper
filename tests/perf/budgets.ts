@@ -236,10 +236,6 @@ export const BUDGETS = {
       statements: { max: 1 },
       syncFsCalls: { max: 0 },
     },
-    "move sample between kits": {
-      connections: NO_NEW_CONNECTION,
-      statements: { max: 11 },
-    },
     "move sample within a kit": {
       connections: NO_NEW_CONNECTION,
       statements: { max: 23 },

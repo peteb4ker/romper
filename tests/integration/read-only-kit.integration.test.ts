@@ -171,28 +171,6 @@ describe("[UC-17] main refuses edits to a read-only kit (#572)", () => {
     expect(state(READ_ONLY)).toEqual(before);
   });
 
-  it("move-sample-between-kits refuses a read-only source or destination", () => {
-    const before = [state(READ_ONLY), state(EDITABLE)];
-
-    for (const [fromKit, toKit] of [
-      [READ_ONLY, EDITABLE],
-      [EDITABLE, READ_ONLY],
-    ]) {
-      const result = sampleService.moveSampleBetweenKits(settings, {
-        fromKit,
-        fromSlot: 0,
-        fromVoice: 1,
-        mode: "insert",
-        toKit,
-        toSlot: 0,
-        toVoice: 2,
-      });
-      expect(result.success).toBe(false);
-      expect(result.error).toContain(NOT_EDITABLE);
-    }
-    expect([state(READ_ONLY), state(EDITABLE)]).toEqual(before);
-  });
-
   it("allows the same edits once the kit is editable", () => {
     expect(updateKit(dbDir, READ_ONLY, { editable: true }).success).toBe(true);
 

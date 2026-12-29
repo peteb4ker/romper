@@ -1,5 +1,6 @@
 import type { KitWithRelations } from "@romper/shared/db/schema";
 
+import { compareKitSlots } from "@romper/shared/kitUtilsShared";
 import React, {
   forwardRef,
   useCallback,
@@ -20,7 +21,6 @@ import type { KitWithSearchMatch } from "./shared/kitItemUtils";
 
 import AddKitCard from "./AddKitCard";
 import BankHeader from "./BankHeader";
-import { useKitListLogic } from "./hooks/kit-management/useKitListLogic";
 import { useKitListNavigation } from "./hooks/kit-management/useKitListNavigation";
 import { useKitGridKeyboard } from "./hooks/useKitGridKeyboard";
 import { KitGridCard } from "./KitGridCard";
@@ -44,9 +44,7 @@ interface KitGridProps {
   onBankFocus?: (bank: string) => void;
   onBankNameChange?: (bank: string, newName: string) => void;
   onCreateKitInBank?: (bankLetter: string) => void;
-  onDelete?: (kit: string) => void;
   onDeleteKit?: (kitName: string) => Promise<void>;
-  onDuplicate: (kit: string) => void;
   onDuplicateKit?: (
     source: string,
     dest: string,
@@ -139,9 +137,7 @@ interface GridRowData {
   newlyAnimatedKit?: null | string;
   onBankNameChange?: (bank: string, newName: string) => void;
   onCreateKitInBank?: (bankLetter: string) => void;
-  onDelete?: (kit: string) => void;
   onDeleteKit?: (kitName: string) => Promise<void>;
-  onDuplicate: (kit: string) => void;
   onDuplicateKit?: (
     source: string,
     dest: string,
@@ -263,9 +259,7 @@ const GridRowRenderer = React.memo(function GridRowRenderer({
               kit={kit}
               kitData={data.kitData}
               kitsToDisplay={data.kitsToDisplay}
-              onDelete={data.onDelete}
               onDeleteKit={data.onDeleteKit}
-              onDuplicate={data.onDuplicate}
               onDuplicateKit={data.onDuplicateKit}
               onFocusKit={data.onFocusKit}
               onPreview={data.onPreview}
@@ -306,9 +300,7 @@ const KitGrid = forwardRef<KitGridHandle, KitGridProps>(
       onBankFocus,
       onBankNameChange,
       onCreateKitInBank,
-      onDelete,
       onDeleteKit,
-      onDuplicate,
       onDuplicateKit,
       onFocusKit,
       onPreview,
@@ -321,7 +313,10 @@ const KitGrid = forwardRef<KitGridHandle, KitGridProps>(
     },
     ref,
   ) => {
-    const { kitsToDisplay } = useKitListLogic(kits);
+    const kitsToDisplay = useMemo(
+      () => [...kits].sort((a, b) => compareKitSlots(a.name, b.name)),
+      [kits],
+    );
     const { containerRef, size } = useContainerSize();
     const columnCount = useResponsiveColumns(size.width);
     const cardWidth = Math.floor(
@@ -457,9 +452,7 @@ const KitGrid = forwardRef<KitGridHandle, KitGridProps>(
         newlyAnimatedKit,
         onBankNameChange,
         onCreateKitInBank,
-        onDelete,
         onDeleteKit,
-        onDuplicate,
         onDuplicateKit,
         onFocusKit,
         onPreview,
@@ -482,9 +475,7 @@ const KitGrid = forwardRef<KitGridHandle, KitGridProps>(
         newlyAnimatedKit,
         onBankNameChange,
         onCreateKitInBank,
-        onDelete,
         onDeleteKit,
-        onDuplicate,
         onDuplicateKit,
         onFocusKit,
         onPreview,

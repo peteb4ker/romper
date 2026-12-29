@@ -217,20 +217,6 @@ export interface ElectronAPI {
   listFilesInRoot: (
     localStorePath: string,
   ) => Promise<{ missing?: boolean } & DbResult<string[]>>;
-  moveSampleBetweenKits: (
-    fromKit: string,
-    fromVoice: number,
-    fromSlot: number,
-    toKit: string,
-    toVoice: number,
-    toSlot: number,
-    mode: "insert",
-  ) => Promise<
-    DbResult<{
-      affectedSamples: ({ original_slot_number: number } & Sample)[];
-      movedSample: Sample;
-    }>
-  >;
   moveSampleInKit: (
     kitName: string,
     fromVoice: number,
@@ -435,9 +421,6 @@ export interface ElectronAPI {
     voiceNumber: number,
     volume: number,
   ) => Promise<DbResult<KitEdit>>;
-  validateLocalStoreBasic: (
-    localStorePath?: string,
-  ) => Promise<LocalStoreValidationDetailedResult>;
   /** Only that the store opens: its database is there, readable and valid */
   validateLocalStoreOpens: (
     localStorePath?: string,
@@ -527,17 +510,6 @@ export interface MissingFileSearch {
   /** Its old place is in the store: a found file is copied back (D2) */
   inStore: boolean;
   sampleId: number;
-}
-
-/** The arguments `moveSampleBetweenKits` sends over its channel, as one object */
-export interface MoveSampleBetweenKitsParams {
-  fromKit: string;
-  fromSlot: number;
-  fromVoice: number;
-  mode: "insert";
-  toKit: string;
-  toSlot: number;
-  toVoice: number;
 }
 
 /** What removing a kit's missing samples did, or its undo (#822) */

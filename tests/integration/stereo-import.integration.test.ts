@@ -2,6 +2,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { markKitAsModified, setSampleColumns } from "./support/storeEdits.js";
+
 vi.mock("electron", () => ({
   BrowserWindow: {
     getAllWindows: vi.fn(() => []),
@@ -12,8 +14,6 @@ import {
   addSample,
   getKit,
   getKits,
-  markKitAsModified,
-  updateSampleMetadata,
   updateVoiceStereoMode,
   withDbTransaction,
 } from "../../electron/main/db/romperDbCoreORM.js";
@@ -524,7 +524,7 @@ describe("[UC-01] [UC-13] [UC-34] [Q-04] Stereo samples from a card stay stereo 
         )!;
       expect(pad().wav_format_tag).toBe(1);
       // As a library from before #576 has it
-      updateSampleMetadata(dbDir, pad().id, { wav_format_tag: null });
+      setSampleColumns(dbDir, pad().id, { wav_format_tag: null });
 
       const checked = await scanService.checkKitSampleFiles(settings(), "A1");
 

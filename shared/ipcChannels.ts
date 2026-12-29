@@ -2,7 +2,6 @@ import type {
   ArchiveError,
   ArchiveProgress,
   ElectronAPI,
-  MoveSampleBetweenKitsParams,
   SettingsData,
   SettingsKey,
   StoreCheckUpdate,
@@ -85,12 +84,6 @@ export interface IpcInvokeChannels {
   "get-store-check-status": Call<"getStoreCheckStatus">;
   "get-user-home-dir": Call<"getUserHomeDir">;
   "list-files-in-root": Call<"listFilesInRoot">;
-  /** Sent as one object */
-  "move-sample-between-kits": {
-    args: [params: MoveSampleBetweenKitsParams];
-    method: "moveSampleBetweenKits";
-    result: Result<"moveSampleBetweenKits">;
-  };
   "move-sample-in-kit": Call<"moveSampleInKit">;
   "open-external": Call<"openExternal">;
   "pick-search-folder": Call<"pickSearchFolder">;
@@ -136,7 +129,6 @@ export interface IpcInvokeChannels {
   "update-voice-slice-settings": Call<"updateVoiceSliceSettings">;
   "update-voice-stereo-mode": Call<"updateVoiceStereoMode">;
   "update-voice-volume": Call<"updateVoiceVolume">;
-  "validate-local-store-basic": Call<"validateLocalStoreBasic">;
   "validate-local-store-opens": Call<"validateLocalStoreOpens">;
   "validate-sample-format": Call<"validateSampleFormat">;
   /** setSetting's channel; main rejects a path setting it hasn't granted */

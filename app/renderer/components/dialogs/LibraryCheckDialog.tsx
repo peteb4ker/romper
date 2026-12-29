@@ -65,7 +65,7 @@ const LibraryCheckDialog: React.FC = () => {
   const { attention, notConnected, notResponding } = useStoreCheckSummary();
   const messages = useContext(MessageDisplayContext);
   // The fix running now: one at a time
-  const [runningKit, setRunning] = useState<null | RunningFix>(null);
+  const [runningKit, setRunningKit] = useState<null | RunningFix>(null);
   const showError = (error: string) => messages?.showMessage(error, "error");
   const all = useFindAllMissingFiles({ isOpen, onError: showError });
   const running: null | RunningFix =
@@ -85,7 +85,7 @@ const LibraryCheckDialog: React.FC = () => {
   // Main's own words for why a fix failed, as the kit editor shows them
   const runFix = async (fix: RunningFix, run: () => Promise<null | string>) => {
     if (running !== null) return;
-    setRunning(fix);
+    setRunningKit(fix);
     try {
       const error = await run();
       if (error) messages?.showMessage(error, "error");
@@ -95,7 +95,7 @@ const LibraryCheckDialog: React.FC = () => {
         "error",
       );
     } finally {
-      setRunning(null);
+      setRunningKit(null);
     }
   };
 
@@ -113,7 +113,7 @@ const LibraryCheckDialog: React.FC = () => {
   // A search, or putting a file back, runs in FindMissingFiles; it says
   // when, so the other fixes wait
   const findBusy = (kitName: string, busy: boolean) =>
-    setRunning((current) => {
+    setRunningKit((current) => {
       if (busy) return current ?? { fix: "find", kitName };
       return current?.fix === "find" && current.kitName === kitName
         ? null

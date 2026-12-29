@@ -91,6 +91,50 @@ describe("useRedoActionHandlers", () => {
       expect(action.data).toEqual({ kitName: "A0", restored: again });
     });
 
+    it("[UC-05] redoes RESTORE_MISSING_FILES, keeping the files that went back for the next undo", async () => {
+      const entry = (kitName: string, sampleId: number) => ({
+        kitName,
+        restored: {
+          fileName: "loop.wav",
+          from: "/old/loop.wav",
+          kind: "repoint" as const,
+          sampleId,
+          to: "/Samples/loop.wav",
+        },
+      });
+      const action: AnyUndoAction = {
+        data: { kitName: "A0", restores: [entry("A0", 1), entry("B0", 2)] },
+        description: "Fix 2 missing samples",
+        id: "fix-id",
+        timestamp: new Date(),
+        type: "RESTORE_MISSING_FILES",
+      };
+      vi.mocked(globalThis.electronAPI.restoreMissingFile)
+        .mockResolvedValueOnce({ error: "Gone", success: false })
+        .mockResolvedValue({
+          data: { changed: false, restored: entry("B0", 2).restored },
+          success: true,
+        });
+      const { result } = renderHook(() => useRedoActionHandlers());
+
+      expect(await result.current.executeRedoAction(action)).toEqual({
+        success: true,
+      });
+      expect(action.data).toEqual({
+        kitName: "A0",
+        restores: [entry("B0", 2)],
+      });
+
+      vi.mocked(globalThis.electronAPI.restoreMissingFile).mockResolvedValue({
+        error: "Gone",
+        success: false,
+      });
+      expect(await result.current.executeRedoAction(action)).toEqual({
+        error: "Gone",
+        success: false,
+      });
+    });
+
     it("should handle ADD_SAMPLE redo action", async () => {
       const { result } = renderHook(() => useRedoActionHandlers());
 

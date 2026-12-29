@@ -31,9 +31,8 @@ affects.
 
 - The script uses the installed app's store, or `--store <path>`, with
   temporary settings. Targets only navigate; they must not edit kits.
-- Targets marked `broken-kits`, `library-check`, `beats`, `slicer` or
-  `showcase` generate
-  their own store. `--slicer-sample <wav>` slices a sample of yours instead of
+- Targets marked `broken-kits`, `library-check`, `moved-samples`, `beats`,
+  `slicer` or `showcase` generate their own store. `--slicer-sample <wav>` slices a sample of yours instead of
   the generated loop; never commit it.
 
 ## Writing targets

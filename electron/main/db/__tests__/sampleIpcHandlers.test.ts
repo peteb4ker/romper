@@ -12,6 +12,7 @@ vi.mock("../../services/missingFileSearch.js", () => ({
   missingFileSearch: {
     cancel: vi.fn(),
     find: vi.fn(() => Promise.resolve({ success: true })),
+    findAll: vi.fn(() => Promise.resolve({ success: true })),
     pickFolder: vi.fn(() => Promise.resolve({ data: null, success: true })),
   },
 }));
@@ -73,10 +74,10 @@ describe("registerSampleIpcHandlers - Unit Tests", () => {
   });
 
   describe("Handler Registration", () => {
-    it("[Q-03] should register all 10 sample IPC handlers", () => {
+    it("[Q-03] should register all 11 sample IPC handlers", () => {
       registerSampleIpcHandlers(mockInMemorySettings);
 
-      expect(mockIpcMain.handle).toHaveBeenCalledTimes(10);
+      expect(mockIpcMain.handle).toHaveBeenCalledTimes(11);
     });
 
     it("should register handlers with correct IPC channel names", () => {
@@ -94,6 +95,7 @@ describe("registerSampleIpcHandlers - Unit Tests", () => {
         "restore-kit-voices",
         "remove-missing-samples",
         "pick-search-folder",
+        "find-all-missing-files",
         "find-missing-files",
         "cancel-find-missing-files",
         "restore-missing-file",
@@ -277,6 +279,18 @@ describe("registerSampleIpcHandlers - undo source grants", () => {
       expect(missingFileSearch.find).toHaveBeenCalledWith(
         "/store",
         "A0",
+        "/picked",
+      );
+      await handlerFor("pick-search-folder")({}, null);
+      expect(missingFileSearch.pickFolder).toHaveBeenLastCalledWith(
+        "/store",
+        null,
+        expect.any(Function),
+        expect.any(Function),
+      );
+      await handlerFor("find-all-missing-files")({}, "/picked");
+      expect(missingFileSearch.findAll).toHaveBeenCalledWith(
+        "/store",
         "/picked",
       );
       await handlerFor("cancel-find-missing-files")({});

@@ -292,6 +292,26 @@ export async function createBeatStore(
   return env;
 }
 
+/**
+ * Bring the fixture's database up to date, as the app does on opening it: the
+ * fixture is older than swing and sequence B, which the beats set.
+ */
+export async function migrate(db: DatabaseSync): Promise<void> {
+  const { entries } = await fs.readJson(
+    path.join(MIGRATIONS, "meta", "_journal.json"),
+  );
+  const { latest } = db
+    .prepare("SELECT max(created_at) AS latest FROM __drizzle_migrations")
+    .get() as { latest: number };
+  for (const { tag, when } of entries as { tag: string; when: number }[]) {
+    if (when <= latest) continue;
+    db.exec(await fs.readFile(path.join(MIGRATIONS, `${tag}.sql`), "utf8"));
+    db.prepare(
+      "INSERT INTO __drizzle_migrations (hash, created_at) VALUES (?, ?)",
+    ).run(tag, when);
+  }
+}
+
 async function addVoices(
   db: DatabaseSync,
   store: string,
@@ -315,26 +335,6 @@ async function addVoices(
         "INSERT INTO samples (kit_name, filename, voice_number, slot_number, source_path) VALUES (?, ?, ?, ?, ?)",
       ).run(beat.name, filename, v + 1, slot, file);
     }
-  }
-}
-
-/**
- * Bring the fixture's database up to date, as the app does on opening it: the
- * fixture is older than swing and sequence B, which the beats set.
- */
-async function migrate(db: DatabaseSync): Promise<void> {
-  const { entries } = await fs.readJson(
-    path.join(MIGRATIONS, "meta", "_journal.json"),
-  );
-  const { latest } = db
-    .prepare("SELECT max(created_at) AS latest FROM __drizzle_migrations")
-    .get() as { latest: number };
-  for (const { tag, when } of entries as { tag: string; when: number }[]) {
-    if (when <= latest) continue;
-    db.exec(await fs.readFile(path.join(MIGRATIONS, `${tag}.sql`), "utf8"));
-    db.prepare(
-      "INSERT INTO __drizzle_migrations (hash, created_at) VALUES (?, ?)",
-    ).run(tag, when);
   }
 }
 

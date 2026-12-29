@@ -45,6 +45,7 @@ export { flagKitModified } from "./kitSyncOperations.js";
 export {
   type ConfirmedMissingSample,
   putBackMissingSamplesTx,
+  readAllMissingSamplesTx,
   readKitSampleTx,
   readMissingSamplesTx,
   removeMissingSamplesTx,

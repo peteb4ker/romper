@@ -14,6 +14,7 @@ import {
   describeNotFound,
   describeSearchIncomplete,
   FIND_MISSING_FILES_LABEL,
+  LOCKED_KIT_NOTE,
   POSSIBLE_MATCH_NOTE,
   USE_THIS_FILE_LABEL,
 } from "@romper/shared/storeCheckWording";
@@ -30,6 +31,8 @@ interface FindMissingFilesProps {
   "data-testid": string;
   /** Another fix is running: the button stays focusable but does nothing */
   disabled: boolean;
+  /** What a search across every kit left for this one, listed at first */
+  initialResults?: FindMissingFilesResult;
   kitName: string;
   /** Called with true while this search or a restore runs, then false */
   onBusyChange?: (busy: boolean) => void;
@@ -60,12 +63,15 @@ const FindMissingFiles: React.FC<FindMissingFilesProps> = ({
   children,
   "data-testid": testId,
   disabled,
+  initialResults,
   kitName,
   onBusyChange,
   onError,
 }) => {
   const [phase, setPhase] = useState<Phase>("idle");
-  const [results, setResults] = useState<FindMissingFilesResult | null>(null);
+  const [results, setResults] = useState<FindMissingFilesResult | null>(
+    initialResults ?? null,
+  );
   const searching = useRef(false);
 
   const setBusy = useCallback(
@@ -232,6 +238,10 @@ const FoundFilesList: React.FC<{
         />
       ))}
     </ul>
+    {!results.kitEditable &&
+      results.files.some((file) => !file.inStore && file.found.length > 0) && (
+        <p className="mt-1 text-text-secondary">{LOCKED_KIT_NOTE}</p>
+      )}
   </div>
 );
 

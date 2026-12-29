@@ -1,3 +1,8 @@
+import type {
+  FindAllMissingFilesResult,
+  KitMissingFiles,
+} from "@romper/shared/electronApi";
+
 import {
   act,
   fireEvent,
@@ -7,7 +12,7 @@ import {
   within,
 } from "@testing-library/react";
 import React from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createStoreCheckFinding } from "../../../../../tests/factories/storeCheck.factory";
 import { createMockSettings } from "../../../../../tests/mocks/settings";
@@ -817,6 +822,258 @@ describe("[UC-05] [Q-06] LibraryCheckDialog (#824)", () => {
       fireEvent.keyDown(document, { key: "Escape" });
       expect(screen.queryByRole("dialog")).toBeNull();
       expect(item).toHaveFocus();
+    });
+  });
+
+  describe("[UC-05] Find all missing files", () => {
+    const button = () =>
+      screen.queryByRole("button", { name: "Find all missing files…" });
+    const status = () => screen.getByTestId("library-check-find-all-status");
+    const found = (name: string, match = true) => ({
+      match,
+      mtimeMs: 0,
+      path: `/Samples/${name}`,
+      size: 1000,
+      where: "Samples",
+    });
+    const file = (
+      sampleId: number,
+      overrides: Partial<KitMissingFiles["files"][number]> = {},
+    ): KitMissingFiles["files"][number] => ({
+      clearMatch: `/Samples/${sampleId}.wav`,
+      fileName: `${sampleId}.wav`,
+      found: [found(`${sampleId}.wav`)],
+      inStore: true,
+      sampleId,
+      ...overrides,
+    });
+    const searchFinds = (
+      kits: KitMissingFiles[],
+      overrides: Partial<FindAllMissingFilesResult> = {},
+    ) =>
+      vi.mocked(globalThis.electronAPI.findAllMissingFiles).mockResolvedValue({
+        data: {
+          cancelled: false,
+          folderName: "Samples",
+          incomplete: null,
+          kits,
+          ...overrides,
+        },
+        success: true,
+      });
+    const openWithTwoKits = () => {
+      render(<LibraryCheckDialog />);
+      find({ kitName: "A1", missing: 2 }, { kitName: "B1", missing: 1 });
+      open();
+    };
+    const findAll = () =>
+      act(async () => {
+        fireEvent.click(button()!);
+      });
+    let added = vi.fn<(action: unknown) => void>();
+    const onAdded = (e: Event) => added((e as CustomEvent).detail);
+
+    beforeEach(() => {
+      added = vi.fn<(action: unknown) => void>();
+      document.addEventListener("romper:add-undo-action", onAdded);
+      vi.mocked(globalThis.electronAPI.pickSearchFolder).mockResolvedValue({
+        data: "/Samples",
+        success: true,
+      });
+      vi.mocked(globalThis.electronAPI.restoreMissingFile).mockImplementation(
+        async (_kit, request) => ({
+          data: {
+            changed: false,
+            restored:
+              request.kind === "restore"
+                ? {
+                    fileName: `${request.sampleId}.wav`,
+                    foundPath: request.foundPath,
+                    kind: "copy",
+                    path: "/store/x.wav",
+                    sampleId: request.sampleId,
+                  }
+                : null,
+          },
+          success: true,
+        }),
+      );
+    });
+
+    afterEach(() => {
+      document.removeEventListener("romper:add-undo-action", onAdded);
+    });
+
+    it("is offered only when more than one kit has missing samples", () => {
+      render(<LibraryCheckDialog />);
+      find({ kitName: "A1", missing: 2 }, { kitName: "B1", untracked: ["2"] });
+      open();
+      expect(button()).toBeNull();
+
+      find({ kitName: "C1", missing: 1 });
+      expect(button()).toBeInTheDocument();
+    });
+
+    it("fixes the clear matches with one undo entry, and lists the rest under their kits", async () => {
+      searchFinds([
+        {
+          files: [file(1), file(2, { clearMatch: null })],
+          kitEditable: true,
+          kitName: "A1",
+        },
+        { files: [file(3)], kitEditable: true, kitName: "B1" },
+      ]);
+      openWithTwoKits();
+
+      await findAll();
+
+      expect(globalThis.electronAPI.pickSearchFolder).toHaveBeenCalledWith(
+        null,
+      );
+      expect(
+        vi
+          .mocked(globalThis.electronAPI.restoreMissingFile)
+          .mock.calls.map(([kit, r]) => [kit, "sampleId" in r && r.sampleId]),
+      ).toEqual([
+        ["A1", 1],
+        ["B1", 3],
+      ]);
+      expect(added).toHaveBeenCalledTimes(1);
+      expect(added.mock.calls[0][0]).toMatchObject({
+        description: "Fix 2 missing samples",
+        type: "RESTORE_MISSING_FILES",
+      });
+      expect(status()).toHaveTextContent(
+        "Fixed 2 samples in 2 kits. 1 is still missing, listed below.",
+      );
+      const entry = screen.getByTestId("library-check-missing-A1");
+      expect(
+        within(entry).getByText("Found 2.wav in Samples."),
+      ).toBeInTheDocument();
+      expect(within(entry).queryByText(/1\.wav/)).toBeNull();
+    });
+
+    it("keeps a file main refused in the list, says why, and fixes the others", async () => {
+      vi.mocked(
+        globalThis.electronAPI.restoreMissingFile,
+      ).mockResolvedValueOnce({ error: "No room", success: false });
+      searchFinds([
+        { files: [file(1)], kitEditable: true, kitName: "A1" },
+        { files: [file(3)], kitEditable: true, kitName: "B1" },
+      ]);
+      const showMessage = vi.fn();
+      render(
+        <MessageDisplayContext.Provider
+          value={
+            { showMessage } as unknown as React.ContextType<
+              typeof MessageDisplayContext
+            >
+          }
+        >
+          <LibraryCheckDialog />
+        </MessageDisplayContext.Provider>,
+      );
+      find({ kitName: "A1", missing: 1 }, { kitName: "B1", missing: 1 });
+      open();
+
+      await findAll();
+
+      expect(showMessage).toHaveBeenCalledWith("No room", "error");
+      expect(status()).toHaveTextContent(
+        "Fixed 1 sample in 1 kit. 1 is still missing, listed below.",
+      );
+      expect(screen.getByText("Found 1.wav in Samples.")).toBeInTheDocument();
+    });
+
+    it("says a locked kit has to be Editable, and offers no button there", async () => {
+      searchFinds([
+        {
+          files: [file(1, { clearMatch: null, inStore: false })],
+          kitEditable: false,
+          kitName: "A1",
+        },
+      ]);
+      openWithTwoKits();
+
+      await findAll();
+
+      const entry = screen.getByTestId("library-check-missing-A1");
+      expect(
+        within(entry).getByText(
+          "This kit is locked. To use the files found, open it and switch it to Editable.",
+        ),
+      ).toBeInTheDocument();
+      expect(
+        within(entry).queryByRole("button", { name: "Use this file" }),
+      ).toBeNull();
+      expect(added).not.toHaveBeenCalled();
+    });
+
+    it("says when nothing was found, and when it didn't look everywhere", async () => {
+      searchFinds(
+        [
+          {
+            files: [file(1, { clearMatch: null, found: [] })],
+            kitEditable: true,
+            kitName: "A1",
+          },
+        ],
+        { incomplete: "limit" },
+      );
+      openWithTwoKits();
+
+      await findAll();
+
+      expect(status()).toHaveTextContent("No missing files found in Samples.");
+      expect(status()).toHaveTextContent(
+        "Samples has too many files to search them all. Choose a folder inside it.",
+      );
+    });
+
+    it("does nothing when the folder dialog is cancelled", async () => {
+      vi.mocked(globalThis.electronAPI.pickSearchFolder).mockResolvedValue({
+        data: null,
+        success: true,
+      });
+      openWithTwoKits();
+
+      await findAll();
+
+      expect(globalThis.electronAPI.findAllMissingFiles).not.toHaveBeenCalled();
+      expect(status()).toBeEmptyDOMElement();
+      expect(button()).toHaveAttribute("aria-disabled", "false");
+    });
+
+    it("holds the other fixes while it searches; Cancel, or closing the dialog, stops it", async () => {
+      vi.mocked(globalThis.electronAPI.findAllMissingFiles).mockReturnValue(
+        new Promise(() => undefined),
+      );
+      openWithTwoKits();
+      await findAll();
+
+      fireEvent.click(screen.getByRole("button", { name: "Scan kit A1" }));
+      expect(globalThis.electronAPI.rescanKit).not.toHaveBeenCalled();
+
+      fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+      expect(
+        globalThis.electronAPI.cancelFindMissingFiles,
+      ).toHaveBeenCalledTimes(1);
+      act(() => storeCheckStore.closeDialog());
+      expect(
+        globalThis.electronAPI.cancelFindMissingFiles,
+      ).toHaveBeenCalledTimes(2);
+    });
+
+    it("forgets what it said once the dialog is closed", async () => {
+      searchFinds([{ files: [file(1)], kitEditable: true, kitName: "A1" }]);
+      openWithTwoKits();
+      await findAll();
+      expect(status()).not.toBeEmptyDOMElement();
+
+      act(() => storeCheckStore.closeDialog());
+      open();
+
+      expect(status()).toBeEmptyDOMElement();
     });
   });
 });

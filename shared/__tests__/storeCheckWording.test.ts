@@ -5,11 +5,14 @@ import type { StoreCheckKitFinding } from "../electronApi";
 import { createStoreCheckFinding } from "../../tests/factories/storeCheck.factory";
 import {
   COPY_BACK_LABEL,
+  describeCopiesChanged,
   describeCopyChanged,
   describeDrive,
   describeDriveNotConnected,
   describeDriveNotResponding,
   describeFindMissingFilesButton,
+  describeFixedSamples,
+  describeFixingSamples,
   describeFolderMissing,
   describeFoundFile,
   describeFoundPossibleFile,
@@ -23,6 +26,7 @@ import {
   describeRemoveMissingSamples,
   describeRemoveMissingSamplesButton,
   describeRestoredMissingFile,
+  describeRestoredMissingFiles,
   describeScanKit,
   describeSearchFolderPrompt,
   describeSearchIncomplete,
@@ -51,6 +55,51 @@ describe("[UC-05] [Q-06] store check wording (#824)", () => {
 
     it("names the kit in the button's accessible name, keeping the label first", () => {
       expect(describeScanKit("A3")).toBe("Scan kit A3");
+    });
+  });
+
+  describe("[UC-05] Find all missing files", () => {
+    const fixed = (
+      overrides: Partial<Parameters<typeof describeFixedSamples>[0]>,
+    ) =>
+      describeFixedSamples({
+        fixed: 0,
+        folderName: "Samples",
+        found: false,
+        kits: 0,
+        left: 0,
+        ...overrides,
+      });
+
+    it("says how many samples it fixed and how many are left", () => {
+      expect(describeFixingSamples(1)).toBe("Fixing 1 sample…");
+      expect(fixed({ fixed: 41, kits: 12 })).toBe(
+        "Fixed 41 samples in 12 kits.",
+      );
+      expect(fixed({ fixed: 1, kits: 1, left: 1 })).toBe(
+        "Fixed 1 sample in 1 kit. 1 is still missing, listed below.",
+      );
+      expect(fixed({ fixed: 41, kits: 12, left: 3 })).toBe(
+        "Fixed 41 samples in 12 kits. 3 are still missing, listed below.",
+      );
+    });
+
+    it("says why it fixed none", () => {
+      expect(fixed({ found: true, left: 2 })).toBe(
+        "No clear matches to fix. What was found is listed under each kit.",
+      );
+      expect(fixed({ left: 2 })).toBe("No missing files found in Samples.");
+    });
+
+    it("names its undo, and the copies undo left", () => {
+      expect(describeRestoredMissingFiles(41)).toBe("Fix 41 missing samples");
+      expect(describeRestoredMissingFiles(1)).toBe("Fix 1 missing sample");
+      expect(describeCopiesChanged(["kick.wav"])).toBe(
+        describeCopyChanged("kick.wav"),
+      );
+      expect(describeCopiesChanged(["a.wav", "b.wav"])).toBe(
+        "2 files have changed since Romper copied them, so they weren't removed.",
+      );
     });
   });
 

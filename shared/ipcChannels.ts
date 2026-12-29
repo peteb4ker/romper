@@ -70,6 +70,7 @@ export interface IpcInvokeChannels {
     result: Result<"downloadAndExtractArchive">;
   };
   "ensure-dir": Call<"ensureDir">;
+  "find-all-missing-files": Call<"findAllMissingFiles">;
   "find-missing-files": Call<"findMissingFiles">;
   "finish-setup": Call<"finishSetup">;
   generateSyncChangeSummary: Call<"generateSyncChangeSummary">;

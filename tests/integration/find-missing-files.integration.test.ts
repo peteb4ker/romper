@@ -51,6 +51,7 @@ vi.mock("electron", () => ({
 }));
 
 import type {
+  FindAllMissingFilesResult,
   FindMissingFilesResult,
   RestoredMissingFile,
   RestoreMissingFileResult,
@@ -214,6 +215,29 @@ async function search(kit: string, folder = samples) {
   expect(found.success).toBe(true);
   return found.data!;
 }
+
+/** Pick `folder` for every kit's missing files, and search it */
+async function searchAll(folder = samples) {
+  probe.dialog.answer = folder;
+  expect(await invoke("pick-search-folder", null)).toEqual({
+    data: folder,
+    success: true,
+  });
+  const found = (await invoke(
+    "find-all-missing-files",
+    folder,
+  )) as Result<FindAllMissingFilesResult>;
+  expect(found.success).toBe(true);
+  return found.data!;
+}
+
+/** Each missing file by kit and name, with its clear match */
+const clearOf = (found: FindAllMissingFilesResult) =>
+  Object.fromEntries(
+    found.kits.flatMap((kit) =>
+      kit.files.map((f) => [`${kit.kitName}/${f.fileName}`, f.clearMatch]),
+    ),
+  );
 
 const rowOf = (kit: string, name: string) =>
   getKitSamples(dbDir, kit).data!.find((row) => row.filename === name)!;
@@ -723,6 +747,152 @@ describe("[UC-05] find missing files and put them back (#823, stage 6)", () => {
     });
 
     expect(calls).toEqual([]);
+  });
+
+  describe("for every kit at once", () => {
+    it("searches once for every kit's missing files, and what it calls clear can be put back", async () => {
+      const loop = path.join(samples, "Loops", "2 loop.wav");
+      const kick = path.join(samples, "B0", "1 kick.wav");
+      await lose("A0", path.join(work, "elsewhere", "2 loop.wav"), loop);
+      await lose("B0", "1 kick.wav", kick, ["A0", "B0"]);
+
+      const found = await searchAll();
+
+      expect(probe.dialog.asked.at(-1)?.message).toBe(
+        "Choose a folder to search for 2 missing files",
+      );
+      expect(found.kits.map((k) => [k.kitName, k.kitEditable])).toEqual([
+        ["A0", true],
+        ["B0", false],
+      ]);
+      expect(clearOf(found)).toEqual({
+        "A0/2 loop.wav": loop,
+        "B0/1 kick.wav": kick,
+      });
+      for (const { files, kitName } of found.kits) {
+        const { clearMatch, sampleId } = files[0];
+        expect((await restore(kitName, sampleId, clearMatch!)).success).toBe(
+          true,
+        );
+      }
+      await vi.waitFor(() => expect(kitsFound()).toEqual([]));
+    });
+
+    it("isn't sure of a file with another size, one of two alike, or one another sample uses", async () => {
+      // Another size
+      await lose("A0", "1 tom.wav", path.join(work, "gone", "1 tom.wav"));
+      wav(path.join(samples, "1 tom.wav"), 250, 0.2);
+      // Two alike, neither in a folder like the old one
+      const kick = path.join(samples, "One", "1 kick.wav");
+      await lose("B0", "1 kick.wav", kick, ["A0", "B0"]);
+      fs.mkdirSync(path.join(samples, "Two"));
+      fs.copyFileSync(kick, path.join(samples, "Two", "1 kick.wav"));
+      // The only one is A0's own already
+      const taken = path.join(samples, "Taken", "1 snare.wav");
+      await lose("B0", "1 snare.wav", taken, ["A0", "B0"]);
+      addRow("A0", 3, 0, taken);
+
+      const found = await searchAll();
+
+      expect(clearOf(found)).toEqual({
+        "A0/1 tom.wav": null,
+        "B0/1 kick.wav": null,
+        "B0/1 snare.wav": null,
+      });
+      expect(found.kits[1].files[0].found).toHaveLength(2);
+    });
+
+    it("tells files with one name apart by the folders they were in", async () => {
+      const [a, b] = ["808", "909"].map((folder) =>
+        path.join(work, "elsewhere", folder, "3 hit.wav"),
+      );
+      wav(a, 100);
+      wav(b, 100);
+      addRow("A0", 3, 0, a);
+      addRow("A0", 3, 1, b);
+      storeCheckService.cancel();
+      await passFinds([]);
+      fs.renameSync(path.dirname(a), path.join(samples, "808"));
+      fs.renameSync(path.dirname(b), path.join(samples, "909"));
+      storeCheckService.cancel();
+      await passFinds(["A0"]);
+
+      const both = await searchAll();
+      expect(both.kits[0].files.map((f) => f.clearMatch)).toEqual([
+        path.join(samples, "808", "3 hit.wav"),
+        path.join(samples, "909", "3 hit.wav"),
+      ]);
+
+      // With one of them gone, the other can't be both
+      fs.rmSync(path.join(samples, "909"), { recursive: true });
+      const one = await searchAll();
+      expect(one.kits[0].files.map((f) => f.clearMatch)).toEqual([null, null]);
+    });
+
+    it("gives samples that shared one file the same file again", async () => {
+      const loop = path.join(work, "elsewhere", "2 loop.wav");
+      addRow("A0", 3, 0, loop);
+      storeCheckService.cancel();
+      await passFinds([]);
+      const moved = path.join(samples, "2 loop.wav");
+      await lose("A0", loop, moved);
+
+      const found = await searchAll();
+
+      expect(found.kits[0].files.map((f) => f.clearMatch)).toEqual([
+        moved,
+        moved,
+      ]);
+    });
+
+    it("isn't sure of a file whose size it never knew: only the name was compared", async () => {
+      addRow("A0", 3, 0, path.join(work, "never-seen", "3 pad.wav"));
+      wav(path.join(samples, "3 pad.wav"));
+      storeCheckService.cancel();
+      await passFinds(["A0"]);
+
+      expect(clearOf(await searchAll())).toEqual({ "A0/3 pad.wav": null });
+    });
+
+    it("leaves a locked kit's sample from outside the store alone, and lists what it found", async () => {
+      const old = path.join(work, "elsewhere", "3 pad.wav");
+      wav(old, 440);
+      addRow("B0", 3, 0, old);
+      storeCheckService.cancel();
+      await passFinds([]);
+      await lose("B0", old, path.join(samples, "3 pad.wav"));
+
+      const found = await searchAll();
+
+      expect(found.kits).toEqual([
+        expect.objectContaining({
+          files: [
+            expect.objectContaining({
+              clearMatch: null,
+              found: [expect.objectContaining({ match: true })],
+            }),
+          ],
+          kitEditable: false,
+          kitName: "B0",
+        }),
+      ]);
+    });
+
+    it("[Q-03] searches only a folder the user picked", async () => {
+      expect(
+        ((await invoke("find-all-missing-files", samples)) as Result<null>)
+          .success,
+      ).toBe(false);
+      expect(
+        ((await invoke("find-all-missing-files", "")) as Result<null>).success,
+      ).toBe(false);
+    });
+
+    it("[Q-01] makes no sync fs call", async () => {
+      await lose("B0", "1 kick.wav", path.join(samples, "1 kick.wav"));
+
+      expect(await countSyncFsCalls(() => searchAll())).toEqual([]);
+    });
   });
 
   it("refuses bad arguments", async () => {

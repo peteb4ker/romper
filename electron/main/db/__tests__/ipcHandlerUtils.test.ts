@@ -1,22 +1,20 @@
-import * as path from "node:path";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
+import {
+  checkSampleSourceAccess,
+  rememberKitSampleSources,
+} from "../../security/sampleSourceAccess.js";
+import { sampleService } from "../../services/sampleService.js";
 import {
   createDbHandler,
   createSampleOperationHandler,
   validateAndGetDbDir,
 } from "../ipcHandlerUtils";
 
-// Mock path module
-vi.mock("node:path", async (importOriginal) =>
-  vi.mockObject(await importOriginal<typeof import("node:path")>()),
-);
-
-// Mock sample service
 vi.mock("../../services/sampleService.js", () => ({
   sampleService: {
-    addSampleToSlot: vi.fn(),
-    deleteSampleFromSlot: vi.fn(),
+    addSampleToSlot: vi.fn(() => ({ data: { sampleId: 1 }, success: true })),
+    deleteSampleFromSlot: vi.fn(() => ({ success: true })),
   },
 }));
 
@@ -25,389 +23,156 @@ vi.mock("../../security/sampleSourceAccess.js", () => ({
   rememberKitSampleSources: vi.fn(() => Promise.resolve()),
 }));
 
-import {
-  checkSampleSourceAccess,
-  rememberKitSampleSources,
-} from "../../security/sampleSourceAccess.js";
-import { sampleService } from "../../services/sampleService.js";
+const SETTINGS = { localStorePath: "/store" };
+const DB_DIR = "/store/.romperdb";
+const NO_STORE = { error: "No local store path configured", success: false };
 
-describe("ipcHandlerUtils", () => {
-  let mockInMemorySettings: Record<string, unknown>;
-  let mockEvent: unknown;
-
-  beforeEach(() => {
-    mockInMemorySettings = {
-      localStorePath: "/test/local/store",
-    };
-
-    mockEvent = {};
-
-    // Mock path.join
-    vi.mocked(path.join).mockImplementation((...segments) =>
-      segments.join("/"),
-    );
+describe("validateAndGetDbDir", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
   });
 
-  describe("validateAndGetDbDir", () => {
-    it("should return database directory when local store path is configured", () => {
-      const result = validateAndGetDbDir(mockInMemorySettings);
-
-      expect(result.success).toBe(true);
-      expect(result.dbDir).toBe("/test/local/store/.romperdb");
-      expect(result.error).toBeUndefined();
-      expect(path.join).toHaveBeenCalledWith("/test/local/store", ".romperdb");
-    });
-
-    it("should return error when local store path is not configured", () => {
-      const settingsWithoutPath = {};
-
-      const result = validateAndGetDbDir(settingsWithoutPath);
-
-      expect(result.success).toBe(false);
-      expect(result.error).toBe("No local store path configured");
-      expect(result.dbDir).toBeUndefined();
-    });
-
-    it("should return error when local store path is null", () => {
-      const settingsWithNullPath = { localStorePath: null };
-
-      const result = validateAndGetDbDir(settingsWithNullPath);
-
-      expect(result.success).toBe(false);
-      expect(result.error).toBe("No local store path configured");
-    });
-
-    it("should return error when local store path is empty string", () => {
-      const settingsWithEmptyPath = { localStorePath: "" };
-
-      const result = validateAndGetDbDir(settingsWithEmptyPath);
-
-      expect(result.success).toBe(false);
-      expect(result.error).toBe("No local store path configured");
-    });
-
-    it("should prefer the ROMPER_LOCAL_PATH override", () => {
-      vi.stubEnv("ROMPER_LOCAL_PATH", "/env/store");
-      try {
-        const result = validateAndGetDbDir(mockInMemorySettings);
-
-        expect(result.success).toBe(true);
-        expect(result.dbDir).toBe("/env/store/.romperdb");
-      } finally {
-        vi.unstubAllEnvs();
-      }
+  it("finds the database in the saved store", () => {
+    expect(validateAndGetDbDir(SETTINGS)).toEqual({
+      dbDir: DB_DIR,
+      success: true,
     });
   });
 
-  describe("createDbHandler", () => {
-    it("should create a handler that validates database directory", async () => {
-      const mockHandler = vi
-        .fn()
-        .mockResolvedValue({ data: "test", success: true });
-      const wrappedHandler = createDbHandler(mockInMemorySettings, mockHandler);
+  it("prefers the ROMPER_LOCAL_PATH override", () => {
+    vi.stubEnv("ROMPER_LOCAL_PATH", "/env/store");
 
-      const result = await wrappedHandler(mockEvent, "arg1", "arg2");
+    expect(validateAndGetDbDir(SETTINGS)).toMatchObject({
+      dbDir: "/env/store/.romperdb",
+    });
+  });
 
-      expect(result).toEqual({ data: "test", success: true });
-      expect(mockHandler).toHaveBeenCalledWith(
-        "/test/local/store/.romperdb",
-        "arg1",
-        "arg2",
+  it("fails without a store", () => {
+    expect(validateAndGetDbDir({ localStorePath: null })).toEqual(NO_STORE);
+  });
+});
+
+describe("createDbHandler", () => {
+  it.each(["a value", "a promise"])(
+    "passes on what a handler answers with %s",
+    async (kind) => {
+      const answer = { data: "kit", success: true };
+      const handler = vi.fn((..._args: unknown[]) =>
+        kind === "a promise" ? Promise.resolve(answer) : answer,
       );
+
+      expect(await createDbHandler(SETTINGS, handler)({}, "A0", 1)).toBe(
+        answer,
+      );
+      expect(handler).toHaveBeenCalledWith(DB_DIR, "A0", 1);
+    },
+  );
+
+  it("doesn't run the handler without a store", async () => {
+    const handler = vi.fn();
+
+    expect(await createDbHandler({}, handler)({})).toEqual(NO_STORE);
+    expect(handler).not.toHaveBeenCalled();
+  });
+
+  it("lets a handler's error through", async () => {
+    const handler = createDbHandler(SETTINGS, () => {
+      throw new Error("Handler error");
     });
 
-    it("should return error when database directory validation fails", async () => {
-      const mockHandler = vi.fn();
-      const settingsWithoutPath = {};
-      const wrappedHandler = createDbHandler(settingsWithoutPath, mockHandler);
+    await expect(handler({})).rejects.toThrow("Handler error");
+  });
+});
 
-      const result = await wrappedHandler(mockEvent, "arg1", "arg2");
+describe("createSampleOperationHandler", () => {
+  const add = createSampleOperationHandler(SETTINGS, "add");
+  const remove = createSampleOperationHandler(SETTINGS, "delete");
 
-      expect(result).toEqual({
-        error: "No local store path configured",
+  it("adds a sample the user gave Romper", async () => {
+    expect(await add({}, "A0", 1, 0, "/kick.wav")).toEqual({
+      data: { sampleId: 1 },
+      success: true,
+    });
+    expect(checkSampleSourceAccess).toHaveBeenCalledWith(SETTINGS, "/kick.wav");
+    expect(sampleService.addSampleToSlot).toHaveBeenCalledWith(
+      SETTINGS,
+      "A0",
+      1,
+      0,
+      "/kick.wav",
+    );
+    // Nothing is removed, so undo needs no sources
+    expect(rememberKitSampleSources).not.toHaveBeenCalled();
+  });
+
+  it("refuses to add without a file", async () => {
+    expect(await add({}, "A0", 1, 0)).toEqual({
+      error: "File path required for add operation",
+      success: false,
+    });
+    expect(sampleService.addSampleToSlot).not.toHaveBeenCalled();
+  });
+
+  it("refuses to add a file the user never gave Romper", async () => {
+    vi.mocked(checkSampleSourceAccess).mockResolvedValue({
+      error: "Access denied: outside",
+      ok: false,
+    });
+
+    expect(await add({}, "A0", 1, 0, "/Users/me/.ssh/id_rsa")).toEqual({
+      error: "Access denied: outside",
+      success: false,
+    });
+    expect(sampleService.addSampleToSlot).not.toHaveBeenCalled();
+  });
+
+  it("deletes a sample once the kit's sources are remembered, so undo can re-add them", async () => {
+    vi.mocked(sampleService.deleteSampleFromSlot).mockImplementation(() => {
+      expect(rememberKitSampleSources).toHaveBeenCalledWith(SETTINGS, "A0");
+      return { success: true };
+    });
+
+    expect(await remove({}, "A0", 1, 0)).toEqual({ success: true });
+    expect(sampleService.deleteSampleFromSlot).toHaveBeenCalledWith(
+      SETTINGS,
+      "A0",
+      1,
+      0,
+    );
+    expect(checkSampleSourceAccess).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["add", new Error("Service error"), "Service error"],
+    ["add", "String error", "String error"],
+    ["add", null, "null"],
+    ["delete", new Error("Delete failed"), "Delete failed"],
+  ])(
+    "answers an %s that throws %s with an error",
+    async (type, thrown, says) => {
+      const fail = () => {
+        throw thrown;
+      };
+      vi.mocked(sampleService.addSampleToSlot).mockImplementation(fail);
+      vi.mocked(sampleService.deleteSampleFromSlot).mockImplementation(fail);
+
+      expect(
+        await (type === "add"
+          ? add({}, "A0", 1, 0, "/kick.wav")
+          : remove({}, "A0", 1, 0)),
+      ).toEqual({
+        error: `Failed to perform sample operation: ${says}`,
         success: false,
       });
-      expect(mockHandler).not.toHaveBeenCalled();
-    });
+    },
+  );
 
-    it("should handle synchronous handlers", async () => {
-      const mockHandler = vi
-        .fn()
-        .mockReturnValue({ data: "sync", success: true });
-      const wrappedHandler = createDbHandler(mockInMemorySettings, mockHandler);
+  it("answers an operation it doesn't know with an error", async () => {
+    const handler = createSampleOperationHandler(SETTINGS, "other" as "add");
 
-      const result = await wrappedHandler(mockEvent, "arg1");
-
-      expect(result).toEqual({ data: "sync", success: true });
-      expect(mockHandler).toHaveBeenCalledWith(
-        "/test/local/store/.romperdb",
-        "arg1",
-      );
-    });
-
-    it("should handle handlers that throw errors", async () => {
-      const mockHandler = vi.fn().mockImplementation(() => {
-        throw new Error("Handler error");
-      });
-      const wrappedHandler = createDbHandler(mockInMemorySettings, mockHandler);
-
-      await expect(wrappedHandler(mockEvent, "arg1")).rejects.toThrow(
-        "Handler error",
-      );
-    });
-  });
-
-  describe("createSampleOperationHandler", () => {
-    const kitName = "TestKit";
-    const voiceNumber = 1;
-    const slotNumber = 0;
-    const filePath = "/test/sample.wav";
-
-    describe("add operation", () => {
-      it("should handle successful add operation", async () => {
-        const mockResult = { data: { sampleId: 123 }, success: true };
-        vi.mocked(sampleService.addSampleToSlot).mockReturnValue(mockResult);
-
-        const handler = createSampleOperationHandler(
-          mockInMemorySettings,
-          "add",
-        );
-        const result = await handler(
-          mockEvent,
-          kitName,
-          voiceNumber,
-          slotNumber,
-          filePath,
-        );
-
-        expect(result).toEqual(mockResult);
-        expect(sampleService.addSampleToSlot).toHaveBeenCalledWith(
-          mockInMemorySettings,
-          kitName,
-          voiceNumber,
-          slotNumber,
-          filePath,
-        );
-      });
-
-      it("should return error when file path is missing for add operation", async () => {
-        const handler = createSampleOperationHandler(
-          mockInMemorySettings,
-          "add",
-        );
-        const result = await handler(
-          mockEvent,
-          kitName,
-          voiceNumber,
-          slotNumber,
-        );
-
-        expect(result).toEqual({
-          error: "File path required for add operation",
-          success: false,
-        });
-        expect(sampleService.addSampleToSlot).not.toHaveBeenCalled();
-      });
-
-      it("should handle add operation service errors", async () => {
-        vi.mocked(sampleService.addSampleToSlot).mockImplementation(() => {
-          throw new Error("Service error");
-        });
-
-        const handler = createSampleOperationHandler(
-          mockInMemorySettings,
-          "add",
-        );
-        const result = await handler(
-          mockEvent,
-          kitName,
-          voiceNumber,
-          slotNumber,
-          filePath,
-        );
-
-        expect(result).toEqual({
-          error: "Failed to perform sample operation: Service error",
-          success: false,
-        });
-      });
-    });
-
-    describe("delete operation", () => {
-      it("should handle successful delete operation", async () => {
-        const mockResult = {
-          data: { affectedSamples: [], deletedSamples: [] },
-          success: true,
-        };
-        vi.mocked(sampleService.deleteSampleFromSlot).mockReturnValue(
-          mockResult,
-        );
-
-        const handler = createSampleOperationHandler(
-          mockInMemorySettings,
-          "delete",
-        );
-        const result = await handler(
-          mockEvent,
-          kitName,
-          voiceNumber,
-          slotNumber,
-        );
-
-        expect(result).toEqual(mockResult);
-        expect(sampleService.deleteSampleFromSlot).toHaveBeenCalledWith(
-          mockInMemorySettings,
-          kitName,
-          voiceNumber,
-          slotNumber,
-        );
-      });
-
-      it("should handle delete operation service errors", async () => {
-        vi.mocked(sampleService.deleteSampleFromSlot).mockImplementation(() => {
-          throw new Error("Delete failed");
-        });
-
-        const handler = createSampleOperationHandler(
-          mockInMemorySettings,
-          "delete",
-        );
-        const result = await handler(
-          mockEvent,
-          kitName,
-          voiceNumber,
-          slotNumber,
-        );
-
-        expect(result).toEqual({
-          error: "Failed to perform sample operation: Delete failed",
-          success: false,
-        });
-      });
-    });
-
-    describe("unknown operation", () => {
-      it("should return error for unknown operation type", async () => {
-        const handler = createSampleOperationHandler(
-          mockInMemorySettings,
-          "unknown" as unknown as Parameters<
-            typeof createSampleOperationHandler
-          >[1],
-        );
-        const result = await handler(
-          mockEvent,
-          kitName,
-          voiceNumber,
-          slotNumber,
-        );
-
-        expect(result).toEqual({
-          error: "Unknown operation type",
-          success: false,
-        });
-      });
-    });
-
-    describe("error handling", () => {
-      it("should handle non-Error exceptions", async () => {
-        vi.mocked(sampleService.addSampleToSlot).mockImplementation(() => {
-          throw "String error";
-        });
-
-        const handler = createSampleOperationHandler(
-          mockInMemorySettings,
-          "add",
-        );
-        const result = await handler(
-          mockEvent,
-          kitName,
-          voiceNumber,
-          slotNumber,
-          filePath,
-        );
-
-        expect(result).toEqual({
-          error: "Failed to perform sample operation: String error",
-          success: false,
-        });
-      });
-
-      it("should handle null/undefined exceptions", async () => {
-        vi.mocked(sampleService.addSampleToSlot).mockImplementation(() => {
-          throw null;
-        });
-
-        const handler = createSampleOperationHandler(
-          mockInMemorySettings,
-          "add",
-        );
-        const result = await handler(
-          mockEvent,
-          kitName,
-          voiceNumber,
-          slotNumber,
-          filePath,
-        );
-
-        expect(result).toEqual({
-          error: "Failed to perform sample operation: null",
-          success: false,
-        });
-      });
-    });
-
-    describe("sample source authorization", () => {
-      const denied = { error: "Access denied: outside", ok: false } as const;
-
-      it("add refuses a file the user never gave Romper", async () => {
-        vi.mocked(checkSampleSourceAccess).mockResolvedValueOnce(denied);
-        const handler = createSampleOperationHandler(
-          mockInMemorySettings,
-          "add",
-        );
-        const result = await handler(
-          mockEvent,
-          "A0",
-          1,
-          0,
-          "/Users/me/.ssh/id_rsa",
-        );
-        expect(checkSampleSourceAccess).toHaveBeenCalledWith(
-          mockInMemorySettings,
-          "/Users/me/.ssh/id_rsa",
-        );
-        expect(result).toEqual({ error: denied.error, success: false });
-        expect(sampleService.addSampleToSlot).not.toHaveBeenCalled();
-      });
-
-      it("delete doesn't check a source path but remembers the kit's sources", async () => {
-        vi.mocked(sampleService.deleteSampleFromSlot).mockReturnValue({
-          success: true,
-        });
-        const handler = createSampleOperationHandler(
-          mockInMemorySettings,
-          "delete",
-        );
-        await handler(mockEvent, "A0", 1, 0);
-        expect(checkSampleSourceAccess).not.toHaveBeenCalled();
-        expect(rememberKitSampleSources).toHaveBeenCalledWith(
-          mockInMemorySettings,
-          "A0",
-        );
-      });
-
-      it("add doesn't remember kit sources (nothing is removed)", async () => {
-        vi.mocked(sampleService.addSampleToSlot).mockReturnValue({
-          data: { sampleId: 1 },
-          success: true,
-        });
-        const handler = createSampleOperationHandler(
-          mockInMemorySettings,
-          "add",
-        );
-        await handler(mockEvent, "A0", 1, 0, "/Music/kick.wav");
-        expect(rememberKitSampleSources).not.toHaveBeenCalled();
-      });
+    expect(await handler({}, "A0", 1, 0)).toEqual({
+      error: "Unknown operation type",
+      success: false,
     });
   });
 });

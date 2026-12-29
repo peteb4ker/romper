@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // Mock dependencies
 vi.mock("electron", () => ({
@@ -25,68 +25,33 @@ vi.mock("../../security/pathAccess.js", () => ({
 }));
 
 import { WRITE_IN_PROGRESS_MESSAGE } from "@romper/shared/cardMessages.js";
-import { ipcMain } from "electron";
 
+import { ipcChannels, ipcHandler } from "../../../../tests/utils/ipcHandler.js";
 import { checkPathAccess } from "../../security/pathAccess.js";
 import { syncService } from "../../services/syncService.js";
 import { registerSyncIpcHandlers } from "../syncIpcHandlers";
 
-const mockIpcMain = vi.mocked(ipcMain);
+beforeEach(() => {
+  registerSyncIpcHandlers({ localStorePath: "/store" });
+});
 
-describe("registerSyncIpcHandlers - Unit Tests", () => {
-  const mockInMemorySettings = {
-    sdCardPath: "/path/to/sd",
-  };
-
-  describe("Handler Registration", () => {
-    it("should register all 3 sync IPC handlers", () => {
-      registerSyncIpcHandlers(mockInMemorySettings);
-
-      expect(mockIpcMain.handle).toHaveBeenCalledTimes(3);
-    });
-
-    it("should register handlers with correct IPC channel names", () => {
-      registerSyncIpcHandlers(mockInMemorySettings);
-
-      const registeredHandlers = mockIpcMain.handle.mock.calls.map(
-        (call) => call[0],
-      );
-
-      expect(registeredHandlers).toEqual([
-        "generateSyncChangeSummary",
-        "startKitSync",
-        "cancelKitSync",
-      ]);
-    });
-
-    it("should register all handlers with function callbacks", () => {
-      registerSyncIpcHandlers(mockInMemorySettings);
-
-      mockIpcMain.handle.mock.calls.forEach((call) => {
-        expect(typeof call[1]).toBe("function");
-      });
-    });
-  });
+it("registers the card write channels and no others", () => {
+  expect(ipcChannels()).toEqual([
+    "generateSyncChangeSummary",
+    "startKitSync",
+    "cancelKitSync",
+  ]);
 });
 
 describe("startKitSync path authorization", () => {
-  function getStartKitSync() {
-    registerSyncIpcHandlers({ localStorePath: "/store" });
-    const call = vi
-      .mocked(ipcMain.handle)
-      .mock.calls.find(([channel]) => channel === "startKitSync");
-    return call![1] as (event: unknown, options: unknown) => Promise<unknown>;
-  }
-
   it("refuses to sync into a folder Romper wasn't given", async () => {
     vi.mocked(checkPathAccess).mockResolvedValueOnce({
       error: "Access denied",
       ok: false,
     });
-    const result = await getStartKitSync()(
-      {},
-      { sdCardPath: "/Users/me/Library/LaunchAgents" },
-    );
+    const result = await ipcHandler("startKitSync")({
+      sdCardPath: "/Users/me/Library/LaunchAgents",
+    });
     expect(checkPathAccess).toHaveBeenCalledWith(
       "/Users/me/Library/LaunchAgents",
       { write: true },
@@ -101,7 +66,7 @@ describe("startKitSync path authorization", () => {
       return { error: "Access denied", ok: false };
     });
 
-    await getStartKitSync()({}, { sdCardPath: "/Volumes/RAMPLE" });
+    await ipcHandler("startKitSync")({ sdCardPath: "/Volumes/RAMPLE" });
 
     expect(checkPathAccess).toHaveBeenCalledOnce();
     // A write that didn't start ends there
@@ -111,10 +76,9 @@ describe("startKitSync path authorization", () => {
   it("[UC-34] [Q-04] refuses a write while one is in progress, and leaves that one alone (#886)", async () => {
     vi.mocked(syncService.beginKitSync).mockReturnValueOnce(null);
 
-    const result = await getStartKitSync()(
-      {},
-      { sdCardPath: "/Volumes/RAMPLE" },
-    );
+    const result = await ipcHandler("startKitSync")({
+      sdCardPath: "/Volumes/RAMPLE",
+    });
 
     expect(result).toEqual({
       error: WRITE_IN_PROGRESS_MESSAGE,
@@ -132,7 +96,7 @@ describe("startKitSync path authorization", () => {
     );
 
     await expect(
-      getStartKitSync()({}, { sdCardPath: "/Volumes/RAMPLE" }),
+      ipcHandler("startKitSync")({ sdCardPath: "/Volumes/RAMPLE" }),
     ).rejects.toThrow("card pulled");
 
     expect(syncService.endKitSync).toHaveBeenCalledExactlyOnceWith(WRITE);
@@ -140,7 +104,7 @@ describe("startKitSync path authorization", () => {
 
   it("syncs to an allowed SD card folder", async () => {
     const options = { sdCardPath: "/Volumes/RAMPLE" };
-    await getStartKitSync()({}, options);
+    await ipcHandler("startKitSync")(options);
     expect(syncService.startKitSync).toHaveBeenCalledWith(
       { localStorePath: "/store" },
       options,
@@ -150,23 +114,14 @@ describe("startKitSync path authorization", () => {
 });
 
 describe("generateSyncChangeSummary path authorization", () => {
-  function getSummary() {
-    registerSyncIpcHandlers({ localStorePath: "/store" });
-    const call = vi
-      .mocked(ipcMain.handle)
-      .mock.calls.find(([channel]) => channel === "generateSyncChangeSummary");
-    return call![1] as (
-      event: unknown,
-      sdCardPath?: string,
-    ) => Promise<unknown>;
-  }
-
   it("reads only a card folder Romper was given", async () => {
     vi.mocked(checkPathAccess).mockResolvedValueOnce({
       error: "Access denied",
       ok: false,
     });
-    const result = await getSummary()({}, "/Users/me/Documents");
+    const result = await ipcHandler("generateSyncChangeSummary")(
+      "/Users/me/Documents",
+    );
     expect(checkPathAccess).toHaveBeenCalledWith("/Users/me/Documents", {
       write: true,
     });
@@ -175,7 +130,7 @@ describe("generateSyncChangeSummary path authorization", () => {
   });
 
   it("summarizes without a card path and without a check", async () => {
-    await getSummary()({}, "");
+    await ipcHandler("generateSyncChangeSummary")("");
     expect(checkPathAccess).not.toHaveBeenCalled();
     expect(syncService.generateChangeSummary).toHaveBeenCalledWith(
       { localStorePath: "/store" },
@@ -183,7 +138,3 @@ describe("generateSyncChangeSummary path authorization", () => {
     );
   });
 });
-
-// Note: The actual handler logic (what happens when handlers are invoked)
-// should be tested in integration tests, not unit tests.
-// Unit tests should only verify that handlers are registered correctly.

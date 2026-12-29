@@ -42,8 +42,7 @@ vi.mock("../../security/sampleSourceAccess.js", () => ({
   rememberKitSampleSources: vi.fn(() => Promise.resolve()),
 }));
 
-import { ipcMain } from "electron";
-
+import { ipcChannels, ipcHandler } from "../../../../tests/utils/ipcHandler.js";
 import {
   checkSampleSourceAccess,
   rememberKitSampleSources,
@@ -55,98 +54,36 @@ import {
 import { missingFileSearch } from "../../services/missingFileSearch.js";
 import { sampleService } from "../../services/sampleService.js";
 import { storeCheckService } from "../../services/storeCheckService.js";
-import * as ipcHandlerUtils from "../ipcHandlerUtils.js";
 import { registerSampleIpcHandlers } from "../sampleIpcHandlers";
 
-const mockIpcMain = vi.mocked(ipcMain);
-const mockCreateHandler = vi.mocked(
-  ipcHandlerUtils.createSampleOperationHandler,
-);
+it("[Q-03] registers the sample channels and no others", () => {
+  registerSampleIpcHandlers({});
 
-describe("registerSampleIpcHandlers - Unit Tests", () => {
-  const mockInMemorySettings = {
-    databaseDirectory: "/test/db",
-  };
-
-  describe("Handler Registration", () => {
-    it("[Q-03] should register all 11 sample IPC handlers", () => {
-      registerSampleIpcHandlers(mockInMemorySettings);
-
-      expect(mockIpcMain.handle).toHaveBeenCalledTimes(10);
-    });
-
-    it("should register handlers with correct IPC channel names", () => {
-      registerSampleIpcHandlers(mockInMemorySettings);
-
-      const registeredHandlers = mockIpcMain.handle.mock.calls.map(
-        (call) => call[0],
-      );
-
-      expect(registeredHandlers).toEqual([
-        "add-sample-to-slot",
-        "delete-sample-from-slot",
-        "move-sample-in-kit",
-        "restore-kit-voices",
-        "remove-missing-samples",
-        "pick-search-folder",
-        "find-all-missing-files",
-        "find-missing-files",
-        "cancel-find-missing-files",
-        "restore-missing-file",
-      ]);
-    });
-
-    it("should register all handlers with function callbacks", () => {
-      registerSampleIpcHandlers(mockInMemorySettings);
-
-      mockIpcMain.handle.mock.calls.forEach((call) => {
-        expect(typeof call[1]).toBe("function");
-      });
-    });
-  });
-
-  describe("Handler Factory Usage", () => {
-    it("should use createSampleOperationHandler for standard CRUD operations", () => {
-      registerSampleIpcHandlers(mockInMemorySettings);
-
-      expect(mockCreateHandler).toHaveBeenCalledTimes(2);
-      expect(mockCreateHandler).toHaveBeenCalledWith(
-        mockInMemorySettings,
-        "add",
-      );
-      expect(mockCreateHandler).toHaveBeenCalledWith(
-        mockInMemorySettings,
-        "delete",
-      );
-    });
-
-    it("should pass settings to all handler factory calls", () => {
-      registerSampleIpcHandlers(mockInMemorySettings);
-
-      mockCreateHandler.mock.calls.forEach((call) => {
-        expect(call[0]).toBe(mockInMemorySettings);
-      });
-    });
-  });
+  expect(ipcChannels()).toEqual([
+    "add-sample-to-slot",
+    "delete-sample-from-slot",
+    "move-sample-in-kit",
+    "restore-kit-voices",
+    "remove-missing-samples",
+    "pick-search-folder",
+    "find-all-missing-files",
+    "find-missing-files",
+    "cancel-find-missing-files",
+    "restore-missing-file",
+  ]);
 });
-
-// Note: The actual handler logic (what happens when handlers are invoked)
-// should be tested in integration tests, not unit tests.
-// Unit tests should only verify that handlers are registered correctly.
 
 describe("registerSampleIpcHandlers - undo source grants", () => {
   const settings = { localStorePath: "/store" };
 
-  function handlerFor(channel: string) {
+  /** The channel's handler, with a store configured */
+  const handlerFor = (channel: string) => {
     registerSampleIpcHandlers(settings);
-    const call = vi
-      .mocked(ipcMain.handle)
-      .mock.calls.find(([name]) => name === channel);
-    return call![1] as (...args: unknown[]) => unknown;
-  }
+    return ipcHandler(channel);
+  };
 
   it("remembers the kit's sources before moving within a kit", async () => {
-    await handlerFor("move-sample-in-kit")({}, "A0", 1, 0, 2, 0);
+    await handlerFor("move-sample-in-kit")("A0", 1, 0, 2, 0);
     expect(rememberKitSampleSources).toHaveBeenCalledWith(settings, "A0");
   });
 
@@ -168,16 +105,8 @@ describe("registerSampleIpcHandlers - undo source grants", () => {
         voice: 1,
       },
     ];
-    const restoreHandler = () => {
-      registerSampleIpcHandlers(settings);
-      const call = mockIpcMain.handle.mock.calls.find(
-        ([channel]) => channel === "restore-kit-voices",
-      );
-      return call![1] as (...args: unknown[]) => Promise<unknown>;
-    };
-
     it("restores through one service call once every file is allowed", async () => {
-      const result = await restoreHandler()({}, "A0", voices);
+      const result = await handlerFor("restore-kit-voices")("A0", voices);
 
       expect(result).toEqual({ success: true });
       expect(checkSampleSourceAccess).toHaveBeenCalledWith(
@@ -197,14 +126,14 @@ describe("registerSampleIpcHandlers - undo source grants", () => {
         ok: false,
       });
 
-      const result = await restoreHandler()({}, "A0", voices);
+      const result = await handlerFor("restore-kit-voices")("A0", voices);
 
       expect(result).toEqual({ error: "Access denied", success: false });
       expect(sampleService.restoreVoices).not.toHaveBeenCalled();
     });
 
     it("refuses something that isn't a list of voices", async () => {
-      const result = await restoreHandler()({}, "A0", "nope");
+      const result = await handlerFor("restore-kit-voices")("A0", "nope");
 
       expect(result).toMatchObject({ success: false });
       expect(sampleService.restoreVoices).not.toHaveBeenCalled();
@@ -212,29 +141,17 @@ describe("registerSampleIpcHandlers - undo source grants", () => {
   });
 
   describe("[UC-05] find missing files (#823)", () => {
-    const handlerFor = (channel: string) => {
-      registerSampleIpcHandlers({ localStorePath: "/store" });
-      const call = mockIpcMain.handle.mock.calls.find((c) => c[0] === channel);
-      return call?.[1] as (...args: unknown[]) => Promise<unknown>;
-    };
-
     it("refuses a kit name that isn't one, and a missing store", async () => {
-      expect(await handlerFor("pick-search-folder")({}, "")).toEqual({
+      expect(await handlerFor("pick-search-folder")("")).toEqual({
         error: "Kit name must be a string",
         success: false,
       });
       registerSampleIpcHandlers({});
-      const call = mockIpcMain.handle.mock.calls
-        .filter((c) => c[0] === "find-missing-files")
-        .at(-1);
-      expect(
-        await (call?.[1] as (...args: unknown[]) => Promise<unknown>)(
-          {},
-          "A0",
-          "/x",
-        ),
-      ).toEqual({ error: "No local store path configured", success: false });
-      expect(await handlerFor("find-missing-files")({}, "A0", "")).toEqual({
+      expect(await ipcHandler("find-missing-files")("A0", "/x")).toEqual({
+        error: "No local store path configured",
+        success: false,
+      });
+      expect(await handlerFor("find-missing-files")("A0", "")).toEqual({
         error: "Folder must be a string",
         success: false,
       });
@@ -242,38 +159,38 @@ describe("registerSampleIpcHandlers - undo source grants", () => {
     });
 
     it("searches and cancels through the shared search", async () => {
-      await handlerFor("pick-search-folder")({}, "A0");
+      await handlerFor("pick-search-folder")("A0");
       expect(missingFileSearch.pickFolder).toHaveBeenCalledWith(
         "/store",
         "A0",
         expect.any(Function),
         expect.any(Function),
       );
-      await handlerFor("find-missing-files")({}, "A0", "/picked");
+      await handlerFor("find-missing-files")("A0", "/picked");
       expect(missingFileSearch.find).toHaveBeenCalledWith(
         "/store",
         "A0",
         "/picked",
       );
-      await handlerFor("pick-search-folder")({}, null);
+      await handlerFor("pick-search-folder")(null);
       expect(missingFileSearch.pickFolder).toHaveBeenLastCalledWith(
         "/store",
         null,
         expect.any(Function),
         expect.any(Function),
       );
-      await handlerFor("find-all-missing-files")({}, "/picked");
+      await handlerFor("find-all-missing-files")("/picked");
       expect(missingFileSearch.findAll).toHaveBeenCalledWith(
         "/store",
         "/picked",
       );
-      await handlerFor("cancel-find-missing-files")({});
+      await handlerFor("cancel-find-missing-files")();
       expect(missingFileSearch.cancel).toHaveBeenCalled();
     });
 
     it("checks the kit again after a restore that worked, not after one that failed", async () => {
       const restore = handlerFor("restore-missing-file");
-      await restore({}, "A0", {
+      await restore("A0", {
         foundPath: "/f.wav",
         kind: "restore",
         sampleId: 3,
@@ -294,7 +211,7 @@ describe("registerSampleIpcHandlers - undo source grants", () => {
         path: "/store/A0/f.wav",
         sampleId: 3,
       };
-      await restore({}, "A0", { kind: "undo", restored });
+      await restore("A0", { kind: "undo", restored });
       expect(undoRestoreMissingFile).toHaveBeenCalledWith(
         "/store",
         "A0",
@@ -312,7 +229,7 @@ describe("registerSampleIpcHandlers - undo source grants", () => {
         { kind: "undo", restored: { kind: "repoint", sampleId: 1 } },
         { kind: "undo", restored: { kind: "copy", path: "/a", sampleId: 1.5 } },
       ]) {
-        expect(await restore({}, "A0", request)).toMatchObject({
+        expect(await restore("A0", request)).toMatchObject({
           success: false,
         });
       }

@@ -72,9 +72,8 @@ vi.mock("../security/sampleSourceAccess.js", () => ({
   rememberKitSampleSources: vi.fn(() => Promise.resolve()),
 }));
 
-import { ipcMain } from "electron";
-
-import { getAudioMetadata, validateSampleFormat } from "../audioUtils.js";
+import { ipcChannels, ipcHandler } from "../../../tests/utils/ipcHandler.js";
+import { validateSampleFormat } from "../audioUtils.js";
 import * as romperDbCore from "../db/romperDbCoreORM";
 import { registerDbIpcHandlers } from "../dbIpcHandlers";
 import {
@@ -82,36 +81,23 @@ import {
   checkSetupDatabaseDirAccess,
   checkSetupPathAccess,
 } from "../security/pathAccess.js";
-import {
-  checkSampleSourceAccess,
-  rememberKitSampleSources,
-} from "../security/sampleSourceAccess.js";
+import { checkSampleSourceAccess } from "../security/sampleSourceAccess.js";
 import { localStoreService } from "../services/localStoreService.js";
+import { localStoreSetupService } from "../services/localStoreSetupService.js";
 import { sampleService } from "../services/sampleService.js";
 import { scanService } from "../services/scanService.js";
 import { storeCheckService } from "../services/storeCheckService.js";
 
-const mockIpcMain = vi.mocked(ipcMain);
 const mockSampleService = vi.mocked(sampleService);
 const mockScanService = vi.mocked(scanService);
 const DENIED = { error: "Access denied: outside granted folders", ok: false };
 
 describe("dbIpcHandlers - Routing Tests", () => {
-  let handlerRegistry: Record<string, Function> = {};
   const mockInMemorySettings = {
     localStorePath: "/test/path",
   };
 
   beforeEach(() => {
-    handlerRegistry = {};
-
-    // Capture handler registrations
-    mockIpcMain.handle.mockImplementation(
-      (channel: string, handler: Function) => {
-        handlerRegistry[channel] = handler;
-      },
-    );
-
     // Set up successful service responses
     mockSampleService.addSampleToSlot.mockReturnValue({
       data: { sampleId: 123 },
@@ -150,68 +136,33 @@ describe("dbIpcHandlers - Routing Tests", () => {
   });
 
   describe("Handler Registration", () => {
-    it("registers all expected IPC handlers", () => {
-      const expectedHandlers = [
-        "create-romper-db",
-        "setup-import-kit",
-        "get-kit",
-        "update-kit-metadata",
-        "get-all-kits",
-        "update-voice-alias",
-        "update-step-pattern",
-        "validate-local-store-opens",
-        "get-all-samples-for-kit",
-        "rescan-kit",
-        // The bank strip loads every bank's name (#512)
-        "get-all-banks",
-        "add-sample-to-slot",
-        "delete-sample-from-slot",
-        "validate-sample-format",
-      ];
-
-      expectedHandlers.forEach((handler) => {
-        expect(handlerRegistry[handler]).toBeDefined();
-        expect(typeof handlerRegistry[handler]).toBe("function");
-      });
-    });
-
     it("[Q-03] no longer registers channels the renderer stopped using", () => {
       for (const channel of [
         "get-all-samples",
         "get-audio-metadata",
+        "get-favorite-kits",
+        "get-favorite-kits-count",
         "get-kits-metadata",
         "rescan-kits-missing-metadata",
         "validate-sample-sources",
+        // #611: replacing a sample won't be built (UC-20)
+        "replace-sample-in-slot",
+        // #567: the store's bank name files are only written, from banks.artist
+        "scan-banks",
       ]) {
-        expect(handlerRegistry).not.toHaveProperty(channel);
+        expect(ipcChannels()).not.toContain(channel);
       }
     });
   });
 
   describe("Database Operation Handlers", () => {
     it("create-romper-db creates the database through the setup guard", async () => {
-      const handler = handlerRegistry["create-romper-db"];
-      await handler({}, "/test/path/.romperdb");
+      const handler = ipcHandler("create-romper-db");
+      await handler("/test/path/.romperdb");
 
       expect(romperDbCore.createRomperDbFile).toHaveBeenCalledWith(
         "/test/path/.romperdb",
       );
-    });
-
-    it("setup-import-kit routes to the setup service", async () => {
-      const { localStoreSetupService } =
-        await import("../services/localStoreSetupService.js");
-      const importSetupKit = vi
-        .spyOn(localStoreSetupService, "importSetupKit")
-        .mockReturnValue({ success: true });
-      await handlerRegistry["setup-import-kit"](
-        {},
-        "/test/path/.romperdb",
-        "A5",
-      );
-
-      expect(importSetupKit).toHaveBeenCalledWith("/test/path/.romperdb", "A5");
-      importSetupKit.mockRestore();
     });
 
     // Linking is an edit, so a read-only kit keeps its stereo setting
@@ -220,8 +171,7 @@ describe("dbIpcHandlers - Routing Tests", () => {
         data: { editable: false, name: "A0" },
         success: true,
       } as ReturnType<typeof romperDbCore.getKit>);
-      const result = await handlerRegistry["update-voice-stereo-mode"](
-        {},
+      const result = await ipcHandler("update-voice-stereo-mode")(
         "A0",
         1,
         true,
@@ -244,8 +194,7 @@ describe("dbIpcHandlers - Routing Tests", () => {
           data: { editable: true, name: "A0", samples: [] },
           success: true,
         } as unknown as ReturnType<typeof romperDbCore.getKit>);
-      const result = await handlerRegistry["update-voice-stereo-mode"](
-        {},
+      const result = await ipcHandler("update-voice-stereo-mode")(
         "A0",
         1,
         true,
@@ -269,9 +218,9 @@ describe("dbIpcHandlers - Routing Tests", () => {
         data: { name: "A0", samples: [], step_pattern: [[1]] },
         success: true,
       } as unknown as ReturnType<typeof romperDbCore.getKit>);
-      const handler = handlerRegistry["update-step-pattern"];
+      const handler = ipcHandler("update-step-pattern");
 
-      expect(await handler({}, "A0", [[1]])).toEqual({
+      expect(await handler("A0", [[1]])).toEqual({
         data: { name: "A0", step_pattern: [[1]] },
         success: true,
       });
@@ -280,13 +229,13 @@ describe("dbIpcHandlers - Routing Tests", () => {
         error: "database is locked",
         success: false,
       });
-      expect(await handler({}, "A0", [[1]])).toEqual({ success: true });
+      expect(await handler("A0", [[1]])).toEqual({ success: true });
 
       vi.mocked(romperDbCore.updateKit).mockReturnValueOnce({
         error: "Kit 'A0' not found",
         success: false,
       });
-      expect(await handler({}, "A0", [[1]])).toEqual({
+      expect(await handler("A0", [[1]])).toEqual({
         error: "Kit 'A0' not found",
         success: false,
       });
@@ -310,7 +259,7 @@ describe("dbIpcHandlers - Routing Tests", () => {
         data: { name: "A0" },
         success: true,
       } as unknown as ReturnType<typeof romperDbCore.getKit>);
-      const result = await handlerRegistry[channel]({}, ...args);
+      const result = await ipcHandler(channel)(...args);
       expect(result.success).toBe(true);
       expect(romperDbCore.updateKit).toHaveBeenCalledWith(
         "/test/path/.romperdb",
@@ -331,66 +280,36 @@ describe("dbIpcHandlers - Routing Tests", () => {
       ["restore-kit-sequence", [{}], /No sequence to restore/],
     ])("[UC-31] %s refuses %j", async (channel, args, error) => {
       vi.mocked(romperDbCore.updateKit).mockClear();
-      const result = await handlerRegistry[channel]({}, "A0", ...args);
+      const result = await ipcHandler(channel)("A0", ...args);
       expect(result).toMatchObject({ success: false });
       expect(result.error).toMatch(error);
       expect(romperDbCore.updateKit).not.toHaveBeenCalled();
     });
-
-    it("get-all-kits routes to database with settings validation", async () => {
-      const handler = handlerRegistry["get-all-kits"];
-      await handler({});
-
-      expect(romperDbCore.getKits).toHaveBeenCalledWith("/test/path/.romperdb");
-    });
   });
 
-  describe("Sample Service Handlers", () => {
-    it("add-sample-to-slot routes to sampleService.addSampleToSlot", async () => {
-      const handler = handlerRegistry["add-sample-to-slot"];
-      const result = await handler({}, "TestKit", 1, 0, "/test/file.wav");
-
-      expect(result.success).toBe(true);
-      expect(mockSampleService.addSampleToSlot).toHaveBeenCalledWith(
-        mockInMemorySettings,
-        "TestKit",
-        1,
-        0,
-        "/test/file.wav",
-      );
+  it.each([
+    ["add-sample-to-slot", ["A0", 1, 0, "/kick.wav"], "addSampleToSlot"],
+    ["delete-sample-from-slot", ["A0", 3, 7], "deleteSampleFromSlot"],
+  ] as const)("%s %j goes to sampleService", async (channel, args, method) => {
+    vi.mocked(romperDbCore.getKitSamples).mockReturnValue({
+      data: [],
+      success: true,
     });
-
-    // #611: replacing a sample won't be built (UC-20); the channel is gone
-    it("replace-sample-in-slot is no longer registered", () => {
-      expect(handlerRegistry).not.toHaveProperty("replace-sample-in-slot");
-    });
-
-    it("delete-sample-from-slot routes to sampleService.deleteSampleFromSlot", async () => {
-      vi.mocked(romperDbCore.getKitSamples).mockReturnValueOnce({
-        data: [],
-        success: true,
-      });
-      vi.mocked(romperDbCore.getKit).mockReturnValueOnce({
-        data: { name: "TestKit", samples: [] },
-        success: true,
-      } as unknown as ReturnType<typeof romperDbCore.getKit>);
-      const handler = handlerRegistry["delete-sample-from-slot"];
-      const result = await handler({}, "TestKit", 3, 7);
-
-      expect(result.success).toBe(true);
-      expect(mockSampleService.deleteSampleFromSlot).toHaveBeenCalledWith(
-        mockInMemorySettings,
-        "TestKit",
-        3,
-        7,
-      );
-    });
+    vi.mocked(romperDbCore.getKit).mockReturnValue({
+      data: { name: "A0", samples: [] },
+      success: true,
+    } as unknown as ReturnType<typeof romperDbCore.getKit>);
+    expect(await ipcHandler(channel)(...args)).toMatchObject({ success: true });
+    expect(sampleService[method]).toHaveBeenCalledWith(
+      mockInMemorySettings,
+      ...args,
+    );
   });
 
   describe("Scan Service Handlers", () => {
     it("rescan-kit routes to scanService.rescanKit", async () => {
-      const handler = handlerRegistry["rescan-kit"];
-      const result = await handler({}, "TestKit");
+      const handler = ipcHandler("rescan-kit");
+      const result = await handler("TestKit");
 
       expect(result.success).toBe(true);
       expect(mockScanService.rescanKit).toHaveBeenCalledWith(
@@ -400,9 +319,9 @@ describe("dbIpcHandlers - Routing Tests", () => {
     });
 
     it("[UC-05] rescan-kit has the store check look at the kit again once the scan worked (#821)", async () => {
-      const handler = handlerRegistry["rescan-kit"];
+      const handler = ipcHandler("rescan-kit");
 
-      await handler({}, "TestKit");
+      await handler("TestKit");
 
       expect(storeCheckService.recheckKit).toHaveBeenCalledWith("TestKit");
     });
@@ -412,17 +331,12 @@ describe("dbIpcHandlers - Routing Tests", () => {
         error: "Kit directory not found: /test/path/TestKit",
         success: false,
       });
-      const handler = handlerRegistry["rescan-kit"];
+      const handler = ipcHandler("rescan-kit");
 
-      const result = await handler({}, "TestKit");
+      const result = await handler("TestKit");
 
       expect(result.success).toBe(false);
       expect(storeCheckService.recheckKit).not.toHaveBeenCalled();
-    });
-
-    // #567: the store's bank name files are only written, from banks.artist
-    it("has no channel that reads bank names back from the store", () => {
-      expect(handlerRegistry["scan-banks"]).toBeUndefined();
     });
   });
 
@@ -431,61 +345,11 @@ describe("dbIpcHandlers - Routing Tests", () => {
       // Re-register with empty settings
       registerDbIpcHandlers({ localStorePath: null });
 
-      const handler = handlerRegistry["get-all-kits"];
-      const result = await handler({});
+      const handler = ipcHandler("get-all-kits");
+      const result = await handler();
 
       expect(result.success).toBe(false);
       expect(result.error).toBe("No local store path configured");
-    });
-
-    it("handles service errors gracefully", async () => {
-      mockSampleService.addSampleToSlot.mockReturnValue({
-        error: "Service error",
-        success: false,
-      });
-
-      const handler = handlerRegistry["add-sample-to-slot"];
-      const result = await handler({}, "TestKit", 1, 0, "/test/file.wav");
-
-      expect(result.success).toBe(false);
-      expect(result.error).toBe("Service error");
-    });
-
-    it("validates required parameters for sample operations", async () => {
-      const handler = handlerRegistry["add-sample-to-slot"];
-      const result = await handler({}, "TestKit", 1, 0); // Missing filePath
-
-      expect(result.success).toBe(false);
-      expect(result.error).toBe("File path required for add operation");
-    });
-  });
-
-  describe("Parameter Passing", () => {
-    it("passes all parameters correctly to services", async () => {
-      const handler = handlerRegistry["add-sample-to-slot"];
-      await handler({}, "MyKit", 4, 11, "/path/to/sample.wav");
-
-      expect(mockSampleService.addSampleToSlot).toHaveBeenCalledWith(
-        mockInMemorySettings,
-        "MyKit",
-        4,
-        11,
-        "/path/to/sample.wav",
-      );
-    });
-
-    it("constructs database path correctly from settings", async () => {
-      vi.mocked(romperDbCore.getKit).mockReturnValueOnce({
-        data: null,
-        success: true,
-      });
-      const handler = handlerRegistry["get-kit"];
-      await handler({}, "A5"); // Fixed: include _event parameter
-
-      expect(romperDbCore.getKit).toHaveBeenCalledWith(
-        "/test/path/.romperdb",
-        "A5",
-      );
     });
   });
 
@@ -497,7 +361,7 @@ describe("dbIpcHandlers - Routing Tests", () => {
         success: true,
       } as unknown as ReturnType<typeof romperDbCore.getKit>);
 
-      expect(await handlerRegistry["get-kit"]({}, "A5")).toEqual({
+      expect(await ipcHandler("get-kit")("A5")).toEqual({
         data: kit,
         success: true,
       });
@@ -509,7 +373,7 @@ describe("dbIpcHandlers - Routing Tests", () => {
         success: true,
       });
 
-      expect(await handlerRegistry["get-kit"]({}, "Z9")).toEqual({
+      expect(await ipcHandler("get-kit")("Z9")).toEqual({
         error: "Kit Z9 not found",
         success: false,
       });
@@ -521,153 +385,111 @@ describe("dbIpcHandlers - Routing Tests", () => {
         success: false,
       });
 
-      expect(await handlerRegistry["get-kit"]({}, "A5")).toEqual({
+      expect(await ipcHandler("get-kit")("A5")).toEqual({
         error: "database is locked",
         success: false,
       });
     });
   });
 
-  describe("Path authorization", () => {
-    it("create-romper-db refuses a database folder outside the roots", async () => {
-      const { localStoreSetupService } =
-        await import("../services/localStoreSetupService.js");
-      const createSetupDatabase = vi.spyOn(
-        localStoreSetupService,
-        "createSetupDatabase",
-      );
-      vi.mocked(checkSetupDatabaseDirAccess).mockResolvedValueOnce(DENIED);
-      const result = await handlerRegistry["create-romper-db"](
-        {},
-        "/Users/me/Library/.romperdb",
-      );
-      expect(checkSetupDatabaseDirAccess).toHaveBeenCalledWith(
-        "/Users/me/Library/.romperdb",
-      );
-      expect(result).toEqual({ error: DENIED.error, success: false });
-      expect(createSetupDatabase).not.toHaveBeenCalled();
-      expect(romperDbCore.createRomperDbFile).not.toHaveBeenCalled();
-      createSetupDatabase.mockRestore();
-    });
+  describe("update-kit-metadata", () => {
+    it("saves the kit's alias and whether it's editable", async () => {
+      const updates = { alias: "Updated Kit", editable: true };
+      vi.mocked(romperDbCore.updateKit).mockReturnValue({ success: true });
 
-    it("setup-import-kit refuses a denied database folder", async () => {
-      const { localStoreSetupService } =
-        await import("../services/localStoreSetupService.js");
-      const importSetupKit = vi.spyOn(localStoreSetupService, "importSetupKit");
-      vi.mocked(checkSetupDatabaseDirAccess).mockResolvedValueOnce(DENIED);
-      const result = await handlerRegistry["setup-import-kit"](
-        {},
-        "/Users/me/Library/.romperdb",
+      expect(await ipcHandler("update-kit-metadata")("A0", updates)).toEqual({
+        success: true,
+      });
+      expect(romperDbCore.updateKit).toHaveBeenCalledWith(
+        "/test/path/.romperdb",
         "A0",
+        updates,
       );
-      expect(checkSetupDatabaseDirAccess).toHaveBeenCalledWith(
-        "/Users/me/Library/.romperdb",
-      );
-      expect(result).toEqual({ error: DENIED.error, success: false });
-      expect(importSetupKit).not.toHaveBeenCalled();
-      importSetupKit.mockRestore();
     });
 
-    it("[UC-01] setup-import-bank-names routes to the setup service (#564)", async () => {
-      const { localStoreSetupService } =
-        await import("../services/localStoreSetupService.js");
-      const importSetupBankNames = vi
-        .spyOn(localStoreSetupService, "importSetupBankNames")
-        .mockResolvedValue({ data: { importedBanks: 1 }, success: true });
-      const result = await handlerRegistry["setup-import-bank-names"](
-        {},
-        "/test/path/.romperdb",
-        "/Volumes/RAMPLE",
-      );
-      expect(result).toEqual({ data: { importedBanks: 1 }, success: true });
-      expect(importSetupBankNames).toHaveBeenCalledWith(
-        "/test/path/.romperdb",
-        "/Volumes/RAMPLE",
-      );
-      importSetupBankNames.mockRestore();
+    it("[Q-02] [Q-03] refuses any other field", async () => {
+      expect(
+        await ipcHandler("update-kit-metadata")("A0", {
+          alias: "Updated Kit",
+          description: "New description",
+        }),
+      ).toEqual({
+        error: "Kit details can't change description",
+        success: false,
+      });
+      expect(romperDbCore.updateKit).not.toHaveBeenCalled();
     });
+  });
 
-    it("setup-import-bank-names refuses a denied database folder or card", async () => {
-      const { localStoreSetupService } =
-        await import("../services/localStoreSetupService.js");
-      const importSetupBankNames = vi.spyOn(
-        localStoreSetupService,
+  describe("Path authorization", () => {
+    describe.each([
+      ["setup-import-kit", "importSetupKit", "A5", undefined],
+      [
+        "setup-import-bank-names",
         "importSetupBankNames",
-      );
-      vi.mocked(checkSetupDatabaseDirAccess).mockResolvedValueOnce(DENIED);
-      expect(
-        await handlerRegistry["setup-import-bank-names"](
-          {},
-          "/Users/me/Library/.romperdb",
-          "/Volumes/RAMPLE",
-        ),
-      ).toEqual({ error: DENIED.error, success: false });
-      vi.mocked(checkSetupPathAccess).mockResolvedValueOnce(DENIED);
-      expect(
-        await handlerRegistry["setup-import-bank-names"](
-          {},
-          "/test/path/.romperdb",
-          "/Users/me/Library",
-        ),
-      ).toEqual({ error: DENIED.error, success: false });
-      expect(checkSetupPathAccess).toHaveBeenCalledWith("/Users/me/Library");
-      expect(importSetupBankNames).not.toHaveBeenCalled();
-      importSetupBankNames.mockRestore();
-    });
-
-    it("[UC-01] setup-backup-rample-save routes to the setup service (#786)", async () => {
-      const { localStoreSetupService } =
-        await import("../services/localStoreSetupService.js");
-      const backup = vi
-        .spyOn(localStoreSetupService, "backupSetupRampleSave")
-        .mockResolvedValue({ data: { status: "missing" }, success: true });
-      const result = await handlerRegistry["setup-backup-rample-save"](
-        {},
-        "/test/path/.romperdb",
         "/Volumes/RAMPLE",
-      );
-      expect(result).toEqual({ data: { status: "missing" }, success: true });
-      expect(backup).toHaveBeenCalledWith(
-        "/test/path/.romperdb",
+        "card",
+      ],
+      [
+        "setup-backup-rample-save",
+        "backupSetupRampleSave",
         "/Volumes/RAMPLE",
-      );
-      backup.mockRestore();
-    });
+        "card",
+      ],
+      ["create-romper-db", "createSetupDatabase", undefined, undefined],
+    ] as const)(
+      "[UC-01] [Q-03] %s (#564, #786)",
+      (channel, method, arg, card) => {
+        const args = ["/test/path/.romperdb", ...(arg ? [arg] : [])];
+        const answer = { success: true };
 
-    it("[Q-03] setup-backup-rample-save refuses a denied database folder or card", async () => {
-      const { localStoreSetupService } =
-        await import("../services/localStoreSetupService.js");
-      const backup = vi.spyOn(localStoreSetupService, "backupSetupRampleSave");
-      vi.mocked(checkSetupDatabaseDirAccess).mockResolvedValueOnce(DENIED);
-      expect(
-        await handlerRegistry["setup-backup-rample-save"](
-          {},
-          "/Users/me/Library/.romperdb",
-          "/Volumes/RAMPLE",
-        ),
-      ).toEqual({ error: DENIED.error, success: false });
-      vi.mocked(checkSetupPathAccess).mockResolvedValueOnce(DENIED);
-      expect(
-        await handlerRegistry["setup-backup-rample-save"](
-          {},
-          "/test/path/.romperdb",
-          "/Users/me/Library",
-        ),
-      ).toEqual({ error: DENIED.error, success: false });
-      expect(checkSetupPathAccess).toHaveBeenCalledWith("/Users/me/Library");
-      expect(backup).not.toHaveBeenCalled();
-      backup.mockRestore();
-    });
+        beforeEach(() => {
+          vi.spyOn(localStoreSetupService, method).mockReturnValue(
+            answer as never,
+          );
+        });
+
+        afterEach(() => {
+          vi.restoreAllMocks();
+        });
+
+        it("routes to the setup service", async () => {
+          expect(await ipcHandler(channel)(...args)).toEqual(answer);
+          expect(localStoreSetupService[method]).toHaveBeenCalledWith(...args);
+        });
+
+        it("refuses a database folder outside the roots", async () => {
+          vi.mocked(checkSetupDatabaseDirAccess).mockResolvedValue(DENIED);
+
+          expect(await ipcHandler(channel)(...args)).toEqual({
+            error: DENIED.error,
+            success: false,
+          });
+          expect(checkSetupDatabaseDirAccess).toHaveBeenCalledWith(args[0]);
+          expect(localStoreSetupService[method]).not.toHaveBeenCalled();
+        });
+
+        it.runIf(card)("refuses a card outside the roots", async () => {
+          vi.mocked(checkSetupPathAccess).mockResolvedValue(DENIED);
+
+          expect(await ipcHandler(channel)(...args)).toEqual({
+            error: DENIED.error,
+            success: false,
+          });
+          expect(checkSetupPathAccess).toHaveBeenCalledWith(arg);
+          expect(localStoreSetupService[method]).not.toHaveBeenCalled();
+        });
+      },
+    );
 
     it("[Q-03] get-all-kits reads the configured store, not a renderer path", async () => {
-      await handlerRegistry["get-all-kits"]({}, "/attacker/.romperdb");
+      await ipcHandler("get-all-kits")("/attacker/.romperdb");
       expect(romperDbCore.getKits).toHaveBeenCalledWith("/test/path/.romperdb");
     });
 
     it("validate-local-store-opens refuses a renderer path outside the roots", async () => {
       vi.mocked(checkPathAccess).mockResolvedValueOnce(DENIED);
-      const result = await handlerRegistry["validate-local-store-opens"](
-        {},
+      const result = await ipcHandler("validate-local-store-opens")(
         "/Users/me",
       );
       expect(checkPathAccess).toHaveBeenCalledWith("/Users/me");
@@ -685,7 +507,7 @@ describe("dbIpcHandlers - Routing Tests", () => {
         registerDbIpcHandlers({ localStorePath: null });
 
         await expect(
-          handlerRegistry["validate-local-store-opens"]({}),
+          ipcHandler("validate-local-store-opens")(),
         ).resolves.toEqual({
           error: "No local store path provided or configured",
           isValid: false,
@@ -695,10 +517,7 @@ describe("dbIpcHandlers - Routing Tests", () => {
       it("validate-local-store-opens checks the folder it's given, not the ROMPER_LOCAL_PATH store", async () => {
         vi.stubEnv("ROMPER_LOCAL_PATH", "/env/store");
 
-        await handlerRegistry["validate-local-store-opens"](
-          {},
-          "/picked/store",
-        );
+        await ipcHandler("validate-local-store-opens")("/picked/store");
 
         expect(localStoreService.validateLocalStoreOpens).toHaveBeenCalledWith(
           "/picked/store",
@@ -708,7 +527,7 @@ describe("dbIpcHandlers - Routing Tests", () => {
       it("validate-local-store-opens checks the ROMPER_LOCAL_PATH store ahead of the saved one", async () => {
         vi.stubEnv("ROMPER_LOCAL_PATH", "/env/store");
 
-        await handlerRegistry["validate-local-store-opens"]({});
+        await ipcHandler("validate-local-store-opens")();
 
         expect(localStoreService.validateLocalStoreOpens).toHaveBeenCalledWith(
           "/env/store",
@@ -717,8 +536,7 @@ describe("dbIpcHandlers - Routing Tests", () => {
     });
 
     it("[UC-05] validate-local-store-opens checks only that the store opens (#813)", async () => {
-      const result = await handlerRegistry["validate-local-store-opens"](
-        {},
+      const result = await ipcHandler("validate-local-store-opens")(
         "/picked/store",
       );
       expect(result).toEqual({ isValid: true });
@@ -729,10 +547,7 @@ describe("dbIpcHandlers - Routing Tests", () => {
 
     it("validate-sample-format only reads sample sources the user gave Romper", async () => {
       vi.mocked(checkSampleSourceAccess).mockResolvedValueOnce(DENIED);
-      const result = await handlerRegistry["validate-sample-format"](
-        {},
-        "/etc/passwd",
-      );
+      const result = await ipcHandler("validate-sample-format")("/etc/passwd");
       expect(checkSampleSourceAccess).toHaveBeenCalledWith(
         mockInMemorySettings,
         "/etc/passwd",
@@ -742,40 +557,11 @@ describe("dbIpcHandlers - Routing Tests", () => {
     });
 
     it("validate-sample-format reads a sample source the user gave Romper", async () => {
-      const result = await handlerRegistry["validate-sample-format"](
-        {},
+      const result = await ipcHandler("validate-sample-format")(
         "/picked/kick.wav",
       );
       expect(result).toEqual({ success: true });
       expect(validateSampleFormat).toHaveBeenCalledWith("/picked/kick.wav");
-    });
-
-    // [Q-03] get-audio-metadata had the same guard; the channel is gone, so
-    // the renderer has no way to ask main for an arbitrary file's header.
-    it("[Q-03] get-audio-metadata is no longer registered", () => {
-      expect(handlerRegistry).not.toHaveProperty("get-audio-metadata");
-      expect(getAudioMetadata).not.toHaveBeenCalled();
-    });
-
-    it("add-sample-to-slot refuses a source file the user never gave Romper", async () => {
-      vi.mocked(checkSampleSourceAccess).mockResolvedValueOnce(DENIED);
-      const result = await handlerRegistry["add-sample-to-slot"](
-        {},
-        "A0",
-        1,
-        0,
-        "/Users/me/.ssh/id_rsa",
-      );
-      expect(result).toEqual({ error: DENIED.error, success: false });
-      expect(mockSampleService.addSampleToSlot).not.toHaveBeenCalled();
-    });
-
-    it("delete remembers the kit's sources so undo can re-add them", async () => {
-      await handlerRegistry["delete-sample-from-slot"]({}, "B1", 1, 0);
-      expect(rememberKitSampleSources).toHaveBeenCalledWith(
-        mockInMemorySettings,
-        "B1",
-      );
     });
   });
 });

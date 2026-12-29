@@ -1,19 +1,24 @@
+import { app, dialog, shell } from "electron";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { InMemorySettings } from "../types/settings";
 
-/** The fields of a handler's result these tests read. */
-interface HandlerResult {
-  data?: unknown;
-  error?: string;
-  success?: boolean;
-}
-type IpcHandler = (
-  ...args: unknown[]
-) => HandlerResult | Promise<HandlerResult>;
+import { ipcChannels, ipcHandler } from "../../../tests/utils/ipcHandler.js";
+import {
+  closeAllDbConnections,
+  setDatabaseMissingListener,
+} from "../db/utils/dbConnections.js";
+import { registerIpcHandlers } from "../ipcHandlers";
+import { requestLocalStoreAccess } from "../security/localStoreAccessPrompt.js";
+import { checkSetupPathAccess, pathAccess } from "../security/pathAccess.js";
+import { checkSampleSourceAccess } from "../security/sampleSourceAccess.js";
+import { archiveService } from "../services/archiveService.js";
+import { kitService } from "../services/kitService.js";
+import { localStoreService } from "../services/localStoreService.js";
+import { localStoreSetupService } from "../services/localStoreSetupService.js";
+import { sampleService } from "../services/sampleService.js";
+import { settingsService } from "../services/settingsService.js";
 
-// Mocks for Electron and Node APIs
-const ipcMainHandlers: Record<string, IpcHandler> = {};
 const mockWindowSend = vi.fn();
 const mockClaim = vi.hoisted(() => vi.fn());
 vi.mock("electron", () => ({
@@ -32,9 +37,7 @@ vi.mock("electron", () => ({
     ),
   },
   ipcMain: {
-    handle: vi.fn((name, fn) => {
-      ipcMainHandlers[name] = fn;
-    }),
+    handle: vi.fn(),
   },
   shell: {
     openExternal: vi.fn(() => Promise.resolve()),
@@ -170,20 +173,18 @@ vi.mock("../db/utils/dbConnections.js", () => ({
 const DENIED = { error: "Access denied: outside granted folders", ok: false };
 
 beforeEach(() => {
-  Object.keys(ipcMainHandlers).forEach((k) => delete ipcMainHandlers[k]);
+  registerIpcHandlers({ localStorePath: null });
 });
 
 describe("registerIpcHandlers", () => {
   it("registers read-settings and returns inMemorySettings", async () => {
-    const { registerIpcHandlers } = await import("../ipcHandlers");
     const inMemorySettings = { foo: "bar", localStorePath: null };
     registerIpcHandlers(inMemorySettings);
-    const result = await ipcMainHandlers["read-settings"]();
+    const result = await ipcHandler("read-settings")();
     expect(result).toEqual(inMemorySettings);
   });
 
   it("registers write-settings and updates inMemorySettings", async () => {
-    const { settingsService } = await import("../services/settingsService.js");
     const inMemorySettings: InMemorySettings = {
       foo: "bar",
       localStorePath: null,
@@ -196,9 +197,8 @@ describe("registerIpcHandlers", () => {
       },
     );
 
-    const { registerIpcHandlers } = await import("../ipcHandlers");
     registerIpcHandlers(inMemorySettings);
-    await ipcMainHandlers["write-settings"]({}, "themeMode", "dark");
+    await ipcHandler("write-settings")("themeMode", "dark");
     expect(inMemorySettings.themeMode).toBe("dark");
     expect(inMemorySettings.foo).toBe("bar");
   });
@@ -213,14 +213,11 @@ describe("registerIpcHandlers", () => {
   ])(
     "[Q-03] write-settings refuses %s, a key that isn't a setting",
     async (key) => {
-      const { settingsService } =
-        await import("../services/settingsService.js");
-      const { registerIpcHandlers } = await import("../ipcHandlers");
       const inMemorySettings: InMemorySettings = { localStorePath: null };
       registerIpcHandlers(inMemorySettings);
 
       await expect(
-        ipcMainHandlers["write-settings"]({}, key, { sdCardPath: "/" }),
+        ipcHandler("write-settings")(key, { sdCardPath: "/" }),
       ).rejects.toThrow(`Unknown setting ${key}`);
       expect(settingsService.writeSetting).not.toHaveBeenCalled();
       expect(inMemorySettings.sdCardPath).toBeUndefined();
@@ -228,117 +225,57 @@ describe("registerIpcHandlers", () => {
   );
 
   it("[Q-02] closes the old store's database when the local store changes", async () => {
-    const { settingsService } = await import("../services/settingsService.js");
-    const { closeAllDbConnections } =
-      await import("../db/utils/dbConnections.js");
     vi.mocked(settingsService.writeSetting).mockImplementation(
       (settings, key, value) => {
         settings[key] = value;
       },
     );
-    const { registerIpcHandlers } = await import("../ipcHandlers");
     registerIpcHandlers({ localStorePath: "/stores/one" });
 
-    await ipcMainHandlers["write-settings"](
-      {},
-      "localStorePath",
-      "/stores/one",
-    );
-    await ipcMainHandlers["write-settings"]({}, "themeMode", "dark");
+    await ipcHandler("write-settings")("localStorePath", "/stores/one");
+    await ipcHandler("write-settings")("themeMode", "dark");
     expect(closeAllDbConnections).not.toHaveBeenCalled();
 
-    await ipcMainHandlers["write-settings"](
-      {},
-      "localStorePath",
-      "/stores/two",
-    );
+    await ipcHandler("write-settings")("localStorePath", "/stores/two");
     expect(closeAllDbConnections).toHaveBeenCalledTimes(1);
   });
 
-  it("registers open-external and opens https URLs in the system browser", async () => {
-    const { shell } = await import("electron");
-    const { registerIpcHandlers } = await import("../ipcHandlers");
-    registerIpcHandlers({ localStorePath: null });
-
-    const result = await ipcMainHandlers["open-external"](
-      {},
-      "https://github.com/peteb4ker/romper",
-    );
-
-    expect(result).toEqual({ success: true });
-    expect(shell.openExternal).toHaveBeenCalledWith(
-      "https://github.com/peteb4ker/romper",
-    );
-  });
-
   it("[Q-07] open-external reports a link it couldn't open in its result, rather than rejecting (#472)", async () => {
-    const { shell } = await import("electron");
     vi.mocked(shell.openExternal).mockRejectedValueOnce(
       new Error("No application is registered"),
     );
-    const { registerIpcHandlers } = await import("../ipcHandlers");
-    registerIpcHandlers({ localStorePath: null });
 
     await expect(
-      ipcMainHandlers["open-external"](
-        {},
-        "https://github.com/peteb4ker/romper",
-      ),
+      ipcHandler("open-external")("https://github.com/peteb4ker/romper"),
     ).resolves.toEqual({
       error: "No application is registered",
       success: false,
     });
   });
 
-  it("open-external refuses non-https and invalid URLs", async () => {
-    const { shell } = await import("electron");
-    const { registerIpcHandlers } = await import("../ipcHandlers");
-    registerIpcHandlers({ localStorePath: null });
-
-    const httpResult = await ipcMainHandlers["open-external"](
-      {},
-      "http://example.com",
-    );
-    expect(httpResult.success).toBe(false);
-
-    const fileResult = await ipcMainHandlers["open-external"](
-      {},
-      "file:///etc/passwd",
-    );
-    expect(fileResult.success).toBe(false);
-
-    const junkResult = await ipcMainHandlers["open-external"]({}, "not a url");
-    expect(junkResult.success).toBe(false);
-
-    expect(shell.openExternal).not.toHaveBeenCalled();
-  });
-
   it("[Q-03] open-external opens only Romper's own links, logging any other (GHSA-378q-8jmr-34x8)", async () => {
-    const { shell } = await import("electron");
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    const { registerIpcHandlers } = await import("../ipcHandlers");
-    registerIpcHandlers({ localStorePath: null });
 
     for (const url of [
       "https://example.com/?data=1",
       "https://github.com/someone-else/romper",
       "https://user@github.com/peteb4ker/romper",
+      "http://example.com",
+      "file:///etc/passwd",
+      "not a url",
     ]) {
-      const result = await ipcMainHandlers["open-external"]({}, url);
+      const result = await ipcHandler("open-external")(url);
       expect(result.success, url).toBe(false);
       expect(warn).toHaveBeenCalledWith("[Security] Refused to open:", url);
     }
-    const notAString = await ipcMainHandlers["open-external"](
-      {},
-      {
-        href: "https://github.com/peteb4ker/romper",
-      },
-    );
+    const notAString = await ipcHandler("open-external")({
+      href: "https://github.com/peteb4ker/romper",
+    });
     expect(notAString.success).toBe(false);
     expect(shell.openExternal).not.toHaveBeenCalled();
 
     await expect(
-      ipcMainHandlers["open-external"]({}, "https://squarp.net/rample/manual/"),
+      ipcHandler("open-external")("https://squarp.net/rample/manual/"),
     ).resolves.toEqual({ success: true });
     expect(shell.openExternal).toHaveBeenCalledWith(
       "https://squarp.net/rample/manual/",
@@ -346,73 +283,77 @@ describe("registerIpcHandlers", () => {
     warn.mockRestore();
   });
 
-  it("registers ensure-dir and creates directory", async () => {
-    const { registerIpcHandlers } = await import("../ipcHandlers");
-    registerIpcHandlers({ localStorePath: null });
-    const result = await ipcMainHandlers["ensure-dir"]({}, "/mock/dir/romper");
-    expect(result).toEqual({ success: true });
-  });
+  it.each([
+    ["ensure-dir", ["/store"], archiveService.ensureDirectory],
+    ["copy-dir", ["/sd/A0", "/store/A0"], archiveService.copyDirectory],
+    ["create-kit", ["A0"], kitService.createKit],
+    ["copy-kit", ["A0", "A1"], kitService.copyKit],
+    ["list-files-in-root", ["/store"], localStoreService.listFilesInRoot],
+    [
+      "get-sample-audio-buffer",
+      ["A0", 1, 0],
+      sampleService.getSampleAudioBuffer,
+    ],
+    ["get-local-store-status", [], localStoreService.getLocalStoreStatus],
+  ] as [string, unknown[], () => unknown][])(
+    "%s passes on what its service answers",
+    async (channel, args, service) => {
+      const answer = { error: "disk full", success: false };
+      vi.mocked(service).mockReturnValue(answer);
+      registerIpcHandlers({ localStorePath: "/store" });
 
-  it("ensure-dir returns error on failure", async () => {
-    const { archiveService } = await import("../services/archiveService.js");
-    vi.mocked(archiveService.ensureDirectory).mockReturnValue({
-      error: "fail",
-      success: false,
-    });
+      expect(await ipcHandler(channel)(...args)).toEqual(answer);
+      expect(service).toHaveBeenCalledOnce();
+    },
+  );
 
-    const { registerIpcHandlers } = await import("../ipcHandlers");
-    registerIpcHandlers({ localStorePath: null });
-    const result = await ipcMainHandlers["ensure-dir"]({}, "/fail/dir");
-    expect(result.success).toBe(false);
-    expect(result.error).toMatch(/fail/);
-  });
+  it.each([
+    ["select-sd-card", "/picked", null],
+    ["select-local-store-path", "/picked", undefined],
+    [
+      "select-existing-local-store",
+      { path: "/mock/store", success: true },
+      { error: "Selection cancelled", path: null, success: false },
+    ],
+  ])(
+    "[UC-04] [Q-07] %s answers a picked folder with %j and a cancelled dialog with %j (#472)",
+    async (channel, picked, cancelled) => {
+      vi.mocked(dialog.showOpenDialog)
+        .mockResolvedValueOnce({ canceled: false, filePaths: ["/picked"] })
+        .mockResolvedValueOnce({ canceled: true, filePaths: [] });
 
-  it("registers copy-dir and copies directory", async () => {
-    const { registerIpcHandlers } = await import("../ipcHandlers");
-    registerIpcHandlers({ localStorePath: null });
-    const result = await ipcMainHandlers["copy-dir"](
-      {},
-      "/mock/src",
-      "/mock/dest",
-    );
-    // copyRecursiveSync is called, but we can't spy directly; just check success
-    expect(result).toEqual({ success: true });
-  });
+      expect(await ipcHandler(channel)()).toEqual(picked);
+      expect(await ipcHandler(channel)()).toEqual(cancelled);
+    },
+  );
 
-  it("copy-dir returns error on failure", async () => {
-    const { archiveService } = await import("../services/archiveService.js");
-    vi.mocked(archiveService.copyDirectory).mockResolvedValueOnce({
-      error: "fail",
-      success: false,
-    });
+  it.each([
+    [
+      "answers",
+      () => Promise.resolve({ error: "Network error", success: false }),
+    ],
+    ["throws", () => Promise.reject(new Error("Network error"))],
+  ])(
+    "download-and-extract-archive sends on an error the service %s",
+    async (_how, download) => {
+      const event = { sender: { send: vi.fn() } };
+      vi.mocked(archiveService.downloadAndExtractArchive).mockImplementation(
+        download,
+      );
 
-    const { registerIpcHandlers } = await import("../ipcHandlers");
-    registerIpcHandlers({ localStorePath: null });
-    const result = await ipcMainHandlers["copy-dir"](
-      {},
-      "/fail/src",
-      "/fail/dest",
-    );
-    expect(result.success).toBe(false);
-    expect(result.error).toMatch(/fail/);
-  });
-
-  it("registers get-local-store-status and returns status", async () => {
-    const { registerIpcHandlers } = await import("../ipcHandlers");
-    const inMemorySettings = { localStorePath: "/mock/local/store" };
-    registerIpcHandlers(inMemorySettings);
-
-    const result = await ipcMainHandlers["get-local-store-status"]();
-    expect(result).toBeDefined();
-  });
+      expect(
+        await ipcHandler("download-and-extract-archive", event)("/store"),
+      ).toMatchObject({ error: "Network error", success: false });
+      expect(event.sender.send).toHaveBeenCalledWith("archive-error", {
+        message: "Network error",
+      });
+    },
+  );
 
   it("[Q-02] tells the renderer when the store's database file is missing (#535)", async () => {
-    const { setDatabaseMissingListener } =
-      await import("../db/utils/dbConnections.js");
-    const { registerIpcHandlers } = await import("../ipcHandlers");
     registerIpcHandlers({ localStorePath: "/mock/local/store" });
 
-    const listener = vi.mocked(setDatabaseMissingListener).mock.calls[0]?.[0];
+    const listener = vi.mocked(setDatabaseMissingListener).mock.lastCall?.[0];
     expect(listener).toBeTypeOf("function");
     listener?.("/mock/local/store/.romperdb");
 
@@ -420,132 +361,22 @@ describe("registerIpcHandlers", () => {
   });
 
   it("registers close-app and quits app", async () => {
-    const { registerIpcHandlers } = await import("../ipcHandlers");
-    registerIpcHandlers({ localStorePath: null });
-
-    await ipcMainHandlers["close-app"]();
-    const electron = await import("electron");
-    expect(vi.mocked(electron.app.quit)).toHaveBeenCalled();
-  });
-
-  it("registers select-sd-card and returns selected path", async () => {
-    const { registerIpcHandlers } = await import("../ipcHandlers");
-    registerIpcHandlers({ localStorePath: null });
-
-    const result = await ipcMainHandlers["select-sd-card"]();
-    expect(result).toBe("/mock/sd");
+    await ipcHandler("close-app")();
+    expect(vi.mocked(app.quit)).toHaveBeenCalled();
   });
 
   it("select-sd-card opens the picker at the removable-volume folder, not the home folder", async () => {
-    const electron = await import("electron");
-    const { registerIpcHandlers } = await import("../ipcHandlers");
-    registerIpcHandlers({ localStorePath: null });
-
-    await ipcMainHandlers["select-sd-card"]();
-    expect(vi.mocked(electron.dialog.showOpenDialog)).toHaveBeenCalledWith(
+    await ipcHandler("select-sd-card")();
+    expect(vi.mocked(dialog.showOpenDialog)).toHaveBeenCalledWith(
       expect.objectContaining({ defaultPath: "/Volumes" }),
     );
   });
 
-  it("select-sd-card returns null when cancelled", async () => {
-    const electron = await import("electron");
-    vi.mocked(electron.dialog.showOpenDialog).mockResolvedValue({
-      canceled: true,
-      filePaths: [],
-    });
-
-    const { registerIpcHandlers } = await import("../ipcHandlers");
-    registerIpcHandlers({ localStorePath: null });
-
-    const result = await ipcMainHandlers["select-sd-card"]();
-    expect(result).toBeNull();
-  });
-
-  it("registers create-kit and returns success", async () => {
-    const { registerIpcHandlers } = await import("../ipcHandlers");
-    registerIpcHandlers({ localStorePath: "/mock/store" });
-
-    expect(ipcMainHandlers["create-kit"]({}, "A0")).toEqual({
-      success: true,
-    });
-  });
-
-  it("create-kit returns the failure DbResult", async () => {
-    const { kitService } = await import("../services/kitService.js");
-    vi.mocked(kitService.createKit).mockReturnValue({
-      error: "Create failed",
-      success: false,
-    });
-
-    const { registerIpcHandlers } = await import("../ipcHandlers");
-    registerIpcHandlers({ localStorePath: "/mock/store" });
-
-    expect(ipcMainHandlers["create-kit"]({}, "A0")).toEqual({
-      error: "Create failed",
-      success: false,
-    });
-  });
-
-  it("registers copy-kit and returns success", async () => {
-    const { registerIpcHandlers } = await import("../ipcHandlers");
-    registerIpcHandlers({ localStorePath: "/mock/store" });
-
-    expect(ipcMainHandlers["copy-kit"]({}, "A0", "A1")).toEqual({
-      success: true,
-    });
-  });
-
-  it("copy-kit returns the failure DbResult", async () => {
-    const { kitService } = await import("../services/kitService.js");
-    vi.mocked(kitService.copyKit).mockReturnValue({
-      error: "Copy failed",
-      success: false,
-    });
-
-    const { registerIpcHandlers } = await import("../ipcHandlers");
-    registerIpcHandlers({ localStorePath: "/mock/store" });
-
-    expect(ipcMainHandlers["copy-kit"]({}, "A0", "A1")).toEqual({
-      error: "Copy failed",
-      success: false,
-    });
-  });
-
-  it("registers list-files-in-root and returns file list", async () => {
-    const { registerIpcHandlers } = await import("../ipcHandlers");
-    registerIpcHandlers({ localStorePath: null });
-
-    const result = await ipcMainHandlers["list-files-in-root"](
-      {},
-      "/mock/path",
-    );
-    expect(result).toEqual({ data: ["A0", "A1", "B0"], success: true });
-  });
-
-  it("registers get-sample-audio-buffer and returns buffer", async () => {
-    const { registerIpcHandlers } = await import("../ipcHandlers");
-    registerIpcHandlers({ localStorePath: "/mock/store" });
-
-    const result = await ipcMainHandlers["get-sample-audio-buffer"](
-      {},
-      "A0",
-      1,
-      0,
-    );
-    expect(result.success).toBe(true);
-    expect(result.data).toEqual({
-      bytes: expect.any(ArrayBuffer),
-      version: "v1",
-    });
-  });
-
   it("[Q-01] get-sample-audio-buffer passes on the version the renderer holds (#478)", async () => {
-    const { sampleService } = await import("../services/sampleService.js");
-    const { registerIpcHandlers } = await import("../ipcHandlers");
     const settings = { localStorePath: "/mock/store" };
     registerIpcHandlers(settings);
 
-    await ipcMainHandlers["get-sample-audio-buffer"]({}, "A0", 1, 0, "v1");
+    await ipcHandler("get-sample-audio-buffer")("A0", 1, 0, "v1");
     expect(sampleService.getSampleAudioBuffer).toHaveBeenLastCalledWith(
       settings,
       "A0",
@@ -554,7 +385,7 @@ describe("registerIpcHandlers", () => {
       "v1",
     );
     // Anything but a string is no version
-    await ipcMainHandlers["get-sample-audio-buffer"]({}, "A0", 1, 0, 42);
+    await ipcHandler("get-sample-audio-buffer")("A0", 1, 0, 42);
     expect(sampleService.getSampleAudioBuffer).toHaveBeenLastCalledWith(
       settings,
       "A0",
@@ -564,88 +395,9 @@ describe("registerIpcHandlers", () => {
     );
   });
 
-  it("get-sample-audio-buffer returns the failure DbResult", async () => {
-    const { sampleService } = await import("../services/sampleService.js");
-    vi.mocked(sampleService.getSampleAudioBuffer).mockResolvedValue({
-      error: "Buffer failed",
-      success: false,
-    });
-
-    const { registerIpcHandlers } = await import("../ipcHandlers");
-    registerIpcHandlers({ localStorePath: "/mock/store" });
-
-    await expect(
-      ipcMainHandlers["get-sample-audio-buffer"]({}, "A0", 1, 0),
-    ).resolves.toEqual({
-      error: "Buffer failed",
-      success: false,
-    });
-  });
-
   it("registers get-user-home-dir and returns home directory", async () => {
-    const { registerIpcHandlers } = await import("../ipcHandlers");
-    registerIpcHandlers({ localStorePath: null });
-
-    const result = await ipcMainHandlers["get-user-home-dir"]();
+    const result = await ipcHandler("get-user-home-dir")();
     expect(typeof result).toBe("string");
-  });
-
-  it("registers select-local-store-path and returns selected path", async () => {
-    const electron = await import("electron");
-    vi.mocked(electron.dialog.showOpenDialog).mockResolvedValue({
-      canceled: false,
-      filePaths: ["/mock/local/store"],
-    });
-
-    const { registerIpcHandlers } = await import("../ipcHandlers");
-    registerIpcHandlers({ localStorePath: null });
-
-    const result = await ipcMainHandlers["select-local-store-path"]();
-    expect(result).toBe("/mock/local/store");
-  });
-
-  it("[Q-07] select-local-store-path resolves to undefined when cancelled, as the contract says (#472)", async () => {
-    const electron = await import("electron");
-    vi.mocked(electron.dialog.showOpenDialog).mockResolvedValue({
-      canceled: true,
-      filePaths: [],
-    });
-
-    const { registerIpcHandlers } = await import("../ipcHandlers");
-    registerIpcHandlers({ localStorePath: null });
-
-    const result = await ipcMainHandlers["select-local-store-path"]();
-    expect(result).toBeUndefined();
-  });
-
-  it("[UC-04] registers select-existing-local-store and validates path", async () => {
-    const electron = await import("electron");
-    vi.mocked(electron.dialog.showOpenDialog).mockResolvedValue({
-      canceled: false,
-      filePaths: ["/mock/existing/store"],
-    });
-
-    const { registerIpcHandlers } = await import("../ipcHandlers");
-    registerIpcHandlers({ localStorePath: null });
-
-    const result = await ipcMainHandlers["select-existing-local-store"]();
-    expect(result).toBeDefined();
-    expect(result.success).toBeDefined();
-  });
-
-  it("select-existing-local-store returns error when cancelled", async () => {
-    const electron = await import("electron");
-    vi.mocked(electron.dialog.showOpenDialog).mockResolvedValue({
-      canceled: true,
-      filePaths: [],
-    });
-
-    const { registerIpcHandlers } = await import("../ipcHandlers");
-    registerIpcHandlers({ localStorePath: null });
-
-    const result = await ipcMainHandlers["select-existing-local-store"]();
-    expect(result.success).toBe(false);
-    expect(result.error).toBe("Selection cancelled");
   });
 
   it("registers download-and-extract-archive and handles success", async () => {
@@ -656,7 +408,6 @@ describe("registerIpcHandlers", () => {
     };
 
     const progress = { percent: 50, phase: "Downloading" };
-    const { archiveService } = await import("../services/archiveService.js");
     vi.mocked(archiveService.downloadAndExtractArchive).mockImplementation(
       (url, dest, callback) => {
         callback?.(progress); // Simulate progress
@@ -664,13 +415,10 @@ describe("registerIpcHandlers", () => {
       },
     );
 
-    const { registerIpcHandlers } = await import("../ipcHandlers");
-    registerIpcHandlers({ localStorePath: null });
-
-    const result = await ipcMainHandlers["download-and-extract-archive"](
+    const result = await ipcHandler(
+      "download-and-extract-archive",
       mockEvent,
-      "/mock/dest",
-    );
+    )("/mock/dest");
 
     expect(result.success).toBe(true);
     // The archive URL comes from main, never from the renderer.
@@ -687,70 +435,10 @@ describe("registerIpcHandlers", () => {
     );
   });
 
-  it("download-and-extract-archive handles failure", async () => {
-    const mockEvent = {
-      sender: {
-        send: vi.fn(),
-      },
-    };
-
-    const { archiveService } = await import("../services/archiveService.js");
-    vi.mocked(archiveService.downloadAndExtractArchive).mockResolvedValue({
-      error: "Download failed",
-      success: false,
-    });
-
-    const { registerIpcHandlers } = await import("../ipcHandlers");
-    registerIpcHandlers({ localStorePath: null });
-
-    const result = await ipcMainHandlers["download-and-extract-archive"](
-      mockEvent,
-      "/mock/dest",
-    );
-
-    expect(result.success).toBe(false);
-    expect(mockEvent.sender.send).toHaveBeenCalledWith("archive-error", {
-      message: "Download failed",
-    });
-  });
-
-  it("download-and-extract-archive handles exceptions", async () => {
-    const mockEvent = {
-      sender: {
-        send: vi.fn(),
-      },
-    };
-
-    const { archiveService } = await import("../services/archiveService.js");
-    vi.mocked(archiveService.downloadAndExtractArchive).mockRejectedValue(
-      new Error("Network error"),
-    );
-
-    const { registerIpcHandlers } = await import("../ipcHandlers");
-    registerIpcHandlers({ localStorePath: null });
-
-    const result = await ipcMainHandlers["download-and-extract-archive"](
-      mockEvent,
-      "/mock/dest",
-    );
-
-    expect(result.success).toBe(false);
-    expect(result.error).toBe("Network error");
-    expect(mockEvent.sender.send).toHaveBeenCalledWith("archive-error", {
-      message: "Network error",
-    });
-  });
-
   it("cleanup-partial-init goes through the setup guard with the configured store", async () => {
-    const { localStoreSetupService } =
-      await import("../services/localStoreSetupService.js");
-    const { registerIpcHandlers } = await import("../ipcHandlers");
     registerIpcHandlers({ localStorePath: "/configured/store" });
 
-    const result = await ipcMainHandlers["cleanup-partial-init"](
-      {},
-      "/mock/target",
-    );
+    const result = await ipcHandler("cleanup-partial-init")("/mock/target");
 
     expect(localStoreSetupService.cleanupFailedSetup).toHaveBeenCalledWith(
       "/mock/target",
@@ -760,13 +448,7 @@ describe("registerIpcHandlers", () => {
   });
 
   it("check-existing-local-store reports an existing store", async () => {
-    const { localStoreSetupService } =
-      await import("../services/localStoreSetupService.js");
-    const { registerIpcHandlers } = await import("../ipcHandlers");
-    registerIpcHandlers({ localStorePath: null });
-
-    const result = await ipcMainHandlers["check-existing-local-store"](
-      {},
+    const result = await ipcHandler("check-existing-local-store")(
       "/mock/target",
     );
 
@@ -777,14 +459,9 @@ describe("registerIpcHandlers", () => {
   });
 
   it("[UC-01] check-existing-local-store refuses a folder on the card", async () => {
-    const { localStoreSetupService } =
-      await import("../services/localStoreSetupService.js");
     vi.mocked(localStoreSetupService.removeInterruptedSetup).mockClear();
-    const { registerIpcHandlers } = await import("../ipcHandlers");
-    registerIpcHandlers({ localStorePath: null });
 
-    const result = await ipcMainHandlers["check-existing-local-store"](
-      {},
+    const result = await ipcHandler("check-existing-local-store")(
       "/Volumes/RAMPLE/romper",
       "/Volumes/RAMPLE",
     );
@@ -796,17 +473,12 @@ describe("registerIpcHandlers", () => {
   });
 
   it("[UC-01] check-existing-local-store says why a killed setup couldn't be removed", async () => {
-    const { localStoreSetupService } =
-      await import("../services/localStoreSetupService.js");
     vi.mocked(
       localStoreSetupService.removeInterruptedSetup,
     ).mockReturnValueOnce({ error: "EBUSY" });
-    const { registerIpcHandlers } = await import("../ipcHandlers");
-    registerIpcHandlers({ localStorePath: null });
 
     expect(
-      await ipcMainHandlers["check-existing-local-store"](
-        {},
+      await ipcHandler("check-existing-local-store")(
         "/store",
         "/Volumes/RAMPLE",
       ),
@@ -817,42 +489,26 @@ describe("registerIpcHandlers", () => {
     mockClaim.mockImplementationOnce(() => {
       throw new Error('already holds "A0"');
     });
-    const { registerIpcHandlers } = await import("../ipcHandlers");
-    registerIpcHandlers({ localStorePath: null });
 
-    expect(
-      await ipcMainHandlers["copy-dir"]({}, "/sd/A0", "/store/A0"),
-    ).toEqual({ error: 'already holds "A0"', success: false });
+    expect(await ipcHandler("copy-dir")("/sd/A0", "/store/A0")).toEqual({
+      error: 'already holds "A0"',
+      success: false,
+    });
   });
 });
 
 describe("registerIpcHandlers - path authorization", () => {
-  async function setup(settings: Record<string, unknown> = {}) {
-    const { registerIpcHandlers } = await import("../ipcHandlers");
-    registerIpcHandlers(settings as never);
-    const access = await import("../security/pathAccess.js");
-    return {
-      assertAllowed: vi.mocked(access.pathAccess.assertAllowed),
-      checkSetupPathAccess: vi.mocked(access.checkSetupPathAccess),
-      grantRead: vi.mocked(access.pathAccess.grantRead),
-      grantRoot: vi.mocked(access.pathAccess.grantRoot),
-      useSettings: vi.mocked(access.pathAccess.useSettings),
-    };
-  }
+  const { assertAllowed, grantRead, grantRoot } = vi.mocked(pathAccess);
 
   it("points the policy at the live settings object", async () => {
     const settings = { localStorePath: "/store" };
-    const { useSettings } = await setup(settings);
-    expect(useSettings).toHaveBeenCalledWith(settings);
+    registerIpcHandlers(settings);
+    expect(pathAccess.useSettings).toHaveBeenCalledWith(settings);
   });
 
   it("ensure-dir checks write access and refuses a denied folder", async () => {
-    const { archiveService } = await import("../services/archiveService.js");
-    const { checkSetupPathAccess } = await setup();
-
-    checkSetupPathAccess.mockResolvedValueOnce(DENIED);
-    const denied = await ipcMainHandlers["ensure-dir"](
-      {},
+    vi.mocked(checkSetupPathAccess).mockResolvedValueOnce(DENIED);
+    const denied = await ipcHandler("ensure-dir")(
       "/Users/me/Library/LaunchAgents",
     );
 
@@ -865,10 +521,7 @@ describe("registerIpcHandlers - path authorization", () => {
   });
 
   it("copy-dir needs read access to the source and write access to the destination", async () => {
-    const { archiveService } = await import("../services/archiveService.js");
-    const { checkSetupPathAccess } = await setup();
-
-    await ipcMainHandlers["copy-dir"]({}, "/sd/A0", "/store/A0");
+    await ipcHandler("copy-dir")("/sd/A0", "/store/A0");
     expect(checkSetupPathAccess).toHaveBeenCalledWith("/sd/A0");
     expect(checkSetupPathAccess).toHaveBeenCalledWith("/store/A0", {
       write: true,
@@ -881,19 +534,17 @@ describe("registerIpcHandlers - path authorization", () => {
     expect(mockClaim).toHaveBeenCalledWith("A0");
 
     vi.mocked(archiveService.copyDirectory).mockClear();
-    checkSetupPathAccess.mockResolvedValueOnce(DENIED); // source
-    const deniedSource = await ipcMainHandlers["copy-dir"](
-      {},
+    vi.mocked(checkSetupPathAccess).mockResolvedValueOnce(DENIED); // source
+    const deniedSource = await ipcHandler("copy-dir")(
       "/Users/me/.ssh",
       "/store/A0",
     );
     expect(deniedSource.success).toBe(false);
 
-    checkSetupPathAccess
+    vi.mocked(checkSetupPathAccess)
       .mockResolvedValueOnce({ ok: true }) // source
       .mockResolvedValueOnce(DENIED); // destination
-    const deniedDest = await ipcMainHandlers["copy-dir"](
-      {},
+    const deniedDest = await ipcHandler("copy-dir")(
       "/sd/A0",
       "/Users/me/Library/LaunchAgents",
     );
@@ -902,17 +553,15 @@ describe("registerIpcHandlers - path authorization", () => {
   });
 
   it("check-path-writable refuses to write its probe outside the roots", async () => {
-    const { checkSetupPathAccess } = await setup();
-    checkSetupPathAccess.mockResolvedValueOnce(DENIED);
-    const result = await ipcMainHandlers["check-path-writable"]({}, "/etc");
+    vi.mocked(checkSetupPathAccess).mockResolvedValueOnce(DENIED);
+    const result = await ipcHandler("check-path-writable")("/etc");
     expect(checkSetupPathAccess).toHaveBeenCalledWith("/etc", { write: true });
     expect(result).toEqual({ error: DENIED.error, writable: false });
   });
 
   it("check-disk-space needs read access", async () => {
-    const { checkSetupPathAccess } = await setup();
-    checkSetupPathAccess.mockResolvedValueOnce(DENIED);
-    const result = await ipcMainHandlers["check-disk-space"]({}, "/etc", 100);
+    vi.mocked(checkSetupPathAccess).mockResolvedValueOnce(DENIED);
+    const result = await ipcHandler("check-disk-space")("/etc", 100);
     expect(checkSetupPathAccess).toHaveBeenCalledWith("/etc");
     expect(result).toEqual({
       availableBytes: 0,
@@ -923,11 +572,8 @@ describe("registerIpcHandlers - path authorization", () => {
   });
 
   it("cleanup-partial-init needs write access to the target", async () => {
-    const { checkSetupPathAccess } = await setup();
-    checkSetupPathAccess.mockResolvedValueOnce(DENIED);
-    const { localStoreSetupService } =
-      await import("../services/localStoreSetupService.js");
-    const result = await ipcMainHandlers["cleanup-partial-init"]({}, "/other");
+    vi.mocked(checkSetupPathAccess).mockResolvedValueOnce(DENIED);
+    const result = await ipcHandler("cleanup-partial-init")("/other");
     expect(checkSetupPathAccess).toHaveBeenCalledWith("/other", {
       write: true,
     });
@@ -936,11 +582,7 @@ describe("registerIpcHandlers - path authorization", () => {
   });
 
   it("[UC-01] finish-setup marks the built store finished (#616)", async () => {
-    const { localStoreSetupService } =
-      await import("../services/localStoreSetupService.js");
-    const { checkSetupPathAccess } = await setup();
-
-    const result = await ipcMainHandlers["finish-setup"]({}, "/store");
+    const result = await ipcHandler("finish-setup")("/store");
 
     expect(checkSetupPathAccess).toHaveBeenCalledWith("/store", {
       write: true,
@@ -952,26 +594,17 @@ describe("registerIpcHandlers - path authorization", () => {
   });
 
   it("finish-setup needs write access to the target", async () => {
-    const { checkSetupPathAccess } = await setup();
-    checkSetupPathAccess.mockResolvedValueOnce(DENIED);
-    const { localStoreSetupService } =
-      await import("../services/localStoreSetupService.js");
+    vi.mocked(checkSetupPathAccess).mockResolvedValueOnce(DENIED);
 
-    const result = await ipcMainHandlers["finish-setup"]({}, "/other");
+    const result = await ipcHandler("finish-setup")("/other");
 
     expect(result).toEqual({ error: DENIED.error, success: false });
     expect(localStoreSetupService.markSetupComplete).not.toHaveBeenCalled();
   });
 
   it("check-existing-local-store needs write access and fails closed", async () => {
-    const { checkSetupPathAccess } = await setup();
-    checkSetupPathAccess.mockResolvedValueOnce(DENIED);
-    const { localStoreSetupService } =
-      await import("../services/localStoreSetupService.js");
-    const result = await ipcMainHandlers["check-existing-local-store"](
-      {},
-      "/Users/me",
-    );
+    vi.mocked(checkSetupPathAccess).mockResolvedValueOnce(DENIED);
+    const result = await ipcHandler("check-existing-local-store")("/Users/me");
     expect(checkSetupPathAccess).toHaveBeenCalledWith("/Users/me", {
       write: true,
     });
@@ -981,12 +614,9 @@ describe("registerIpcHandlers - path authorization", () => {
   });
 
   it("list-files-in-root checks read access before listing", async () => {
-    const { localStoreService } =
-      await import("../services/localStoreService.js");
-    const { checkSetupPathAccess } = await setup();
-    checkSetupPathAccess.mockResolvedValueOnce(DENIED);
+    vi.mocked(checkSetupPathAccess).mockResolvedValueOnce(DENIED);
     await expect(
-      ipcMainHandlers["list-files-in-root"]({}, "/Users/me"),
+      ipcHandler("list-files-in-root")("/Users/me"),
     ).resolves.toEqual({ error: DENIED.error, success: false });
     expect(checkSetupPathAccess).toHaveBeenCalledWith("/Users/me");
     expect(localStoreService.listFilesInRoot).not.toHaveBeenCalled();
@@ -995,20 +625,17 @@ describe("registerIpcHandlers - path authorization", () => {
   // [Q-03] read-file was guarded by checkSampleSourceAccess; the renderer
   // stopped using it, so the channel is gone rather than guarded.
   it("[Q-03] read-file is no longer registered", async () => {
-    await setup({ localStorePath: "/store" });
-    expect(ipcMainHandlers).not.toHaveProperty("read-file");
+    expect(ipcChannels()).not.toContain("read-file");
   });
 
   it("download-and-extract-archive refuses a denied destination without downloading", async () => {
-    const { archiveService } = await import("../services/archiveService.js");
-    const { checkSetupPathAccess } = await setup();
     const event = { sender: { send: vi.fn() } };
-    checkSetupPathAccess.mockResolvedValueOnce(DENIED);
+    vi.mocked(checkSetupPathAccess).mockResolvedValueOnce(DENIED);
 
-    const result = await ipcMainHandlers["download-and-extract-archive"](
+    const result = await ipcHandler(
+      "download-and-extract-archive",
       event,
-      "/Users/me/Library/LaunchAgents",
-    );
+    )("/Users/me/Library/LaunchAgents");
 
     expect(checkSetupPathAccess).toHaveBeenCalledWith(
       "/Users/me/Library/LaunchAgents",
@@ -1023,11 +650,8 @@ describe("registerIpcHandlers - path authorization", () => {
 
   describe("[Q-03] [UC-25] show-item-in-folder", () => {
     async function reveal(path: unknown, settings = {}) {
-      const { shell } = await import("electron");
-      const { checkSampleSourceAccess } =
-        await import("../security/sampleSourceAccess.js");
-      await setup(settings);
-      await ipcMainHandlers["show-item-in-folder"]({}, path);
+      registerIpcHandlers(settings as InMemorySettings);
+      await ipcHandler("show-item-in-folder")(path);
       return { checkSampleSourceAccess, shell };
     }
 
@@ -1051,120 +675,89 @@ describe("registerIpcHandlers - path authorization", () => {
       ["a non-string", { path: "/store/kick.wav" }],
       ["a relative path", "samples/kick.wav"],
     ])("refuses %s and reveals nothing", async (_label, path) => {
-      const access = await import("../security/sampleSourceAccess.js");
-      vi.mocked(access.checkSampleSourceAccess).mockResolvedValueOnce(DENIED);
+      vi.mocked(checkSampleSourceAccess).mockResolvedValueOnce(DENIED);
       const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
       const { shell } = await reveal(path);
       expect(warn).toHaveBeenCalledWith(
         expect.stringContaining("Refused show-item-in-folder"),
       );
       warn.mockRestore();
-      expect(access.checkSampleSourceAccess).toHaveBeenCalledWith({}, path);
+      expect(checkSampleSourceAccess).toHaveBeenCalledWith({}, path);
       expect(shell.showItemInFolder).not.toHaveBeenCalled();
     });
   });
 
   it("write-settings refuses a path setting outside the roots", async () => {
-    const { settingsService } = await import("../services/settingsService.js");
-    const { assertAllowed } = await setup();
     assertAllowed.mockRejectedValueOnce(new Error(DENIED.error));
     await expect(
-      ipcMainHandlers["write-settings"]({}, "localStorePath", "/elsewhere"),
+      ipcHandler("write-settings")("localStorePath", "/elsewhere"),
     ).rejects.toThrow(DENIED.error);
     expect(assertAllowed).toHaveBeenCalledWith("/elsewhere", { write: true });
     expect(settingsService.writeSetting).not.toHaveBeenCalled();
   });
 
   it("write-settings checks sdCardPath but not other keys, and allows clearing", async () => {
-    const { settingsService } = await import("../services/settingsService.js");
-    const { assertAllowed } = await setup();
-
-    await ipcMainHandlers["write-settings"](
-      {},
-      "sdCardPath",
-      "/Volumes/RAMPLE",
-    );
+    await ipcHandler("write-settings")("sdCardPath", "/Volumes/RAMPLE");
     expect(assertAllowed).toHaveBeenCalledWith("/Volumes/RAMPLE", {
       write: true,
     });
 
     assertAllowed.mockClear();
-    await ipcMainHandlers["write-settings"]({}, "themeMode", "dark");
-    await ipcMainHandlers["write-settings"]({}, "localStorePath", null);
-    await ipcMainHandlers["write-settings"]({}, "sdCardPath", undefined);
-    await ipcMainHandlers["write-settings"]({}, "sdCardPath", "");
+    await ipcHandler("write-settings")("themeMode", "dark");
+    await ipcHandler("write-settings")("localStorePath", null);
+    await ipcHandler("write-settings")("sdCardPath", undefined);
+    await ipcHandler("write-settings")("sdCardPath", "");
     expect(assertAllowed).not.toHaveBeenCalled();
     expect(settingsService.writeSetting).toHaveBeenCalledTimes(5);
   });
 
   it("saving the local store marks its setup finished", async () => {
-    const { localStoreSetupService } =
-      await import("../services/localStoreSetupService.js");
-    await setup();
-
-    await ipcMainHandlers["write-settings"](
-      {},
-      "sdCardPath",
-      "/Volumes/RAMPLE",
-    );
-    await ipcMainHandlers["write-settings"]({}, "localStorePath", null);
+    await ipcHandler("write-settings")("sdCardPath", "/Volumes/RAMPLE");
+    await ipcHandler("write-settings")("localStorePath", null);
     expect(localStoreSetupService.markSetupComplete).not.toHaveBeenCalled();
 
-    await ipcMainHandlers["write-settings"](
-      {},
-      "localStorePath",
-      "/Users/me/store",
-    );
+    await ipcHandler("write-settings")("localStorePath", "/Users/me/store");
     expect(localStoreSetupService.markSetupComplete).toHaveBeenCalledWith(
       "/Users/me/store",
     );
   });
 
   it("folder dialogs grant the picked folder as a root", async () => {
-    const electron = await import("electron");
-    const { grantRoot } = await setup();
-    vi.mocked(electron.dialog.showOpenDialog).mockResolvedValue({
+    vi.mocked(dialog.showOpenDialog).mockResolvedValue({
       canceled: false,
       filePaths: ["/picked"],
     });
 
-    await ipcMainHandlers["select-sd-card"]();
-    await ipcMainHandlers["select-local-store-path"]();
-    await ipcMainHandlers["select-existing-local-store"]();
+    await ipcHandler("select-sd-card")();
+    await ipcHandler("select-local-store-path")();
+    await ipcHandler("select-existing-local-store")();
 
     expect(grantRoot).toHaveBeenCalledTimes(3);
     expect(grantRoot).toHaveBeenCalledWith("/picked");
   });
 
   it("cancelled folder dialogs grant nothing", async () => {
-    const electron = await import("electron");
-    const { grantRoot } = await setup();
-    vi.mocked(electron.dialog.showOpenDialog).mockResolvedValue({
+    vi.mocked(dialog.showOpenDialog).mockResolvedValue({
       canceled: true,
       filePaths: [],
     });
 
-    await ipcMainHandlers["select-sd-card"]();
-    await ipcMainHandlers["select-local-store-path"]();
-    await ipcMainHandlers["select-existing-local-store"]();
+    await ipcHandler("select-sd-card")();
+    await ipcHandler("select-local-store-path")();
+    await ipcHandler("select-existing-local-store")();
 
     expect(grantRoot).not.toHaveBeenCalled();
   });
 
   it("register-dropped-file grants read access to the dropped file only", async () => {
-    const { grantRead, grantRoot } = await setup();
-    await ipcMainHandlers["register-dropped-file"]({}, "/Music/kick.wav");
+    await ipcHandler("register-dropped-file")("/Music/kick.wav");
     expect(grantRead).toHaveBeenCalledWith("/Music/kick.wav");
     expect(grantRoot).not.toHaveBeenCalled();
   });
 
   it("request-local-store-access delegates to main's confirmation prompt", async () => {
-    const { requestLocalStoreAccess } =
-      await import("../security/localStoreAccessPrompt.js");
-    await setup();
     const sender = { id: 1 };
-    const result = await ipcMainHandlers["request-local-store-access"](
-      { sender },
+    const result = await ipcHandler("request-local-store-access", { sender })(
       "/typed/romper",
     );
     expect(requestLocalStoreAccess).toHaveBeenCalledWith(

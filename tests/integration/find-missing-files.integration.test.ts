@@ -700,6 +700,19 @@ describe("[UC-05] find missing files and put them back (#823, stage 6)", () => {
     expect(found.incomplete).toBe("limit");
   });
 
+  it("doesn't count the library's own kit folders toward its limit", async () => {
+    await lose("B0", "1 kick.wav", path.join(samples, "1 kick.wav"));
+    for (let i = 0; i < 5; i++) {
+      fs.writeFileSync(path.join(store, "A0", `a${i}.txt`), "");
+    }
+    missingFileSearchSettings.maxEntries = 3;
+
+    const found = await search("B0");
+
+    expect(found.incomplete).toBeNull();
+    expect(found.files[0].found).toHaveLength(1);
+  });
+
   it("can be cancelled, and a drive that doesn't answer doesn't hold it up", async () => {
     await lose("B0", "1 kick.wav", path.join(samples, "1 kick.wav"));
     probe.dialog.answer = samples;

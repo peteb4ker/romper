@@ -33,7 +33,11 @@ import { storeCheckSettings, volumeOf } from "./storeCheckService.js";
 export const missingFileSearchSettings = {
   /** Folders deeper than this under a searched folder aren't listed */
   maxDepth: 12,
-  /** The most folder entries one search looks at */
+  /**
+   * The most entries one search looks at in the folder picked. The store's
+   * kit folders don't count: a full library holds more than this, and would
+   * leave nothing for the folder picked.
+   */
   maxEntries: 100_000,
   /** The most files offered for one missing sample */
   maxFound: 50,
@@ -90,6 +94,8 @@ interface SearchedRows extends Pick<
 interface SearchRoot {
   base: string;
   folder: string;
+  /** Whether its entries count toward `maxEntries` */
+  limited: boolean;
 }
 
 /** One search's walk: its limits, what it skipped, and whether it stopped */
@@ -153,6 +159,7 @@ class Search {
       .map((entry) => ({
         base: localStorePath,
         folder: path.join(localStorePath, entry.name),
+        limited: false,
       }));
   }
 
@@ -249,7 +256,7 @@ class Search {
     found: Map<number, FoundFile[]>,
     pending: { depth: number; folder: string }[],
   ): Promise<boolean> {
-    this.entries++;
+    if (at.root.limited) this.entries++;
     if (this.entries > missingFileSearchSettings.maxEntries) {
       this.full = true;
       this.incomplete = "limit";
@@ -493,7 +500,7 @@ export class MissingFileSearchService {
       const search = Search.start(signal);
       const roots = [
         ...(await search.storeKitFolders(localStorePath)),
-        { base: path.dirname(folder), folder },
+        { base: path.dirname(folder), folder, limited: true },
       ];
       const found = await search.run(roots, rows);
       if (signal.aborted) {

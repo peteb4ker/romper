@@ -1,57 +1,30 @@
-import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { describe, expect, it } from "vitest";
 
-import { createStoreDb } from "../../../../../tests/integration/support/storeDb.js";
-import {
-  createTempStore,
-  removeTempStore,
-} from "../../../../../tests/integration/support/tempStore.js";
-import { addKit } from "../kitCrudOperations.js";
+import { useTestStore } from "../../../../../tests/integration/support/testStore.js";
+import { getKit } from "../kitCrudOperations.js";
 import { toggleKitFavorite } from "../kitFavoritesOperations.js";
 
-describe("[UC-10] Kit Favorites Operations - Integration Tests", () => {
-  let tempDir: string;
-  let dbDir: string;
+describe("[UC-10] toggleKitFavorite", () => {
+  const store = useTestStore();
 
-  beforeEach(() => {
-    tempDir = createTempStore("romper-kit-favs-");
-    dbDir = join(tempDir, ".romperdb");
-    createStoreDb(dbDir);
+  it("turns a kit's favorite on, then off, and no other kit's", () => {
+    store.addKit("A0");
+    store.addKit("B0");
+
+    for (const isFavorite of [true, false]) {
+      expect(toggleKitFavorite(store.dbDir, "A0")).toEqual({
+        data: { isFavorite },
+        success: true,
+      });
+      expect(getKit(store.dbDir, "A0").data?.is_favorite).toBe(isFavorite);
+      expect(getKit(store.dbDir, "B0").data?.is_favorite).toBe(false);
+    }
   });
 
-  afterEach(() => {
-    removeTempStore(tempDir);
-  });
+  it("fails for a kit that isn't there", () => {
+    const result = toggleKitFavorite(store.dbDir, "Z9");
 
-  describe("toggleKitFavorite", () => {
-    test("toggles non-favorite to favorite", () => {
-      addKit(dbDir, { bank_letter: "A", name: "A0" });
-
-      const result = toggleKitFavorite(dbDir, "A0");
-      expect(result.success).toBe(true);
-      expect(result.data!.isFavorite).toBe(true);
-    });
-
-    test("toggles favorite back to non-favorite", () => {
-      addKit(dbDir, { bank_letter: "A", is_favorite: true, name: "A0" });
-
-      const result = toggleKitFavorite(dbDir, "A0");
-      expect(result.success).toBe(true);
-      expect(result.data!.isFavorite).toBe(false);
-    });
-
-    test("double toggle returns to original state", () => {
-      addKit(dbDir, { bank_letter: "A", name: "A0" });
-
-      toggleKitFavorite(dbDir, "A0"); // false -> true
-      const result = toggleKitFavorite(dbDir, "A0"); // true -> false
-      expect(result.data!.isFavorite).toBe(false);
-    });
-
-    test("fails for non-existent kit", () => {
-      const result = toggleKitFavorite(dbDir, "NonExistent");
-      expect(result.success).toBe(false);
-      expect(result.error).toContain("not found");
-    });
+    expect(result.success).toBe(false);
+    expect(result.error).toContain("not found");
   });
 });

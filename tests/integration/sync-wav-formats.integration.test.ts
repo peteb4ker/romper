@@ -10,48 +10,13 @@ vi.mock("electron", () => ({
 
 import { addKit, addSample } from "../../electron/main/db/romperDbCoreORM.js";
 import { syncService } from "../../electron/main/services/syncService.js";
+import { chunk, fmtChunk, riff } from "../utils/wavFiles.js";
 import { createStoreDb } from "./support/storeDb.js";
 import { createTempStore, removeTempStore } from "./support/tempStore.js";
 
 // WAV files whose fmt chunk isn't the first 16 bytes after the RIFF
 // header are written correctly; files Romper can't read are listed in the
 // summary instead of aborting the sync.
-
-function chunk(id: string, body: Buffer): Buffer {
-  const header = Buffer.alloc(8);
-  header.write(id, 0, "ascii");
-  header.writeUInt32LE(body.length, 4);
-  return Buffer.concat([header, body, Buffer.alloc(body.length % 2)]);
-}
-
-function fmtChunk(
-  tag: number,
-  bits: number,
-  subFormat?: number,
-  blockAlign = Math.max(1, bits / 8),
-): Buffer {
-  const body = Buffer.alloc(subFormat === undefined ? 16 : 40);
-  body.writeUInt16LE(tag, 0);
-  body.writeUInt16LE(1, 2); // mono
-  body.writeUInt32LE(44100, 4);
-  body.writeUInt32LE((44100 * bits) / 8, 8);
-  body.writeUInt16LE(blockAlign, 12);
-  body.writeUInt16LE(bits, 14);
-  if (subFormat !== undefined) {
-    body.writeUInt16LE(22, 16);
-    body.writeUInt16LE(bits, 18);
-    body.writeUInt16LE(subFormat, 24);
-  }
-  return chunk("fmt ", body);
-}
-
-function riff(...chunks: Buffer[]): Buffer {
-  const body = Buffer.concat([Buffer.from("WAVE", "ascii"), ...chunks]);
-  const header = Buffer.alloc(8);
-  header.write("RIFF", 0, "ascii");
-  header.writeUInt32LE(body.length, 4);
-  return Buffer.concat([header, body]);
-}
 
 // 0.1 s of a 16-bit tone, and the same as 32-bit float
 const FRAMES = 4410;
@@ -91,12 +56,15 @@ describe("[UC-34] Syncing WAV files with unusual headers", () => {
     settings = { localStorePath };
 
     const files: Record<string, Buffer> = {
-      "adpcm.wav": riff(fmtChunk(2, 4), chunk("data", pcm16)),
-      "extensible.wav": riff(fmtChunk(0xfffe, 16, 1), chunk("data", pcm16)),
-      "float.wav": riff(fmtChunk(3, 32), chunk("data", float32)),
+      "adpcm.wav": riff(fmtChunk({ bits: 4, tag: 2 }), chunk("data", pcm16)),
+      "extensible.wav": riff(
+        fmtChunk({ subFormat: 1, tag: 0xfffe }),
+        chunk("data", pcm16),
+      ),
+      "float.wav": riff(fmtChunk({ bits: 32, tag: 3 }), chunk("data", float32)),
       "junk-first.wav": riff(
         chunk("JUNK", Buffer.alloc(28)),
-        fmtChunk(1, 16),
+        fmtChunk(),
         chunk("data", pcm16),
       ),
     };
@@ -198,7 +166,7 @@ describe("[UC-34] Syncing WAV files with unusual headers", () => {
     }
     fs.writeFileSync(
       sources["adpcm.wav"],
-      riff(fmtChunk(1, 24, undefined, 4), chunk("data", padded)),
+      riff(fmtChunk({ bits: 24, blockAlign: 4 }), chunk("data", padded)),
     );
 
     const summary = await syncService.generateChangeSummary(

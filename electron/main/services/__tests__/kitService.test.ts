@@ -93,14 +93,6 @@ describe("KitService", () => {
       );
     });
 
-    it("[Q-07] refuses an invalid kit slot in its result, not by throwing (#472)", () => {
-      expect(kitService.createKit(mockInMemorySettings, "invalid")).toEqual({
-        error: "Invalid kit slot. Use format A0-Z99.",
-        success: false,
-      });
-      expect(mockAddKit).not.toHaveBeenCalled();
-    });
-
     it("rejects if kit already exists", () => {
       mockGetKit.mockReturnValue({
         data: createMockKit({ bank_letter: "A", name: "A5" }),
@@ -114,41 +106,67 @@ describe("KitService", () => {
       expect(mockAddKit).not.toHaveBeenCalled();
     });
 
-    it("returns error when no local store path configured", () => {
-      const result = kitService.createKit(noStoreSettings, "A5");
+    it.each(["A0", "B12", "Z99"])("accepts the slot %s", (slot) => {
+      const result = kitService.createKit(mockInMemorySettings, slot);
 
-      expect(result.success).toBe(false);
-      expect(result.error).toBe("No local store path configured");
-    });
-
-    it("validates various kit slot formats", () => {
-      const validSlots = ["A0", "B12", "Z99", "M5"];
-      const invalidSlots = ["AA0", "A", "A100", "a5", "0A", ""];
-
-      validSlots.forEach((slot) => {
-        mockGetKit.mockReturnValue({ success: false }); // Reset to "doesn't exist"
-        const result = kitService.createKit(mockInMemorySettings, slot);
-        expect(result.success, `${slot} should be valid`).toBe(true);
-      });
-
-      invalidSlots.forEach((slot) => {
-        expect(kitService.createKit(mockInMemorySettings, slot)).toEqual({
-          error: "Invalid kit slot. Use format A0-Z99.",
-          success: false,
-        });
-      });
-    });
-
-    it("extracts bank letter correctly", () => {
-      kitService.createKit(mockInMemorySettings, "K7");
-
+      expect(result.success).toBe(true);
       expect(mockAddKit).toHaveBeenCalledWith(
         "/test/path/.romperdb",
-        expect.objectContaining({
-          bank_letter: "K",
-          name: "K7",
-        }),
+        expect.objectContaining({ bank_letter: slot.charAt(0), name: slot }),
       );
+    });
+  });
+
+  describe("[Q-07] an invalid slot is refused in the result, not by throwing (#472)", () => {
+    const refused = {
+      error: "Invalid kit slot. Use format A0-Z99.",
+      success: false,
+    };
+
+    it.each(["AA0", "A", "A100", "a5", "0A", "A-1", ""])(
+      "createKit refuses '%s'",
+      (slot) => {
+        expect(kitService.createKit(mockInMemorySettings, slot)).toEqual(
+          refused,
+        );
+        expect(mockAddKit).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each([
+      ["invalid", "B2"],
+      ["A1", "invalid"],
+    ])("copyKit refuses %s to %s", (from, to) => {
+      expect(kitService.copyKit(mockInMemorySettings, from, to)).toEqual(
+        refused,
+      );
+      expect(mockCopyKit).not.toHaveBeenCalled();
+    });
+
+    it("deleteKit and getKitDeleteSummary refuse it", () => {
+      expect(kitService.deleteKit(mockInMemorySettings, "invalid")).toEqual(
+        refused,
+      );
+      expect(
+        kitService.getKitDeleteSummary(mockInMemorySettings, "invalid"),
+      ).toEqual(refused);
+      expect(mockDeleteKit).not.toHaveBeenCalled();
+      expect(mockGetKitDeleteSummary).not.toHaveBeenCalled();
+    });
+  });
+
+  it.each([
+    ["createKit", (s: KitService) => s.createKit(noStoreSettings, "A5")],
+    ["copyKit", (s: KitService) => s.copyKit(noStoreSettings, "A1", "B2")],
+    ["deleteKit", (s: KitService) => s.deleteKit(noStoreSettings, "A0")],
+    [
+      "getKitDeleteSummary",
+      (s: KitService) => s.getKitDeleteSummary(noStoreSettings, "A0"),
+    ],
+  ])("%s fails when no local store path is configured", (_name, call) => {
+    expect(call(kitService)).toEqual({
+      error: "No local store path configured",
+      success: false,
     });
   });
 
@@ -164,35 +182,7 @@ describe("KitService", () => {
       );
     });
 
-    it("[Q-07] refuses an invalid source kit slot in its result (#472)", () => {
-      expect(kitService.copyKit(mockInMemorySettings, "invalid", "B2")).toEqual(
-        {
-          error: "Invalid kit slot. Use format A0-Z99.",
-          success: false,
-        },
-      );
-      expect(mockCopyKit).not.toHaveBeenCalled();
-    });
-
-    it("[Q-07] refuses an invalid destination kit slot in its result (#472)", () => {
-      expect(kitService.copyKit(mockInMemorySettings, "A1", "invalid")).toEqual(
-        {
-          error: "Invalid kit slot. Use format A0-Z99.",
-          success: false,
-        },
-      );
-      expect(mockCopyKit).not.toHaveBeenCalled();
-    });
-
-    it("returns error when no local store path configured", () => {
-      const result = kitService.copyKit(noStoreSettings, "A1", "B2");
-
-      expect(result.success).toBe(false);
-      expect(result.error).toBe("No local store path configured");
-      expect(mockCopyKit).not.toHaveBeenCalled();
-    });
-
-    it("passes through missing-source errors from the db layer", () => {
+    it("passes through errors from the db layer", () => {
       mockCopyKit.mockReturnValue({
         error: "Source kit does not exist.",
         success: false,
@@ -202,18 +192,6 @@ describe("KitService", () => {
 
       expect(result.success).toBe(false);
       expect(result.error).toBe("Source kit does not exist.");
-    });
-
-    it("passes through existing-destination errors from the db layer", () => {
-      mockCopyKit.mockReturnValue({
-        error: "Destination kit already exists.",
-        success: false,
-      });
-
-      const result = kitService.copyKit(mockInMemorySettings, "A1", "B2");
-
-      expect(result.success).toBe(false);
-      expect(result.error).toBe("Destination kit already exists.");
     });
   });
 
@@ -269,20 +247,6 @@ describe("KitService", () => {
       expect(result.error).toBe("Kit not found.");
       expect(mockDeleteKit).not.toHaveBeenCalled();
     });
-
-    it("returns error when no local store path configured", () => {
-      const result = kitService.deleteKit(noStoreSettings, "A0");
-
-      expect(result.success).toBe(false);
-      expect(result.error).toBe("No local store path configured");
-    });
-
-    it("[Q-07] refuses an invalid kit slot in its result, not by throwing (#472)", () => {
-      expect(kitService.deleteKit(mockInMemorySettings, "invalid")).toEqual({
-        error: "Invalid kit slot. Use format A0-Z99.",
-        success: false,
-      });
-    });
   });
 
   describe("getKitDeleteSummary", () => {
@@ -301,23 +265,6 @@ describe("KitService", () => {
         sampleCount: 5,
         voiceCount: 4,
       });
-    });
-
-    it("returns error when no local store path configured", () => {
-      const result = kitService.getKitDeleteSummary(noStoreSettings, "A0");
-
-      expect(result.success).toBe(false);
-      expect(result.error).toBe("No local store path configured");
-    });
-
-    it("[Q-07] refuses an invalid kit slot in its result, not by throwing (#472)", () => {
-      expect(
-        kitService.getKitDeleteSummary(mockInMemorySettings, "invalid"),
-      ).toEqual({
-        error: "Invalid kit slot. Use format A0-Z99.",
-        success: false,
-      });
-      expect(mockGetKitDeleteSummary).not.toHaveBeenCalled();
     });
   });
 

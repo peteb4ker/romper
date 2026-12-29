@@ -1,18 +1,7 @@
-import type { NewKit, NewSample } from "@romper/shared/db/schema.js";
+import { beforeEach, describe, expect, it } from "vitest";
 
-import * as path from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
-
-import type { InMemorySettings } from "../../types/settings.js";
-
-import { createStoreDb } from "../../../../tests/integration/support/storeDb.js";
+import { useTestStore } from "../../../../tests/integration/support/testStore.js";
 import {
-  createTempStore,
-  removeTempStore,
-} from "../../../../tests/integration/support/tempStore.js";
-import {
-  addKit,
-  addSample,
   getKit,
   getKitSamples,
   updateKit,
@@ -24,228 +13,164 @@ import {
 import { KitService } from "../kitService.js";
 import { ScanService } from "../scanService.js";
 
-// Test utilities
-// Each test gets its own local store under the OS temp dir (see beforeEach),
-// so nothing is written into the source tree.
-let TEST_DB_DIR: string;
-let TEST_LOCAL_STORE_PATH: string;
-let TEST_DB_PATH: string;
-
-describe("KitService Integration Tests", () => {
+// What each method refuses before it reaches the database is in
+// kitService.test.ts. These run against a real one.
+describe("KitService with a real database", () => {
+  const store = useTestStore();
   let kitService: KitService;
-  let scanService: ScanService;
-  let mockInMemorySettings: InMemorySettings;
 
   beforeEach(() => {
-    TEST_DB_DIR = createTempStore("romper-kit-service-");
-    TEST_LOCAL_STORE_PATH = TEST_DB_DIR;
-    TEST_DB_PATH = path.join(TEST_DB_DIR, ".romperdb");
-
-    // Create fresh database
-    createStoreDb(TEST_DB_PATH);
-
     kitService = new KitService();
-    scanService = new ScanService();
-    mockInMemorySettings = {
-      localStorePath: TEST_LOCAL_STORE_PATH,
-    };
   });
 
-  afterEach(() => {
-    removeTempStore(TEST_DB_DIR);
-  });
+  const readKit = (name: string) => getKit(store.dbDir, name).data;
+  const readSamples = (name: string) => getKitSamples(store.dbDir, name).data;
 
-  describe("[UC-15] Kit Duplication Integration", () => {
-    it("should fully duplicate a kit with all samples", () => {
-      // Setup: Create a source kit with multiple samples
-      const sourceKitRecord: NewKit = {
-        alias: "Test Source Kit",
-        bank_letter: "A",
+  describe("[UC-14] createKit", () => {
+    it("adds an empty, editable kit with four voices", () => {
+      expect(kitService.createKit(store.settings, "Z99").success).toBe(true);
+
+      const kit = readKit("Z99");
+      expect(kit).toMatchObject({
+        alias: null,
+        bank_letter: "Z",
         editable: true,
         locked: false,
-        modified_since_sync: false,
-        name: "A1",
-        step_pattern: [[1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0]],
-      };
-
-      const addKitResult = addKit(TEST_DB_PATH, sourceKitRecord);
-      expect(addKitResult.success).toBe(true);
-
-      // Add sample data to the source kit
-      const sample1: NewSample = {
-        filename: "kick.wav",
-        kit_name: "A1",
-        slot_number: 0,
-        source_path: "/test/path/kick.wav",
-        voice_number: 1,
-        wav_bitrate: 16,
-        wav_sample_rate: 44100,
-      };
-
-      const sample2: NewSample = {
-        filename: "snare.wav",
-        kit_name: "A1",
-        slot_number: 1,
-        source_path: "/test/path/snare.wav",
-        voice_number: 1,
-        wav_bitrate: 24,
-        wav_sample_rate: 48000,
-      };
-
-      const sample3: NewSample = {
-        filename: "hat.wav",
-        kit_name: "A1",
-        slot_number: 0,
-        source_path: "/test/path/hat.wav",
-        voice_number: 2,
-        wav_bitrate: 16,
-        wav_sample_rate: 44100,
-      };
-
-      const addSample1Result = addSample(TEST_DB_PATH, sample1);
-      const addSample2Result = addSample(TEST_DB_PATH, sample2);
-      const addSample3Result = addSample(TEST_DB_PATH, sample3);
-
-      expect(addSample1Result.success).toBe(true);
-      expect(addSample2Result.success).toBe(true);
-      expect(addSample3Result.success).toBe(true);
-
-      // Verify source kit has samples before duplication
-      const sourceSamplesBeforeCopy = getKitSamples(TEST_DB_PATH, "A1");
-      expect(sourceSamplesBeforeCopy.success).toBe(true);
-      expect(sourceSamplesBeforeCopy.data).toHaveLength(3);
-
-      // Action: Duplicate the kit
-      const copyResult = kitService.copyKit(mockInMemorySettings, "A1", "B5");
-      expect(copyResult.success).toBe(true);
-      // [Q-01] The copy comes back with it, samples and all, so the
-      // renderer adds it without reading every kit (#452)
-      expect(copyResult.data?.name).toBe("B5");
-      expect(copyResult.data?.samples).toHaveLength(3);
-
-      // Verification: Check destination kit exists
-      const destKitResult = getKit(TEST_DB_PATH, "B5");
-      expect(destKitResult.success).toBe(true);
-      expect(destKitResult.data).toBeTruthy();
-
-      if (destKitResult.data) {
-        expect(destKitResult.data.name).toBe("B5");
-        expect(destKitResult.data.alias).toBe("Test Source Kit");
-        expect(destKitResult.data.bank_letter).toBe("B");
-        expect(destKitResult.data.editable).toBe(true);
-        expect(destKitResult.data.locked).toBe(false);
-        expect(destKitResult.data.step_pattern).toEqual([
-          [1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0],
-        ]);
-      }
-
-      // Verification: Check all samples were copied
-      const destSamplesResult = getKitSamples(TEST_DB_PATH, "B5");
-      expect(destSamplesResult.success).toBe(true);
-      expect(destSamplesResult.data).toBeTruthy();
-      expect(destSamplesResult.data).toHaveLength(3);
-
-      if (destSamplesResult.data) {
-        // Verify each sample was copied correctly
-        const destSamples = destSamplesResult.data;
-
-        // Find samples by voice and slot to verify they were copied
-        const destKick = destSamples.find(
-          (s) => s.voice_number === 1 && s.slot_number === 0,
-        );
-        const destSnare = destSamples.find(
-          (s) => s.voice_number === 1 && s.slot_number === 1,
-        );
-        const destHat = destSamples.find(
-          (s) => s.voice_number === 2 && s.slot_number === 0,
-        );
-
-        expect(destKick).toBeTruthy();
-        expect(destSnare).toBeTruthy();
-        expect(destHat).toBeTruthy();
-
-        if (destKick) {
-          expect(destKick.kit_name).toBe("B5");
-          expect(destKick.filename).toBe("kick.wav");
-          expect(destKick.source_path).toBe("/test/path/kick.wav");
-          expect(destKick.wav_bitrate).toBe(16);
-          expect(destKick.wav_sample_rate).toBe(44100);
-        }
-
-        if (destSnare) {
-          expect(destSnare.kit_name).toBe("B5");
-          expect(destSnare.filename).toBe("snare.wav");
-          expect(destSnare.source_path).toBe("/test/path/snare.wav");
-          expect(destSnare.wav_bitrate).toBe(24);
-          expect(destSnare.wav_sample_rate).toBe(48000);
-        }
-
-        if (destHat) {
-          expect(destHat.kit_name).toBe("B5");
-          expect(destHat.filename).toBe("hat.wav");
-          expect(destHat.source_path).toBe("/test/path/hat.wav");
-          expect(destHat.wav_bitrate).toBe(16);
-          expect(destHat.wav_sample_rate).toBe(44100);
-        }
-      }
-
-      // Verification: Original kit should still exist and be unchanged
-      const sourceSamplesAfterCopy = getKitSamples(TEST_DB_PATH, "A1");
-      expect(sourceSamplesAfterCopy.success).toBe(true);
-      expect(sourceSamplesAfterCopy.data).toHaveLength(3);
+        name: "Z99",
+        step_pattern: null,
+      });
+      expect(kit?.voices?.map((voice) => voice.voice_number)).toEqual([
+        1, 2, 3, 4,
+      ]);
     });
 
-    it("should handle kit duplication when source kit has no samples", () => {
-      // Setup: Create a source kit with NO samples
-      const sourceKitRecord: NewKit = {
-        alias: "Empty Kit",
-        bank_letter: "C",
-        editable: true,
-        locked: false,
-        modified_since_sync: false,
-        name: "C1",
-        step_pattern: null,
-      };
+    it("refuses a slot that has a kit", () => {
+      store.addKit("B1");
 
-      const addKitResult = addKit(TEST_DB_PATH, sourceKitRecord);
-      expect(addKitResult.success).toBe(true);
+      expect(kitService.createKit(store.settings, "B1")).toEqual({
+        error: "Kit already exists.",
+        success: false,
+      });
+    });
 
-      // Verify source kit has no samples
-      const sourceSamplesBeforeCopy = getKitSamples(TEST_DB_PATH, "C1");
-      expect(sourceSamplesBeforeCopy.success).toBe(true);
-      expect(sourceSamplesBeforeCopy.data).toHaveLength(0);
+    it("[UC-16] takes a slot whose kit was deleted", () => {
+      kitService.createKit(store.settings, "I1");
+      kitService.deleteKit(store.settings, "I1");
 
-      // Action: Duplicate the empty kit
-      const copyResult = kitService.copyKit(mockInMemorySettings, "C1", "D2");
-      expect(copyResult.success).toBe(true);
+      expect(kitService.createKit(store.settings, "I1").success).toBe(true);
+      expect(readKit("I1")?.voices).toHaveLength(4);
+    });
+  });
 
-      // Verification: Check destination kit exists
-      const destKitResult = getKit(TEST_DB_PATH, "D2");
-      expect(destKitResult.success).toBe(true);
-      expect(destKitResult.data).toBeTruthy();
-
-      if (destKitResult.data) {
-        expect(destKitResult.data.name).toBe("D2");
-        expect(destKitResult.data.alias).toBe("Empty Kit");
-        expect(destKitResult.data.bank_letter).toBe("D");
+  describe("[UC-16] deleteKit", () => {
+    it("deletes the kit and every sample in it, and no other kit's", () => {
+      for (const name of ["A1", "B1"]) {
+        store.addKit(name);
+        for (const voice_number of [1, 2, 3, 4]) {
+          store.addSample(name, { slot_number: 0, voice_number });
+          store.addSample(name, { slot_number: 1, voice_number });
+        }
       }
 
-      // Verification: Check destination has no samples (should be empty like source)
-      const destSamplesResult = getKitSamples(TEST_DB_PATH, "D2");
-      expect(destSamplesResult.success).toBe(true);
-      expect(destSamplesResult.data).toHaveLength(0);
+      expect(kitService.deleteKit(store.settings, "A1").success).toBe(true);
+
+      expect(readKit("A1")).toBeNull();
+      expect(readSamples("A1")).toHaveLength(0);
+      expect(readKit("B1")?.voices).toHaveLength(4);
+      expect(readSamples("B1")).toHaveLength(8);
+    });
+
+    it("refuses a kit that isn't there", () => {
+      expect(kitService.deleteKit(store.settings, "Z1")).toEqual({
+        error: "Kit not found.",
+        success: false,
+      });
+    });
+  });
+
+  describe("[UC-16] getKitDeleteSummary", () => {
+    it("counts the kit's samples and voices", () => {
+      store.addKit("E1");
+      store.addSample("E1", { voice_number: 1 });
+      store.addSample("E1", { voice_number: 2 });
+
+      expect(kitService.getKitDeleteSummary(store.settings, "E1")).toEqual({
+        data: { kitName: "E1", locked: false, sampleCount: 2, voiceCount: 4 },
+        success: true,
+      });
+    });
+
+    it("says a kit is locked, and counts none for an empty one", () => {
+      store.addKit("G1", { locked: true });
+
+      expect(
+        kitService.getKitDeleteSummary(store.settings, "G1").data,
+      ).toMatchObject({ locked: true, sampleCount: 0 });
+    });
+
+    it("fails for a kit that isn't there", () => {
+      const result = kitService.getKitDeleteSummary(store.settings, "Z9");
+
+      expect(result.success).toBe(false);
+    });
+  });
+
+  describe("[UC-15] copyKit", () => {
+    it("copies every sample and leaves the original as it was", () => {
+      store.addKit("A1", { alias: "Source" });
+      store.addSample("A1", { filename: "kick.wav" });
+      store.addSample("A1", {
+        filename: "snare.wav",
+        slot_number: 1,
+        wav_bitrate: 24,
+        wav_sample_rate: 48000,
+      });
+      store.addSample("A1", { filename: "hat.wav", voice_number: 2 });
+      const original = readSamples("A1") ?? [];
+
+      const copied = kitService.copyKit(store.settings, "A1", "B5");
+
+      // [Q-01] The copy comes back with it, samples and all, so the
+      // renderer adds it without reading every kit (#452)
+      expect(copied.data?.name).toBe("B5");
+      expect(copied.data?.samples).toHaveLength(3);
+      expect(readKit("B5")).toMatchObject({
+        alias: "Source",
+        bank_letter: "B",
+      });
+      expect(readSamples("B5")).toEqual(
+        original.map((sample) => ({
+          ...sample,
+          id: expect.any(Number),
+          kit_name: "B5",
+        })),
+      );
+      expect(readSamples("A1")).toEqual(original);
+    });
+
+    it("copies a kit with no samples", () => {
+      store.addKit("C1");
+
+      expect(kitService.copyKit(store.settings, "C1", "D2").success).toBe(true);
+      expect(readSamples("D2")).toHaveLength(0);
+    });
+
+    it.each([
+      { error: "Source kit does not exist.", kits: [] },
+      { error: "Destination kit already exists.", kits: ["A1", "B1"] },
+    ])("refuses: $error", ({ error, kits }) => {
+      for (const name of kits) store.addKit(name);
+
+      expect(kitService.copyKit(store.settings, "A1", "B1")).toEqual({
+        error,
+        success: false,
+      });
     });
 
     it("preserves bpm, both sequences, voice settings, and sample gain on copy", () => {
-      const sourceKitRecord: NewKit = {
-        alias: "Full Kit",
-        bank_letter: "E",
+      const db = store.dbDir;
+      const sequences = {
         bpm: 140,
-        // Editable while it's customized; made read-only before the copy
-        editable: true,
-        locked: true,
-        modified_since_sync: true,
-        name: "E1",
         sequence_order: "AAAB",
         slice_steps_b: [[null]],
         step_pattern: [
@@ -253,136 +178,58 @@ describe("KitService Integration Tests", () => {
           [0, 1, 0, 1],
         ],
         step_pattern_b: [[84, 0, 0, 127]],
-      };
-      expect(addKit(TEST_DB_PATH, sourceKitRecord).success).toBe(true);
-
-      // Customize every voice-level setting on the source
-      expect(updateVoiceAlias(TEST_DB_PATH, "E1", 1, "Kicks").success).toBe(
-        true,
-      );
-      expect(updateVoiceVolume(TEST_DB_PATH, "E1", 2, 55).success).toBe(true);
-      expect(
-        updateVoiceSampleMode(TEST_DB_PATH, "E1", 3, "random").success,
-      ).toBe(true);
-      // Voice 3 takes voice 4, which is empty (#541)
-      expect(updateVoiceStereoMode(TEST_DB_PATH, "E1", 3, true).success).toBe(
-        true,
-      );
-
-      // Sample with non-default gain and full WAV metadata
-      const sample: NewSample = {
-        filename: "kick.wav",
+      } as const satisfies Parameters<typeof store.addKit>[1];
+      store.addKit("E1", { ...sequences, locked: true });
+      store.addSample("E1", {
         gain_db: -6,
-        kit_name: "E1",
-        slot_number: 0,
-        source_path: "/test/path/kick.wav",
-        voice_number: 1,
         wav_bit_depth: 24,
-        wav_bitrate: 16,
         wav_channels: 1,
-        wav_sample_rate: 48000,
-      };
-      expect(addSample(TEST_DB_PATH, sample).success).toBe(true);
-      expect(updateKit(TEST_DB_PATH, "E1", { editable: false }).success).toBe(
-        true,
-      );
-
-      const copyResult = kitService.copyKit(mockInMemorySettings, "E1", "F2");
-      expect(copyResult.success).toBe(true);
-
-      const destKit = getKit(TEST_DB_PATH, "F2");
-      expect(destKit.success).toBe(true);
-      expect(destKit.data?.bpm).toBe(140);
-      expect(destKit.data).toMatchObject({
-        sequence_order: "AAAB",
-        slice_steps_b: [[null]],
-        step_pattern_b: [[84, 0, 0, 127]],
       });
-      expect(destKit.data?.step_pattern).toEqual([
-        [1, 0, 1, 0],
-        [0, 1, 0, 1],
+      // Voice 3 takes voice 4, which is empty (#541)
+      for (const result of [
+        updateVoiceAlias(db, "E1", 1, "Kicks"),
+        updateVoiceVolume(db, "E1", 2, 55),
+        updateVoiceSampleMode(db, "E1", 3, "random"),
+        updateVoiceStereoMode(db, "E1", 3, true),
+        // Read-only only now: those edits need an editable kit
+        updateKit(db, "E1", { editable: false }),
+      ]) {
+        expect(result.success, result.error).toBe(true);
+      }
+
+      expect(kitService.copyKit(store.settings, "E1", "F2").success).toBe(true);
+
+      const copy = readKit("F2");
+      expect(copy).toMatchObject({
+        ...sequences,
+        // The duplicate can be edited, whatever the original
+        editable: true,
+        is_favorite: false,
+        locked: false,
+        // The copy isn't on the card yet, so the next write adds it
+        modified_since_sync: true,
+      });
+      expect(copy?.voices).toMatchObject([
+        { voice_alias: "Kicks", voice_number: 1 },
+        { voice_number: 2, voice_volume: 55 },
+        { sample_mode: "random", stereo_mode: true, voice_number: 3 },
+        { voice_number: 4 },
       ]);
-      // Lifecycle flags reset for the duplicate
-      expect(destKit.data?.editable).toBe(true);
-      expect(destKit.data?.locked).toBe(false);
-      // The copy isn't on the card yet, so the next write adds it
-      expect(destKit.data?.modified_since_sync).toBe(true);
-      expect(destKit.data?.is_favorite).toBe(false);
-
-      const destVoices = destKit.data?.voices ?? [];
-      expect(destVoices).toHaveLength(4);
-      expect(destVoices.find((v) => v.voice_number === 1)?.voice_alias).toBe(
-        "Kicks",
-      );
-      expect(destVoices.find((v) => v.voice_number === 2)?.voice_volume).toBe(
-        55,
-      );
-      expect(destVoices.find((v) => v.voice_number === 3)?.sample_mode).toBe(
-        "random",
-      );
-      expect(destVoices.find((v) => v.voice_number === 3)?.stereo_mode).toBe(
-        true,
-      );
-
-      const destSamples = getKitSamples(TEST_DB_PATH, "F2");
-      expect(destSamples.success).toBe(true);
-      const destSample = destSamples.data?.[0];
-      expect(destSample?.gain_db).toBe(-6);
-      expect(destSample?.wav_bit_depth).toBe(24);
-      expect(destSample?.wav_channels).toBe(1);
+      expect(readSamples("F2")).toMatchObject([
+        { gain_db: -6, wav_bit_depth: 24, wav_channels: 1 },
+      ]);
     });
 
-    it("REGRESSION TEST: demonstrates rescanKit incompatibility with reference-only duplication", async () => {
-      // This test documents the issue: rescanKit is incompatible with reference-only kit duplication
-      // because it deletes sample references and expects physical directories.
+    it("keeps the copy's samples when a rescan finds no folder for it", async () => {
+      store.addKit("A1");
+      store.addSample("A1");
+      kitService.copyKit(store.settings, "A1", "B5");
 
-      const sourceKitRecord: NewKit = {
-        alias: "Source Kit",
-        bank_letter: "A",
-        editable: true,
-        locked: false,
-        modified_since_sync: false,
-        name: "A1",
-        step_pattern: [[1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0]],
-      };
+      const rescan = await new ScanService().rescanKit(store.settings, "B5");
 
-      const addKitResult = addKit(TEST_DB_PATH, sourceKitRecord);
-      expect(addKitResult.success).toBe(true);
-
-      const sample1: NewSample = {
-        filename: "kick.wav",
-        kit_name: "A1",
-        slot_number: 0,
-        source_path: "/test/path/kick.wav",
-        voice_number: 1,
-        wav_bitrate: 16,
-        wav_sample_rate: 44100,
-      };
-
-      const addSample1Result = addSample(TEST_DB_PATH, sample1);
-      expect(addSample1Result.success).toBe(true);
-
-      // Duplicate the kit successfully
-      const copyResult = kitService.copyKit(mockInMemorySettings, "A1", "B5");
-      expect(copyResult.success).toBe(true);
-
-      // Verify duplication copied samples correctly
-      const destSamplesAfterCopy = getKitSamples(TEST_DB_PATH, "B5");
-      expect(destSamplesAfterCopy.success).toBe(true);
-      expect(destSamplesAfterCopy.data).toHaveLength(1);
-
-      // rescanKit now checks directory existence BEFORE deleting samples
-      const rescanResult = await scanService.rescanKit(
-        mockInMemorySettings,
-        "B5",
-      );
-      expect(rescanResult.success).toBe(false);
-      expect(rescanResult.error).toContain("Kit directory not found");
-
-      // FIX: samples are preserved when directory doesn't exist
-      const destSamplesAfterRescan = getKitSamples(TEST_DB_PATH, "B5");
-      expect(destSamplesAfterRescan.success).toBe(true);
-      expect(destSamplesAfterRescan.data).toHaveLength(1); // Samples preserved!
+      expect(rescan.success).toBe(false);
+      expect(rescan.error).toContain("Kit directory not found");
+      expect(readSamples("B5")).toHaveLength(1);
     });
   });
 });

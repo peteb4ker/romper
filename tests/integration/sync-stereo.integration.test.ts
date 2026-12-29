@@ -16,6 +16,7 @@ import {
   updateVoiceStereoMode,
 } from "../../electron/main/db/romperDbCoreORM.js";
 import { syncService } from "../../electron/main/services/syncService.js";
+import { chunk, fmtChunk, riff } from "../utils/wavFiles.js";
 import { createStoreDb } from "./support/storeDb.js";
 import { createTempStore, removeTempStore } from "./support/tempStore.js";
 
@@ -42,20 +43,7 @@ function constantWav(values: number[]): Buffer {
   for (let f = 0; f < FRAMES; f++) {
     values.forEach((v, ch) => data.writeInt16LE(v, (f * channels + ch) * 2));
   }
-  const header = Buffer.alloc(44);
-  header.write("RIFF", 0, "ascii");
-  header.writeUInt32LE(36 + data.length, 4);
-  header.write("WAVEfmt ", 8, "ascii");
-  header.writeUInt32LE(16, 16);
-  header.writeUInt16LE(1, 20);
-  header.writeUInt16LE(channels, 22);
-  header.writeUInt32LE(44100, 24);
-  header.writeUInt32LE(44100 * channels * 2, 28);
-  header.writeUInt16LE(channels * 2, 32);
-  header.writeUInt16LE(16, 34);
-  header.write("data", 36, "ascii");
-  header.writeUInt32LE(data.length, 40);
-  return Buffer.concat([header, data]);
+  return riff(fmtChunk({ channels }), chunk("data", data));
 }
 
 describe("[UC-28] [UC-34] Writing stereo files to the card", () => {

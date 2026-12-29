@@ -1,4 +1,5 @@
 import * as fs from "node:fs";
+import * as os from "node:os";
 import * as path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -14,234 +15,144 @@ import {
   ServicePathManager,
 } from "../fileSystemUtils";
 
-// Mock fs module
+// The real file system, with every call recorded
 vi.mock("node:fs", async (importOriginal) =>
-  vi.mockObject(await importOriginal<typeof import("node:fs")>()),
+  vi.mockObject(await importOriginal<typeof import("node:fs")>(), {
+    spy: true,
+  }),
 );
-vi.mock("node:path", async (importOriginal) =>
-  vi.mockObject(await importOriginal<typeof import("node:path")>()),
-);
-
-const mockPath = vi.mocked(path);
-
-const aDirectory = { isDirectory: () => true } as unknown as fs.Stats;
-
-function enoent() {
-  return Object.assign(new Error("ENOENT: no such file or directory"), {
-    code: "ENOENT",
-  });
-}
 
 describe("fileSystemUtils", () => {
+  let dir: string;
+
+  beforeEach(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), "romper-fs-utils-"));
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    fs.rmSync(dir, { force: true, recursive: true });
+  });
+
   describe("ServicePathManager", () => {
-    describe("getDbPath", () => {
-      it("should return correct database path", () => {
-        const localStorePath = "/home/user/music";
-        mockPath.join.mockReturnValue("/home/user/music/.romperdb");
-
-        const result = ServicePathManager.getDbPath(localStorePath);
-
-        expect(mockPath.join).toHaveBeenCalledWith(localStorePath, ".romperdb");
-        expect(result).toBe("/home/user/music/.romperdb");
-      });
-
-      it("should handle Windows paths", () => {
-        const localStorePath = "C:\\Users\\User\\Music";
-        mockPath.join.mockReturnValue("C:\\Users\\User\\Music\\.romperdb");
-
-        const result = ServicePathManager.getDbPath(localStorePath);
-
-        expect(mockPath.join).toHaveBeenCalledWith(localStorePath, ".romperdb");
-        expect(result).toBe("C:\\Users\\User\\Music\\.romperdb");
-      });
+    it("keeps the database in .romperdb inside the store", () => {
+      expect(ServicePathManager.getDbPath("/music")).toBe(
+        path.join("/music", ".romperdb"),
+      );
     });
 
-    describe("getLocalStorePath", () => {
-      it("should return localStorePath from settings", () => {
-        const settings = { localStorePath: "/home/user/music" };
+    it.each([
+      { env: "", expected: "/saved", saved: "/saved" },
+      { env: "", expected: null, saved: undefined },
+      { env: "", expected: null, saved: null },
+      { env: "", expected: null, saved: "" },
+      { env: "/env", expected: "/env", saved: "/saved" },
+      { env: "/env", expected: "/env", saved: null },
+      { env: "  ", expected: "/saved", saved: "/saved" },
+    ])(
+      "takes the store from ROMPER_LOCAL_PATH=$env and the saved $saved as $expected",
+      ({ env, expected, saved }) => {
+        vi.stubEnv("ROMPER_LOCAL_PATH", env);
 
-        const result = ServicePathManager.getLocalStorePath(settings);
-
-        expect(result).toBe("/home/user/music");
-      });
-
-      it("should return null when localStorePath is not set", () => {
-        const settings = {};
-
-        const result = ServicePathManager.getLocalStorePath(settings);
-
-        expect(result).toBeNull();
-      });
-
-      it("should return null when localStorePath is empty string", () => {
-        const settings = { localStorePath: "" };
-
-        const result = ServicePathManager.getLocalStorePath(settings);
-
-        expect(result).toBeNull();
-      });
-
-      it("should return null when localStorePath is null", () => {
-        const settings = { localStorePath: null };
-
-        const result = ServicePathManager.getLocalStorePath(settings);
-
-        expect(result).toBeNull();
-      });
-
-      it("should handle other properties in settings", () => {
-        const settings = {
-          anotherSetting: 123,
-          localStorePath: "/home/user/music",
-          otherSetting: "value",
-        };
-
-        const result = ServicePathManager.getLocalStorePath(settings);
-
-        expect(result).toBe("/home/user/music");
-      });
-
-      describe("with ROMPER_LOCAL_PATH set", () => {
-        afterEach(() => {
-          vi.unstubAllEnvs();
-        });
-
-        it("prefers the override over the saved path", () => {
-          vi.stubEnv("ROMPER_LOCAL_PATH", "/env/store");
-
-          const result = ServicePathManager.getLocalStorePath({
-            localStorePath: "/home/user/music",
-          });
-
-          expect(result).toBe("/env/store");
-        });
-
-        it("uses the override when no path is saved", () => {
-          vi.stubEnv("ROMPER_LOCAL_PATH", "/env/store");
-
-          const result = ServicePathManager.getLocalStorePath({
-            localStorePath: null,
-          });
-
-          expect(result).toBe("/env/store");
-        });
-
-        it("ignores a blank override", () => {
-          vi.stubEnv("ROMPER_LOCAL_PATH", "  ");
-
-          const result = ServicePathManager.getLocalStorePath({
-            localStorePath: "/home/user/music",
-          });
-
-          expect(result).toBe("/home/user/music");
-        });
-      });
-    });
+        expect(
+          ServicePathManager.getLocalStorePath({ localStorePath: saved }),
+        ).toBe(expected);
+      },
+    );
   });
 
   describe("checkDiskSpace", () => {
-    it("should return available bytes when path exists", async () => {
-      vi.mocked(fs.promises.stat).mockResolvedValue(aDirectory);
+    /** The disk says it has `blocks` blocks of 4 KB left */
+    function freeBlocks(blocks: number) {
       vi.mocked(fs.promises.statfs).mockResolvedValue({
-        bavail: 1000000,
+        bavail: blocks,
         bsize: 4096,
       } as unknown as fs.StatsFs);
+    }
 
-      const result = await checkDiskSpace("/some/path");
+    it("counts the bytes the folder's disk has left", async () => {
+      freeBlocks(10);
+
+      expect(await checkDiskSpace(dir)).toEqual({
+        availableBytes: 40960,
+        sufficient: true,
+      });
+      expect(fs.promises.statfs).toHaveBeenCalledWith(dir);
+    });
+
+    it("asks the real disk, for a folder that isn't there yet through its parent", async () => {
+      const result = await checkDiskSpace(path.join(dir, "new"));
 
       expect(result.sufficient).toBe(true);
-      expect(result.availableBytes).toBe(1000000 * 4096);
+      expect(result.availableBytes).toBeGreaterThan(0);
+      expect(fs.promises.statfs).toHaveBeenCalledWith(dir);
     });
 
-    it("should return error when path does not exist", async () => {
-      vi.mocked(fs.promises.stat).mockRejectedValue(enoent());
-      mockPath.dirname.mockReturnValue("/some");
-
-      const result = await checkDiskSpace("/some/nonexistent");
-
-      expect(result.sufficient).toBe(false);
-      expect(result.error).toBe("Path does not exist");
+    it("fails when the parent isn't there either", async () => {
+      expect(await checkDiskSpace(path.join(dir, "no", "such"))).toEqual({
+        availableBytes: 0,
+        error: "Path does not exist",
+        sufficient: false,
+      });
     });
 
-    it("should return error when statfs fails", async () => {
-      vi.mocked(fs.promises.stat).mockResolvedValue(aDirectory);
+    it.each([
+      { required: 40960, sufficient: true },
+      { required: 40961, sufficient: false },
+    ])(
+      "with 40960 bytes left, $required is sufficient: $sufficient",
+      async ({ required, sufficient }) => {
+        freeBlocks(10);
+
+        expect(await checkDiskSpaceSufficient(dir, required)).toEqual({
+          availableBytes: 40960,
+          requiredBytes: required,
+          sufficient,
+        });
+      },
+    );
+
+    it("says why the check failed", async () => {
       vi.mocked(fs.promises.statfs).mockRejectedValue(new Error("I/O error"));
 
-      const result = await checkDiskSpace("/some/path");
-
-      expect(result.sufficient).toBe(false);
-      expect(result.error).toContain("Disk space check failed");
-    });
-  });
-
-  describe("checkDiskSpaceSufficient", () => {
-    it("should return sufficient when enough space", async () => {
-      vi.mocked(fs.promises.stat).mockResolvedValue(aDirectory);
-      vi.mocked(fs.promises.statfs).mockResolvedValue({
-        bavail: 1000000,
-        bsize: 4096,
-      } as unknown as fs.StatsFs);
-
-      const result = await checkDiskSpaceSufficient("/path", 1024);
-
-      expect(result.sufficient).toBe(true);
-      expect(result.requiredBytes).toBe(1024);
-    });
-
-    it("should return insufficient when not enough space", async () => {
-      vi.mocked(fs.promises.stat).mockResolvedValue(aDirectory);
-      vi.mocked(fs.promises.statfs).mockResolvedValue({
-        bavail: 1,
-        bsize: 1,
-      } as unknown as fs.StatsFs);
-
-      const result = await checkDiskSpaceSufficient(
-        "/path",
-        1024 * 1024 * 1024,
-      );
-
-      expect(result.sufficient).toBe(false);
-      expect(result.availableBytes).toBe(1);
-      expect(result.requiredBytes).toBe(1024 * 1024 * 1024);
+      expect(await checkDiskSpaceSufficient(dir, 1)).toEqual({
+        availableBytes: 0,
+        error: "Disk space check failed: I/O error",
+        requiredBytes: 1,
+        sufficient: false,
+      });
     });
   });
 
   describe("checkPathWritable", () => {
-    it("should return writable when write and delete succeed", async () => {
-      vi.mocked(fs.promises.stat).mockResolvedValue(aDirectory);
-      vi.mocked(fs.promises.writeFile).mockResolvedValue(undefined);
-      vi.mocked(fs.promises.unlink).mockResolvedValue(undefined);
-      mockPath.join.mockReturnValue("/path/.romper-write-test-123");
+    it.each(["", "future-file.txt"])(
+      "writes and removes a test file in the folder of '%s'",
+      async (name) => {
+        expect(await checkPathWritable(path.join(dir, name))).toEqual({
+          writable: true,
+        });
+        expect(fs.promises.writeFile).toHaveBeenCalledWith(
+          expect.stringContaining(path.join(dir, ".romper-write-test-")),
+          "",
+        );
+        expect(fs.readdirSync(dir)).toEqual([]);
+      },
+    );
 
-      const result = await checkPathWritable("/path");
-
-      expect(result.writable).toBe(true);
-      expect(fs.promises.unlink).toHaveBeenCalledWith(
-        "/path/.romper-write-test-123",
-      );
+    it("fails for a folder that isn't there", async () => {
+      expect(await checkPathWritable(path.join(dir, "no", "such"))).toEqual({
+        error: `Directory does not exist: ${path.join(dir, "no")}`,
+        writable: false,
+      });
     });
 
-    it("should return not writable when write fails", async () => {
-      vi.mocked(fs.promises.stat).mockResolvedValue(aDirectory);
-      vi.mocked(fs.promises.writeFile).mockRejectedValue(
-        new Error("Permission denied"),
-      );
-      mockPath.join.mockReturnValue("/path/.romper-write-test-123");
+    it("says why it can't write", async () => {
+      vi.mocked(fs.promises.writeFile).mockRejectedValue(new Error("EACCES"));
 
-      const result = await checkPathWritable("/path");
-
-      expect(result.writable).toBe(false);
-      expect(result.error).toContain("Cannot write to path");
-    });
-
-    it("should return not writable when directory does not exist", async () => {
-      vi.mocked(fs.promises.stat).mockRejectedValue(enoent());
-      mockPath.dirname.mockReturnValue("/nonexistent");
-
-      const result = await checkPathWritable("/nonexistent/sub");
-
-      expect(result.writable).toBe(false);
-      expect(result.error).toContain("Directory does not exist");
+      expect(await checkPathWritable(dir)).toEqual({
+        error: "Cannot write to path: EACCES",
+        writable: false,
+      });
     });
   });
 
@@ -250,7 +161,7 @@ describe("fileSystemUtils", () => {
   // would block the main process, so each check is asynchronous and the
   // card watchdog gives up on one that never finishes.
   describe("[UC-01] [Q-01] a folder that stops responding (#724)", () => {
-    const never = <T>() => new Promise<T>(() => undefined);
+    const never = () => new Promise<never>(() => undefined);
 
     beforeEach(() => {
       cardWatchdogSettings.timeoutMs = 20;
@@ -260,48 +171,30 @@ describe("fileSystemUtils", () => {
       cardWatchdogSettings.timeoutMs = CARD_OPERATION_TIMEOUT_MS;
     });
 
-    it("the writable check says the card stopped responding", async () => {
-      vi.mocked(fs.promises.stat).mockReturnValue(never());
+    it.each(["stat", "writeFile"] as const)(
+      "the writable check gives up on a %s that never ends",
+      async (call) => {
+        vi.mocked(fs.promises[call]).mockImplementation(never);
 
-      await expect(checkPathWritable("/card")).resolves.toEqual({
-        error: CARD_NOT_RESPONDING_SETUP_MESSAGE,
-        writable: false,
-      });
-    });
-
-    it("the writable check gives up on a test file that's never written", async () => {
-      vi.mocked(fs.promises.stat).mockResolvedValue(aDirectory);
-      vi.mocked(fs.promises.writeFile).mockReturnValue(never());
-
-      await expect(checkPathWritable("/card")).resolves.toEqual({
-        error: CARD_NOT_RESPONDING_SETUP_MESSAGE,
-        writable: false,
-      });
-    });
+        expect(await checkPathWritable(dir)).toEqual({
+          error: CARD_NOT_RESPONDING_SETUP_MESSAGE,
+          writable: false,
+        });
+      },
+    );
 
     it("the disk space check says the card stopped responding", async () => {
-      vi.mocked(fs.promises.stat).mockResolvedValue(aDirectory);
-      vi.mocked(fs.promises.statfs).mockReturnValue(never());
+      vi.mocked(fs.promises.statfs).mockImplementation(never);
 
-      await expect(
-        checkDiskSpaceSufficient("/card", 1024),
-      ).resolves.toMatchObject({
+      expect(await checkDiskSpaceSufficient(dir, 1024)).toMatchObject({
         error: CARD_NOT_RESPONDING_SETUP_MESSAGE,
         sufficient: false,
       });
     });
 
     it("touches the folder only through fs.promises", async () => {
-      vi.mocked(fs.promises.stat).mockResolvedValue(aDirectory);
-      vi.mocked(fs.promises.statfs).mockResolvedValue({
-        bavail: 1,
-        bsize: 1,
-      } as unknown as fs.StatsFs);
-      vi.mocked(fs.promises.writeFile).mockResolvedValue(undefined);
-      vi.mocked(fs.promises.unlink).mockResolvedValue(undefined);
-
-      await checkPathWritable("/card");
-      await checkDiskSpaceSufficient("/card", 1);
+      await checkPathWritable(dir);
+      await checkDiskSpaceSufficient(dir, 1);
 
       for (const sync of [
         fs.existsSync,

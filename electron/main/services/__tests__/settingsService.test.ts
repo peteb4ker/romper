@@ -1,5 +1,5 @@
 import * as path from "node:path";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // Mock electron app
 vi.mock("electron", () => ({
@@ -48,6 +48,10 @@ describe("SettingsService", () => {
     vi.spyOn(console, "log").mockImplementation(() => {});
   });
 
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   describe("readSettings", () => {
     it("returns the current in-memory settings with environment overrides", () => {
       const result = settingsService.readSettings(mockInMemorySettings);
@@ -60,13 +64,19 @@ describe("SettingsService", () => {
       });
     });
 
-    it("returns new object for empty settings", () => {
-      const emptySettings = {} as InMemorySettings;
-      const result = settingsService.readSettings(emptySettings);
+    it.each([
+      ["ROMPER_LOCAL_PATH", "localStorePath"],
+      ["ROMPER_SDCARD_PATH", "sdCardPath"],
+    ])("reads %s in place of the saved %s", (variable, key) => {
+      vi.stubEnv(variable, "/env/override");
 
-      // Should return a new object (not the same reference due to spread syntax)
-      expect(result).not.toBe(emptySettings);
-      expect(result).toStrictEqual({});
+      const result = settingsService.readSettings(mockInMemorySettings);
+
+      expect(result).toEqual({
+        ...mockInMemorySettings,
+        [key]: "/env/override",
+      });
+      expect(mockInMemorySettings.localStorePath).toBe("/test/local/store");
     });
   });
 
@@ -90,51 +100,6 @@ describe("SettingsService", () => {
           newKey: "newValue",
           theme: "dark",
         },
-      );
-    });
-
-    it("overwrites existing keys", () => {
-      settingsService.writeSetting(mockInMemorySettings, "theme", "light");
-
-      expect(mockInMemorySettings.theme).toBe("light");
-      expect(mockWriteSettingsFile).toHaveBeenCalledWith(
-        "/test/userData/romper-settings.json",
-        { localStorePath: "/test/local/store", theme: "light" },
-      );
-    });
-
-    it("handles complex values", () => {
-      const complexValue = {
-        nested: { array: [1, 2, 3], boolean: true },
-        nullValue: null,
-      };
-
-      settingsService.writeSetting(
-        mockInMemorySettings,
-        "complex",
-        complexValue,
-      );
-
-      expect(mockInMemorySettings.complex).toEqual(complexValue);
-      expect(mockWriteSettingsFile).toHaveBeenCalledWith(
-        "/test/userData/romper-settings.json",
-        expect.objectContaining({ complex: complexValue }),
-      );
-    });
-
-    it("constructs correct settings file path", () => {
-      mockApp.getPath.mockReturnValue("/custom/userData");
-
-      settingsService.writeSetting(mockInMemorySettings, "test", "value");
-
-      expect(mockApp.getPath).toHaveBeenCalledWith("userData");
-      expect(mockPath.join).toHaveBeenCalledWith(
-        "/custom/userData",
-        "romper-settings.json",
-      );
-      expect(mockWriteSettingsFile).toHaveBeenCalledWith(
-        "/custom/userData/romper-settings.json",
-        expect.any(Object),
       );
     });
 

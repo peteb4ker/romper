@@ -1,252 +1,202 @@
-import type { DbResult } from "@romper/shared/db/schema.js";
 import type { SyncValidationError } from "@romper/shared/electronApi.js";
 
 import * as fs from "node:fs";
-import { describe, expect, it, vi } from "vitest";
+import * as os from "node:os";
+import * as path from "node:path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { validateSampleFormatAsync } from "../../audioUtils.js";
 import {
   CARD_NOT_RESPONDING_MESSAGE,
   CardNotRespondingError,
   CardRemovedError,
 } from "../cardWatchdog";
-
-vi.mock("node:fs", async (importOriginal) => {
-  const actual = await importOriginal<typeof fs>();
-  return {
-    ...actual,
-    promises: { ...actual.promises, stat: vi.fn() },
-  };
-});
+import {
+  type ErrorCategorizationResult,
+  syncValidationService as service,
+} from "../syncValidationService.js";
 
 vi.mock("../../audioUtils.js", () => ({
   validateSampleFormatAsync: vi.fn(),
 }));
 
-import {
-  type FormatValidationResult,
-  validateSampleFormatAsync,
-} from "../../audioUtils.js";
-import { syncValidationService } from "../syncValidationService.js";
-
-const mockFs = vi.mocked(fs);
-const mockValidateSampleFormat = vi.mocked(validateSampleFormatAsync);
-
 describe("SyncValidationService", () => {
-  describe("validateSyncSourceFile", () => {
-    it("should return invalid result when file does not exist", async () => {
-      vi.mocked(mockFs.promises.stat).mockRejectedValue(
-        Object.assign(new Error("ENOENT"), { code: "ENOENT" }),
-      );
-      const validationErrors: SyncValidationError[] = [];
+  describe("[UC-34] validateSyncSourceFile", () => {
+    let dir: string;
 
-      const result = await syncValidationService.validateSyncSourceFile(
-        "test.wav",
-        "/path/to/test.wav",
-        validationErrors,
-      );
-
-      expect(result).toEqual({ isValid: false });
-      expect(validationErrors).toHaveLength(1);
-      expect(validationErrors[0]).toEqual({
-        error: "Source file not found: /path/to/test.wav",
-        filename: "test.wav",
-        sourcePath: "/path/to/test.wav",
-        type: "missing_file",
-      });
+    beforeEach(() => {
+      dir = fs.mkdtempSync(path.join(os.tmpdir(), "romper-sync-val-"));
     });
 
-    it("should return valid result with file size when file exists", async () => {
-      vi.mocked(mockFs.promises.stat).mockResolvedValue({
-        size: 1024,
-      } as fs.Stats);
-      const validationErrors: SyncValidationError[] = [];
+    afterEach(() => {
+      fs.rmSync(dir, { force: true, recursive: true });
+    });
 
-      const result = await syncValidationService.validateSyncSourceFile(
-        "test.wav",
-        "/path/to/test.wav",
-        validationErrors,
+    it.each([0, 1024])("accepts a file of %d bytes", async (size) => {
+      const file = path.join(dir, "kick.wav");
+      fs.writeFileSync(file, Buffer.alloc(size));
+      const errors: SyncValidationError[] = [];
+
+      expect(
+        await service.validateSyncSourceFile("kick.wav", file, errors),
+      ).toMatchObject({ isValid: true, stat: { size } });
+      expect(errors).toEqual([]);
+    });
+
+    it("adds an error for each missing file", async () => {
+      const names = ["gone.wav", "gone too.wav"];
+      const errors: SyncValidationError[] = [];
+
+      for (const name of names) {
+        expect(
+          await service.validateSyncSourceFile(
+            name,
+            path.join(dir, name),
+            errors,
+          ),
+        ).toEqual({ isValid: false });
+      }
+
+      expect(errors).toEqual(
+        names.map((filename) => {
+          const sourcePath = path.join(dir, filename);
+          return {
+            error: `Source file not found: ${sourcePath}`,
+            filename,
+            sourcePath,
+            type: "missing_file",
+          };
+        }),
       );
-
-      expect(result).toMatchObject({ isValid: true, stat: { size: 1024 } });
-      expect(validationErrors).toHaveLength(0);
     });
   });
 
-  describe("validateSampleFormat", () => {
-    it("[Q-01] reads the header asynchronously through audioUtils", async () => {
-      const mockResult = {
-        data: { issues: [] },
-        success: true,
-      } as unknown as DbResult<FormatValidationResult>;
-      mockValidateSampleFormat.mockResolvedValue(mockResult);
+  it("[Q-01] validateSampleFormat reads the header asynchronously through audioUtils", async () => {
+    const answer = { data: { issues: [], isValid: true }, success: true };
+    vi.mocked(validateSampleFormatAsync).mockResolvedValue(answer);
 
-      const result =
-        await syncValidationService.validateSampleFormat("/path/to/test.wav");
-
-      expect(mockValidateSampleFormat).toHaveBeenCalledWith(
-        "/path/to/test.wav",
-      );
-      expect(result).toBe(mockResult);
-    });
+    expect(await service.validateSampleFormat("/kick.wav")).toBe(answer);
+    expect(validateSampleFormatAsync).toHaveBeenCalledWith("/kick.wav");
   });
 
-  describe("categorizeError", () => {
-    it("[UC-34] passes on the card watchdog's message as it is (#653)", () => {
-      const result = syncValidationService.categorizeError(
-        new CardNotRespondingError(),
-        "/card/A0/1-01 kick.wav",
+  /** Messages, what they are categorized as, and the error they add */
+  const CATEGORIES: {
+    adds: SyncValidationError["type"];
+    canRetry: boolean;
+    messages: string[];
+    says: string;
+    type: ErrorCategorizationResult["type"];
+  }[] = [
+    {
+      adds: "other",
+      canRetry: true,
+      messages: ["Network timeout occurred", "connection reset"],
+      says: "Network error occurred while processing /kick.wav",
+      type: "network",
+    },
+    {
+      adds: "access_denied",
+      canRetry: true,
+      messages: [
+        "Permission denied",
+        "Access denied",
+        "EACCES: open '/kick.wav'",
+        "EPERM: operation not permitted",
+      ],
+      says: "Permission denied accessing /kick.wav",
+      type: "permission",
+    },
+    {
+      adds: "other",
+      canRetry: false,
+      messages: ["No space left on device", "Disk full", "ENOSPC: write"],
+      says: "Insufficient disk space",
+      type: "disk_space",
+    },
+    {
+      adds: "missing_file",
+      canRetry: false,
+      messages: ["No such file or directory", "ENOENT: open", "File not found"],
+      says: "File not found: /kick.wav",
+      type: "file_access",
+    },
+    {
+      adds: "invalid_format",
+      canRetry: false,
+      messages: [
+        "Invalid format detected",
+        "Unsupported format",
+        "Unsupported codec in file",
+      ],
+      says: "Unsupported audio format in /kick.wav",
+      type: "format_error",
+    },
+    {
+      adds: "other",
+      canRetry: true,
+      messages: ["Something unexpected"],
+      says: "An unexpected error occurred while processing /kick.wav: Something unexpected",
+      type: "unknown",
+    },
+  ];
+
+  const MESSAGES = CATEGORIES.flatMap(({ messages, ...category }) =>
+    messages.map((message) => ({ message, ...category })),
+  );
+
+  it.each(MESSAGES)(
+    "takes '$message' for a $type error",
+    ({ adds, canRetry, message, says, type }) => {
+      const result = service.categorizeError(new Error(message), "/kick.wav");
+      expect(result).toMatchObject({ canRetry, type });
+      expect(result.userMessage).toContain(says);
+
+      // Without a path, the message doesn't mention one
+      const { userMessage } = service.categorizeError(new Error(message));
+      expect(userMessage).not.toMatch(/undefined|kick/);
+
+      const errors: SyncValidationError[] = [];
+      service.addValidationError(
+        errors,
+        "kick.wav",
+        "/kick.wav",
+        new Error(message),
       );
+      expect(errors).toEqual([
+        {
+          error: result.userMessage,
+          filename: "kick.wav",
+          sourcePath: "/kick.wav",
+          type: adds,
+        },
+      ]);
+    },
+  );
 
-      expect(result).toEqual({
-        canRetry: true,
-        type: "card_not_responding",
-        userMessage: CARD_NOT_RESPONDING_MESSAGE,
-      });
-    });
-
-    it("[UC-34] says the card was taken out, and offers a retry", () => {
-      const error = new CardRemovedError();
-
-      expect(syncValidationService.categorizeError(error, "/a.wav")).toEqual({
-        canRetry: true,
-        type: "card_removed",
-        userMessage: error.message,
-      });
-    });
-
-    it("should categorize network errors", () => {
-      const error = new Error("Network timeout occurred");
-
-      const result = syncValidationService.categorizeError(error, "/test.wav");
-
-      expect(result.type).toBe("network");
-      expect(result.canRetry).toBe(true);
-      expect(result.userMessage).toContain("Network error occurred");
-      expect(result.userMessage).toContain("/test.wav");
-    });
-
-    it("should categorize permission errors", () => {
-      const error = new Error("Permission denied");
-
-      const result = syncValidationService.categorizeError(error);
-
-      expect(result.type).toBe("permission");
-      expect(result.canRetry).toBe(true);
-      expect(result.userMessage).toContain("Permission denied");
-    });
-
-    it("should categorize disk space errors", () => {
-      const error = new Error("No space left on device");
-
-      const result = syncValidationService.categorizeError(error);
-
-      expect(result.type).toBe("disk_space");
-      expect(result.canRetry).toBe(false);
-      expect(result.userMessage).toContain("Insufficient disk space");
-    });
-
-    it("should categorize file access errors", () => {
-      const error = new Error("No such file or directory");
-
-      const result = syncValidationService.categorizeError(error);
-
-      expect(result.type).toBe("file_access");
-      expect(result.canRetry).toBe(false);
-      expect(result.userMessage).toContain("File not found");
-    });
-
-    it("should categorize format errors", () => {
-      const error = new Error("Invalid format detected");
-
-      const result = syncValidationService.categorizeError(error);
-
-      expect(result.type).toBe("format_error");
-      expect(result.canRetry).toBe(false);
-      expect(result.userMessage).toContain("Unsupported audio format");
-    });
-
-    it("should categorize unknown errors", () => {
-      const error = new Error("Something unexpected happened");
-
-      const result = syncValidationService.categorizeError(error, "/test.wav");
+  it.each(["String error message", 42, null, undefined])(
+    "categorizes %j, which isn't an Error, by its text",
+    (error) => {
+      const result = service.categorizeError(error);
 
       expect(result.type).toBe("unknown");
-      expect(result.canRetry).toBe(true);
-      expect(result.userMessage).toContain("An unexpected error occurred");
-      expect(result.userMessage).toContain("/test.wav");
+      expect(result.userMessage).toContain(String(error));
+    },
+  );
+
+  it("[UC-34] passes on the card watchdog's messages as they are, with a retry (#653)", () => {
+    expect(
+      service.categorizeError(new CardNotRespondingError(), "/card/kick.wav"),
+    ).toEqual({
+      canRetry: true,
+      type: "card_not_responding",
+      userMessage: CARD_NOT_RESPONDING_MESSAGE,
     });
 
-    it("should handle string errors", () => {
-      const error = "String error message";
-
-      const result = syncValidationService.categorizeError(error);
-
-      expect(result.type).toBe("unknown");
-      expect(result.userMessage).toContain("String error message");
-    });
-  });
-
-  describe("addValidationError", () => {
-    it("should add permission error with correct type", () => {
-      const validationErrors: SyncValidationError[] = [];
-      const error = new Error("Permission denied");
-
-      syncValidationService.addValidationError(
-        validationErrors,
-        "test.wav",
-        "/path/test.wav",
-        error,
-      );
-
-      expect(validationErrors).toHaveLength(1);
-      expect(validationErrors[0].type).toBe("access_denied");
-      expect(validationErrors[0].filename).toBe("test.wav");
-      expect(validationErrors[0].sourcePath).toBe("/path/test.wav");
-    });
-
-    it("should add format error with correct type", () => {
-      const validationErrors: SyncValidationError[] = [];
-      const error = new Error("Invalid format");
-
-      syncValidationService.addValidationError(
-        validationErrors,
-        "test.wav",
-        "/path/test.wav",
-        error,
-      );
-
-      expect(validationErrors).toHaveLength(1);
-      expect(validationErrors[0].type).toBe("invalid_format");
-    });
-
-    it("should add file access error with correct type", () => {
-      const validationErrors: SyncValidationError[] = [];
-      const error = new Error("No such file");
-
-      syncValidationService.addValidationError(
-        validationErrors,
-        "test.wav",
-        "/path/test.wav",
-        error,
-      );
-
-      expect(validationErrors).toHaveLength(1);
-      expect(validationErrors[0].type).toBe("missing_file");
-    });
-
-    it("should add unknown error with correct type", () => {
-      const validationErrors: SyncValidationError[] = [];
-      const error = new Error("Unknown error");
-
-      syncValidationService.addValidationError(
-        validationErrors,
-        "test.wav",
-        "/path/test.wav",
-        error,
-      );
-
-      expect(validationErrors).toHaveLength(1);
-      expect(validationErrors[0].type).toBe("other");
+    const removed = new CardRemovedError();
+    expect(service.categorizeError(removed, "/card/kick.wav")).toEqual({
+      canRetry: true,
+      type: "card_removed",
+      userMessage: removed.message,
     });
   });
 });

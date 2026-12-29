@@ -1,351 +1,159 @@
 import { act, renderHook } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
-
-// Mock functions - hoisted to ensure they're available during mocking
-const mockClearError = vi.hoisted(() => vi.fn());
-const mockGenerateChangeSummary = vi.hoisted(() => vi.fn());
-const mockStartSync = vi.hoisted(() => vi.fn());
-
-const mockSyncProgressStore = vi.hoisted(() => ({
-  get: () => null,
-  set: vi.fn(),
-  subscribe: () => () => {},
-}));
-
-// Mock the useSyncUpdate hook
-vi.mock("../../shared/useSyncUpdate", () => ({
-  useSyncUpdate: vi.fn(() => ({
-    cancelSync: vi.fn(),
-    clearError: mockClearError,
-    error: null,
-    generateChangeSummary: mockGenerateChangeSummary,
-    isLoading: false,
-    startSync: mockStartSync,
-    syncProgressStore: mockSyncProgressStore,
-  })),
-}));
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { useKitSync } from "../useKitSync";
 
+const sync = vi.hoisted(() => ({
+  cancelSync: vi.fn(),
+  clearError: vi.fn(),
+  error: null,
+  generateChangeSummary: vi.fn(),
+  isLoading: false,
+  startSync: vi.fn(),
+  syncProgressStore: {
+    get: () => null,
+    set: vi.fn(),
+    subscribe: () => () => {},
+  },
+}));
+
+vi.mock("../../shared/useSyncUpdate", () => ({
+  useSyncUpdate: () => sync,
+}));
+
+const OPTIONS = {
+  checkEveryFile: false,
+  confirmedTarget: false,
+  reviewedRemovals: ["Z9"],
+  sdCardPath: "/path/to/sd",
+  skipInvalidFiles: false,
+};
+
+/** The hook, with the write panel opened */
+async function openPanel(
+  props: Partial<Parameters<typeof useKitSync>[0]> = {},
+) {
+  const onMessage = vi.fn();
+  const onRefreshKits = vi.fn();
+  const { result } = renderHook(() =>
+    useKitSync({ onMessage, onRefreshKits, ...props }),
+  );
+  await act(async () => result.current.handleSyncToSdCard());
+  return { onMessage, onRefreshKits, result };
+}
+
+const CLOSED = {
+  currentChangeSummary: null,
+  currentSyncKit: null,
+  showSyncDialog: false,
+};
+
 describe("useKitSync", () => {
-  const mockOnMessage = vi.fn();
-  const mockOnRefreshKits = vi.fn();
-
-  const defaultProps = {
-    onMessage: mockOnMessage,
-    onRefreshKits: mockOnRefreshKits,
-  };
-
-  describe("initial state", () => {
-    it("initializes with correct default values", () => {
-      const { result } = renderHook(() => useKitSync(defaultProps));
-
-      expect(result.current.showSyncDialog).toBe(false);
-      expect(result.current.currentSyncKit).toBe(null);
-      expect(result.current.currentChangeSummary).toBe(null);
-      expect(result.current.isSyncLoading).toBe(false);
+  it("opens the write panel, whose summary waits for a card, and closes it", async () => {
+    const { result } = await openPanel();
+    expect(result.current).toMatchObject({
+      currentChangeSummary: null,
+      currentSyncKit: "All Kits",
+      showSyncDialog: true,
     });
+
+    act(() => result.current.handleCloseSyncDialog());
+
+    expect(result.current).toMatchObject(CLOSED);
+    expect(sync.clearError).toHaveBeenCalled();
   });
 
-  describe("handleSyncToSdCard", () => {
-    it("successfully initiates sync process", async () => {
-      const { result } = renderHook(() => useKitSync(defaultProps));
-
-      await act(async () => {
-        await result.current.handleSyncToSdCard();
-      });
-
-      expect(result.current.currentSyncKit).toBe("All Kits");
-      // Change summary is not generated immediately anymore - it's generated when SD card is selected
-      expect(result.current.currentChangeSummary).toBe(null);
-      expect(result.current.showSyncDialog).toBe(true);
-    });
-
-    it("initiates sync dialog regardless of change summary", async () => {
-      const { result } = renderHook(() => useKitSync(defaultProps));
-
-      await act(async () => {
-        await result.current.handleSyncToSdCard();
-      });
-
-      // Dialog should open even without a change summary (summary generated later)
-      expect(result.current.showSyncDialog).toBe(true);
-      expect(result.current.currentSyncKit).toBe("All Kits");
-      expect(result.current.currentChangeSummary).toBe(null);
-    });
+  it("starts with the panel closed", () => {
+    const { result } = renderHook(() => useKitSync({ onMessage: vi.fn() }));
+    expect(result.current).toMatchObject({ ...CLOSED, isSyncLoading: false });
   });
 
   describe("handleConfirmSync", () => {
-    it("successfully completes sync", async () => {
-      const mockChangeSummary = { totalChanges: 5 };
-      mockGenerateChangeSummary.mockResolvedValue(mockChangeSummary);
-      mockStartSync.mockResolvedValue(true);
+    // The panel stays open to say the write is complete
+    it("writes the card, then reloads the kits, with the panel still open", async () => {
+      sync.startSync.mockResolvedValue(true);
+      const { onMessage, onRefreshKits, result } = await openPanel();
 
-      const { result } = renderHook(() => useKitSync(defaultProps));
+      await act(() => result.current.handleConfirmSync(OPTIONS));
 
-      // Set up the state as if sync was initiated
-      await act(async () => {
-        await result.current.handleSyncToSdCard();
-      });
-
-      await act(async () => {
-        await result.current.handleConfirmSync({
-          checkEveryFile: false,
-          confirmedTarget: false,
-          reviewedRemovals: ["Z9"],
-          sdCardPath: "/path/to/sd",
-          skipInvalidFiles: false,
-        });
-      });
-
-      expect(mockStartSync).toHaveBeenCalledWith({
-        checkEveryFile: false,
-        confirmedTarget: false,
-        reviewedRemovals: ["Z9"],
-        sdCardPath: "/path/to/sd",
-        skipInvalidFiles: false,
-      });
-      // Dialog stays open so user sees "Write Complete" state
+      expect(sync.startSync).toHaveBeenCalledWith(OPTIONS);
+      expect(onRefreshKits).toHaveBeenCalledTimes(1);
+      expect(onMessage).not.toHaveBeenCalled();
       expect(result.current.showSyncDialog).toBe(true);
-      expect(mockOnRefreshKits).toHaveBeenCalled();
     });
 
-    it("handles sync failure", async () => {
-      const mockChangeSummary = { totalChanges: 5 };
-      mockGenerateChangeSummary.mockResolvedValue(mockChangeSummary);
-      mockStartSync.mockResolvedValue(false);
+    it("says so when the write didn't finish, and reloads nothing", async () => {
+      sync.startSync.mockResolvedValue(false);
+      const { onMessage, onRefreshKits, result } = await openPanel();
 
-      const { result } = renderHook(() => useKitSync(defaultProps));
+      await act(() => result.current.handleConfirmSync(OPTIONS));
 
-      // Set up the state as if sync was initiated
-      await act(async () => {
-        await result.current.handleSyncToSdCard();
-      });
-
-      await act(async () => {
-        await result.current.handleConfirmSync({
-          checkEveryFile: false,
-          confirmedTarget: false,
-          reviewedRemovals: ["Z9"],
-          sdCardPath: "/path/to/sd",
-          skipInvalidFiles: false,
-        });
-      });
-
-      expect(mockStartSync).toHaveBeenCalledWith({
-        checkEveryFile: false,
-        confirmedTarget: false,
-        reviewedRemovals: ["Z9"],
-        sdCardPath: "/path/to/sd",
-        skipInvalidFiles: false,
-      });
-      expect(mockOnMessage).toHaveBeenCalledWith(
+      expect(onMessage).toHaveBeenCalledWith(
         "The write to the SD card didn't finish. The write panel says why; fix that, then write again.",
         "error",
       );
+      expect(onRefreshKits).not.toHaveBeenCalled();
     });
 
-    it("does nothing when no SD card path is provided", async () => {
-      const { result } = renderHook(() => useKitSync(defaultProps));
+    it("does nothing without a card", async () => {
+      const { result } = await openPanel();
 
-      await act(async () => {
-        await result.current.handleConfirmSync({
-          checkEveryFile: false,
-          confirmedTarget: false,
-          reviewedRemovals: ["Z9"],
-          sdCardPath: null,
-          skipInvalidFiles: false,
-        });
-      });
+      await act(() =>
+        result.current.handleConfirmSync({ ...OPTIONS, sdCardPath: null }),
+      );
 
-      expect(mockStartSync).not.toHaveBeenCalled();
+      expect(sync.startSync).not.toHaveBeenCalled();
     });
 
-    it("calls onRefreshKits after successful sync to update kit browser state", async () => {
-      const mockChangeSummary = { totalChanges: 3 };
-      mockGenerateChangeSummary.mockResolvedValue(mockChangeSummary);
-      mockStartSync.mockResolvedValue(true);
+    it("works without a way to reload the kits", async () => {
+      sync.startSync.mockResolvedValue(true);
+      const { result } = await openPanel({ onRefreshKits: undefined });
 
-      const { result } = renderHook(() => useKitSync(defaultProps));
-
-      // Set up the state as if sync was initiated
-      await act(async () => {
-        await result.current.handleSyncToSdCard();
-      });
-
-      await act(async () => {
-        await result.current.handleConfirmSync({
-          checkEveryFile: false,
-          confirmedTarget: false,
-          reviewedRemovals: ["Z9"],
-          sdCardPath: "/path/to/sd",
-          skipInvalidFiles: false,
-        });
-      });
-
-      // Verify refresh is called to update kit modification states
-      expect(mockOnRefreshKits).toHaveBeenCalledTimes(1);
-    });
-
-    it("does not call onRefreshKits when sync fails", async () => {
-      const mockChangeSummary = { totalChanges: 3 };
-      mockGenerateChangeSummary.mockResolvedValue(mockChangeSummary);
-      mockStartSync.mockResolvedValue(false);
-
-      const { result } = renderHook(() => useKitSync(defaultProps));
-
-      await act(async () => {
-        await result.current.handleSyncToSdCard();
-      });
-
-      await act(async () => {
-        await result.current.handleConfirmSync({
-          checkEveryFile: false,
-          confirmedTarget: false,
-          reviewedRemovals: ["Z9"],
-          sdCardPath: "/path/to/sd",
-          skipInvalidFiles: false,
-        });
-      });
-
-      // Verify refresh is NOT called when sync fails
-      expect(mockOnRefreshKits).not.toHaveBeenCalled();
-    });
-
-    it("handles missing onRefreshKits gracefully", async () => {
-      const propsWithoutRefresh = {
-        onMessage: mockOnMessage,
-        // onRefreshKits not provided
-      };
-
-      mockStartSync.mockResolvedValue(true);
-
-      const { result } = renderHook(() => useKitSync(propsWithoutRefresh));
-
-      await act(async () => {
-        await result.current.handleSyncToSdCard();
-      });
-
-      await act(async () => {
-        await result.current.handleConfirmSync({
-          checkEveryFile: false,
-          confirmedTarget: false,
-          reviewedRemovals: ["Z9"],
-          sdCardPath: "/path/to/sd",
-          skipInvalidFiles: false,
-        });
-      });
-
-      // Should not throw error when onRefreshKits is not provided
-      // Dialog stays open so user sees "Write Complete" state
-      expect(result.current.showSyncDialog).toBe(true);
-    });
-  });
-
-  describe("handleCloseSyncDialog", () => {
-    it("resets all sync state", async () => {
-      const mockChangeSummary = { totalChanges: 5 };
-      mockGenerateChangeSummary.mockResolvedValue(mockChangeSummary);
-
-      const { result } = renderHook(() => useKitSync(defaultProps));
-
-      // Set up the state as if sync was initiated
-      await act(async () => {
-        await result.current.handleSyncToSdCard();
-      });
+      await act(() => result.current.handleConfirmSync(OPTIONS));
 
       expect(result.current.showSyncDialog).toBe(true);
-      expect(result.current.currentSyncKit).toBe("All Kits");
-
-      act(() => {
-        result.current.handleCloseSyncDialog();
-      });
-
-      expect(result.current.showSyncDialog).toBe(false);
-      expect(result.current.currentSyncKit).toBe(null);
-      expect(result.current.currentChangeSummary).toBe(null);
-      expect(mockClearError).toHaveBeenCalled();
     });
   });
 
   describe("onSdCardPathChange", () => {
-    it("updates local state and saves to settings when path is provided", async () => {
-      const mockSetSetting = vi.fn().mockResolvedValue(undefined);
-      const mockElectronAPI = {
-        setSetting: mockSetSetting,
-      };
-      globalThis.electronAPI =
-        mockElectronAPI as unknown as typeof globalThis.electronAPI;
-
-      const { result } = renderHook(() => useKitSync(defaultProps));
-
-      const testPath = "/new/sd/card/path";
-
-      await act(async () => {
-        await result.current.onSdCardPathChange(testPath);
-      });
-
-      expect(result.current.sdCardPath).toBe(testPath);
-      expect(mockSetSetting).toHaveBeenCalledWith("sdCardPath", testPath);
+    afterEach(() => {
+      vi.unstubAllGlobals();
     });
 
-    it("updates local state and saves when path is null to persist clearing selection", async () => {
-      const mockSetSetting = vi.fn().mockResolvedValue(undefined);
-      const mockElectronAPI = {
-        setSetting: mockSetSetting,
-      };
-      globalThis.electronAPI =
-        mockElectronAPI as unknown as typeof globalThis.electronAPI;
+    it.each(["/new/card", null])("keeps and saves %j", async (path) => {
+      const { result } = await openPanel();
 
-      const { result } = renderHook(() => useKitSync(defaultProps));
+      await act(async () => result.current.onSdCardPathChange(path));
 
-      await act(async () => {
-        await result.current.onSdCardPathChange(null);
-      });
-
-      expect(result.current.sdCardPath).toBe(null);
-      expect(mockSetSetting).toHaveBeenCalledWith("sdCardPath", null);
+      expect(result.current.sdCardPath).toBe(path);
+      expect(globalThis.electronAPI.setSetting).toHaveBeenCalledWith(
+        "sdCardPath",
+        path,
+      );
     });
 
-    it("handles save errors gracefully", async () => {
-      const mockSetSetting = vi
-        .fn()
-        .mockRejectedValue(new Error("Save failed"));
-      const mockElectronAPI = {
-        setSetting: mockSetSetting,
-      };
-      globalThis.electronAPI =
-        mockElectronAPI as unknown as typeof globalThis.electronAPI;
+    it("keeps the card and says so when it can't be saved", async () => {
+      vi.mocked(globalThis.electronAPI.setSetting).mockRejectedValue(
+        new Error("Save failed"),
+      );
+      const { onMessage, result } = await openPanel();
 
-      const { result } = renderHook(() => useKitSync(defaultProps));
+      await act(async () => result.current.onSdCardPathChange("/new/card"));
 
-      const testPath = "/new/sd/card/path";
-
-      await act(async () => {
-        await result.current.onSdCardPathChange(testPath);
-      });
-
-      expect(result.current.sdCardPath).toBe(testPath);
-      expect(mockSetSetting).toHaveBeenCalledWith("sdCardPath", testPath);
-      expect(mockOnMessage).toHaveBeenCalledWith(
+      expect(result.current.sdCardPath).toBe("/new/card");
+      expect(onMessage).toHaveBeenCalledWith(
         "Failed to save SD card path",
         "warning",
       );
     });
 
-    it("works when electronAPI is not available", async () => {
-      globalThis.electronAPI =
-        undefined as unknown as typeof globalThis.electronAPI;
+    it("keeps the card without the bridge to main", async () => {
+      vi.stubGlobal("electronAPI", undefined);
+      const { result } = await openPanel();
 
-      const { result } = renderHook(() => useKitSync(defaultProps));
+      await act(async () => result.current.onSdCardPathChange("/new/card"));
 
-      const testPath = "/new/sd/card/path";
-
-      await act(async () => {
-        await result.current.onSdCardPathChange(testPath);
-      });
-
-      expect(result.current.sdCardPath).toBe(testPath);
+      expect(result.current.sdCardPath).toBe("/new/card");
     });
   });
 });

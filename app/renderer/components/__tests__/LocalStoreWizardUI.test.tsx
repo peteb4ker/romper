@@ -2,13 +2,18 @@ import { RAMPLE_SAVE_SETUP_BACKUP_FAILED_MESSAGE } from "@romper/shared/rampleSa
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { useLocalStoreWizard } from "../hooks/wizard/useLocalStoreWizard";
 import type { LocalStoreWizardState } from "../hooks/wizard/useLocalStoreWizardState";
+
+import { useLocalStoreWizard } from "../hooks/wizard/useLocalStoreWizard";
+import LocalStoreWizardUI from "../LocalStoreWizardUI";
+
+vi.mock("../hooks/wizard/useLocalStoreWizard", () => ({
+  useLocalStoreWizard: vi.fn(),
+}));
 
 type WizardHook = ReturnType<typeof useLocalStoreWizard>;
 
-// DRY: Common mock for useLocalStoreWizard
-const getMockUseLocalStoreWizard = ({
+const createWizard = ({
   state,
   ...overrides
 }: {
@@ -36,42 +41,41 @@ const getMockUseLocalStoreWizard = ({
   ...overrides,
 });
 
-afterEach(() => {
-  vi.restoreAllMocks();
-});
+/** Shows setup with this wizard state, and returns its mocked callbacks */
+function show(
+  wizard: Parameters<typeof createWizard>[0] = {},
+  setLocalStorePath = vi.fn(),
+) {
+  const hook = createWizard(wizard);
+  vi.mocked(useLocalStoreWizard).mockReturnValue(hook);
+  const onClose = vi.fn();
+  const onSuccess = vi.fn();
+  render(
+    <LocalStoreWizardUI
+      onClose={onClose}
+      onSuccess={onSuccess}
+      setLocalStorePath={setLocalStorePath}
+      titleId="t"
+    />,
+  );
+  return { hook, onClose, onSuccess, setLocalStorePath };
+}
 
 describe("LocalStoreWizardUI", () => {
   describe("[UC-01] [UC-02] [UC-03] the setup screen", () => {
-    const show = async (
-      state: Partial<LocalStoreWizardState>,
-      onClose = vi.fn(),
-    ) => {
-      vi.resetModules();
-      vi.doMock("../hooks/wizard/useLocalStoreWizard", () => ({
-        useLocalStoreWizard: () => getMockUseLocalStoreWizard({ state }),
-      }));
-      const { default: LocalStoreWizardUI } =
-        await import("../LocalStoreWizardUI");
-      render(
-        <LocalStoreWizardUI
-          onClose={onClose}
-          setLocalStorePath={vi.fn()}
-          titleId="t"
-        />,
-      );
-      return onClose;
-    };
+    it("shows the sources and the folder together, before any choice", () => {
+      show({ state: { targetPath: "/me/Documents/romper" } });
 
-    it("shows the sources and the folder together, before any choice", async () => {
-      await show({ targetPath: "/me/Documents/romper" });
       expect(screen.getByTestId("wizard-source-sdcard")).toBeEnabled();
       expect(screen.getByLabelText("Keep my library in")).toHaveValue(
         "/me/Documents/romper",
       );
+      expect(screen.queryByTestId("wizard-progress-bar")).toBeNull();
     });
 
-    it("keeps both open to change once they're chosen", async () => {
-      await show({ source: "blank", targetPath: "/me/romper" });
+    it("keeps both open to change once they're chosen", () => {
+      show({ state: { source: "blank", targetPath: "/me/romper" } });
+
       expect(screen.getByTestId("wizard-source-squarp")).toBeEnabled();
       expect(screen.getByLabelText("Keep my library in")).toBeEnabled();
     });
@@ -81,109 +85,66 @@ describe("LocalStoreWizardUI", () => {
       [{ cardKitCount: 1 }, "1 kit on RAMPLE"],
       [{ cardKitCount: 0 }, "No kits on RAMPLE"],
       [{ isCheckingCard: true }, "Checking the card…"],
-    ])("says what the chosen card holds: %o", async (card, text) => {
-      await show({
-        sdCardSourcePath: "/Volumes/RAMPLE",
-        source: "sdcard",
-        ...card,
+    ])("says what the chosen card holds: %o", (card, text) => {
+      show({
+        state: {
+          sdCardSourcePath: "/Volumes/RAMPLE",
+          source: "sdcard",
+          ...card,
+        },
       });
+
       expect(
         screen.getByTestId("wizard-source-sdcard-detail"),
       ).toHaveTextContent(text);
     });
 
-    it("quits from a button that says so", async () => {
-      const onClose = await show({});
+    it("quits from a button that says so", () => {
+      const { onClose } = show();
       fireEvent.click(screen.getByRole("button", { name: "Quit Romper" }));
       expect(onClose).toHaveBeenCalledTimes(1);
     });
-  });
 
-  it("does not show progress bar if not initializing", async () => {
-    vi.resetModules();
-    vi.doMock("../hooks/wizard/useLocalStoreWizard", () => ({
-      useLocalStoreWizard: () => getMockUseLocalStoreWizard(),
-    }));
-    const { default: LocalStoreWizardUI } =
-      await import("../LocalStoreWizardUI");
-    render(
-      <LocalStoreWizardUI
-        onClose={() => {}}
-        setLocalStorePath={vi.fn()}
-        titleId="t"
-      />,
-    );
-    expect(screen.queryByTestId("wizard-progress-bar")).toBeNull();
-  });
-
-  it("shows error message when error is present", async () => {
-    vi.resetModules();
-    const mockHook = getMockUseLocalStoreWizard({
-      canInitialize: true,
-      errorMessage: "fail",
-      state: { error: "fail", isInitializing: false },
+    it("shows why setup failed", () => {
+      show({ canInitialize: true, errorMessage: "fail" });
+      expect(screen.getByTestId("wizard-error")).toHaveTextContent("fail");
     });
-    vi.doMock("../hooks/wizard/useLocalStoreWizard", () => ({
-      useLocalStoreWizard: () => mockHook,
-    }));
-    const { default: LocalStoreWizardUI } =
-      await import("../LocalStoreWizardUI");
-    render(
-      <LocalStoreWizardUI
-        onClose={() => {}}
-        setLocalStorePath={vi.fn()}
-        titleId="t"
-      />,
-    );
-    expect(screen.getByTestId("wizard-error")).toHaveTextContent("fail");
-  });
 
-  it("shows progress bar when initializing", async () => {
-    vi.resetModules();
-    vi.doMock("../hooks/wizard/useLocalStoreWizard", () => ({
-      useLocalStoreWizard: () =>
-        getMockUseLocalStoreWizard({
-          progress: { file: "foo.zip", percent: 42, phase: "Downloading" },
-          state: { error: null, isInitializing: true },
-        }),
-    }));
-    const { default: LocalStoreWizardUI } =
-      await import("../LocalStoreWizardUI");
-    render(
-      <LocalStoreWizardUI
-        onClose={() => {}}
-        setLocalStorePath={vi.fn()}
-        titleId="t"
-      />,
-    );
-    expect(screen.getByTestId("wizard-progress-bar")).toBeInTheDocument();
-    expect(screen.getByText("Downloading")).toBeInTheDocument();
-    expect(screen.getByTestId("wizard-progress-file")).toHaveTextContent(
-      "foo.zip",
-    );
+    it("shows how far setup is", () => {
+      show({
+        progress: { file: "foo.zip", percent: 42, phase: "Downloading" },
+        state: { isInitializing: true },
+      });
+
+      expect(screen.getByTestId("wizard-progress-bar")).toBeInTheDocument();
+      expect(screen.getByText("Downloading")).toBeInTheDocument();
+      expect(screen.getByTestId("wizard-progress-file")).toHaveTextContent(
+        "foo.zip",
+      );
+    });
   });
 
   // The notice comes from this run's result, not from wizard state
   // captured before the run (which never had the warnings)
   describe("[UC-01] [UC-02] after setup", () => {
-    const readyToInitialize = (initialize: WizardHook["initialize"]) =>
-      getMockUseLocalStoreWizard({
+    /** Runs a setup that ends with `summary` */
+    function setUp(summary: object = {}) {
+      const shown = show({
         canInitialize: true,
-        initialize,
-        state: {
-          error: null,
-          isInitializing: false,
-          source: "squarp",
-          targetPath: "/tmp/store",
-        },
+        initialize: async () => ({
+          stereoNotices: [],
+          success: true,
+          truncationWarnings: [],
+          ...summary,
+        }),
+        state: { source: "squarp", targetPath: "/tmp/store" },
       });
+      fireEvent.click(screen.getByTestId("wizard-initialize-btn"));
+      return shown;
+    }
 
     it("[UC-01] names the samples left out when a voice had more than 12 (#518)", async () => {
-      vi.resetModules();
-      const onSuccess = vi.fn();
-      const mockHook = readyToInitialize(async () => ({
-        stereoNotices: [],
-        success: true,
+      const { onSuccess } = setUp({
         truncationWarnings: [
           {
             kept: 12,
@@ -197,22 +158,7 @@ describe("LocalStoreWizardUI", () => {
             voiceNumber: 2,
           },
         ],
-      }));
-      vi.doMock("../hooks/wizard/useLocalStoreWizard", () => ({
-        useLocalStoreWizard: () => mockHook,
-      }));
-      const { default: LocalStoreWizardUI } =
-        await import("../LocalStoreWizardUI");
-      render(
-        <LocalStoreWizardUI
-          onClose={() => {}}
-          onSuccess={onSuccess}
-          setLocalStorePath={vi.fn()}
-          titleId="t"
-        />,
-      );
-
-      fireEvent.click(screen.getByTestId("wizard-initialize-btn"));
+      });
 
       const notice = await screen.findByTestId("truncation-warnings");
       expect(notice).toHaveTextContent("S62");
@@ -223,128 +169,59 @@ describe("LocalStoreWizardUI", () => {
     });
 
     it("[UC-01] lists what setup did with stereo voices (#537)", async () => {
-      vi.resetModules();
-      const onSuccess = vi.fn();
       const message =
         "Kit A0: voices 1 and 2 linked automatically as a stereo pair.";
-      const mockHook = readyToInitialize(async () => ({
+      const { onSuccess } = setUp({
         stereoNotices: [{ kitName: "A0", message, voiceNumber: 1 }],
-        success: true,
-        truncationWarnings: [],
-      }));
-      vi.doMock("../hooks/wizard/useLocalStoreWizard", () => ({
-        useLocalStoreWizard: () => mockHook,
-      }));
-      const { default: LocalStoreWizardUI } =
-        await import("../LocalStoreWizardUI");
-      render(
-        <LocalStoreWizardUI
-          onClose={() => {}}
-          onSuccess={onSuccess}
-          setLocalStorePath={vi.fn()}
-          titleId="t"
-        />,
+      });
+
+      expect(await screen.findByTestId("stereo-summary")).toHaveTextContent(
+        message,
       );
-
-      fireEvent.click(screen.getByTestId("wizard-initialize-btn"));
-
-      const summary = await screen.findByTestId("stereo-summary");
-      expect(summary).toHaveTextContent(message);
       expect(screen.queryByTestId("truncation-warnings")).toBeNull();
       expect(onSuccess).not.toHaveBeenCalled();
     });
 
     it("[UC-01] [Q-04] says when it couldn't keep a copy of the card's _save folder (#802)", async () => {
-      vi.resetModules();
-      const onSuccess = vi.fn();
-      const mockHook = readyToInitialize(async () => ({
+      const { onSuccess } = setUp({
         rampleSaveNotice: RAMPLE_SAVE_SETUP_BACKUP_FAILED_MESSAGE,
-        stereoNotices: [],
-        success: true,
-        truncationWarnings: [],
-      }));
-      vi.doMock("../hooks/wizard/useLocalStoreWizard", () => ({
-        useLocalStoreWizard: () => mockHook,
-      }));
-      const { default: LocalStoreWizardUI } =
-        await import("../LocalStoreWizardUI");
-      render(
-        <LocalStoreWizardUI
-          onClose={() => {}}
-          onSuccess={onSuccess}
-          setLocalStorePath={vi.fn()}
-          titleId="t"
-        />,
+      });
+
+      expect(await screen.findByTestId("rample-save-notice")).toHaveTextContent(
+        RAMPLE_SAVE_SETUP_BACKUP_FAILED_MESSAGE,
       );
-
-      fireEvent.click(screen.getByTestId("wizard-initialize-btn"));
-
-      const notice = await screen.findByTestId("rample-save-notice");
-      expect(notice).toHaveTextContent(RAMPLE_SAVE_SETUP_BACKUP_FAILED_MESSAGE);
       expect(onSuccess).not.toHaveBeenCalled();
     });
 
     it("finishes straight away when nothing was left out", async () => {
-      vi.resetModules();
-      const onSuccess = vi.fn();
-      const mockHook = readyToInitialize(async () => ({
-        stereoNotices: [],
-        success: true,
-        truncationWarnings: [],
-      }));
-      vi.doMock("../hooks/wizard/useLocalStoreWizard", () => ({
-        useLocalStoreWizard: () => mockHook,
-      }));
-      const { default: LocalStoreWizardUI } =
-        await import("../LocalStoreWizardUI");
-      render(
-        <LocalStoreWizardUI
-          onClose={() => {}}
-          onSuccess={onSuccess}
-          setLocalStorePath={vi.fn()}
-          titleId="t"
-        />,
-      );
-
-      fireEvent.click(screen.getByTestId("wizard-initialize-btn"));
+      const { onSuccess } = setUp();
 
       await waitFor(() => expect(onSuccess).toHaveBeenCalledTimes(1));
       expect(screen.queryByTestId("truncation-warnings")).toBeNull();
     });
   });
+
   // Cancel during setup stops it, and the wizard closes only once
   // the work has stopped and been cleaned up
   describe("[UC-02] cancelling setup", () => {
-    it("stops setup, then goes back to the screen", async () => {
-      vi.resetModules();
-      const onClose = vi.fn();
-      const cancelSetup = vi.fn(async () => {});
-      const mockHook = getMockUseLocalStoreWizard({
-        cancelSetup,
-        state: {
-          error: null,
-          isInitializing: true,
-          source: "squarp",
-          targetPath: "/tmp/store",
-        },
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    function cancel(confirmed: boolean) {
+      vi.spyOn(globalThis, "confirm").mockReturnValue(confirmed);
+      const shown = show({
+        cancelSetup: vi.fn(async () => {}),
+        state: { isInitializing: true, source: "squarp" },
       });
-      vi.doMock("../hooks/wizard/useLocalStoreWizard", () => ({
-        useLocalStoreWizard: () => mockHook,
-      }));
-      vi.spyOn(globalThis, "confirm").mockReturnValue(true);
-      const { default: LocalStoreWizardUI } =
-        await import("../LocalStoreWizardUI");
-      render(
-        <LocalStoreWizardUI
-          onClose={onClose}
-          setLocalStorePath={vi.fn()}
-          titleId="t"
-        />,
-      );
-
       fireEvent.click(screen.getByTestId("wizard-cancel-btn"));
+      return shown;
+    }
 
-      expect(cancelSetup).toHaveBeenCalledTimes(1);
+    it("stops setup, then goes back to the screen", () => {
+      const { hook, onClose } = cancel(true);
+
+      expect(hook.cancelSetup).toHaveBeenCalledTimes(1);
       expect(screen.getByTestId("wizard-cancel-btn")).toHaveTextContent(
         "Stopping",
       );
@@ -354,74 +231,38 @@ describe("LocalStoreWizardUI", () => {
       expect(screen.queryByTestId("wizard-quit-btn")).toBeNull();
     });
 
-    it("keeps going when the user doesn't confirm", async () => {
-      vi.resetModules();
-      const onClose = vi.fn();
-      const cancelSetup = vi.fn(async () => {});
-      const mockHook = getMockUseLocalStoreWizard({
-        cancelSetup,
-        state: { error: null, isInitializing: true, source: "squarp" },
-      });
-      vi.doMock("../hooks/wizard/useLocalStoreWizard", () => ({
-        useLocalStoreWizard: () => mockHook,
-      }));
-      vi.spyOn(globalThis, "confirm").mockReturnValue(false);
-      const { default: LocalStoreWizardUI } =
-        await import("../LocalStoreWizardUI");
-      render(
-        <LocalStoreWizardUI
-          onClose={onClose}
-          setLocalStorePath={vi.fn()}
-          titleId="t"
-        />,
-      );
+    it("keeps going when the user doesn't confirm", () => {
+      const { hook, onClose } = cancel(false);
 
-      fireEvent.click(screen.getByTestId("wizard-cancel-btn"));
-
-      expect(cancelSetup).not.toHaveBeenCalled();
+      expect(hook.cancelSetup).not.toHaveBeenCalled();
       expect(onClose).not.toHaveBeenCalled();
     });
   });
 
   describe("[UC-04] Open an Existing Library", () => {
-    const renderWizard = async (setLocalStorePath = vi.fn()) => {
-      vi.resetModules();
-      vi.doMock("../hooks/wizard/useLocalStoreWizard", () => ({
-        useLocalStoreWizard: () => getMockUseLocalStoreWizard(),
-      }));
-      const { default: LocalStoreWizardUI } =
-        await import("../LocalStoreWizardUI");
-      const onSuccess = vi.fn();
-      render(
-        <LocalStoreWizardUI
-          onClose={() => {}}
-          onSuccess={onSuccess}
-          setLocalStorePath={setLocalStorePath}
-          titleId="t"
-        />,
-      );
-      fireEvent.click(screen.getByTestId("choose-existing-store-btn"));
-      return onSuccess;
-    };
-
-    it("opens the store once its path is saved", async () => {
+    /** Picks a folder main answers with `picked`; the path saves or doesn't */
+    function pickLibrary(
+      picked: { error: null | string; path: null | string; success: boolean },
+      saves = true,
+    ) {
       vi.mocked(
         globalThis.electronAPI.selectExistingLocalStore,
-      ).mockResolvedValue({ error: null, path: "/store", success: true });
-      const setLocalStorePath = vi.fn().mockResolvedValue(true);
+      ).mockResolvedValue(picked);
+      const shown = show({}, vi.fn().mockResolvedValue(saves));
+      fireEvent.click(screen.getByTestId("choose-existing-store-btn"));
+      return shown;
+    }
+    const FOUND = { error: null, path: "/store", success: true };
 
-      const onSuccess = await renderWizard(setLocalStorePath);
+    it("opens the store once its path is saved", async () => {
+      const { onSuccess, setLocalStorePath } = pickLibrary(FOUND);
 
       await waitFor(() => expect(onSuccess).toHaveBeenCalled());
       expect(setLocalStorePath).toHaveBeenCalledWith("/store");
     });
 
     it("stays open and says why when the path can't be saved", async () => {
-      vi.mocked(
-        globalThis.electronAPI.selectExistingLocalStore,
-      ).mockResolvedValue({ error: null, path: "/store", success: true });
-
-      const onSuccess = await renderWizard(vi.fn().mockResolvedValue(false));
+      const { onSuccess } = pickLibrary(FOUND, false);
 
       expect(
         await screen.findByText(/Couldn't save the local store setting/),
@@ -430,20 +271,14 @@ describe("LocalStoreWizardUI", () => {
     });
 
     it("shows why main refused the folder", async () => {
-      vi.mocked(
-        globalThis.electronAPI.selectExistingLocalStore,
-      ).mockResolvedValue({
-        error: "The library's database file is missing.",
+      const error = "The library's database file is missing.";
+      const { onSuccess, setLocalStorePath } = pickLibrary({
+        error,
         path: null,
         success: false,
       });
-      const setLocalStorePath = vi.fn();
 
-      const onSuccess = await renderWizard(setLocalStorePath);
-
-      expect(
-        await screen.findByText("The library's database file is missing."),
-      ).toBeInTheDocument();
+      expect(await screen.findByText(error)).toBeInTheDocument();
       expect(setLocalStorePath).not.toHaveBeenCalled();
       expect(onSuccess).not.toHaveBeenCalled();
     });

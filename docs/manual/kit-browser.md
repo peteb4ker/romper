@@ -171,13 +171,29 @@ If you moved a sample's file rather than deleting it, click **Find missing files
 
 The kit's entry, its icon and the status bar item update at once. **Edit > Undo** reverses it: it deletes the copy Romper made, or points the sample back. If you changed the copy since, Romper leaves it and says "kick.wav has changed since Romper copied it, so it wasn't removed." Files on a drive that isn't connected aren't searched for: connect the drive instead.
 
+#### Finding every kit's missing files at once
+
+When more than one kit has missing files, for example after you reorganized a sample folder, **Find all missing files…** appears above the list. Pick one folder and Romper searches it, and the kit folders in your library, for all of them together. **Cancel** stops the search.
+
+Romper puts back each file it's sure of at once, copying it back or pointing the sample at it as described above. It says how it went, for example "Fixed 41 samples in 12 kits. 3 are still missing, listed below." **Edit > Undo** reverses the whole lot in one step.
+
+The rest are listed under their kits, with the same choices as a single kit's search. Romper asks you when:
+
+- several files match and none is in a folder like the one the sample was in
+- two missing samples would get the same file
+- the only match is a file another sample already uses
+- the size or format is different, or Romper never recorded the missing file's size
+- the kit is Locked and its sample came from outside your library: open the kit and switch it to **Editable**, then search again
+
+![The Library check after Find all missing files, with what it fixed and the files left to choose]({{ site.baseurl }}/images/manual/library-check-find-all.png)
+
 ![The Library check listing two files found for a kit's missing sample, each with Copy back]({{ site.baseurl }}/images/manual/library-check-find.png)
 
 ![The yellow file icon on a read-only kit with a file in its folder that the kit doesn't hold]({{ site.baseurl }}/images/manual/kit-card-store-check-folder.png)
 
 ### What to do about it
 
-- **A file is missing:** put it back where it was, then click **Scan kit** in the Library check, or open the kit and replace or remove the sample (the Kit Editor labels it **File not found**). If you moved it and don't remember where, click **Find missing files…** to search for it. If the file is gone for good, click **Remove missing samples** to remove all of the kit's missing samples at once. Until then a missing sample is skipped when you write to the SD card.
+- **A file is missing:** put it back where it was, then click **Scan kit** in the Library check, or open the kit and replace or remove the sample (the Kit Editor labels it **File not found**). If you moved it and don't remember where, click **Find missing files…** to search for it, or **Find all missing files…** to search for every kit's at once. If the file is gone for good, click **Remove missing samples** to remove all of the kit's missing samples at once. Until then a missing sample is skipped when you write to the SD card.
 - **A file isn't in the kit:** click **Scan kit** next to the kit in the Library check (or open the kit and click **Scan Kit**, or use **File > Scan All**) to add it. See [Scanning Your Library](#scanning-your-library).
 - **A drive isn't connected:** connect it.
 

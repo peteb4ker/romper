@@ -7,10 +7,14 @@ import type {
   ReindexSamplesAction,
   RemoveMissingSamplesAction,
   RestoreMissingFileAction,
+  RestoreMissingFilesAction,
   VoiceSnapshot,
 } from "@romper/shared/undoTypes";
 
-import { describeCopyChanged } from "@romper/shared/storeCheckWording";
+import {
+  describeCopiesChanged,
+  describeCopyChanged,
+} from "@romper/shared/storeCheckWording";
 
 import { createLogger } from "../../../utils/logger";
 import { requestKitRefresh } from "../kit-management/removeMissingSamples";
@@ -123,6 +127,36 @@ export function useUndoActionHandlers() {
       : result;
   };
 
+  // Undoes every file a search across kits put back. When some can't be,
+  // the entry keeps those, so undoing again tries only them.
+  const undoRestoreMissingFiles = async (action: RestoreMissingFilesAction) => {
+    const failed: RestoreMissingFilesAction["data"]["restores"] = [];
+    const undone = new Set<string>();
+    const changed: string[] = [];
+    let error: string | undefined;
+    for (const entry of action.data.restores) {
+      const result = await globalThis.electronAPI?.restoreMissingFile?.(
+        entry.kitName,
+        { kind: "undo", restored: entry.restored },
+      );
+      if (result?.success) {
+        undone.add(entry.kitName);
+        if (result.data?.changed) changed.push(entry.restored.fileName);
+      } else {
+        error ??= result?.error;
+        failed.push(entry);
+      }
+    }
+    undone.forEach(requestKitRefresh);
+    if (failed.length > 0) {
+      action.data.restores = failed;
+      return { error, success: false };
+    }
+    return changed.length > 0
+      ? { notice: describeCopiesChanged(changed), success: true }
+      : { success: true };
+  };
+
   // Main undo action executor
   const executeUndoAction = async (action: AnyUndoAction) => {
     switch (action.type) {
@@ -145,6 +179,8 @@ export function useUndoActionHandlers() {
         return await undoRemoveMissingSamples(action);
       case "RESTORE_MISSING_FILE":
         return await undoRestoreMissingFile(action);
+      case "RESTORE_MISSING_FILES":
+        return await undoRestoreMissingFiles(action);
       case "SEQUENCE_EDIT":
         return await applySequenceEdit(action, "undo");
       default:

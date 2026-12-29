@@ -26,6 +26,9 @@
  * the background store check finds problems in (a deleted file, a dropped
  * WAV): the badge, the status bar item and the "Library check" dialog (#824).
  *
+ * Targets marked `store: "moved-samples"` are captured from a generated store
+ * whose kits lost samples to a reorganized folder.
+ *
  * Targets marked `store: "beats"` are captured from a generated store with
  * beats in it (tests/utils/beat-store.ts).
  *
@@ -73,6 +76,7 @@ import {
 import {
   createBrokenKitStore,
   createLibraryCheckStore,
+  createMovedSamplesStore,
   MISSING_FILE_KIT,
   removeBrokenKitStore,
   UNREADABLE_FILE_KIT,
@@ -106,6 +110,9 @@ const DOCS_IMAGES = path.join(ROOT, "docs", "images");
 // ---------------------------------------------------------------------------
 
 /** What a target's navigate() may need beyond the window */
+/** The folder the "moved-samples" store's files were moved to */
+const movedSamples = { folder: "" };
+
 interface CaptureContext {
   app: ElectronApplication;
   /** A folder of its own, removed after the capture */
@@ -1019,6 +1026,40 @@ const SCREENSHOT_TARGETS = [
     store: "library-check",
   },
 
+  // -- Find all missing files, from a generated store (createMovedSamplesStore) --
+  {
+    description:
+      "The Library check after Find all missing files: what it fixed, and what is left to choose",
+    name: "manual-library-check-find-all",
+    navigate: async (window: Page, context?: CaptureContext) => {
+      if (!context) throw new Error("This target needs the app and the store");
+      await waitForStoreCheck(window, UNREADABLE_FILE_KIT);
+      await dismissMessages(window);
+      await context.app.evaluate(({ dialog }, chosen) => {
+        dialog.showOpenDialog = (async () => ({
+          canceled: false,
+          filePaths: [chosen],
+        })) as unknown as typeof dialog.showOpenDialog;
+      }, movedSamples.folder);
+      await window.locator('[data-testid="store-check-status"]').click();
+      await window.locator('[data-testid="library-check-find-all"]').click();
+      await window
+        .locator('[data-testid="library-check-find-all-status"]', {
+          hasText: "Fixed",
+        })
+        .waitFor();
+      // Off the button that moved under it
+      await window.mouse.move(0, 0);
+      await window.evaluate(() =>
+        (document.activeElement as HTMLElement)?.blur(),
+      );
+      await window.waitForTimeout(300);
+    },
+    output: "manual/library-check-find-all.png",
+    selector: '[data-testid="library-check-dialog"]',
+    store: "moved-samples",
+  },
+
   // -- Slicer (#723), from a generated drum loop or --slicer-sample (tests/utils/slicer-store.ts) --
   {
     description:
@@ -1184,6 +1225,9 @@ const brokenKitTargets = targets.filter((t) => storeOf(t) === "broken-kits");
 const libraryCheckTargets = targets.filter(
   (t) => storeOf(t) === "library-check",
 );
+const movedSamplesTargets = targets.filter(
+  (t) => storeOf(t) === "moved-samples",
+);
 const beatTargets = targets.filter((t) => storeOf(t) === "beats");
 const showcaseTargets = targets.filter((t) => storeOf(t) === "showcase");
 const slicerTargets = targets.filter((t) => storeOf(t) === "slicer");
@@ -1325,6 +1369,18 @@ async function capture(
 }
 
 /** Capture the slicer targets from --slicer-sample or a generated loop */
+async function captureMovedSamples() {
+  const scratch = mkdtempSync(path.join(os.tmpdir(), "romper-moved-"));
+  movedSamples.folder = path.join(scratch, "Samples");
+  const moved = await createMovedSamplesStore(movedSamples.folder);
+  try {
+    await capture(moved.localStorePath, movedSamplesTargets);
+  } finally {
+    await removeBrokenKitStore(moved);
+    rmSync(scratch, { force: true, recursive: true });
+  }
+}
+
 async function captureSlicer() {
   const scratch = mkdtempSync(path.join(os.tmpdir(), "romper-slicer-"));
   let sample = slicerSampleArg && path.resolve(slicerSampleArg);
@@ -1369,6 +1425,7 @@ async function main() {
       await removeBrokenKitStore(libraryCheck);
     }
   }
+  if (movedSamplesTargets.length > 0) await captureMovedSamples();
   if (beatTargets.length > 0) {
     const beats = await createBeatStore();
     try {

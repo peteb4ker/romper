@@ -17,6 +17,7 @@ import fs from "fs-extra";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
+import { migrate } from "./beat-store";
 import {
   cleanupE2EFixture,
   type E2ETestEnvironment,
@@ -97,6 +98,57 @@ export async function createLibraryCheckStore(): Promise<E2ETestEnvironment> {
     const alias = db.prepare("UPDATE kits SET alias = ? WHERE name = ?");
     alias.run("Drums", MISSING_FILE_KIT);
     alias.run("Percussion", UNREADABLE_FILE_KIT);
+  } finally {
+    db.close();
+  }
+  return env;
+}
+
+/**
+ * A local store whose two kits lost samples when a folder was reorganized,
+ * for "Find all missing files…". The files are now in `samples`, a folder
+ * outside the store:
+ *
+ * - Each kit's snare is in a folder named after its kit, so it's a clear
+ *   match, though the two files are alike.
+ * - A0's kick is there twice, so the user has to choose.
+ * - B1's rim shot is gone.
+ */
+export async function createMovedSamplesStore(
+  samples: string,
+): Promise<E2ETestEnvironment> {
+  const env = await extractE2EFixture();
+  const store = env.localStorePath;
+  const kits = [MISSING_FILE_KIT, UNREADABLE_FILE_KIT];
+  const db = new DatabaseSync(path.join(store, ".romperdb", "romper.sqlite"));
+  try {
+    // The fixture is older than the size column
+    await migrate(db);
+    db.prepare("UPDATE kits SET editable = 0").run();
+    const alias = db.prepare("UPDATE kits SET alias = ? WHERE name = ?");
+    alias.run("Drums", MISSING_FILE_KIT);
+    alias.run("Percussion", UNREADABLE_FILE_KIT);
+    // As a check made before the files moved recorded them
+    const recordSize = db.prepare(
+      "UPDATE samples SET source_size = ? WHERE kit_name = ? AND filename = ?",
+    );
+    for (const kit of kits) {
+      for (const name of ["1_kick.wav", "2_snare.wav"]) {
+        const { size } = await fs.stat(path.join(store, kit, name));
+        recordSize.run(size, kit, name);
+      }
+      await fs.move(
+        path.join(store, kit, "2_snare.wav"),
+        path.join(samples, kit, "2_snare.wav"),
+      );
+    }
+    const kick = path.join(store, MISSING_FILE_KIT, "1_kick.wav");
+    await fs.copy(kick, path.join(samples, "Kicks", "1_kick.wav"));
+    await fs.move(kick, path.join(samples, "Old kicks", "1_kick.wav"));
+    db.prepare(
+      "UPDATE samples SET filename = '1_rim.wav', source_path = replace(source_path, '1_kick.wav', '1_rim.wav') WHERE kit_name = ? AND filename = '1_kick.wav'",
+    ).run(UNREADABLE_FILE_KIT);
+    await fs.remove(path.join(store, UNREADABLE_FILE_KIT, "1_kick.wav"));
   } finally {
     db.close();
   }

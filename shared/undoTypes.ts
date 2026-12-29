@@ -31,6 +31,7 @@ export type AnyUndoAction =
   | ReindexSamplesAction
   | RemoveMissingSamplesAction
   | RestoreMissingFileAction
+  | RestoreMissingFilesAction
   | SequenceEditAction;
 
 export interface DeleteSampleAction extends UndoAction {
@@ -173,6 +174,20 @@ export interface RestoreMissingFileAction extends UndoAction {
 }
 
 /**
+ * The found files "Find all missing files…" put back, in any number of
+ * kits, as one entry. Each names its kit.
+ */
+export interface RestoreMissingFilesAction extends UndoAction {
+  data: {
+    /** The first file's kit */
+    kitName: string;
+    /** What undo reverses, or redo does again */
+    restores: { kitName: string; restored: RestoredMissingFile }[];
+  };
+  type: "RESTORE_MISSING_FILES";
+}
+
+/**
  * A sample row as undo keeps it: everything the user can see or set, so
  * restoring it brings back its gain and WAV details too. The id,
  * kit and voice come from where it's restored.
@@ -238,6 +253,7 @@ export interface UndoAction {
     | "REINDEX_SAMPLES"
     | "REMOVE_MISSING_SAMPLES"
     | "RESTORE_MISSING_FILE"
+    | "RESTORE_MISSING_FILES"
     | "SEQUENCE_EDIT";
 }
 
@@ -261,7 +277,7 @@ export function actionKit(action: AnyUndoAction): string {
 /**
  * Whether the action names its own kit, so it can be undone or redone with
  * any kit open, or none, and whether or not that kit is editable: "Remove
- * missing samples" (#822, D5) and putting a found file back (#823), which
+ * missing samples" (#822, D5) and putting found files back (#823), which
  * the Library check makes for any kit. Main still refuses pointing a
  * read-only kit's sample at another file.
  */
@@ -270,7 +286,8 @@ export function carriesItsKit(
 ): boolean {
   return (
     action?.type === "REMOVE_MISSING_SAMPLES" ||
-    action?.type === "RESTORE_MISSING_FILE"
+    action?.type === "RESTORE_MISSING_FILE" ||
+    action?.type === "RESTORE_MISSING_FILES"
   );
 }
 
@@ -291,6 +308,7 @@ export function getActionDescription(action: AnyUndoAction): string {
     case "EDIT_SAMPLES":
     case "REMOVE_MISSING_SAMPLES":
     case "RESTORE_MISSING_FILE":
+    case "RESTORE_MISSING_FILES":
     case "SEQUENCE_EDIT":
       return `Undo ${action.description.charAt(0).toLowerCase()}${action.description.slice(1)}`;
     case "MOVE_SAMPLE":

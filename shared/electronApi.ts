@@ -151,6 +151,14 @@ export interface ElectronAPI {
    * cleans it up, even if saving it as the local store fails (#616)
    */
   /**
+   * Look for every kit's missing sample files in one search: as
+   * `findMissingFiles`, with the same folder rule and limits. Nothing is
+   * put back; each file says which one found is a clear match, if any.
+   */
+  findAllMissingFiles: (
+    folder: string,
+  ) => Promise<DbResult<FindAllMissingFilesResult>>;
+  /**
    * Look for a kit's missing sample files (#823, stage 6 of
    * docs/developer/store-check.md): in the store's kit folders and in
    * `folder`, which must be one `pickSearchFolder` returned (D1). Main
@@ -258,11 +266,14 @@ export interface ElectronAPI {
   openExternal: (url: string) => Promise<{ error?: string; success: boolean }>;
   /**
    * Ask the user, in a native dialog main shows, for a folder to search
-   * for the kit's missing files (#823, D1). It opens at the nearest folder
-   * above the first missing file's old place that still exists. Resolves
-   * to the folder, or null when the user cancels or nothing is missing.
+   * for the kit's missing files (#823, D1), or for every kit's when
+   * `kitName` is null. It opens at the nearest folder above the first
+   * missing file's old place that still exists. Resolves to the folder, or
+   * null when the user cancels or nothing is missing.
    */
-  pickSearchFolder: (kitName: string) => Promise<DbResult<null | string>>;
+  pickSearchFolder: (
+    kitName: null | string,
+  ) => Promise<DbResult<null | string>>;
   readSettings: () => Promise<SettingsData>;
   /**
    * Remove a kit's samples whose files are missing (#822, stage 5 of
@@ -444,6 +455,15 @@ export interface ElectronFileAPI {
   getDroppedFilePath: (file: File) => Promise<string>;
 }
 
+/** What `findAllMissingFiles` found, for every kit with missing files */
+export interface FindAllMissingFilesResult extends Pick<
+  FindMissingFilesResult,
+  "cancelled" | "folderName" | "incomplete"
+> {
+  /** In slot order */
+  kits: KitMissingFiles[];
+}
+
 /** What `findMissingFiles` found (#823) */
 export interface FindMissingFilesResult {
   /** The search was stopped (`cancelFindMissingFiles`, or a newer search) */
@@ -483,6 +503,19 @@ export interface FoundFile {
 export interface KitMetadataUpdates {
   alias?: null | string;
   editable?: boolean;
+}
+
+/** One kit's part of `FindAllMissingFilesResult` */
+export interface KitMissingFiles {
+  files: ({
+    /**
+     * The path of the one file found that is clearly the missing one, which
+     * can be put back without asking; null when the user has to look
+     */
+    clearMatch: null | string;
+  } & MissingFileSearch)[];
+  kitEditable: boolean;
+  kitName: string;
 }
 
 /** One missing sample and the files the search found for it (#823) */

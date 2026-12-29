@@ -255,6 +255,10 @@ const electronAPI = {
     isDev && console.debug("[IPC] ensureDir invoked", dir);
     return invoke("ensure-dir", dir);
   },
+  findAllMissingFiles: (folder: string) => {
+    isDev && console.debug("[IPC] findAllMissingFiles invoked");
+    return invoke("find-all-missing-files", folder);
+  },
   findMissingFiles: (kitName: string, folder: string) => {
     isDev && console.debug("[IPC] findMissingFiles invoked", kitName);
     return invoke("find-missing-files", kitName, folder);
@@ -404,7 +408,7 @@ const electronAPI = {
     isDev && console.debug("[IPC] openExternal invoked", url);
     return invoke("open-external", url);
   },
-  pickSearchFolder: (kitName: string) => {
+  pickSearchFolder: (kitName: null | string) => {
     isDev && console.debug("[IPC] pickSearchFolder invoked", kitName);
     return invoke("pick-search-folder", kitName);
   },

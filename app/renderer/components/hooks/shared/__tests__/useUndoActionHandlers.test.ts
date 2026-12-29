@@ -6,6 +6,7 @@ import type {
   MoveSampleBetweenKitsAction,
   ReindexSamplesAction,
   RemoveMissingSamplesAction,
+  RestoreMissingFilesAction,
   VoiceSnapshot,
 } from "@romper/shared/undoTypes";
 
@@ -410,6 +411,63 @@ describe("useUndoActionHandlers", () => {
           error: "Kit A0 isn't editable.",
           success: false,
         });
+      });
+    });
+
+    describe("[UC-05] RESTORE_MISSING_FILES undo", () => {
+      const copy = (kitName: string, sampleId: number) => ({
+        kitName,
+        restored: {
+          fileName: `${sampleId}.wav`,
+          foundPath: `/Samples/${sampleId}.wav`,
+          kind: "copy" as const,
+          path: `/store/${kitName}/${sampleId}.wav`,
+          sampleId,
+        },
+      });
+      const createAction = (): RestoreMissingFilesAction => ({
+        data: { kitName: "A0", restores: [copy("A0", 1), copy("B0", 2)] },
+        description: "Fix 2 missing samples",
+        id: "fix-id",
+        timestamp: new Date(),
+        type: "RESTORE_MISSING_FILES",
+      });
+      const done = (changed: boolean) => ({
+        data: { changed, restored: null },
+        success: true,
+      });
+
+      it("undoes every file in its own kit, and says which copies stayed", async () => {
+        vi.mocked(window.electronAPI.restoreMissingFile)
+          .mockResolvedValueOnce(done(false))
+          .mockResolvedValueOnce(done(true));
+        const { result } = renderHook(() => useUndoActionHandlers());
+
+        const undone = await result.current.executeUndoAction(createAction());
+
+        expect(
+          vi
+            .mocked(window.electronAPI.restoreMissingFile)
+            .mock.calls.map(([kit]) => kit),
+        ).toEqual(["A0", "B0"]);
+        expect(undone).toEqual({
+          notice:
+            "2.wav has changed since Romper copied it, so it wasn't removed.",
+          success: true,
+        });
+      });
+
+      it("keeps only the files it couldn't undo, for another try", async () => {
+        vi.mocked(window.electronAPI.restoreMissingFile)
+          .mockResolvedValueOnce(done(false))
+          .mockResolvedValueOnce({ error: "No", success: false });
+        const { result } = renderHook(() => useUndoActionHandlers());
+        const action = createAction();
+
+        const undone = await result.current.executeUndoAction(action);
+
+        expect(undone).toEqual({ error: "No", success: false });
+        expect(action.data.restores).toEqual([copy("B0", 2)]);
       });
     });
 

@@ -1,11 +1,13 @@
 import type { DbResult, Sample } from "@romper/shared/db/schema.js";
 import type {
+  FindAllMissingFilesResult,
   FindMissingFilesResult,
   FoundFile,
+  KitMissingFiles,
   MissingFileSearch,
 } from "@romper/shared/electronApi.js";
 
-import { isValidKit } from "@romper/shared/kitUtilsShared.js";
+import { compareKitSlots, isValidKit } from "@romper/shared/kitUtilsShared.js";
 import * as fs from "node:fs";
 import * as path from "node:path";
 
@@ -13,6 +15,7 @@ import { getAudioMetadataAsync } from "../audioUtils.js";
 import { toWavMetadataFields } from "../db/operations/wavMetadataFields.js";
 import {
   isKitEditableTx,
+  readAllMissingSamplesTx,
   readMissingSamplesTx,
   withDb,
 } from "../db/romperDbCoreORM.js";
@@ -67,6 +70,21 @@ export type ShowFolderDialog = (options: {
 }) => Promise<{ canceled: boolean; filePaths: string[] }>;
 
 type Limit = <T>(operation: Promise<T>) => Promise<T>;
+
+/** The rows a search is for, and the paths the store's samples point at */
+interface SearchableRows {
+  rows: Sample[];
+  /** Read only for a search of every kit */
+  usedPaths: string[];
+}
+
+/** What a search found for each row */
+interface SearchedRows extends Pick<
+  FindMissingFilesResult,
+  "cancelled" | "folderName" | "incomplete"
+> {
+  files: { file: MissingFileSearch; row: Sample }[];
+}
 
 /** A folder to search, and the folder its results are named from */
 interface SearchRoot {
@@ -318,64 +336,76 @@ export class MissingFileSearchService {
     kitName: string,
     folder: string,
   ): Promise<DbResult<FindMissingFilesResult>> {
-    if (!this.picked.has(path.resolve(folder))) {
-      return {
-        error: `Access denied: ${folder} wasn't chosen to search`,
-        success: false,
-      };
+    const searched = await this.search(localStorePath, folder, () =>
+      searchableRows(localStorePath, kitName),
+    );
+    if (!searched.success || !searched.data) {
+      return { error: searched.error, success: false };
     }
-    // A newer search, or a cancel, stops this one from here on
-    this.cancel();
-    const controller = new AbortController();
-    this.controller = controller;
-    const { signal } = controller;
-    const folderName = path.basename(folder) || folder;
-    try {
-      const rows = await searchableRows(localStorePath, kitName);
-      if (!rows.success) return { error: rows.error, success: false };
-      const search = Search.start(signal);
-      const roots = [
-        ...(await search.storeKitFolders(localStorePath)),
-        { base: path.dirname(folder), folder },
-      ];
-      const found = await search.run(roots, rows.data ?? []);
-      if (signal.aborted) {
-        return {
-          data: {
-            cancelled: true,
-            files: [],
-            folderName,
-            incomplete: null,
-            kitEditable: false,
-          },
-          success: true,
-        };
-      }
-      const files = await describeFiles(localStorePath, rows.data ?? [], found);
-      const editable = withDb(
-        ServicePathManager.getDbPath(localStorePath),
-        (db) => isKitEditableTx(db, kitName),
-      );
-      if (!editable.success) return { error: editable.error, success: false };
-      for (const file of files) {
-        const key = this.offerKey(localStorePath, file.sampleId);
-        const offered = this.offered.get(key) ?? new Set<string>();
-        for (const { path: p } of file.found) offered.add(p);
-        this.offered.set(key, offered);
-      }
+    const { files, ...rest } = searched.data;
+    if (rest.cancelled) {
       return {
-        data: {
-          cancelled: false,
-          files,
-          folderName,
-          incomplete: search.incomplete,
-          kitEditable: editable.data === true,
-        },
+        data: { ...rest, files: [], kitEditable: false },
         success: true,
       };
-    } finally {
-      if (this.controller === controller) this.controller = null;
     }
+    const editable = withDb(
+      ServicePathManager.getDbPath(localStorePath),
+      (db) => isKitEditableTx(db, kitName),
+    );
+    if (!editable.success) return { error: editable.error, success: false };
+    return {
+      data: {
+        ...rest,
+        files: files.map(({ file }) => file),
+        kitEditable: editable.data === true,
+      },
+      success: true,
+    };
+  }
+
+  /**
+   * Search once for every kit's missing files, as `find` does for one
+   * kit's, and say which file found is clearly each missing one
+   * (`clearMatches`). A sample "Use this file" can't fix, because its kit
+   * is read-only, has no clear match.
+   */
+  async findAll(
+    localStorePath: string,
+    folder: string,
+  ): Promise<DbResult<FindAllMissingFilesResult>> {
+    let usedPaths: string[] = [];
+    const searched = await this.search(localStorePath, folder, async () => {
+      const rows = await searchableRows(localStorePath, null);
+      usedPaths = rows.data?.usedPaths ?? [];
+      return rows;
+    });
+    if (!searched.success || !searched.data) {
+      return { error: searched.error, success: false };
+    }
+    const { files, ...rest } = searched.data;
+    const clear = clearMatches(files, new Set(usedPaths));
+    const byKit = new Map<string, KitMissingFiles["files"]>();
+    for (const { file, row } of files) {
+      const kitFiles = byKit.get(row.kit_name) ?? [];
+      kitFiles.push({ ...file, clearMatch: clear.get(row.id) ?? null });
+      byKit.set(row.kit_name, kitFiles);
+    }
+    const kits = withDb(ServicePathManager.getDbPath(localStorePath), (db) =>
+      [...byKit].map(([kitName, kitFiles]): KitMissingFiles => {
+        const kitEditable = isKitEditableTx(db, kitName);
+        return {
+          files: kitFiles.map((file) =>
+            file.inStore || kitEditable ? file : { ...file, clearMatch: null },
+          ),
+          kitEditable,
+          kitName,
+        };
+      }),
+    );
+    if (!kits.success || !kits.data)
+      return { error: kits.error, success: false };
+    return { data: { ...rest, kits: kits.data }, success: true };
   }
 
   /** Whether a search offered `foundPath` for this sample */
@@ -392,20 +422,21 @@ export class MissingFileSearchService {
   }
 
   /**
-   * Show the folder dialog for the kit's missing files, opened at the
+   * Show the folder dialog for the kit's missing files (every kit's when
+   * `kitName` is null), opened at the
    * nearest folder above the first one's old place that still exists (D1).
    * The folder chosen may be read for the rest of the session. Null when
    * the user cancels or no file is missing.
    */
   async pickFolder(
     localStorePath: string,
-    kitName: string,
+    kitName: null | string,
     showDialog: ShowFolderDialog,
     prompt: (fileNames: string[]) => string,
   ): Promise<DbResult<null | string>> {
     const rows = await searchableRows(localStorePath, kitName);
     if (!rows.success) return { error: rows.error, success: false };
-    const missing = rows.data ?? [];
+    const missing = rows.data?.rows ?? [];
     if (missing.length === 0) return { data: null, success: true };
     const message = prompt(missing.map((row) => fileNameOf(row)));
     const defaultPath = await nearestFolder(missing[0].source_path);
@@ -431,6 +462,65 @@ export class MissingFileSearchService {
 
   private offerKey(localStorePath: string, sampleId: number): string {
     return `${path.resolve(localStorePath)}\0${sampleId}`;
+  }
+
+  /**
+   * One search for the rows `readRows` gives, in the store's kit folders and
+   * `folder`. A newer search, or a cancel, stops it. What it found may be
+   * put back from now on (`offeredFile`).
+   */
+  private async search(
+    localStorePath: string,
+    folder: string,
+    readRows: () => Promise<DbResult<SearchableRows>>,
+  ): Promise<DbResult<SearchedRows>> {
+    if (!this.picked.has(path.resolve(folder))) {
+      return {
+        error: `Access denied: ${folder} wasn't chosen to search`,
+        success: false,
+      };
+    }
+    // A newer search, or a cancel, stops this one from here on
+    this.cancel();
+    const controller = new AbortController();
+    this.controller = controller;
+    const { signal } = controller;
+    const folderName = path.basename(folder) || folder;
+    try {
+      const read = await readRows();
+      if (!read.success) return { error: read.error, success: false };
+      const rows = read.data?.rows ?? [];
+      const search = Search.start(signal);
+      const roots = [
+        ...(await search.storeKitFolders(localStorePath)),
+        { base: path.dirname(folder), folder },
+      ];
+      const found = await search.run(roots, rows);
+      if (signal.aborted) {
+        return {
+          data: { cancelled: true, files: [], folderName, incomplete: null },
+          success: true,
+        };
+      }
+      const files = await describeFiles(localStorePath, rows, found);
+      for (const { file } of files) {
+        const key = this.offerKey(localStorePath, file.sampleId);
+        const offered = this.offered.get(key) ?? new Set<string>();
+        for (const { path: p } of file.found) offered.add(p);
+        this.offered.set(key, offered);
+      }
+      return {
+        data: {
+          cancelled: false,
+          files,
+          folderName,
+          incomplete: search.incomplete,
+        },
+        success: true,
+      };
+    } finally {
+      if (this.controller === controller) this.controller = null;
+    }
   }
 }
 
@@ -466,15 +556,71 @@ export async function isInStore(
   }
 }
 
+/**
+ * The file each sample can be put back with, without asking, by sample id.
+ * A clear match is stricter than D3's match, because nobody looks at it
+ * first:
+ *
+ * - The sample's size is known. Without it, only the name was compared.
+ * - The file isn't another sample's already: that one is spoken for.
+ * - It is the only match left, or the only one whose folders are most like
+ *   the old ones: "808/kick.wav" goes back to "808/kick.wav" when
+ *   "909/kick.wav" was found too, as after moving a whole sample folder.
+ * - No other missing sample, from another old place, would get the same
+ *   file: one of them would be wrong. (Two samples from the same old file
+ *   may share it.)
+ */
+function clearMatches(
+  files: SearchedRows["files"],
+  usedPaths: ReadonlySet<string>,
+): Map<number, string> {
+  const clear = new Map<number, string>();
+  /** The old places that would get each file */
+  const claims = new Map<string, Set<string>>();
+  for (const { file, row } of files) {
+    // A list that was cut short may be missing the right file
+    if (
+      row.source_size === null ||
+      file.found.length >= missingFileSearchSettings.maxFound
+    ) {
+      continue;
+    }
+    const best = closestMatch(
+      row.source_path,
+      file.found
+        .filter((f) => f.match && !usedPaths.has(f.path))
+        .map((f) => f.path),
+    );
+    if (best === null) continue;
+    clear.set(row.id, best);
+    claims.set(best, (claims.get(best) ?? new Set()).add(row.source_path));
+  }
+  for (const [id, found] of clear) {
+    if ((claims.get(found)?.size ?? 0) > 1) clear.delete(id);
+  }
+  return clear;
+}
+
+/**
+ * The one path, or the one that shares the most folders with `oldPath`,
+ * counted up from the file. Null when there is none or it's a tie.
+ */
+function closestMatch(oldPath: string, paths: string[]): null | string {
+  const scored = paths.map((p) => ({ p, score: sharedEnd(oldPath, p) }));
+  const top = Math.max(...scored.map(({ score }) => score));
+  const best = scored.filter(({ score }) => score === top);
+  return best.length === 1 ? best[0].p : null;
+}
+
 /** Each searched row with its files: matches first, then by path */
 async function describeFiles(
   localStorePath: string,
   rows: Sample[],
   found: Map<number, FoundFile[]>,
-): Promise<MissingFileSearch[]> {
-  const files: MissingFileSearch[] = [];
+): Promise<SearchedRows["files"]> {
+  const files: SearchedRows["files"] = [];
   for (const row of rows) {
-    files.push({
+    const file: MissingFileSearch = {
       fileName: fileNameOf(row),
       found: (found.get(row.id) ?? []).sort(
         (a, b) =>
@@ -482,7 +628,8 @@ async function describeFiles(
       ),
       inStore: await isInStore(localStorePath, row.source_path), // NOSONAR: one fs operation at a time on purpose
       sampleId: row.id,
-    });
+    };
+    files.push({ file, row });
   }
   return files;
 }
@@ -533,29 +680,48 @@ function sameHeader(
 }
 
 /**
- * The rows the search is for, in voice and slot order: the kit's rows
- * recorded missing whose file is still gone, on a drive that is connected
- * (D6). Read again here, in main: the renderer's list is never trusted.
+ * The rows the search is for, in kit, voice and slot order: the kit's rows
+ * (every kit's when `kitName` is null) recorded missing whose file is still
+ * gone, on a drive that is connected (D6). Read again here, in main: the
+ * renderer's list is never trusted.
  */
 async function searchableRows(
   localStorePath: string,
-  kitName: string,
-): Promise<DbResult<Sample[]>> {
+  kitName: null | string,
+): Promise<DbResult<SearchableRows>> {
   const dbDir = ServicePathManager.getDbPath(localStorePath);
-  const read = withDb(dbDir, (db) => readMissingSamplesTx(db, kitName));
+  const read = withDb(dbDir, (db) =>
+    kitName === null
+      ? readAllMissingSamplesTx(db)
+      : { missing: readMissingSamplesTx(db, kitName), usedPaths: [] },
+  );
   if (!read.success || !read.data) {
     return { error: read.error ?? `Kit ${kitName} not found`, success: false };
   }
-  const confirmed = new Set(
-    (await stillMissing(read.data)).map((row) => row.id),
-  );
+  const { missing, usedPaths } = read.data;
+  const confirmed = new Set((await stillMissing(missing)).map((row) => row.id));
   return {
-    data: read.data
-      .filter((row) => confirmed.has(row.id))
-      .sort(
-        (a, b) =>
-          a.voice_number - b.voice_number || a.slot_number - b.slot_number,
-      ),
+    data: {
+      rows: missing
+        .filter((row) => confirmed.has(row.id))
+        .sort(
+          (a, b) =>
+            compareKitSlots(a.kit_name, b.kit_name) ||
+            a.voice_number - b.voice_number ||
+            a.slot_number - b.slot_number,
+        ),
+      usedPaths,
+    },
     success: true,
   };
+}
+
+/** How many names two paths share, counted from the file up, case ignored */
+function sharedEnd(a: string, b: string): number {
+  const [x, y] = [a, b].map((p) => p.toLowerCase().split(/[\\/]/).reverse());
+  let shared = 0;
+  while (shared < x.length && shared < y.length && x[shared] === y[shared]) {
+    shared++;
+  }
+  return shared;
 }

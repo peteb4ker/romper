@@ -192,8 +192,11 @@ export function registerSampleIpcHandlers(
   // Main shows the folder dialog (D1) and searches only the store's kit
   // folders and the folder chosen there (Q-03); main checks every file
   // again before searching for it or putting one back.
-  handle("pick-search-folder", async (_event, kitName: string) => {
-    const localStorePath = storePathFor(inMemorySettings, kitName);
+  handle("pick-search-folder", async (_event, kitName: null | string) => {
+    const localStorePath =
+      kitName === null
+        ? configuredStorePath(inMemorySettings)
+        : storePathFor(inMemorySettings, kitName);
     if (typeof localStorePath !== "string") return localStorePath;
     return missingFileSearch.pickFolder(
       localStorePath,
@@ -201,6 +204,15 @@ export function registerSampleIpcHandlers(
       (options) => dialog.showOpenDialog(options),
       describeSearchFolderPrompt,
     );
+  });
+
+  handle("find-all-missing-files", async (_event, folder: string) => {
+    const localStorePath = configuredStorePath(inMemorySettings);
+    if (typeof localStorePath !== "string") return localStorePath;
+    if (typeof folder !== "string" || folder === "") {
+      return { error: "Folder must be a string", success: false };
+    }
+    return missingFileSearch.findAll(localStorePath, folder);
   });
 
   handle(
@@ -246,6 +258,18 @@ export function registerSampleIpcHandlers(
   );
 }
 
+/** The configured store, or the result that says there is none */
+function configuredStorePath(
+  inMemorySettings: Record<string, unknown>,
+): { error: string; success: false } | string {
+  return (
+    ServicePathManager.getLocalStorePath(inMemorySettings) || {
+      error: "No local store path configured",
+      success: false,
+    }
+  );
+}
+
 /** Why a restore request can't be used, or null */
 function invalidRestoreRequest(
   request: RestoreMissingFileRequest,
@@ -279,9 +303,5 @@ function storePathFor(
   if (typeof kitName !== "string" || kitName === "") {
     return { error: "Kit name must be a string", success: false };
   }
-  const localStorePath = ServicePathManager.getLocalStorePath(inMemorySettings);
-  if (!localStorePath) {
-    return { error: "No local store path configured", success: false };
-  }
-  return localStorePath;
+  return configuredStorePath(inMemorySettings);
 }

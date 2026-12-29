@@ -61,6 +61,28 @@ export function putBackMissingSamplesTx(
 }
 
 /**
+ * Every kit's rows recorded missing, for "Find all missing files…", and
+ * the paths every sample in the store points at
+ */
+export function readAllMissingSamplesTx(db: RomperDb): {
+  missing: Sample[];
+  usedPaths: string[];
+} {
+  return {
+    missing: db
+      .select()
+      .from(samples)
+      .where(eq(samples.source_status, "missing"))
+      .all(),
+    usedPaths: db
+      .selectDistinct({ path: samples.source_path })
+      .from(samples)
+      .all()
+      .map((row) => row.path),
+  };
+}
+
+/**
  * One of a kit's rows, by id, for "Find missing files…" (#823), or
  * undefined when the kit has no such row. Throws if the kit doesn't exist.
  */

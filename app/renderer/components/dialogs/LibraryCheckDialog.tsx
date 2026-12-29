@@ -1,6 +1,11 @@
 import type { StoreCheckKitFinding } from "@romper/shared/electronApi";
 
-import { ArrowsClockwiseIcon, FileXIcon, XIcon } from "@phosphor-icons/react";
+import {
+  ArrowsClockwiseIcon,
+  FileXIcon,
+  MagnifyingGlassIcon,
+  XIcon,
+} from "@phosphor-icons/react";
 import {
   describeDriveNotConnected,
   describeDriveNotResponding,
@@ -8,6 +13,7 @@ import {
   describeMissingFiles,
   describeScanKit,
   describeUntrackedFiles,
+  FIND_ALL_MISSING_FILES_LABEL,
   LIBRARY_CHECK_EMPTY,
   LIBRARY_CHECK_HEADINGS,
   LIBRARY_CHECK_TITLE,
@@ -22,13 +28,15 @@ import {
   useLibraryCheckDialogOpen,
   useStoreCheckSummary,
 } from "../hooks/kit-management/storeCheckStore";
+import { useFindAllMissingFiles } from "../hooks/kit-management/useFindAllMissingFiles";
 import { MessageDisplayContext } from "../MessageDisplayContext";
 import RemoveMissingSamplesButton from "../RemoveMissingSamplesButton";
 import ModalDialog from "../shared/ModalDialog";
 
 /** The fix running now, and its kit: one at a time */
 interface RunningFix {
-  fix: "find" | "remove" | "scan";
+  fix: "find" | "findAll" | "remove" | "scan";
+  /** Empty for a search across kits */
   kitName: string;
 }
 
@@ -48,14 +56,20 @@ interface RunningFix {
  * that isn't connected, D6), and checks the kit again. Undo (Edit > Undo)
  * puts them back. "Find missing files…" (#823, stage 6) searches the
  * store's kit folders and a folder the user picks for those files, and
- * puts back the one the user chooses (`FindMissingFiles`).
+ * puts back the one the user chooses (`FindMissingFiles`). When more than
+ * one kit has missing samples, "Find all missing files…" above them
+ * searches for all of them at once (`useFindAllMissingFiles`).
  */
 const LibraryCheckDialog: React.FC = () => {
   const isOpen = useLibraryCheckDialogOpen();
   const { attention, notConnected, notResponding } = useStoreCheckSummary();
   const messages = useContext(MessageDisplayContext);
   // The fix running now: one at a time
-  const [running, setRunning] = useState<null | RunningFix>(null);
+  const [runningKit, setRunning] = useState<null | RunningFix>(null);
+  const showError = (error: string) => messages?.showMessage(error, "error");
+  const all = useFindAllMissingFiles({ isOpen, onError: showError });
+  const running: null | RunningFix =
+    all.phase === "idle" ? runningKit : { fix: "findAll", kitName: "" };
   const scanning = running?.fix === "scan" ? running.kitName : null;
   const titleRef = useRef<HTMLHeadingElement>(null);
 
@@ -105,7 +119,6 @@ const LibraryCheckDialog: React.FC = () => {
         ? null
         : current;
     });
-  const showError = (error: string) => messages?.showMessage(error, "error");
 
   if (!isOpen) return null;
 
@@ -128,6 +141,9 @@ const LibraryCheckDialog: React.FC = () => {
       ],
     },
   ].filter((group) => group.kits.length > 0);
+  const canFindAll =
+    attention.filter((kit) => kit.missing > 0).length > 1 ||
+    all.phase !== "idle";
   const hasDrives = notConnected.length > 0 || notResponding.length > 0;
 
   return (
@@ -161,6 +177,16 @@ const LibraryCheckDialog: React.FC = () => {
         </button>
       </div>
 
+      <div
+        aria-live="polite"
+        className={`text-[13px] ${all.status.length > 0 ? "mb-3" : ""}`}
+        data-testid="library-check-find-all-status"
+      >
+        {all.status.map((line) => (
+          <p key={line}>{line}</p>
+        ))}
+      </div>
+
       {groups.map((group) => (
         <section
           aria-labelledby={`library-check-${group.id}`}
@@ -168,12 +194,43 @@ const LibraryCheckDialog: React.FC = () => {
           data-testid={`library-check-group-${group.id}`}
           key={group.id}
         >
-          <h3
-            className="text-[13px] font-medium text-text-secondary mb-2"
-            id={`library-check-${group.id}`}
-          >
-            {group.heading}
-          </h3>
+          <div className="flex items-center justify-between gap-3 mb-2">
+            <h3
+              className="text-[13px] font-medium text-text-secondary"
+              id={`library-check-${group.id}`}
+            >
+              {group.heading}
+            </h3>
+            {group.id === "missing" && canFindAll && (
+              <div className="flex shrink-0 items-center gap-2">
+                {all.phase === "searching" && (
+                  <button
+                    className="shrink-0 btn-quiet h-7 px-2 text-xs"
+                    data-testid="library-check-find-all-cancel"
+                    onClick={all.cancel}
+                    type="button"
+                  >
+                    Cancel
+                  </button>
+                )}
+                <button
+                  aria-busy={all.phase !== "idle"}
+                  aria-disabled={running !== null}
+                  className={`shrink-0 btn-secondary h-7 px-2.5 text-xs ${
+                    running === null ? "" : "opacity-60"
+                  }`}
+                  data-testid="library-check-find-all"
+                  onClick={() => {
+                    if (running === null) void all.findAll();
+                  }}
+                  type="button"
+                >
+                  <MagnifyingGlassIcon aria-hidden="true" size={14} />
+                  {FIND_ALL_MISSING_FILES_LABEL}
+                </button>
+              </div>
+            )}
+          </div>
           <ul className="border border-border-subtle rounded-lg">
             {group.kits.map((finding) => {
               const canFind = group.id === "missing" && finding.missing > 0;
@@ -242,7 +299,8 @@ const LibraryCheckDialog: React.FC = () => {
                       running.kitName === finding.kitName
                     )
                   }
-                  key={finding.kitName}
+                  initialResults={all.left.byKit.get(finding.kitName)}
+                  key={`${finding.kitName}-${all.left.search}`}
                   kitName={finding.kitName}
                   onBusyChange={(busy) => findBusy(finding.kitName, busy)}
                   onError={showError}

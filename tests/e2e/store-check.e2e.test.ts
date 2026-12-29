@@ -10,6 +10,7 @@ import {
 
 import {
   createBrokenKitStore,
+  createMovedSamplesStore,
   removeBrokenKitStore,
 } from "../utils/broken-kit-store";
 import { appEnv } from "../utils/e2e-app-env";
@@ -655,5 +656,75 @@ test.describe("[UC-05] Find missing files (#823)", () => {
     await expect(
       window.locator('[data-testid="sample-file-label-2-0"]'),
     ).toHaveCount(0);
+  });
+});
+
+test.describe("[UC-05] Find all missing files", () => {
+  test("fixes the clear matches in every kit, asks about the rest, and one undo reverses it", async () => {
+    test.setTimeout(60000);
+    const searched = await fs.mkdtemp(
+      path.join(os.tmpdir(), "romper-e2e-search-"),
+    );
+    const samples = path.join(searched, "Samples");
+    const testEnv = await createMovedSamplesStore(samples);
+    let electronApp: ElectronApplication | undefined;
+    try {
+      electronApp = await electron.launch({
+        args: ["dist/electron/main/index.js"],
+        env: appEnv(testEnv.environment),
+        timeout: 30000,
+      });
+      const window = await electronApp.firstWindow();
+      await window.waitForSelector('[data-testid="kit-grid"]', {
+        timeout: 10000,
+      });
+      await chooseFolderInOpenDialog(electronApp, samples);
+      const item = window.getByTestId("store-check-status");
+      await expect(item).toHaveText("2 kits need attention", {
+        timeout: 40000,
+      });
+      await item.click();
+      const dialog = window.getByRole("dialog", { name: "Library check" });
+
+      await dialog
+        .getByRole("button", { name: "Find all missing files…" })
+        .click();
+
+      await expect(
+        dialog.getByText(
+          "Fixed 2 samples in 2 kits. 2 are still missing, listed below.",
+        ),
+      ).toBeVisible();
+      await expect(
+        dialog
+          .getByTestId("library-check-missing-A0")
+          .getByText("Found 2 files named 1_kick.wav. Choose one."),
+      ).toBeVisible();
+      await expect(
+        dialog
+          .getByTestId("library-check-missing-B1")
+          .getByText("No copy of 1_rim.wav found in Samples."),
+      ).toBeVisible();
+      const snares = ["A0", "B1"].map((kit) =>
+        path.join(testEnv.localStorePath, kit, "2_snare.wav"),
+      );
+      for (const snare of snares) expect(await fs.pathExists(snare)).toBe(true);
+
+      await window.keyboard.press("Escape");
+      await electronApp.evaluate(({ BrowserWindow, Menu }) => {
+        const target = BrowserWindow.getAllWindows()[0];
+        const undo = Menu.getApplicationMenu()?.getMenuItemById("undo");
+        if (!undo) throw new Error("no Undo menu item");
+        undo.click(undefined, target, target.webContents);
+      });
+
+      for (const snare of snares) {
+        await expect.poll(() => fs.pathExists(snare)).toBe(false);
+      }
+    } finally {
+      await electronApp?.close();
+      await removeBrokenKitStore(testEnv);
+      await fs.remove(searched);
+    }
   });
 });

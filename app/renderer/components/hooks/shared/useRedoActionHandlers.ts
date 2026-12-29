@@ -2,6 +2,7 @@ import type {
   AnyUndoAction,
   RemoveMissingSamplesAction,
   RestoreMissingFileAction,
+  RestoreMissingFilesAction,
 } from "@romper/shared/undoTypes";
 
 import { restoredFoundPath } from "../kit-management/findMissingFiles";
@@ -63,6 +64,8 @@ export function useRedoActionHandlers() {
         return redoRemoveMissingSamples(action);
       case "RESTORE_MISSING_FILE":
         return redoRestoreMissingFile(action);
+      case "RESTORE_MISSING_FILES":
+        return redoRestoreMissingFiles(action);
       case "SEQUENCE_EDIT":
         return applySequenceEdit(action, "redo");
       default:
@@ -109,4 +112,30 @@ async function redoRestoreMissingFile(action: RestoreMissingFileAction) {
     requestKitRefresh(kitName);
   }
   return result;
+}
+
+/**
+ * Put back again every file a search across kits did. The entry keeps the
+ * ones that went back, which is what the next undo reverses; it fails only
+ * when none did.
+ */
+async function redoRestoreMissingFiles(action: RestoreMissingFilesAction) {
+  const restores: RestoreMissingFilesAction["data"]["restores"] = [];
+  let error: string | undefined;
+  for (const { kitName, restored } of action.data.restores) {
+    const result = await globalThis.electronAPI?.restoreMissingFile?.(kitName, {
+      foundPath: restoredFoundPath(restored),
+      kind: "restore",
+      sampleId: restored.sampleId,
+    });
+    if (result?.success && result.data?.restored) {
+      restores.push({ kitName, restored: result.data.restored });
+    } else {
+      error ??= result?.error;
+    }
+  }
+  if (restores.length === 0) return { error, success: false };
+  action.data.restores = restores;
+  new Set(restores.map(({ kitName }) => kitName)).forEach(requestKitRefresh);
+  return { success: true };
 }

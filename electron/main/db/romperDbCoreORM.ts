@@ -34,6 +34,7 @@ export {
   mergeKitScanTx,
   planKitScanMerge,
   putBackMissingSamplesTx,
+  readAllMissingSamplesTx,
   readKitRowsToCheck,
   readKitSampleTx,
   readKitScanInputs,

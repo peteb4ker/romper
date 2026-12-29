@@ -49,11 +49,25 @@ export const REMOVE_MISSING_SAMPLES_LABEL = "Remove missing samples";
 /** The fix button that searches for a kit's missing files (approved on #824, 2026-10-30) */
 export const FIND_MISSING_FILES_LABEL = "Find missing files…";
 
+/** Searches for every kit's missing files at once, above the list of kits */
+export const FIND_ALL_MISSING_FILES_LABEL = "Find all missing files…";
+
+/** Under the files found for a kit that can't be pointed at them (D5) */
+export const LOCKED_KIT_NOTE =
+  "This kit is locked. To use the files found, open it and switch it to Editable.";
+
 /** The restore button for a sample whose old place is in the store (approved on #824, 2026-10-30) */
 export const COPY_BACK_LABEL = "Copy back";
 
 /** The restore button for a sample whose old place is outside the store (approved on #824, 2026-10-30, D2) */
 export const USE_THIS_FILE_LABEL = "Use this file";
+
+/** The undo of a search across kits, when copies changed since */
+export function describeCopiesChanged(fileNames: string[]): string {
+  return fileNames.length === 1
+    ? describeCopyChanged(fileNames[0])
+    : `${fileNames.length} files have changed since Romper copied them, so they weren't removed.`;
+}
 
 /** The undo of a copy that changed since Romper made it (approved on #824, 2026-10-30) */
 export function describeCopyChanged(fileName: string): string {
@@ -86,6 +100,39 @@ export function describeDriveNotResponding(volume: string): string {
  */
 export function describeFindMissingFilesButton(kitName: string): string {
   return `${FIND_MISSING_FILES_LABEL} ${kitName}`;
+}
+
+/** What a search across every kit did: how many it fixed and what is left */
+export function describeFixedSamples({
+  fixed,
+  folderName,
+  found,
+  kits,
+  left,
+}: {
+  /** Samples put back */
+  fixed: number;
+  folderName: string;
+  /** Whether any file was found for the samples left */
+  found: boolean;
+  /** Kits they are in */
+  kits: number;
+  /** Samples still missing */
+  left: number;
+}): string {
+  if (fixed === 0) {
+    return found
+      ? "No clear matches to fix. What was found is listed under each kit."
+      : `No missing files found in ${folderName}.`;
+  }
+  const done = `Fixed ${countSamples(fixed)} in ${kits} ${kits === 1 ? "kit" : "kits"}.`;
+  if (left === 0) return done;
+  return `${done} ${left} ${left === 1 ? "is" : "are"} still missing, listed below.`;
+}
+
+/** Shown while the clear matches of a search across kits are put back */
+export function describeFixingSamples(count: number): string {
+  return `Fixing ${countSamples(count)}…`;
 }
 
 /** A read-only kit whose folder is gone from the store */
@@ -205,6 +252,11 @@ export function describeRestoredMissingFile(
     : `Use this file for ${fileName}`;
 }
 
+/** A search across kits as undo names it: "Fix 41 missing samples" */
+export function describeRestoredMissingFiles(count: number): string {
+  return `Fix ${count} missing ${count === 1 ? "sample" : "samples"}`;
+}
+
 /**
  * The scan button's accessible name: its label with the kit, so each
  * button in a list says which kit it scans (Q-06). The label stays in it.
@@ -290,4 +342,8 @@ export function summarizeStoreCheck(
     ),
     notResponding: [...notResponding].sort((a, b) => a.localeCompare(b)),
   };
+}
+
+function countSamples(count: number): string {
+  return `${count} ${count === 1 ? "sample" : "samples"}`;
 }

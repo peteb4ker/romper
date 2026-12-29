@@ -165,6 +165,10 @@ export const createElectronAPIMock = (
       "downloadAndExtractArchive",
     ).mockResolvedValue({ success: true }),
     ensureDir: mockMethod("ensureDir").mockResolvedValue({ success: true }),
+    findAllMissingFiles: mockMethod("findAllMissingFiles").mockResolvedValue({
+      data: { cancelled: false, folderName: "", incomplete: null, kits: [] },
+      success: true,
+    }),
     findMissingFiles: mockMethod("findMissingFiles").mockResolvedValue({
       data: {
         cancelled: false,

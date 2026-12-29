@@ -725,6 +725,31 @@ Each stage is one PR. Stages 2 to 6 wait for the decisions named.
     `find-missing-files` isn't (it only reads), but as any call in flight
     it holds the background pass.
 
+### After stage 6: every kit's missing files in one search
+
+Asked for on 2026-12-29: after moving a whole sample folder, repairing one
+kit at a time and confirming each file is too many clicks.
+
+- **Where:** "Find all missing files…" beside the Library check's "Sample
+  files not found" heading, only when more than one kit has missing files.
+- **Search:** `pick-search-folder` with a null kit asks for one folder, and
+  `find-all-missing-files` runs stage 6's search once over every kit's
+  missing rows (same roots, limits, cancel and Q-03 rule).
+- **Clear matches:** main names at most one file per sample
+  (`clearMatches` in `missingFileSearch.ts`). It is stricter than D3's
+  match because nobody confirms it: the row's size must be known, the file
+  must not be another sample's already, it must be the only match or the
+  only one whose parent folders are most like the old ones, and two samples
+  from different old places must not get the same file. Everything else is
+  listed under its kit, as after that kit's own search.
+- **Fix:** the renderer sends each clear match through
+  `restore-missing-file`, so main checks every one again, and adds one undo
+  entry (`RESTORE_MISSING_FILES`). An undo that fails partway keeps the
+  files it couldn't undo, for another try.
+- **Read-only kits** keep the 2026-11-07 decision: copying back works,
+  pointing a sample elsewhere doesn't. Those files are listed with a line
+  that says to switch the kit to Editable, in both searches.
+
 ### Separately: the Invalid Local Store dialog
 
 [#813](https://github.com/peteb4ker/romper/issues/813) moved the dialog to

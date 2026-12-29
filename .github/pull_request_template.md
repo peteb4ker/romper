@@ -16,6 +16,10 @@
 
 <!-- Tests added or run (tagged [UC-NN] / [Q-NN]), and anything checked by hand. Claims about Rample behaviour quote the manual or say "unverified on hardware". -->
 
+## Needs Pete
+
+<!-- Only what nobody else can check: how it sounds, a real card, the Rample. It doesn't hold up the merge. Delete if none. -->
+
 ## Before handover
 
 <!-- The author ticks these before handing the PR to the shepherd. How to check each: the ship-pr skill, "Before handover" (.claude/skills/ship-pr/SKILL.md). -->

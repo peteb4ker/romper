@@ -14,9 +14,7 @@ sampler. The database driver (better-sqlite3) is synchronous.
   touch `electron/main` or app startup; other tests can't see startup
   failures. One spec against an existing build:
   `npm run test:play -- tests/e2e/<file>` (doesn't rebuild).
-- `npm run dev`: long-running, so use `run_in_background`. To see or
-  screenshot the app, use the `run-app` skill.
-- `npm run build`: production build.
+- To run, see or screenshot the app, use the `run-app` skill.
 
 The pre-commit hook runs the typecheck, plus lint and related unit tests on
 staged files. Stage everything first: it refuses unstaged changes. If it
@@ -31,19 +29,29 @@ churn in `package-lock.json` unless you're changing dependencies.
 - Other sessions work here too. Check `gh pr list` before starting, and
   don't edit another session's worktree or push to its branch. Changes to
   the IPC contract or database layer that others may depend on run alone.
-- GitHub issues are the backlog; [`BACKLOG.md`](BACKLOG.md) covers labels,
-  claiming and reporting. For issue work: branch `fix/<issue>-<slug>`,
-  titles ending `(#N)`, PR body ending `Fixes #N`, tests tagged `[UC-NN]`
-  or `[Q-NN]`.
-- Write user-facing wording yourself: plain, specific, consistent with the
-  UI. It needs no approval, and you may change existing wording, including
-  strings marked "approved", updating the tests that pin it.
-- Decide open questions about shortcuts and product behaviour yourself too,
-  and say what you chose and why in the PR.
-- Merge with `npm run ship -- <N>` (`ship-pr` skill), not GitHub's "Update
-  branch" button. From a desktop-app session, turn on the PR's Auto-fix.
+- GitHub issues are the backlog; read [`BACKLOG.md`](BACKLOG.md) before
+  picking, naming, fixing or reporting one.
+- Decide wording, shortcuts and product behaviour yourself, and say what you
+  chose and why in the PR. You may change strings marked "approved", updating
+  the tests that pin them.
+- Merge with the `ship-pr` skill. From a desktop-app session, turn on the
+  PR's Auto-fix.
 - Name sessions `💻 <feature> #<PR>` (local) or `☁️ <feature> #<PR>`
   (cloud), with ⭐ in front for the coordinating one.
+
+## Building a feature
+
+- Simple to use comes first. Before changing the UI, read "How it should feel
+  to use" in [`product-requirements.md`](docs/developer/product-requirements.md).
+  For a new panel or screen, show Pete a picture early and keep building.
+- Before merging, do the whole task in the running app (`run-app` skill):
+  light and dark, a narrow window, and `npm run library:full`.
+- Don't hand Pete a check you could run. macOS e2e runs on `main` after the
+  merge: read it before calling something untested on a Mac.
+- Only Pete can judge sound, a real card and the Rample. List those under
+  "Needs Pete" in the PR and merge without waiting.
+- Tests are DRY and isolated: each behaviour once, at the lowest level that
+  can catch it.
 
 ## Hard rules
 
@@ -60,8 +68,6 @@ churn in `package-lock.json` unless you're changing dependencies.
   [Rample manual](https://squarp.net/rample/manual/) or say "unverified on
   hardware", in code, docs and issues.
 - Docs don't carry numbers that code can compute (test counts, sizes).
-- Don't verify UI in a browser: the renderer needs the preload script.
-- The history table in `BACKLOG.md` is frozen.
 
 ## Invariants that tests won't catch
 

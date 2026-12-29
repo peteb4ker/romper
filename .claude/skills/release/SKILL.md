@@ -20,6 +20,9 @@ Cut release `$ARGUMENTS` (a bare semver, no `v` prefix; the tag adds it).
 
 ## Steps
 
+0. **Collect the checks only Pete can do**: the "Needs Pete" sections of the
+   PRs merged since the last stable release. Give Pete one list, and don't
+   tag a stable release until they've answered it.
 1. **Bump** in a worktree: `npm version $ARGUMENTS --no-git-tag-version`
    (updates `package.json` + `package-lock.json`), commit, push, open a PR,
    and arm auto-merge immediately — see the `ship-pr` skill.

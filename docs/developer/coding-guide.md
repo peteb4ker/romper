@@ -242,6 +242,11 @@ fill 2 mono voices."
   [`validation-and-traceability.md`](validation-and-traceability.md).
 - Mock collaborators and test the unit's behavior. Reuse the shared mocks and
   factories in `tests/mocks/` and `tests/factories/`.
+- Tests are DRY and isolated. Before adding one, look for a test that already
+  covers the behavior, and extend it. Use `it.each` for cases that differ
+  only in data. Each test makes its own state, passes alone and in any order,
+  and leaves nothing behind. Test a rule once, at the lowest level that can
+  catch it; a higher level tests only that the parts are connected.
 - To change IPC behavior in a test, use
   `vi.mocked(globalThis.electronAPI.someMethod).mockResolvedValue(...)`.
   Assigning `window.electronAPI` is a lint error, and reassigning

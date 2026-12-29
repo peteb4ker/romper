@@ -1,403 +1,239 @@
 import * as fs from "node:fs";
+import * as os from "node:os";
 import * as path from "node:path";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import {
-  getAudioMetadataAsync,
-  RAMPLE_FORMAT_REQUIREMENTS,
-} from "../audioUtils";
-import { cardFileHolds } from "../cardFileMatch";
+import { writeWavFile } from "../../../tests/utils/wavFiles";
+import { encodeTestWav, sine } from "../../../tests/validation/support/wav";
+import { getAudioMetadata, validateSampleFormat } from "../audioUtils";
 import {
   type ConversionOptions,
   convertSampleToRampleFormat,
   convertToRampleDefault,
 } from "../formatConverter";
-import { decodeWav, encodeWav } from "../wavCodec";
+import { decodeWav } from "../wavCodec";
 
-// Mock dependencies
-vi.mock("node:fs", async (importOriginal) =>
-  vi.mockObject(await importOriginal<typeof import("node:fs")>()),
-);
-vi.mock("node:path", async (importOriginal) =>
-  vi.mockObject(await importOriginal<typeof import("node:path")>()),
-);
-vi.mock("../audioUtils");
-// What the card already holds has its own tests (cardFileMatch)
-vi.mock("../cardFileMatch", () => ({ cardFileHolds: vi.fn() }));
-// Decoding and encoding have their own tests (wavCodec.test.ts); these
-// cover conversion
-vi.mock("../wavCodec");
+// Real files, converted and read back. Decoding, resampling and encoding
+// have their own tests (wavCodec, resample, wavConversion).
+describe("[UC-34] formatConverter", () => {
+  let dir: string;
+  let input: string;
+  let output: string;
 
-const mockFs = vi.mocked(fs, true);
-const mockDecodeWav = vi.mocked(decodeWav);
-const mockEncodeWav = vi.mocked(encodeWav);
-const mockPath = vi.mocked(path);
-const mockGetAudioMetadata = vi.mocked(getAudioMetadataAsync);
-const mockCardFileHolds = vi.mocked(cardFileHolds);
-
-describe("formatConverter", () => {
   beforeEach(() => {
-    mockCardFileHolds.mockResolvedValue(false);
-    // The write flushes the file it wrote (cardFileWrite)
-    mockFs.promises.open.mockResolvedValue({
-      close: vi.fn(),
-      sync: vi.fn(),
-    } as unknown as fs.promises.FileHandle);
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), "romper-format-converter-"));
+    input = path.join(dir, "input.wav");
+    output = path.join(dir, "output.wav");
+  });
 
-    // Mock RAMPLE_FORMAT_REQUIREMENTS
-    Object.assign(vi.mocked(RAMPLE_FORMAT_REQUIREMENTS), {
-      bitDepths: [16, 24],
-      maxChannels: 2,
-      sampleRates: [44100, 48000],
+  afterEach(() => {
+    fs.rmSync(dir, { force: true, recursive: true });
+  });
+
+  /** Write a 0.1 s, 16-bit input file, one tone per channel */
+  function writeTones(
+    tones: { amplitude?: number; hz: number }[],
+    rate = 44100,
+  ): Float64Array[] {
+    const channels = tones.map(({ amplitude, hz }) =>
+      sine(hz, 0.1, rate, amplitude),
+    );
+    fs.writeFileSync(
+      input,
+      encodeTestWav(channels, {
+        bitDepth: 16,
+        encoding: "pcm",
+        sampleRate: rate,
+      }),
+    );
+    return channels;
+  }
+
+  /** Convert the input file, and read the output back */
+  async function convert(options?: ConversionOptions) {
+    const result = await convertSampleToRampleFormat(input, output, options);
+    expect(result.error).toBeUndefined();
+    return { ...decodeWav(fs.readFileSync(output)), result: result.data! };
+  }
+
+  function expectSamples(actual: Float32Array, expected: number[]) {
+    expected.forEach((value, i) => {
+      expect(actual[i], `sample ${i}`).toBeCloseTo(value, 2);
+    });
+  }
+
+  const TONE = [{ hz: 440 }];
+  const STEREO = [{ hz: 440 }, { hz: 880 }];
+
+  describe("channels", () => {
+    it("mixes stereo down to the average of its channels", async () => {
+      const [left, right] = writeTones(STEREO);
+
+      const { channelData, result } = await convert({
+        forceMonoConversion: true,
+      });
+
+      expect(result.originalFormat.channels).toBe(2);
+      expect(result.convertedFormat.channels).toBe(1);
+      expect(channelData).toHaveLength(1);
+      expect(channelData[0]).toHaveLength(left.length);
+      expectSamples(
+        channelData[0],
+        Array.from({ length: 50 }, (_, i) => (left[i] + right[i]) / 2),
+      );
+    });
+
+    it("copies mono to every channel asked for", async () => {
+      const [mono] = writeTones(TONE);
+
+      const { channelData, result } = await convert({ targetChannels: 2 });
+
+      expect(result.convertedFormat.channels).toBe(2);
+      expect(channelData).toHaveLength(2);
+      for (const channel of channelData) {
+        expectSamples(channel, [...mono.slice(0, 50)]);
+      }
+    });
+
+    it("keeps stereo unless told otherwise", async () => {
+      writeTones(STEREO);
+
+      expect((await convert()).channelData).toHaveLength(2);
+    });
+
+    it("keeps no more channels than the Rample plays", async () => {
+      writeTones([...STEREO, ...STEREO]);
+
+      const { result } = await convert();
+
+      expect(result.originalFormat.channels).toBe(4);
+      expect(result.convertedFormat.channels).toBe(2);
     });
   });
 
-  describe("convertSampleToRampleFormat", () => {
-    it("returns error when input file does not exist", async () => {
-      mockFs.promises.access.mockRejectedValue(new Error("ENOENT"));
+  describe("[UC-24] gain", () => {
+    it.each([
+      { amplitude: 0.1, gainDb: 6 },
+      { amplitude: 0.9, gainDb: -6 },
+      { amplitude: 0.9, gainDb: 0 },
+      // Would go past full scale, so it's held there
+      { amplitude: 0.9, gainDb: 20 },
+    ])("of $gainDb dB on a level of $amplitude", async (tone) => {
+      const [data] = writeTones([{ amplitude: tone.amplitude, hz: 440 }]);
 
-      const result = await convertSampleToRampleFormat(
-        "nonexistent.wav",
-        "output.wav",
+      const { channelData } = await convert({ gainDb: tone.gainDb });
+
+      const factor = 10 ** (tone.gainDb / 20);
+      expectSamples(
+        channelData[0],
+        Array.from(data.slice(0, 100), (v) =>
+          Math.max(-1, Math.min(1, v * factor)),
+        ),
       );
+    });
+  });
+
+  it.each([22050, 44100, 48000])(
+    "gives a %d Hz file the same length at 44.1 kHz",
+    async (rate) => {
+      writeTones(TONE, rate);
+
+      const { channelData, result, sampleRate } = await convert();
+
+      expect(result.originalFormat.sampleRate).toBe(rate);
+      expect(result.convertedFormat.sampleRate).toBe(44100);
+      expect(sampleRate).toBe(44100);
+      expect(channelData[0]).toHaveLength(4410);
+    },
+  );
+
+  it("describes the files, making the output's folder", async () => {
+    writeTones(TONE);
+    output = path.join(dir, "nested", "deep", "output.wav");
+
+    const { result } = await convert();
+
+    expect(result.duration).toBeCloseTo(0.1, 5);
+    expect(result).toMatchObject({
+      fileSize: fs.statSync(output).size,
+      inputPath: input,
+      outputPath: output,
+    });
+  });
+
+  it("doesn't write output the file already holds (#650)", async () => {
+    writeTones(TONE);
+    await convert();
+    // A write renames a new file into place, so the inode would change
+    const before = fs.statSync(output, { bigint: true });
+
+    await convert();
+
+    const after = fs.statSync(output, { bigint: true });
+    expect([after.ino, after.mtimeNs]).toEqual([before.ino, before.mtimeNs]);
+  });
+
+  describe("refuses", () => {
+    it.each<[string, ConversionOptions]>([
+      ["Target bit depth 32 not supported", { targetBitDepth: 32 }],
+      ["Target sample rate 96000 not supported", { targetSampleRate: 96000 }],
+    ])("a format the Rample doesn't play: %s", async (error, options) => {
+      writeTones(TONE);
+
+      const result = await convertSampleToRampleFormat(input, output, options);
+
+      expect(result.success).toBe(false);
+      expect(result.error).toContain(error);
+      expect(fs.existsSync(output)).toBe(false);
+    });
+
+    it("a missing input file", async () => {
+      const result = await convertSampleToRampleFormat(input, output);
 
       expect(result.success).toBe(false);
       expect(result.error).toContain("Input file does not exist");
     });
 
-    it("returns error when audio metadata cannot be read", async () => {
-      mockFs.promises.access.mockResolvedValue(undefined);
-      mockGetAudioMetadata.mockResolvedValue({
-        error: "Invalid audio file",
-        success: false,
-      });
+    it("a file it can't read", async () => {
+      fs.writeFileSync(input, "this is not a wav file at all");
 
-      const result = await convertSampleToRampleFormat(
-        "input.wav",
-        "output.wav",
-      );
+      const result = await convertSampleToRampleFormat(input, output);
 
       expect(result.success).toBe(false);
       expect(result.error).toContain("Failed to read input file metadata");
     });
 
-    it("returns error when target bit depth is not supported", async () => {
-      mockFs.promises.access.mockResolvedValue(undefined);
-      mockGetAudioMetadata.mockResolvedValue({
-        data: { bitDepth: 16, channels: 2, sampleRate: 44100 },
-        success: true,
-      });
+    it("an output it can't write", async () => {
+      writeTones(TONE);
 
-      const options: ConversionOptions = { targetBitDepth: 32 };
+      // A file where the output's folder should go
       const result = await convertSampleToRampleFormat(
-        "input.wav",
-        "output.wav",
-        options,
-      );
-
-      expect(result.success).toBe(false);
-      expect(result.error).toContain("Target bit depth 32 not supported");
-    });
-
-    it("returns error when target sample rate is not supported", async () => {
-      mockFs.promises.access.mockResolvedValue(undefined);
-      mockGetAudioMetadata.mockResolvedValue({
-        data: { bitDepth: 16, channels: 2, sampleRate: 44100 },
-        success: true,
-      });
-
-      const options: ConversionOptions = { targetSampleRate: 96000 };
-      const result = await convertSampleToRampleFormat(
-        "input.wav",
-        "output.wav",
-        options,
-      );
-
-      expect(result.success).toBe(false);
-      expect(result.error).toContain("Target sample rate 96000 not supported");
-    });
-
-    it("successfully converts stereo to mono with forceMonoConversion", async () => {
-      mockFs.promises.access.mockResolvedValue(undefined);
-      mockGetAudioMetadata.mockResolvedValue({
-        data: { bitDepth: 16, channels: 2, sampleRate: 44100 },
-        success: true,
-      });
-
-      // Mock WAV decode
-      const mockChannelData = [
-        new Float32Array([1.0, 0.5, -0.5]),
-        new Float32Array([0.5, -0.5, 1.0]),
-      ];
-      mockDecodeWav.mockReturnValue({
-        channelData: mockChannelData,
-        sampleRate: 44100,
-      });
-
-      // Mock WAV encode
-      const mockEncodedBuffer = Buffer.from("encoded wav data");
-      mockEncodeWav.mockReturnValue(mockEncodedBuffer);
-
-      // Mock file system operations
-      mockFs.promises.readFile.mockResolvedValue(Buffer.from("input wav data"));
-      mockPath.dirname.mockReturnValue("/output/dir");
-      mockFs.promises.mkdir.mockResolvedValue(undefined);
-      mockFs.promises.writeFile.mockResolvedValue(undefined);
-      mockFs.promises.stat.mockResolvedValue({ size: 1024 } as fs.Stats);
-
-      const options: ConversionOptions = { forceMonoConversion: true };
-      const result = await convertSampleToRampleFormat(
-        "input.wav",
-        "output.wav",
-        options,
-      );
-
-      expect(result.success).toBe(true);
-      expect(result.data?.convertedFormat.channels).toBe(1);
-      expect(mockEncodeWav).toHaveBeenCalledWith(expect.any(Array), 44100, 16);
-    });
-
-    it("[UC-34] doesn't write output the file already holds (#650)", async () => {
-      mockFs.promises.access.mockResolvedValue(undefined);
-      mockGetAudioMetadata.mockResolvedValue({
-        data: { bitDepth: 24, channels: 1, sampleRate: 44100 },
-        success: true,
-      });
-      mockDecodeWav.mockReturnValue({
-        channelData: [new Float32Array([0.5, -0.5])],
-        sampleRate: 44100,
-      });
-      const encoded = Buffer.from("encoded wav data");
-      mockEncodeWav.mockReturnValue(encoded);
-      mockFs.promises.readFile.mockResolvedValue(Buffer.from("input wav data"));
-      mockFs.promises.stat.mockResolvedValue({ size: 1024 } as fs.Stats);
-      mockCardFileHolds.mockResolvedValue(true);
-
-      const result = await convertSampleToRampleFormat(
-        "input.wav",
-        "output.wav",
-      );
-
-      expect(result.success).toBe(true);
-      expect(mockCardFileHolds).toHaveBeenCalledWith("output.wav", encoded);
-      expect(mockFs.promises.writeFile).not.toHaveBeenCalled();
-    });
-
-    it("converts mono to stereo when target channels is 2", async () => {
-      mockFs.promises.access.mockResolvedValue(undefined);
-      mockGetAudioMetadata.mockResolvedValue({
-        data: { bitDepth: 16, channels: 1, sampleRate: 44100 },
-        success: true,
-      });
-
-      const mockChannelData = [new Float32Array([1.0, 0.5, -0.5])];
-      mockDecodeWav.mockReturnValue({
-        channelData: mockChannelData,
-        sampleRate: 44100,
-      });
-
-      mockEncodeWav.mockReturnValue(Buffer.from("encoded wav data"));
-      mockFs.promises.readFile.mockResolvedValue(Buffer.from("input wav data"));
-      mockPath.dirname.mockReturnValue("/output/dir");
-      mockFs.promises.mkdir.mockResolvedValue(undefined);
-      mockFs.promises.writeFile.mockResolvedValue(undefined);
-      mockFs.promises.stat.mockResolvedValue({ size: 2048 } as fs.Stats);
-
-      const options: ConversionOptions = { targetChannels: 2 };
-      const result = await convertSampleToRampleFormat(
-        "input.wav",
-        "output.wav",
-        options,
-      );
-
-      expect(result.success).toBe(true);
-      expect(result.data?.convertedFormat.channels).toBe(2);
-    });
-
-    it("handles sample rate conversion", async () => {
-      mockFs.promises.access.mockResolvedValue(undefined);
-      mockGetAudioMetadata.mockResolvedValue({
-        data: { bitDepth: 16, channels: 1, sampleRate: 22050 },
-        success: true,
-      });
-
-      const mockChannelData = [new Float32Array([1.0, 0.5])];
-      mockDecodeWav.mockReturnValue({
-        channelData: mockChannelData,
-        sampleRate: 22050,
-      });
-
-      mockEncodeWav.mockReturnValue(Buffer.from("encoded wav data"));
-      mockFs.promises.readFile.mockResolvedValue(Buffer.from("input wav data"));
-      mockPath.dirname.mockReturnValue("/output/dir");
-      mockFs.promises.mkdir.mockResolvedValue(undefined);
-      mockFs.promises.writeFile.mockResolvedValue(undefined);
-      mockFs.promises.stat.mockResolvedValue({ size: 1536 } as fs.Stats);
-
-      const options: ConversionOptions = { targetSampleRate: 44100 };
-      const result = await convertSampleToRampleFormat(
-        "input.wav",
-        "output.wav",
-        options,
-      );
-
-      expect(result.success).toBe(true);
-      expect(result.data?.convertedFormat.sampleRate).toBe(44100);
-    });
-
-    it("creates the output directory", async () => {
-      mockFs.promises.access.mockResolvedValue(undefined);
-      mockGetAudioMetadata.mockResolvedValue({
-        data: { bitDepth: 16, channels: 1, sampleRate: 44100 },
-        success: true,
-      });
-
-      const mockChannelData = [new Float32Array([1.0])];
-      mockDecodeWav.mockReturnValue({
-        channelData: mockChannelData,
-        sampleRate: 44100,
-      });
-
-      mockEncodeWav.mockReturnValue(Buffer.from("encoded wav data"));
-      mockFs.promises.readFile.mockResolvedValue(Buffer.from("input wav data"));
-      mockPath.dirname.mockReturnValue("/output/dir");
-      mockFs.promises.writeFile.mockResolvedValue(undefined);
-      mockFs.promises.stat.mockResolvedValue({ size: 1024 } as fs.Stats);
-
-      const result = await convertSampleToRampleFormat(
-        "input.wav",
-        "/output/dir/output.wav",
-      );
-
-      expect(mockFs.promises.mkdir).toHaveBeenCalledWith("/output/dir", {
-        recursive: true,
-      });
-      expect(result.success).toBe(true);
-    });
-
-    it("handles WAV decode failure", async () => {
-      mockFs.promises.access.mockResolvedValue(undefined);
-      mockGetAudioMetadata.mockResolvedValue({
-        data: { bitDepth: 16, channels: 1, sampleRate: 44100 },
-        success: true,
-      });
-
-      mockFs.promises.readFile.mockResolvedValue(Buffer.from("input wav data"));
-      mockDecodeWav.mockImplementation(() => {
-        throw new Error("No fmt chunk");
-      });
-
-      const result = await convertSampleToRampleFormat(
-        "input.wav",
-        "output.wav",
-      );
-
-      expect(result.success).toBe(false);
-      expect(result.error).toBe("Audio conversion failed: No fmt chunk");
-    });
-
-    it("handles empty channel data", async () => {
-      mockFs.promises.access.mockResolvedValue(undefined);
-      mockGetAudioMetadata.mockResolvedValue({
-        data: { bitDepth: 16, channels: 1, sampleRate: 44100 },
-        success: true,
-      });
-
-      mockFs.promises.readFile.mockResolvedValue(Buffer.from("input wav data"));
-      mockDecodeWav.mockReturnValue({ channelData: [], sampleRate: 44100 });
-
-      const result = await convertSampleToRampleFormat(
-        "input.wav",
-        "output.wav",
-      );
-
-      expect(result.success).toBe(false);
-      expect(result.error).toContain("Failed to decode input file");
-    });
-
-    it("handles unexpected errors gracefully", async () => {
-      mockFs.promises.access.mockResolvedValue(undefined);
-      mockGetAudioMetadata.mockResolvedValue({
-        data: { bitDepth: 16, channels: 1, sampleRate: 44100 },
-        success: true,
-      });
-      mockFs.promises.readFile.mockRejectedValue(
-        new Error("File system error"),
-      );
-
-      const result = await convertSampleToRampleFormat(
-        "input.wav",
-        "output.wav",
+        input,
+        path.join(input, "output.wav"),
       );
 
       expect(result.success).toBe(false);
       expect(result.error).toContain("Audio conversion failed");
     });
-
-    it("pads with silence for missing channels", async () => {
-      mockFs.promises.access.mockResolvedValue(undefined);
-      mockGetAudioMetadata.mockResolvedValue({
-        data: { bitDepth: 16, channels: 1, sampleRate: 44100 },
-        success: true,
-      });
-
-      const mockChannelData = [new Float32Array([1.0, 0.5])];
-      mockDecodeWav.mockReturnValue({
-        channelData: mockChannelData,
-        sampleRate: 44100,
-      });
-
-      mockEncodeWav.mockReturnValue(Buffer.from("encoded wav data"));
-      mockFs.promises.readFile.mockResolvedValue(Buffer.from("input wav data"));
-      mockPath.dirname.mockReturnValue("/output/dir");
-      mockFs.promises.mkdir.mockResolvedValue(undefined);
-      mockFs.promises.writeFile.mockResolvedValue(undefined);
-      mockFs.promises.stat.mockResolvedValue({ size: 1024 } as fs.Stats);
-
-      const options: ConversionOptions = { targetChannels: 4 };
-      const result = await convertSampleToRampleFormat(
-        "input.wav",
-        "output.wav",
-        options,
-      );
-
-      expect(result.success).toBe(true);
-      expect(result.data?.convertedFormat.channels).toBe(4); // Gets the requested channels, not limited by RAMPLE_FORMAT_REQUIREMENTS
-    });
   });
 
   describe("convertToRampleDefault", () => {
-    it("calls convertSampleToRampleFormat with default options", async () => {
-      mockFs.promises.access.mockResolvedValue(undefined);
-      mockGetAudioMetadata.mockResolvedValue({
-        data: { bitDepth: 24, channels: 1, sampleRate: 48000 },
-        success: true,
-      });
+    it.each([
+      { channels: 1, mono: true },
+      { channels: 2, mono: false },
+    ])(
+      "writes a file the Rample plays as it is: $channels channels when forced to mono is $mono",
+      async ({ channels, mono }) => {
+        writeWavFile(input, { bits: 24, channels: 2, rate: 48000 });
+        expect(validateSampleFormat(input).data?.isValid).toBe(false);
 
-      const mockChannelData = [new Float32Array([1.0])];
-      mockDecodeWav.mockReturnValue({
-        channelData: mockChannelData,
-        sampleRate: 48000,
-      });
+        const result = await convertToRampleDefault(input, output, mono, -3);
 
-      mockEncodeWav.mockReturnValue(Buffer.from("encoded wav data"));
-      mockFs.promises.readFile.mockResolvedValue(Buffer.from("input wav data"));
-      mockPath.dirname.mockReturnValue("/output/dir");
-      mockFs.promises.writeFile.mockResolvedValue(undefined);
-      mockFs.promises.stat.mockResolvedValue({ size: 1024 } as fs.Stats);
-
-      const result = await convertToRampleDefault(
-        "input.wav",
-        "output.wav",
-        true,
-      );
-
-      expect(result.success).toBe(true);
-      expect(result.data?.convertedFormat).toEqual({
-        bitDepth: 16,
-        channels: 1,
-        sampleRate: 44100,
-      });
-    });
+        const format = { bitDepth: 16, channels, sampleRate: 44100 };
+        expect(result.data?.convertedFormat).toEqual(format);
+        expect(getAudioMetadata(output).data).toMatchObject(format);
+        expect(validateSampleFormat(output).data?.isValid).toBe(true);
+      },
+    );
   });
 });

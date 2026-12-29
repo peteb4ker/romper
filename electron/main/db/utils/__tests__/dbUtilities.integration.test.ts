@@ -8,12 +8,10 @@ import {
   removeTempStore,
 } from "../../../../../tests/integration/support/tempStore.js";
 import {
-  checkMigrationState,
   clearMigrationCache,
   createRomperDbFile,
   DB_FILENAME,
   ensureDatabaseMigrations,
-  getMigrationsPath,
   repairMigrationHistory,
   validateDatabaseSchema,
   withDb,
@@ -36,28 +34,21 @@ describe("Database Utilities Integration Tests", () => {
   });
 
   describe("Database Creation", () => {
+    it("gives the database it finds when one is already there", () => {
+      createRomperDbFile(TEST_DB_DIR);
+
+      expect(createRomperDbFile(TEST_DB_DIR)).toMatchObject({
+        dbPath: TEST_DB_PATH,
+        success: true,
+      });
+    });
+
     it("should create database file successfully", () => {
       const result = createRomperDbFile(TEST_DB_DIR);
 
       expect(result.success).toBe(true);
       expect(result.dbPath).toBe(TEST_DB_PATH);
       expect(fs.existsSync(TEST_DB_PATH)).toBe(true);
-    });
-
-    it("should handle migration failures gracefully", () => {
-      // Instead of trying to create a failure condition, test that getMigrationsPath works
-      // and that createRomperDbFile succeeds when migrations are found
-      const migrationsPath = getMigrationsPath();
-      expect(migrationsPath).not.toBeNull();
-
-      // Test normal successful creation
-      const tempDir = path.join(TEST_DB_DIR, "migration-test");
-      fs.mkdirSync(tempDir, { recursive: true });
-
-      const result = createRomperDbFile(tempDir);
-
-      expect(result.success).toBe(true);
-      expect(result.dbPath).toBeDefined();
     });
   });
 
@@ -98,11 +89,7 @@ describe("Database Utilities Integration Tests", () => {
 
       const migrationResult = ensureDatabaseMigrations(TEST_DB_DIR);
 
-      // Should succeed or fail gracefully - both are valid outcomes
-      expect(migrationResult.success).toBeDefined();
-      if (!migrationResult.success) {
-        expect(migrationResult.error).toBeDefined();
-      }
+      expect(migrationResult.success).toBe(true);
     });
   });
 
@@ -156,35 +143,6 @@ describe("Database Utilities Integration Tests", () => {
       expect(result.success).toBe(true);
       expect(result.data?.journalMode?.journal_mode).toBe("wal");
       expect(result.data?.busyTimeout?.timeout).toBe(5000);
-    });
-  });
-
-  describe("Utility Functions", () => {
-    it("should get migrations path", () => {
-      const result = getMigrationsPath();
-      // Should return a path or null - both are valid
-      if (result !== null) {
-        expect(typeof result).toBe("string");
-        expect(result).toContain("migrations");
-      }
-    });
-
-    it("should check migration state on real database", () => {
-      const result = createRomperDbFile(TEST_DB_DIR);
-      expect(result.success).toBe(true);
-
-      // Create a direct sqlite connection to test checkMigrationState
-      const dbPath = path.join(TEST_DB_DIR, DB_FILENAME);
-      const BetterSqlite3 = require("better-sqlite3");
-      const sqlite = new BetterSqlite3(dbPath);
-
-      try {
-        // This function mainly logs information and doesn't return anything
-        // We can test it doesn't throw errors
-        expect(() => checkMigrationState(sqlite)).not.toThrow();
-      } finally {
-        sqlite.close();
-      }
     });
   });
 
@@ -316,12 +274,6 @@ describe("Database Utilities Integration Tests", () => {
       } finally {
         sqlite.close();
       }
-    });
-  });
-
-  describe("Constants", () => {
-    it("should export correct database filename", () => {
-      expect(DB_FILENAME).toBe("romper.sqlite");
     });
   });
 });

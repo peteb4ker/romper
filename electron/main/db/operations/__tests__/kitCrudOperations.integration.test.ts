@@ -1,11 +1,7 @@
-import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
 
-import { createStoreDb } from "../../../../../tests/integration/support/storeDb.js";
-import {
-  createTempStore,
-  removeTempStore,
-} from "../../../../../tests/integration/support/tempStore.js";
+import { useTestStore } from "../../../../../tests/integration/support/testStore.js";
 import {
   addKit,
   deleteKit,
@@ -14,328 +10,167 @@ import {
   getKits,
   updateKit,
 } from "../kitCrudOperations.js";
-import { addSample } from "../sampleCrudOperations.js";
 
-describe("Kit CRUD Operations - Integration Tests", () => {
-  let tempDir: string;
-  let dbDir: string;
-
-  beforeEach(() => {
-    tempDir = createTempStore("romper-kit-crud-");
-    dbDir = join(tempDir, ".romperdb");
-    createStoreDb(dbDir);
-  });
-
-  afterEach(() => {
-    removeTempStore(tempDir);
-  });
+describe("Kit CRUD operations", () => {
+  const store = useTestStore();
+  const read = (name: string) => getKit(store.dbDir, name).data;
 
   describe("[UC-14] addKit", () => {
-    test("creates a kit with 4 voices", () => {
-      const result = addKit(dbDir, {
+    it("adds a kit with its defaults and four voices", () => {
+      expect(
+        addKit(store.dbDir, { bank_letter: "A", name: "A1" }).success,
+      ).toBe(true);
+
+      const kit = read("A1");
+      expect(kit).toMatchObject({
         bank_letter: "A",
-        name: "A0",
+        bpm: 120,
+        editable: false,
+        is_favorite: false,
+        locked: false,
+        modified_since_sync: false,
+        name: "A1",
+        sequence_order: "A",
+        slice_steps: null,
+        slice_steps_b: null,
+        slicer_division: 16,
+        step_pattern: null,
+        step_pattern_b: null,
       });
-
-      expect(result.success).toBe(true);
-
-      const kit = getKit(dbDir, "A0");
-      expect(kit.success).toBe(true);
-      expect(kit.data).not.toBeNull();
-      expect(kit.data!.name).toBe("A0");
-      expect(kit.data!.bank_letter).toBe("A");
-      expect(kit.data!.voices).toHaveLength(4);
-      expect(kit.data!.voices!.map((v) => v.voice_number)).toEqual([
-        1, 2, 3, 4,
-      ]);
+      expect(kit?.voices?.map((v) => v.voice_number)).toEqual([1, 2, 3, 4]);
     });
 
-    test("creates a kit with optional fields", () => {
-      const result = addKit(dbDir, {
+    it("stores every field it's given", () => {
+      const kit = {
         alias: "My Kit",
         bank_letter: "B",
         bpm: 140,
         editable: true,
         is_favorite: true,
-        locked: false,
+        locked: true,
         name: "B3",
         step_pattern: [[1, 0, 1, 0]],
-      });
+      };
 
-      expect(result.success).toBe(true);
+      addKit(store.dbDir, kit);
 
-      const kit = getKit(dbDir, "B3");
-      expect(kit.data!.alias).toBe("My Kit");
-      expect(kit.data!.bpm).toBe(140);
-      expect(kit.data!.editable).toBe(true);
-      expect(kit.data!.is_favorite).toBe(true);
-      expect(kit.data!.locked).toBe(false);
-      expect(kit.data!.step_pattern).toEqual([[1, 0, 1, 0]]);
+      expect(read("B3")).toMatchObject(kit);
     });
 
-    test("uses default values for optional fields", () => {
-      addKit(dbDir, { bank_letter: "A", name: "A1" });
+    it("refuses a name that's taken", () => {
+      store.addKit("A0");
 
-      const kit = getKit(dbDir, "A1");
-      expect(kit.data!.bpm).toBe(120);
-      expect(kit.data!.editable).toBe(false);
-      expect(kit.data!.is_favorite).toBe(false);
-      expect(kit.data!.locked).toBe(false);
-      expect(kit.data!.modified_since_sync).toBe(false);
-    });
-
-    test("fails when adding duplicate kit name", () => {
-      addKit(dbDir, { bank_letter: "A", name: "A0" });
-      const result = addKit(dbDir, { bank_letter: "A", name: "A0" });
+      const result = addKit(store.dbDir, { bank_letter: "A", name: "A0" });
 
       expect(result.success).toBe(false);
-      expect(result.error).toBeDefined();
+      expect(result.error).toMatch(/UNIQUE constraint failed/);
+    });
+
+    it("fails without a database", () => {
+      const result = addKit(path.join(store.dir, "nonexistent"), {
+        name: "A0",
+      });
+
+      expect(result.success).toBe(false);
+      expect(result.error).toContain("does not exist");
     });
   });
 
-  describe("getKit", () => {
-    test("returns kit with voices and samples", () => {
-      addKit(dbDir, { bank_letter: "A", editable: true, name: "A0" });
-      addSample(dbDir, {
-        filename: "kick.wav",
-        kit_name: "A0",
-        slot_number: 0,
-        source_path: "/samples/kick.wav",
-        voice_number: 1,
-      });
-
-      const result = getKit(dbDir, "A0");
-      expect(result.success).toBe(true);
-      expect(result.data!.voices).toHaveLength(4);
-      expect(result.data!.samples).toHaveLength(1);
-      expect(result.data!.samples![0].filename).toBe("kick.wav");
-    });
-
-    test("returns null for non-existent kit", () => {
-      const result = getKit(dbDir, "NonExistent");
-      expect(result.success).toBe(true);
-      expect(result.data).toBeNull();
-    });
-
-    test("returns samples ordered by voice_number then slot_number", () => {
-      addKit(dbDir, { bank_letter: "A", editable: true, name: "A0" });
-
-      // Add samples in non-sequential order
-      addSample(dbDir, {
-        filename: "v2s0.wav",
-        kit_name: "A0",
-        slot_number: 0,
-        source_path: "/samples/v2s0.wav",
-        voice_number: 2,
-      });
-      addSample(dbDir, {
-        filename: "v1s1.wav",
-        kit_name: "A0",
-        slot_number: 1,
-        source_path: "/samples/v1s1.wav",
-        voice_number: 1,
-      });
-      addSample(dbDir, {
-        filename: "v1s0.wav",
-        kit_name: "A0",
-        slot_number: 0,
-        source_path: "/samples/v1s0.wav",
-        voice_number: 1,
-      });
-
-      const result = getKit(dbDir, "A0");
-      const sampleOrder = result.data!.samples!.map((s) => s.filename);
-      expect(sampleOrder).toEqual(["v1s0.wav", "v1s1.wav", "v2s0.wav"]);
-    });
+  it("getKit returns null for a kit that isn't there", () => {
+    expect(getKit(store.dbDir, "Z9")).toEqual({ data: null, success: true });
   });
 
-  describe("[UC-07] getKits", () => {
-    test("returns empty array when no kits exist", () => {
-      const result = getKits(dbDir);
-      expect(result.success).toBe(true);
-      expect(result.data).toEqual([]);
-    });
+  it("[UC-07] getKits returns no kits from an empty store", () => {
+    expect(getKits(store.dbDir)).toEqual({ data: [], success: true });
+  });
 
-    test("returns all kits with voices and samples", () => {
-      addKit(dbDir, { bank_letter: "A", name: "A0" });
-      addKit(dbDir, { bank_letter: "B", name: "B0" });
+  it("[UC-07] getKit and getKits give each kit its own voices, and its samples in order", () => {
+    store.addKit("A0");
+    store.addKit("B0");
+    store.addSample("A0", { filename: "v2s0", voice_number: 2 });
+    store.addSample("A0", { filename: "v1s1", slot_number: 1 });
+    store.addSample("A0", { filename: "v1s0" });
 
-      addSample(dbDir, {
-        filename: "kick.wav",
-        kit_name: "A0",
-        slot_number: 0,
-        source_path: "/samples/kick.wav",
-        voice_number: 1,
+    const kits = getKits(store.dbDir).data!;
+
+    expect(kits.map((kit) => kit.name)).toEqual(["A0", "B0"]);
+    expect(kits.map((kit) => kit.samples?.map((s) => s.filename))).toEqual([
+      ["v1s0", "v1s1", "v2s0"],
+      [],
+    ]);
+    for (const kit of kits) {
+      expect(kit.voices?.map((v) => [v.kit_name, v.voice_number])).toEqual(
+        [1, 2, 3, 4].map((voice) => [kit.name, voice]),
+      );
+      expect(read(kit.name)).toMatchObject({
+        samples: kit.samples,
+        voices: kit.voices,
       });
-
-      const result = getKits(dbDir);
-      expect(result.success).toBe(true);
-      expect(result.data).toHaveLength(2);
-
-      const kitA0 = result.data!.find((k) => k.name === "A0");
-      expect(kitA0!.voices).toHaveLength(4);
-      expect(kitA0!.samples).toHaveLength(1);
-
-      const kitB0 = result.data!.find((k) => k.name === "B0");
-      expect(kitB0!.voices).toHaveLength(4);
-      expect(kitB0!.samples).toHaveLength(0);
-    });
+    }
   });
 
   describe("updateKit", () => {
-    test("[UC-30] updates kit bpm", () => {
-      addKit(dbDir, { bank_letter: "A", name: "A0" });
+    it.each<[string, Parameters<typeof updateKit>[2]]>([
+      ["[UC-30] bpm", { bpm: 160 }],
+      [
+        "[UC-17] several fields at once",
+        { alias: "New", bpm: 90, editable: false, is_favorite: true },
+      ],
+      [
+        "[UC-31] sequence B and the play order",
+        {
+          sequence_order: "AAAB",
+          slice_steps_b: [[null]],
+          step_pattern_b: [[84, 0, 0, 127]],
+        },
+      ],
+      [
+        "[UC-30] a step pattern",
+        {
+          step_pattern: [
+            [1, 0],
+            [0, 1],
+          ],
+        },
+      ],
+      ["[UC-30] no step pattern", { step_pattern: null }],
+      [
+        "[UC-33] the slicer's division and steps",
+        {
+          slice_steps: [
+            [null, { length: 24, locked: true, random: false, start: 96 }],
+          ],
+          slicer_division: 32,
+        },
+      ],
+    ])("stores %s, and leaves the rest", (_what, updates) => {
+      store.addKit("A0", { alias: "Old", step_pattern: [[127]] });
+      store.addKit("B0");
+      const before = read("A0");
+      const other = read("B0");
 
-      const result = updateKit(dbDir, "A0", { bpm: 160 });
-      expect(result.success).toBe(true);
+      expect(updateKit(store.dbDir, "A0", updates).success).toBe(true);
 
-      const kit = getKit(dbDir, "A0");
-      expect(kit.data!.bpm).toBe(160);
+      expect(read("A0")).toEqual({ ...before, ...updates });
+      expect(read("B0")).toEqual(other);
     });
 
-    test("[UC-17] updates multiple kit properties at once", () => {
-      addKit(dbDir, { bank_letter: "A", name: "A0" });
-
-      updateKit(dbDir, "A0", {
-        bpm: 90,
-        editable: true,
-        is_favorite: true,
+    it("fails for a kit that isn't there", () => {
+      expect(updateKit(store.dbDir, "Z9", { bpm: 120 })).toEqual({
+        error: "Kit 'Z9' not found",
+        success: false,
       });
-
-      const kit = getKit(dbDir, "A0");
-      expect(kit.data!.bpm).toBe(90);
-      expect(kit.data!.editable).toBe(true);
-      expect(kit.data!.is_favorite).toBe(true);
-    });
-
-    test("[UC-31] stores a kit's sequence B and play order, and reads them back", () => {
-      addKit(dbDir, { bank_letter: "A", name: "A0" });
-      expect(getKit(dbDir, "A0").data).toMatchObject({
-        sequence_order: "A",
-        slice_steps_b: null,
-        step_pattern_b: null,
-      });
-      const sequenceB = {
-        sequence_order: "AAAB" as const,
-        slice_steps_b: [[null]],
-        step_pattern_b: [[84, 0, 0, 127]],
-      };
-
-      expect(updateKit(dbDir, "A0", sequenceB).success).toBe(true);
-      expect(getKit(dbDir, "A0").data).toMatchObject(sequenceB);
-    });
-
-    test("fails when updating non-existent kit", () => {
-      const result = updateKit(dbDir, "NonExistent", { bpm: 120 });
-      expect(result.success).toBe(false);
-      expect(result.error).toContain("not found");
     });
   });
 
-  describe("[UC-16] getKitDeleteSummary", () => {
-    test("returns correct counts for a kit with samples", () => {
-      addKit(dbDir, { bank_letter: "A", name: "A0" });
-      addSample(dbDir, {
-        filename: "kick.wav",
-        kit_name: "A0",
-        slot_number: 0,
-        source_path: "/samples/kick.wav",
-        voice_number: 1,
-      });
-      addSample(dbDir, {
-        filename: "snare.wav",
-        kit_name: "A0",
-        slot_number: 0,
-        source_path: "/samples/snare.wav",
-        voice_number: 2,
-      });
-
-      const result = getKitDeleteSummary(dbDir, "A0");
-      expect(result.success).toBe(true);
-      expect(result.data!.kitName).toBe("A0");
-      expect(result.data!.voiceCount).toBe(4);
-      expect(result.data!.sampleCount).toBe(2);
-      expect(result.data!.locked).toBe(false);
-    });
-
-    test("returns locked status for locked kit", () => {
-      addKit(dbDir, { bank_letter: "A", locked: true, name: "A0" });
-
-      const result = getKitDeleteSummary(dbDir, "A0");
-      expect(result.success).toBe(true);
-      expect(result.data!.locked).toBe(true);
-    });
-
-    test("fails for non-existent kit", () => {
-      const result = getKitDeleteSummary(dbDir, "Z9");
+  // The counts and what goes with a kit are in kitService.integration.test.ts
+  it("[UC-16] getKitDeleteSummary and deleteKit fail for a kit that isn't there", () => {
+    for (const result of [
+      getKitDeleteSummary(store.dbDir, "Z9"),
+      deleteKit(store.dbDir, "Z9"),
+    ]) {
       expect(result.success).toBe(false);
       expect(result.error).toContain("not found");
-    });
-  });
-
-  describe("[UC-16] deleteKit", () => {
-    test("deletes kit and all child records", () => {
-      addKit(dbDir, { bank_letter: "A", name: "A0" });
-      addSample(dbDir, {
-        filename: "kick.wav",
-        kit_name: "A0",
-        slot_number: 0,
-        source_path: "/samples/kick.wav",
-        voice_number: 1,
-      });
-
-      const result = deleteKit(dbDir, "A0");
-      expect(result.success).toBe(true);
-
-      // Verify kit is gone
-      const kit = getKit(dbDir, "A0");
-      expect(kit.data).toBeNull();
-
-      // Verify other kits are not affected
-      const allKits = getKits(dbDir);
-      expect(allKits.data).toHaveLength(0);
-    });
-
-    test("does not affect other kits", () => {
-      addKit(dbDir, { bank_letter: "A", name: "A0" });
-      addKit(dbDir, { bank_letter: "B", name: "B0" });
-      addSample(dbDir, {
-        filename: "kick.wav",
-        kit_name: "A0",
-        slot_number: 0,
-        source_path: "/samples/kick.wav",
-        voice_number: 1,
-      });
-      addSample(dbDir, {
-        filename: "bass.wav",
-        kit_name: "B0",
-        slot_number: 0,
-        source_path: "/samples/bass.wav",
-        voice_number: 1,
-      });
-
-      deleteKit(dbDir, "A0");
-
-      const kitB = getKit(dbDir, "B0");
-      expect(kitB.data).not.toBeNull();
-      expect(kitB.data!.voices).toHaveLength(4);
-      expect(kitB.data!.samples).toHaveLength(1);
-    });
-
-    test("fails for non-existent kit", () => {
-      const result = deleteKit(dbDir, "Z9");
-      expect(result.success).toBe(false);
-      expect(result.error).toContain("not found");
-    });
-
-    test("deletes kit with no samples", () => {
-      addKit(dbDir, { bank_letter: "A", name: "A0" });
-
-      const result = deleteKit(dbDir, "A0");
-      expect(result.success).toBe(true);
-
-      const kit = getKit(dbDir, "A0");
-      expect(kit.data).toBeNull();
-    });
+    }
   });
 });

@@ -1,256 +1,117 @@
-import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
-import { createStoreDb } from "../../../../../tests/integration/support/storeDb.js";
 import { deleteSamples } from "../../../../../tests/integration/support/storeEdits.js";
-import {
-  createTempStore,
-  removeTempStore,
-} from "../../../../../tests/integration/support/tempStore.js";
-import { addKit } from "../kitCrudOperations.js";
+import { useTestStore } from "../../../../../tests/integration/support/testStore.js";
 import { addSample, getKitSamples } from "../sampleCrudOperations.js";
 
-describe("Sample CRUD Operations - Integration Tests", () => {
-  let tempDir: string;
-  let dbDir: string;
-  const testKitName = "TestKit";
+describe("Sample CRUD operations", () => {
+  const store = useTestStore();
 
   beforeEach(() => {
-    tempDir = createTempStore("romper-sample-crud-");
-    dbDir = join(tempDir, ".romperdb");
-    createStoreDb(dbDir);
-
-    addKit(dbDir, {
-      bank_letter: "A",
-      editable: true,
-      name: testKitName,
-    });
+    store.addKit("A0");
   });
 
-  afterEach(() => {
-    removeTempStore(tempDir);
-  });
+  const samplesOf = (kitName: string) =>
+    getKitSamples(store.dbDir, kitName).data!;
+
+  /** What a kit holds, as "voice/slot filename", in order */
+  const contents = (kitName = "A0") =>
+    samplesOf(kitName)
+      .map((s) => `${s.voice_number}/${s.slot_number} ${s.filename}`)
+      .sort();
 
   describe("[UC-19] addSample", () => {
-    test("adds a sample and returns its id", () => {
-      const result = addSample(dbDir, {
-        filename: "kick.wav",
-        kit_name: testKitName,
-        slot_number: 0,
-        source_path: "/samples/kick.wav",
-        voice_number: 1,
-      });
-
-      expect(result.success).toBe(true);
-      expect(result.data!.sampleId).toBeGreaterThan(0);
-    });
-
-    test("adds multiple samples to different slots", () => {
-      addSample(dbDir, {
-        filename: "kick.wav",
-        kit_name: testKitName,
-        slot_number: 0,
-        source_path: "/samples/kick.wav",
-        voice_number: 1,
-      });
-      addSample(dbDir, {
-        filename: "snare.wav",
-        kit_name: testKitName,
-        slot_number: 1,
-        source_path: "/samples/snare.wav",
-        voice_number: 1,
-      });
-
-      const samples = getKitSamples(dbDir, testKitName);
-      expect(samples.data).toHaveLength(2);
-    });
-
-    test("fails when adding duplicate kit/voice/slot", () => {
-      addSample(dbDir, {
-        filename: "kick.wav",
-        kit_name: testKitName,
-        slot_number: 0,
-        source_path: "/samples/kick.wav",
-        voice_number: 1,
-      });
-
-      const result = addSample(dbDir, {
-        filename: "other.wav",
-        kit_name: testKitName,
-        slot_number: 0,
-        source_path: "/samples/other.wav",
-        voice_number: 1,
-      });
-
-      expect(result.success).toBe(false);
-    });
-
-    test("allows same slot number in different voices", () => {
-      addSample(dbDir, {
-        filename: "kick.wav",
-        kit_name: testKitName,
-        slot_number: 0,
-        source_path: "/samples/kick.wav",
-        voice_number: 1,
-      });
-
-      const result = addSample(dbDir, {
-        filename: "snare.wav",
-        kit_name: testKitName,
-        slot_number: 0,
-        source_path: "/samples/snare.wav",
-        voice_number: 2,
-      });
-
-      expect(result.success).toBe(true);
-    });
-
-    test("stores optional WAV metadata", () => {
-      const addResult = addSample(dbDir, {
+    it("stores the sample with its WAV metadata, and returns its id", () => {
+      const sample = {
         filename: "hq.wav",
-        kit_name: testKitName,
-        slot_number: 0,
+        kit_name: "A0",
+        slot_number: 3,
         source_path: "/samples/hq.wav",
-        voice_number: 1,
+        voice_number: 2,
         wav_bit_depth: 24,
         wav_bitrate: 2304000,
         wav_channels: 2,
         wav_sample_rate: 48000,
-      });
+      };
 
-      expect(addResult.success).toBe(true);
+      const result = addSample(store.dbDir, sample);
 
-      const samples = getKitSamples(dbDir, testKitName);
-      const sample = samples.data![0];
-      expect(sample.wav_bit_depth).toBe(24);
-      expect(sample.wav_bitrate).toBe(2304000);
-      expect(sample.wav_channels).toBe(2);
-      expect(sample.wav_sample_rate).toBe(48000);
+      expect(samplesOf("A0")).toMatchObject([
+        { ...sample, id: result.data!.sampleId },
+      ]);
+    });
+
+    it("refuses a second sample in a slot, but not in another voice's", () => {
+      const sample = {
+        filename: "other.wav",
+        kit_name: "A0",
+        slot_number: 0,
+        source_path: "/samples/other.wav",
+      };
+      store.addSample("A0", { filename: "kick.wav" });
+
+      expect(
+        addSample(store.dbDir, { ...sample, voice_number: 1 }).success,
+      ).toBe(false);
+      expect(
+        addSample(store.dbDir, { ...sample, voice_number: 2 }).success,
+      ).toBe(true);
+      expect(contents()).toEqual(["1/0 kick.wav", "2/0 other.wav"]);
     });
   });
 
-  describe("getKitSamples", () => {
-    test("returns only samples for the specified kit", () => {
-      addKit(dbDir, { bank_letter: "B", name: "OtherKit" });
+  it("getKitSamples returns only that kit's samples", () => {
+    store.addKit("B0");
+    store.addKit("C0");
+    store.addSample("A0", { filename: "kick.wav" });
+    store.addSample("B0", { filename: "snare.wav" });
 
-      addSample(dbDir, {
-        filename: "kick.wav",
-        kit_name: testKitName,
-        slot_number: 0,
-        source_path: "/samples/kick.wav",
-        voice_number: 1,
-      });
-      addSample(dbDir, {
-        filename: "snare.wav",
-        kit_name: "OtherKit",
-        slot_number: 0,
-        source_path: "/samples/snare.wav",
-        voice_number: 1,
-      });
-
-      const result = getKitSamples(dbDir, testKitName);
-      expect(result.success).toBe(true);
-      expect(result.data).toHaveLength(1);
-      expect(result.data![0].filename).toBe("kick.wav");
-    });
-
-    test("returns empty array for kit with no samples", () => {
-      const result = getKitSamples(dbDir, testKitName);
-      expect(result.success).toBe(true);
-      expect(result.data).toEqual([]);
+    expect(contents("A0")).toEqual(["1/0 kick.wav"]);
+    expect(getKitSamples(store.dbDir, "C0")).toEqual({
+      data: [],
+      success: true,
     });
   });
 
-  describe("[UC-23] deleteSamples", () => {
-    test("deletes all samples for a kit", () => {
-      addSample(dbDir, {
-        filename: "kick.wav",
-        kit_name: testKitName,
-        slot_number: 0,
-        source_path: "/samples/kick.wav",
-        voice_number: 1,
-      });
-      addSample(dbDir, {
-        filename: "snare.wav",
-        kit_name: testKitName,
-        slot_number: 1,
-        source_path: "/samples/snare.wav",
-        voice_number: 1,
-      });
-
-      const result = deleteSamples(dbDir, testKitName);
-      expect(result.success).toBe(true);
-      expect(result.data!.deletedSamples).toHaveLength(2);
-
-      const remaining = getKitSamples(dbDir, testKitName);
-      expect(remaining.data).toHaveLength(0);
+  // Deleting renumbers what's left, so each voice stays gapless (Q-02)
+  describe("[UC-23] [Q-02] deleteSamples", () => {
+    beforeEach(() => {
+      for (const voice_number of [1, 2]) {
+        for (const slot_number of [0, 1, 2]) {
+          const filename = `v${voice_number}s${slot_number}`;
+          store.addSample("A0", { filename, slot_number, voice_number });
+        }
+      }
+      store.addKit("B0");
+      store.addSample("B0", { filename: "other kit" });
     });
 
-    test("deletes samples filtered by voice number", () => {
-      addSample(dbDir, {
-        filename: "kick.wav",
-        kit_name: testKitName,
-        slot_number: 0,
-        source_path: "/samples/kick.wav",
-        voice_number: 1,
-      });
-      addSample(dbDir, {
-        filename: "snare.wav",
-        kit_name: testKitName,
-        slot_number: 0,
-        source_path: "/samples/snare.wav",
-        voice_number: 2,
-      });
+    const voice2 = ["2/0 v2s0", "2/1 v2s1", "2/2 v2s2"];
 
-      const result = deleteSamples(dbDir, testKitName, { voiceNumber: 1 });
-      expect(result.success).toBe(true);
-      expect(result.data!.deletedSamples).toHaveLength(1);
-      expect(result.data!.deletedSamples[0].filename).toBe("kick.wav");
+    it.each([
+      { deleted: 6, filter: undefined, left: [] },
+      { deleted: 3, filter: { voiceNumber: 1 }, left: voice2 },
+      {
+        deleted: 1,
+        filter: { slotNumber: 1, voiceNumber: 1 },
+        left: ["1/0 v1s0", "1/1 v1s2", ...voice2],
+      },
+      {
+        deleted: 2,
+        filter: { slotNumber: 0 },
+        left: ["1/0 v1s1", "1/1 v1s2", "2/0 v2s1", "2/1 v2s2"],
+      },
+      {
+        deleted: 0,
+        filter: { voiceNumber: 3 },
+        left: ["1/0 v1s0", "1/1 v1s1", "1/2 v1s2", ...voice2],
+      },
+    ])("with the filter $filter", ({ deleted, filter, left }) => {
+      const result = deleteSamples(store.dbDir, "A0", filter);
 
-      const remaining = getKitSamples(dbDir, testKitName);
-      expect(remaining.data).toHaveLength(1);
-      expect(remaining.data![0].filename).toBe("snare.wav");
-    });
-
-    test("deletes a specific sample by voice and slot", () => {
-      addSample(dbDir, {
-        filename: "s0.wav",
-        kit_name: testKitName,
-        slot_number: 0,
-        source_path: "/samples/s0.wav",
-        voice_number: 1,
-      });
-      addSample(dbDir, {
-        filename: "s1.wav",
-        kit_name: testKitName,
-        slot_number: 1,
-        source_path: "/samples/s1.wav",
-        voice_number: 1,
-      });
-      addSample(dbDir, {
-        filename: "s2.wav",
-        kit_name: testKitName,
-        slot_number: 2,
-        source_path: "/samples/s2.wav",
-        voice_number: 1,
-      });
-
-      const result = deleteSamples(dbDir, testKitName, {
-        slotNumber: 1,
-        voiceNumber: 1,
-      });
-      expect(result.success).toBe(true);
-      expect(result.data!.deletedSamples).toHaveLength(1);
-
-      // After delete with reindexing, remaining samples should be contiguous
-      const remaining = getKitSamples(dbDir, testKitName);
-      const voice1 = remaining
-        .data!.filter((s) => s.voice_number === 1)
-        .sort((a, b) => a.slot_number - b.slot_number);
-      expect(voice1).toHaveLength(2);
-      expect(voice1[0].filename).toBe("s0.wav");
-      expect(voice1[1].filename).toBe("s2.wav");
-      expect(voice1.map((s) => s.slot_number)).toEqual([0, 1]);
+      expect(result.data?.deletedSamples).toHaveLength(deleted);
+      expect(contents()).toEqual(left);
+      expect(contents("B0")).toEqual(["1/0 other kit"]);
     });
   });
 });

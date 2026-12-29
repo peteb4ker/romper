@@ -1,720 +1,204 @@
-import type { NewKit } from "@romper/shared/db/schema.js";
+import fs from "node:fs";
+import path from "node:path";
+import { beforeEach, describe, expect, it } from "vitest";
 
-import * as fs from "node:fs";
-import * as path from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
-
-import type { InMemorySettings } from "../../types/settings.js";
-
-import { createStoreDb } from "../../../../tests/integration/support/storeDb.js";
+import { useTestStore } from "../../../../tests/integration/support/testStore.js";
+import { writeWavFile } from "../../../../tests/utils/wavFiles.js";
 import {
-  createTempStore,
-  removeTempStore,
-} from "../../../../tests/integration/support/tempStore.js";
-import { addKit, getKit, getKitSamples } from "../../db/romperDbCoreORM.js";
+  getKitSamples,
+  updateVoiceStereoMode,
+} from "../../db/romperDbCoreORM.js";
 import { SampleService } from "../sampleService.js";
-import { sampleValidator } from "../validation/sampleValidator.js";
 
-// Test utilities
-// Each test gets its own local store under the OS temp dir (see beforeEach),
-// so nothing is written into the source tree.
-let TEST_DB_DIR: string;
-let TEST_LOCAL_STORE_PATH: string;
-let TEST_DB_PATH: string;
-
-/**
- * Create a minimal valid WAV file for testing
- * WAV header: RIFF + size + WAVE + fmt chunk + data chunk
- */
-function createTestWavFile(filePath: string): void {
-  const dir = path.dirname(filePath);
-  if (!fs.existsSync(dir)) {
-    fs.mkdirSync(dir, { recursive: true });
-  }
-
-  // Minimal WAV file: 44-byte header + 4 bytes of silence
-  const sampleRate = 44100;
-  const bitsPerSample = 16;
-  const numChannels = 1;
-  const dataSize = 4; // 4 bytes of audio data (minimal)
-  const fmtChunkSize = 16;
-  const headerSize = 44;
-  const fileSize = headerSize + dataSize - 8;
-
-  const buffer = Buffer.alloc(headerSize + dataSize);
-  let offset = 0;
-
-  // RIFF header
-  buffer.write("RIFF", offset);
-  offset += 4;
-  buffer.writeUInt32LE(fileSize, offset);
-  offset += 4;
-  buffer.write("WAVE", offset);
-  offset += 4;
-
-  // fmt sub-chunk
-  buffer.write("fmt ", offset);
-  offset += 4;
-  buffer.writeUInt32LE(fmtChunkSize, offset);
-  offset += 4;
-  buffer.writeUInt16LE(1, offset); // PCM format
-  offset += 2;
-  buffer.writeUInt16LE(numChannels, offset);
-  offset += 2;
-  buffer.writeUInt32LE(sampleRate, offset);
-  offset += 4;
-  buffer.writeUInt32LE(sampleRate * numChannels * (bitsPerSample / 8), offset); // byte rate
-  offset += 4;
-  buffer.writeUInt16LE(numChannels * (bitsPerSample / 8), offset); // block align
-  offset += 2;
-  buffer.writeUInt16LE(bitsPerSample, offset);
-  offset += 2;
-
-  // data sub-chunk
-  buffer.write("data", offset);
-  offset += 4;
-  buffer.writeUInt32LE(dataSize, offset);
-  // Remaining bytes are zero (silence)
-
-  fs.writeFileSync(filePath, buffer);
-}
-
-describe("SampleService Integration Tests", () => {
-  let sampleService: SampleService;
-  let mockInMemorySettings: InMemorySettings;
-  let testWavDir: string;
+// Real files and a real database. What each argument is checked for is in
+// sampleValidator.test.ts, and which edits mark the kit modified is in
+// modified-flag.integration.test.ts.
+describe("SampleService with a real store", () => {
+  const store = useTestStore();
+  let service: SampleService;
 
   beforeEach(() => {
-    TEST_DB_DIR = createTempStore("romper-sample-service-");
-    TEST_LOCAL_STORE_PATH = TEST_DB_DIR;
-    TEST_DB_PATH = path.join(TEST_DB_DIR, ".romperdb");
-
-    // Create fresh database
-    createStoreDb(TEST_DB_PATH);
-
-    sampleService = new SampleService();
-    mockInMemorySettings = {
-      localStorePath: TEST_LOCAL_STORE_PATH,
-    };
-
-    // Create test WAV directory
-    testWavDir = path.join(TEST_DB_DIR, "test-wavs");
-    fs.mkdirSync(testWavDir, { recursive: true });
-
-    // Create a test kit
-    const kitRecord: NewKit = {
-      alias: "Test Kit",
-      bank_letter: "A",
-      editable: true,
-      locked: false,
-      modified_since_sync: false,
-      name: "A1",
-      step_pattern: [[1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0]],
-    };
-    addKit(TEST_DB_PATH, kitRecord);
+    service = new SampleService();
+    store.addKit("A1");
   });
 
-  afterEach(() => {
-    removeTempStore(TEST_DB_DIR);
-  });
+  /** Write a WAV file and put it in a slot. Returns the file's path. */
+  function addFile(name: string, voice = 1, slot = 0): string {
+    const file = writeWavFile(path.join(store.dir, "wavs", name));
+    const result = service.addSampleToSlot(
+      store.settings,
+      "A1",
+      voice,
+      slot,
+      file,
+    );
+    expect(result.error).toBeUndefined();
+    return file;
+  }
+
+  /** What the kit holds, as "voice/slot filename", in order */
+  const contents = () =>
+    getKitSamples(store.dbDir, "A1")
+      .data!.map((s) => `${s.voice_number}/${s.slot_number} ${s.filename}`)
+      .sort();
+
+  const remove = (voice: number, slot: number) =>
+    service.deleteSampleFromSlot(store.settings, "A1", voice, slot);
+
+  const move = (from: [number, number], to: [number, number]) =>
+    service.moveSampleInKit(store.settings, "A1", ...from, ...to, "insert");
 
   describe("[UC-19] addSampleToSlot", () => {
-    it("should add a sample to an empty slot", () => {
-      const wavPath = path.join(testWavDir, "kick.wav");
-      createTestWavFile(wavPath);
+    it("stores a reference to the file in the slot it's added to", () => {
+      const kick = addFile("kick.wav", 1, 0);
+      addFile("snare.wav", 1, 1);
+      addFile("hat.wav", 2, 0);
 
-      const result = sampleService.addSampleToSlot(
-        mockInMemorySettings,
+      expect(contents()).toEqual([
+        "1/0 kick.wav",
+        "1/1 snare.wav",
+        "2/0 hat.wav",
+      ]);
+      expect(getKitSamples(store.dbDir, "A1").data![0].source_path).toBe(kick);
+    });
+
+    it("refuses a file that isn't there, and stores nothing", () => {
+      const result = service.addSampleToSlot(
+        store.settings,
         "A1",
         1,
         0,
-        wavPath,
+        "/nonexistent/file.wav",
       );
 
-      expect(result.success).toBe(true);
-      expect(result.data).toBeTruthy();
-      expect(result.data!.sampleId).toBeGreaterThan(0);
-
-      // Verify the sample was stored correctly in the database
-      const samplesResult = getKitSamples(TEST_DB_PATH, "A1");
-      expect(samplesResult.success).toBe(true);
-      expect(samplesResult.data).toHaveLength(1);
-      expect(samplesResult.data![0].filename).toBe("kick.wav");
-      expect(samplesResult.data![0].voice_number).toBe(1);
-      expect(samplesResult.data![0].slot_number).toBe(0);
-      expect(samplesResult.data![0].source_path).toBe(wavPath);
-    });
-
-    it("should add samples to multiple voice slots", () => {
-      const wavPath1 = path.join(testWavDir, "kick.wav");
-      const wavPath2 = path.join(testWavDir, "snare.wav");
-      const wavPath3 = path.join(testWavDir, "hat.wav");
-      createTestWavFile(wavPath1);
-      createTestWavFile(wavPath2);
-      createTestWavFile(wavPath3);
-
-      const result1 = sampleService.addSampleToSlot(
-        mockInMemorySettings,
-        "A1",
-        1,
-        0,
-        wavPath1,
-      );
-      const result2 = sampleService.addSampleToSlot(
-        mockInMemorySettings,
-        "A1",
-        1,
-        1,
-        wavPath2,
-      );
-      const result3 = sampleService.addSampleToSlot(
-        mockInMemorySettings,
-        "A1",
-        2,
-        0,
-        wavPath3,
-      );
-
-      expect(result1.success).toBe(true);
-      expect(result2.success).toBe(true);
-      expect(result3.success).toBe(true);
-
-      const samplesResult = getKitSamples(TEST_DB_PATH, "A1");
-      expect(samplesResult.success).toBe(true);
-      expect(samplesResult.data).toHaveLength(3);
-    });
-
-    it("[UC-11] should mark kit as modified after adding a sample", () => {
-      const wavPath = path.join(testWavDir, "kick.wav");
-      createTestWavFile(wavPath);
-
-      // Verify kit starts as not modified
-      const kitBefore = getKit(TEST_DB_PATH, "A1");
-      expect(kitBefore.data!.modified_since_sync).toBe(false);
-
-      sampleService.addSampleToSlot(mockInMemorySettings, "A1", 1, 0, wavPath);
-
-      // Verify kit is now marked as modified
-      const kitAfter = getKit(TEST_DB_PATH, "A1");
-      expect(kitAfter.data!.modified_since_sync).toBe(true);
-    });
-
-    it("should reject invalid voice number", () => {
-      const wavPath = path.join(testWavDir, "kick.wav");
-      createTestWavFile(wavPath);
-
-      const result = sampleService.addSampleToSlot(
-        mockInMemorySettings,
-        "A1",
-        5, // Invalid: max is 4
-        0,
-        wavPath,
-      );
-
-      expect(result.success).toBe(false);
-      expect(result.error).toContain("Voice number must be between 1 and 4");
-    });
-
-    it("should reject invalid slot number", () => {
-      const wavPath = path.join(testWavDir, "kick.wav");
-      createTestWavFile(wavPath);
-
-      const result = sampleService.addSampleToSlot(
-        mockInMemorySettings,
-        "A1",
-        1,
-        12, // Invalid: max is 11 (0-indexed)
-        wavPath,
-      );
-
-      expect(result.success).toBe(false);
-      expect(result.error).toContain("Slot index must be between 0 and 11");
-    });
-
-    it("should reject a file of another kind", () => {
-      const oggPath = path.join(testWavDir, "test.ogg");
-      fs.writeFileSync(oggPath, "fake ogg data");
-
-      const result = sampleService.addSampleToSlot(
-        mockInMemorySettings,
-        "A1",
-        1,
-        0,
-        oggPath,
-      );
-
-      expect(result.success).toBe(false);
-      expect(result.error).toContain(
-        "Only WAV, AIFF, FLAC and MP3 files are supported",
-      );
-    });
-
-    it("should reject non-existent file", () => {
-      const result = sampleService.addSampleToSlot(
-        mockInMemorySettings,
-        "A1",
-        1,
-        0,
-        "/nonexistent/path/to/file.wav",
-      );
-
-      expect(result.success).toBe(false);
-      expect(result.error).toContain("Sample file not found");
-    });
-
-    it("should fail when no local store path is configured", () => {
-      const emptySettings: InMemorySettings = {
-        localStorePath: null,
-      };
-
-      const wavPath = path.join(testWavDir, "kick.wav");
-      createTestWavFile(wavPath);
-
-      const result = sampleService.addSampleToSlot(
-        emptySettings,
-        "A1",
-        1,
-        0,
-        wavPath,
-      );
-
-      expect(result.success).toBe(false);
-      expect(result.error).toContain("No local store path configured");
+      expect(result).toEqual({
+        error: "Sample file not found",
+        success: false,
+      });
+      expect(contents()).toEqual([]);
     });
   });
 
   describe("[UC-23] deleteSampleFromSlot", () => {
-    it("should delete a sample and reindex remaining slots", () => {
-      const wavPath1 = path.join(testWavDir, "s0.wav");
-      const wavPath2 = path.join(testWavDir, "s1.wav");
-      const wavPath3 = path.join(testWavDir, "s2.wav");
-      createTestWavFile(wavPath1);
-      createTestWavFile(wavPath2);
-      createTestWavFile(wavPath3);
-
-      // Add three samples to voice 1
-      sampleService.addSampleToSlot(mockInMemorySettings, "A1", 1, 0, wavPath1);
-      sampleService.addSampleToSlot(mockInMemorySettings, "A1", 1, 1, wavPath2);
-      sampleService.addSampleToSlot(mockInMemorySettings, "A1", 1, 2, wavPath3);
-
-      // Delete middle sample (slot 1)
-      const deleteResult = sampleService.deleteSampleFromSlot(
-        mockInMemorySettings,
-        "A1",
-        1,
-        1,
+    it("closes the gap in that voice and leaves the others alone", () => {
+      ["s0.wav", "s1.wav", "s2.wav"].forEach((name, slot) =>
+        addFile(name, 1, slot),
       );
+      addFile("other.wav", 2, 0);
 
-      expect(deleteResult.success).toBe(true);
-      expect(deleteResult.data!.deletedSamples).toHaveLength(1);
+      const result = remove(1, 1);
 
-      // After reindexing, remaining samples should be contiguous at slots 0 and 1
-      const samplesResult = getKitSamples(TEST_DB_PATH, "A1");
-      const voice1 = samplesResult
-        .data!.filter((s) => s.voice_number === 1)
-        .sort((a, b) => a.slot_number - b.slot_number);
-
-      expect(voice1).toHaveLength(2);
-      expect(voice1[0].filename).toBe("s0.wav");
-      expect(voice1[1].filename).toBe("s2.wav");
-      expect(voice1.map((s) => s.slot_number)).toEqual([0, 1]);
+      expect(result.data?.deletedSamples.map((s) => s.filename)).toEqual([
+        "s1.wav",
+      ]);
+      expect(contents()).toEqual(["1/0 s0.wav", "1/1 s2.wav", "2/0 other.wav"]);
     });
 
-    it("should fail when deleting from an empty slot", () => {
-      const result = sampleService.deleteSampleFromSlot(
-        mockInMemorySettings,
-        "A1",
-        1,
-        0,
-      );
+    it("fails on an empty slot", () => {
+      const result = remove(1, 0);
 
       expect(result.success).toBe(false);
       expect(result.error).toContain("No sample found");
     });
-
-    it("[UC-11] should mark kit as modified after deletion", () => {
-      const wavPath = path.join(testWavDir, "kick.wav");
-      createTestWavFile(wavPath);
-
-      sampleService.addSampleToSlot(mockInMemorySettings, "A1", 1, 0, wavPath);
-
-      // Reset modified flag by re-reading
-      const kitBefore = getKit(TEST_DB_PATH, "A1");
-      expect(kitBefore.data!.modified_since_sync).toBe(true);
-
-      const deleteResult = sampleService.deleteSampleFromSlot(
-        mockInMemorySettings,
-        "A1",
-        1,
-        0,
-      );
-
-      expect(deleteResult.success).toBe(true);
-
-      // Kit should still be marked as modified
-      const kitAfter = getKit(TEST_DB_PATH, "A1");
-      expect(kitAfter.data!.modified_since_sync).toBe(true);
-    });
-
-    it("should not affect samples in other voices when deleting", () => {
-      const wavPath1 = path.join(testWavDir, "v1.wav");
-      const wavPath2 = path.join(testWavDir, "v2.wav");
-      createTestWavFile(wavPath1);
-      createTestWavFile(wavPath2);
-
-      sampleService.addSampleToSlot(mockInMemorySettings, "A1", 1, 0, wavPath1);
-      sampleService.addSampleToSlot(mockInMemorySettings, "A1", 2, 0, wavPath2);
-
-      // Delete from voice 1
-      sampleService.deleteSampleFromSlot(mockInMemorySettings, "A1", 1, 0);
-
-      // Voice 2 should be unaffected
-      const samplesResult = getKitSamples(TEST_DB_PATH, "A1");
-      expect(samplesResult.data).toHaveLength(1);
-      expect(samplesResult.data![0].voice_number).toBe(2);
-      expect(samplesResult.data![0].filename).toBe("v2.wav");
-    });
   });
 
+  // Every way a move shifts the slots around it is in
+  // dragDropOperations.integration.test.ts
   describe("[UC-21] moveSampleInKit", () => {
-    it("should move a sample from one voice to another within the same kit", () => {
-      const wavPath = path.join(testWavDir, "kick.wav");
-      createTestWavFile(wavPath);
+    it("moves a sample to another voice", () => {
+      addFile("kick.wav");
 
-      // Add sample to voice 1, slot 0
-      sampleService.addSampleToSlot(mockInMemorySettings, "A1", 1, 0, wavPath);
-
-      // Move to voice 2, slot 0
-      const moveResult = sampleService.moveSampleInKit(
-        mockInMemorySettings,
-        "A1",
-        1,
-        0,
-        2,
-        0,
-        "insert",
-      );
-
-      expect(moveResult.success).toBe(true);
-      expect(moveResult.data).toBeTruthy();
-      expect(moveResult.data!.movedSample).toBeTruthy();
-
-      // Verify sample is now in voice 2
-      const samplesResult = getKitSamples(TEST_DB_PATH, "A1");
-      expect(samplesResult.data).toHaveLength(1);
-      expect(samplesResult.data![0].voice_number).toBe(2);
-      expect(samplesResult.data![0].slot_number).toBe(0);
-      expect(samplesResult.data![0].filename).toBe("kick.wav");
+      expect(move([1, 0], [2, 0]).data?.movedSample.filename).toBe("kick.wav");
+      expect(contents()).toEqual(["2/0 kick.wav"]);
     });
 
-    it("should move a sample within the same voice to a different slot", () => {
-      const wavPath1 = path.join(testWavDir, "s0.wav");
-      const wavPath2 = path.join(testWavDir, "s1.wav");
-      createTestWavFile(wavPath1);
-      createTestWavFile(wavPath2);
+    it("reorders a voice", () => {
+      addFile("s0.wav", 1, 0);
+      addFile("s1.wav", 1, 1);
 
-      sampleService.addSampleToSlot(mockInMemorySettings, "A1", 1, 0, wavPath1);
-      sampleService.addSampleToSlot(mockInMemorySettings, "A1", 1, 1, wavPath2);
-
-      // Move slot 0 to slot 1 (should shift slot 1 down)
-      const moveResult = sampleService.moveSampleInKit(
-        mockInMemorySettings,
-        "A1",
-        1,
-        0,
-        1,
-        1,
-        "insert",
-      );
-
-      expect(moveResult.success).toBe(true);
-
-      // Verify the reordering
-      const samplesResult = getKitSamples(TEST_DB_PATH, "A1");
-      const voice1 = samplesResult
-        .data!.filter((s) => s.voice_number === 1)
-        .sort((a, b) => a.slot_number - b.slot_number);
-
-      expect(voice1).toHaveLength(2);
+      expect(move([1, 0], [1, 1]).success).toBe(true);
+      expect(contents()).toEqual(["1/0 s1.wav", "1/1 s0.wav"]);
     });
 
-    it("should fail when source slot is empty", () => {
-      const result = sampleService.moveSampleInKit(
-        mockInMemorySettings,
-        "A1",
-        1,
-        0,
-        2,
-        0,
-        "insert",
-      );
+    it("fails when the source slot is empty", () => {
+      const result = move([1, 0], [2, 0]);
 
       expect(result.success).toBe(false);
       expect(result.error).toContain("No sample found");
     });
+  });
 
-    it("should fail when moving to the same position", () => {
-      const wavPath = path.join(testWavDir, "kick.wav");
-      createTestWavFile(wavPath);
+  it("[UC-28] adds and moves nothing onto the right channel of a linked pair", () => {
+    addFile("pad.wav");
+    updateVoiceStereoMode(store.dbDir, "A1", 1, true);
 
-      sampleService.addSampleToSlot(mockInMemorySettings, "A1", 1, 0, wavPath);
-
-      const result = sampleService.moveSampleInKit(
-        mockInMemorySettings,
-        "A1",
-        1,
-        0,
-        1,
-        0,
-        "insert",
-      );
-
+    const file = writeWavFile(path.join(store.dir, "right.wav"));
+    for (const result of [
+      service.addSampleToSlot(store.settings, "A1", 2, 0, file),
+      move([1, 0], [2, 0]),
+    ]) {
       expect(result.success).toBe(false);
-      expect(result.error).toContain("Cannot move sample to the same position");
-    });
-
-    it("[UC-11] should mark kit as modified after move", () => {
-      const wavPath = path.join(testWavDir, "kick.wav");
-      createTestWavFile(wavPath);
-
-      sampleService.addSampleToSlot(mockInMemorySettings, "A1", 1, 0, wavPath);
-
-      sampleService.moveSampleInKit(
-        mockInMemorySettings,
-        "A1",
-        1,
-        0,
-        2,
-        0,
-        "insert",
-      );
-
-      const kit = getKit(TEST_DB_PATH, "A1");
-      expect(kit.data!.modified_since_sync).toBe(true);
-    });
-  });
-
-  describe("validateVoiceAndSlot", () => {
-    it("should accept valid voice and slot combinations", () => {
-      expect(sampleValidator.validateVoiceAndSlot(1, 0).isValid).toBe(true);
-      expect(sampleValidator.validateVoiceAndSlot(4, 11).isValid).toBe(true);
-      expect(sampleValidator.validateVoiceAndSlot(2, 5).isValid).toBe(true);
-    });
-
-    it("should reject voice number below 1", () => {
-      const result = sampleValidator.validateVoiceAndSlot(0, 0);
-      expect(result.isValid).toBe(false);
-      expect(result.error).toContain("Voice number must be between 1 and 4");
-    });
-
-    it("should reject voice number above 4", () => {
-      const result = sampleValidator.validateVoiceAndSlot(5, 0);
-      expect(result.isValid).toBe(false);
-    });
-
-    it("should reject negative slot number", () => {
-      const result = sampleValidator.validateVoiceAndSlot(1, -1);
-      expect(result.isValid).toBe(false);
-      expect(result.error).toContain("Slot index must be between 0 and 11");
-    });
-
-    it("should reject slot number >= 12", () => {
-      const result = sampleValidator.validateVoiceAndSlot(1, 12);
-      expect(result.isValid).toBe(false);
-    });
-  });
-
-  describe("validateSampleFile", () => {
-    it("should accept a valid WAV file", () => {
-      const wavPath = path.join(testWavDir, "valid.wav");
-      createTestWavFile(wavPath);
-
-      const result = sampleValidator.validateSampleFile(wavPath);
-      expect(result.isValid).toBe(true);
-    });
-
-    it("should reject a file that does not exist", () => {
-      const result = sampleValidator.validateSampleFile(
-        "/nonexistent/file.wav",
-      );
-      expect(result.isValid).toBe(false);
-      expect(result.error).toContain("Sample file not found");
-    });
-
-    it("should reject an unsupported extension", () => {
-      const oggPath = path.join(testWavDir, "test.ogg");
-      fs.writeFileSync(oggPath, "fake data");
-
-      const result = sampleValidator.validateSampleFile(oggPath);
-      expect(result.isValid).toBe(false);
-      expect(result.error).toContain(
-        "Only WAV, AIFF, FLAC and MP3 files are supported",
-      );
-    });
-
-    it("should reject a file too small to be a valid WAV", () => {
-      const tinyPath = path.join(testWavDir, "tiny.wav");
-      fs.writeFileSync(tinyPath, Buffer.alloc(10)); // Less than 44 bytes
-
-      const result = sampleValidator.validateSampleFile(tinyPath);
-      expect(result.isValid).toBe(false);
-      expect(result.error).toContain("Not a WAV file");
-    });
-
-    it("should reject a file with wrong RIFF signature", () => {
-      const fakePath = path.join(testWavDir, "fake.wav");
-      const buffer = Buffer.alloc(48);
-      buffer.write("NOPE", 0); // Wrong RIFF signature
-      fs.writeFileSync(fakePath, buffer);
-
-      const result = sampleValidator.validateSampleFile(fakePath);
-      expect(result.isValid).toBe(false);
-      expect(result.error).toContain("Not a WAV file");
-    });
-
-    it("should reject a file with RIFF but missing WAVE format", () => {
-      const fakePath = path.join(testWavDir, "notwave.wav");
-      const buffer = Buffer.alloc(48);
-      buffer.write("RIFF", 0);
-      buffer.writeUInt32LE(40, 4);
-      buffer.write("AVI ", 8); // Not WAVE
-      fs.writeFileSync(fakePath, buffer);
-
-      const result = sampleValidator.validateSampleFile(fakePath);
-      expect(result.isValid).toBe(false);
-      expect(result.error).toContain("Not a WAV file");
-    });
+      expect(result.error).toContain("Voice 2 is linked to voice 1");
+    }
+    expect(contents()).toEqual(["1/0 pad.wav"]);
   });
 
   describe("[UC-29] getSampleAudioBuffer", () => {
-    it("should return audio buffer for an existing sample", async () => {
-      const wavPath = path.join(testWavDir, "kick.wav");
-      createTestWavFile(wavPath);
+    const load = (knownVersion?: string) =>
+      service.getSampleAudioBuffer(store.settings, "A1", 1, 0, knownVersion);
 
-      sampleService.addSampleToSlot(mockInMemorySettings, "A1", 1, 0, wavPath);
+    it("returns the file's bytes and names its version", async () => {
+      const file = addFile("kick.wav");
 
-      const result = await sampleService.getSampleAudioBuffer(
-        mockInMemorySettings,
-        "A1",
-        1,
-        0,
-      );
+      const { data } = await load();
 
-      expect(result.success).toBe(true);
-      expect(result.data?.bytes).toBeInstanceOf(ArrayBuffer);
-      expect(result.data?.bytes?.byteLength).toBe(fs.statSync(wavPath).size);
-      expect(result.data?.version).toContain(wavPath);
+      expect(data?.bytes?.byteLength).toBe(fs.statSync(file).size);
+      expect(data?.version).toContain(file);
     });
 
-    it("should return null for an empty slot", async () => {
-      const result = await sampleService.getSampleAudioBuffer(
-        mockInMemorySettings,
-        "A1",
-        1,
-        0,
-      );
-
-      expect(result.success).toBe(true);
-      expect(result.data).toBeNull();
+    it("returns null for an empty slot", async () => {
+      expect(await load()).toEqual({ data: null, success: true });
     });
 
-    it("should fail when source file is missing", async () => {
-      const wavPath = path.join(testWavDir, "temporary.wav");
-      createTestWavFile(wavPath);
+    it("fails when the source file is gone", async () => {
+      fs.unlinkSync(addFile("temporary.wav"));
 
-      sampleService.addSampleToSlot(mockInMemorySettings, "A1", 1, 0, wavPath);
-
-      // Delete the source file
-      fs.unlinkSync(wavPath);
-
-      const result = await sampleService.getSampleAudioBuffer(
-        mockInMemorySettings,
-        "A1",
-        1,
-        0,
-      );
+      const result = await load();
 
       expect(result.success).toBe(false);
       expect(result.error).toContain("Failed to read sample audio");
     });
 
-    it("should fail when no local store path is configured", async () => {
-      const emptySettings: InMemorySettings = {
-        localStorePath: null,
-      };
-
-      const result = await sampleService.getSampleAudioBuffer(
-        emptySettings,
-        "A1",
-        1,
-        0,
-      );
-
-      expect(result.success).toBe(false);
-      expect(result.error).toContain("No local store path configured");
-    });
-
     describe("[Q-01] with the version the renderer holds (#478)", () => {
-      const load = (knownVersion?: string) =>
-        sampleService.getSampleAudioBuffer(
-          mockInMemorySettings,
-          "A1",
-          1,
-          0,
-          knownVersion,
-        );
-
       it("sends no bytes while the file is unchanged", async () => {
-        const wavPath = path.join(testWavDir, "kick.wav");
-        createTestWavFile(wavPath);
-        sampleService.addSampleToSlot(
-          mockInMemorySettings,
-          "A1",
-          1,
-          0,
-          wavPath,
-        );
+        addFile("kick.wav");
+        const version = (await load()).data?.version;
 
-        const first = await load();
-        const again = await load(first.data?.version);
-
-        expect(again).toEqual({
-          data: { bytes: null, version: first.data?.version },
+        expect(await load(version)).toEqual({
+          data: { bytes: null, version },
           success: true,
         });
       });
 
       it("sends the file again when it's rewritten in place", async () => {
-        const wavPath = path.join(testWavDir, "kick.wav");
-        createTestWavFile(wavPath);
-        sampleService.addSampleToSlot(
-          mockInMemorySettings,
-          "A1",
-          1,
-          0,
-          wavPath,
-        );
+        const file = addFile("kick.wav");
         const first = await load();
 
         // Edited in another app: same path, other contents
-        fs.appendFileSync(wavPath, Buffer.alloc(64));
+        fs.appendFileSync(file, Buffer.alloc(64));
         const again = await load(first.data?.version);
 
         expect(again.data?.version).not.toBe(first.data?.version);
-        expect(again.data?.bytes?.byteLength).toBe(fs.statSync(wavPath).size);
+        expect(again.data?.bytes?.byteLength).toBe(fs.statSync(file).size);
       });
 
       it("sends the new file when another takes the slot", async () => {
-        const kick = path.join(testWavDir, "kick.wav");
-        const snare = path.join(testWavDir, "snare.wav");
-        createTestWavFile(kick);
-        createTestWavFile(snare);
-        sampleService.addSampleToSlot(mockInMemorySettings, "A1", 1, 0, kick);
-        sampleService.addSampleToSlot(mockInMemorySettings, "A1", 1, 1, snare);
+        addFile("kick.wav", 1, 0);
+        const snare = addFile("snare.wav", 1, 1);
         const first = await load();
 
         // Deleting the kick moves the snare up into slot 0
-        sampleService.deleteSampleFromSlot(mockInMemorySettings, "A1", 1, 0);
+        remove(1, 0);
         const again = await load(first.data?.version);
 
         expect(again.data?.version).toContain(snare);

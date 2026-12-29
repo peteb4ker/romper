@@ -1,54 +1,8 @@
 import { describe, expect, it } from "vitest";
 
+import { chunk, fmtChunk, riff } from "../../../tests/utils/wavFiles";
 import { decodeSamples as decodeWavSamples } from "../wavCodec";
 import { parseWavHeader } from "../wavHeader";
-
-interface Format {
-  bits: number;
-  /** Bytes per frame, when it isn't channels x bytes per sample */
-  blockAlign?: number;
-  channels?: number;
-  fmtSize?: 16 | 18 | 40;
-  rate?: number;
-  /** For an extensible header: the real format tag in the sub-format */
-  subFormat?: number;
-  tag: number;
-}
-
-function chunk(id: string, body: Buffer): Buffer {
-  const header = Buffer.alloc(8);
-  header.write(id, 0, "ascii");
-  header.writeUInt32LE(body.length, 4);
-  // RIFF bodies are padded to an even length; the size excludes the pad
-  const pad = Buffer.alloc(body.length % 2);
-  return Buffer.concat([header, body, pad]);
-}
-
-function fmtChunk(format: Format): Buffer {
-  const { bits, channels = 1, fmtSize = 16, rate = 44100, tag } = format;
-  const body = Buffer.alloc(fmtSize);
-  const blockAlign = format.blockAlign ?? channels * (bits / 8);
-  body.writeUInt16LE(tag, 0);
-  body.writeUInt16LE(channels, 2);
-  body.writeUInt32LE(rate, 4);
-  body.writeUInt32LE(rate * blockAlign, 8);
-  body.writeUInt16LE(blockAlign, 12);
-  body.writeUInt16LE(bits, 14);
-  if (fmtSize === 40) {
-    body.writeUInt16LE(22, 16); // extension size
-    body.writeUInt16LE(bits, 18); // valid bits
-    body.writeUInt16LE(format.subFormat ?? 1, 24);
-  }
-  return chunk("fmt ", body);
-}
-
-function riff(...chunks: Buffer[]): Buffer {
-  const body = Buffer.concat([Buffer.from("WAVE", "ascii"), ...chunks]);
-  const header = Buffer.alloc(8);
-  header.write("RIFF", 0, "ascii");
-  header.writeUInt32LE(body.length, 4);
-  return Buffer.concat([header, body]);
-}
 
 /** Four 16-bit samples */
 const pcm16 = (() => {

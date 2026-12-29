@@ -20,6 +20,7 @@ import {
 } from "../../electron/main/db/romperDbCoreORM.js";
 import { readWavMetadata } from "../../electron/main/services/scanService.js";
 import { syncService } from "../../electron/main/services/syncService.js";
+import { type WavSpec, writeWavFile } from "../utils/wavFiles.js";
 import { createStoreDb } from "./support/storeDb.js";
 import { createTempStore, removeTempStore } from "./support/tempStore.js";
 
@@ -35,62 +36,6 @@ interface Placed {
   name: string;
   spec: WavSpec;
   voice: number;
-}
-
-interface WavSpec {
-  bits?: number;
-  channels?: number;
-  extensible?: boolean;
-  float?: boolean;
-  frames?: number;
-  rate?: number;
-}
-
-/** A WAV file of silence-ish noise in the given format */
-function wav({
-  bits = 16,
-  channels = 1,
-  extensible = false,
-  float = false,
-  frames = 4410,
-  rate = 44100,
-}: WavSpec): Buffer {
-  const blockAlign = channels * (bits / 8);
-  const data = Buffer.alloc(frames * blockAlign);
-  for (let i = 0; i < data.length; i++) data[i] = (i * 7) % 251;
-  if (float) {
-    for (let i = 0; i < frames * channels; i++) {
-      data.writeFloatLE(Math.sin(i / 10) * 0.5, i * 4);
-    }
-  }
-  const fmt = Buffer.alloc(extensible ? 40 : 16);
-  const tag = float ? 3 : 1;
-  fmt.writeUInt16LE(extensible ? 0xfffe : tag, 0);
-  fmt.writeUInt16LE(channels, 2);
-  fmt.writeUInt32LE(rate, 4);
-  fmt.writeUInt32LE(rate * blockAlign, 8);
-  fmt.writeUInt16LE(blockAlign, 12);
-  fmt.writeUInt16LE(bits, 14);
-  if (extensible) {
-    fmt.writeUInt16LE(22, 16);
-    fmt.writeUInt16LE(bits, 18);
-    fmt.writeUInt16LE(tag, 24); // the sub-format GUID's first two bytes
-  }
-  const chunk = (id: string, body: Buffer) => {
-    const header = Buffer.alloc(8);
-    header.write(id, 0, "ascii");
-    header.writeUInt32LE(body.length, 4);
-    return Buffer.concat([header, body, Buffer.alloc(body.length % 2)]);
-  };
-  const body = Buffer.concat([
-    Buffer.from("WAVE", "ascii"),
-    chunk("fmt ", fmt),
-    chunk("data", data),
-  ]);
-  const riff = Buffer.alloc(8);
-  riff.write("RIFF", 0, "ascii");
-  riff.writeUInt32LE(body.length, 4);
-  return Buffer.concat([riff, body]);
 }
 
 const SAMPLES: Placed[] = [
@@ -149,7 +94,7 @@ describe("[UC-34] [Q-08] One format rule for the badge and the write (#576)", ()
     const slots = new Map<string, number>();
     for (const { gain, kit, name, spec, voice } of SAMPLES) {
       const source = path.join(samplesDir, `${name}.wav`);
-      fs.writeFileSync(source, wav(spec));
+      writeWavFile(source, spec);
       sources[name] = source;
       const key = `${kit}:${voice}`;
       const slot = slots.get(key) ?? 0;

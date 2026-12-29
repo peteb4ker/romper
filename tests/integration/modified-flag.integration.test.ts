@@ -30,6 +30,7 @@ import { sampleService } from "../../electron/main/services/sampleService.js";
 import { scanService } from "../../electron/main/services/scanService.js";
 import { syncFileOperationsService } from "../../electron/main/services/syncFileOperations.js";
 import { syncService } from "../../electron/main/services/syncService.js";
+import { writeWavFile } from "../utils/wavFiles.js";
 import { createStoreDb } from "./support/storeDb.js";
 import { createTempStore, removeTempStore } from "./support/tempStore.js";
 
@@ -37,25 +38,6 @@ import { createTempStore, removeTempStore } from "./support/tempStore.js";
 // card (#566). Every edit that changes what the write puts there sets it,
 // edits the card never sees don't, and a completed write clears it again.
 // One test per writer.
-
-/** A short 16-bit mono WAV */
-function wav(): Buffer {
-  const data = Buffer.alloc(4410 * 2);
-  const header = Buffer.alloc(44);
-  header.write("RIFF", 0, "ascii");
-  header.writeUInt32LE(36 + data.length, 4);
-  header.write("WAVEfmt ", 8, "ascii");
-  header.writeUInt32LE(16, 16);
-  header.writeUInt16LE(1, 20);
-  header.writeUInt16LE(1, 22);
-  header.writeUInt32LE(44100, 24);
-  header.writeUInt32LE(44100 * 2, 28);
-  header.writeUInt16LE(2, 32);
-  header.writeUInt16LE(16, 34);
-  header.write("data", 36, "ascii");
-  header.writeUInt32LE(data.length, 40);
-  return Buffer.concat([header, data]);
-}
 
 describe("[UC-11] Edits the next write puts on the card mark a kit modified (#566)", () => {
   let tempDir: string;
@@ -72,7 +54,7 @@ describe("[UC-11] Edits the next write puts on the card mark a kit modified (#56
   /** Write a short WAV, creating its folder */
   const wavFile = (file: string) => {
     fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(file, wav());
+    writeWavFile(file);
     return file;
   };
 

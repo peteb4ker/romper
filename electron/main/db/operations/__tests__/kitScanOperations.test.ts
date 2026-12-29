@@ -56,6 +56,26 @@ const factoryKit = {
   removed_files: null,
 };
 
+/** Plan a merge into a read-only kit with no samples, unless told otherwise */
+function planMerge({
+  files = {},
+  ...input
+}: { files?: Record<number, string[]> } & Partial<
+  Parameters<typeof planKitScanMerge>[0]
+>) {
+  return planKitScanMerge({
+    existing: [],
+    folder: {
+      filesByVoice: { 1: [], 2: [], 3: [], 4: [], ...files },
+      kitPath: KIT_PATH,
+    },
+    io: io(),
+    kit: factoryKit,
+    voices: [],
+    ...input,
+  });
+}
+
 /** A voice row as planKitScanMerge reads it: unlinked, no stereo choice */
 function voice(voiceNumber: number, voiceAlias: null | string) {
   return {
@@ -70,15 +90,9 @@ describe("[UC-13] planKitScanMerge", () => {
   it("adds a new folder file in the next free slot and keeps existing rows", () => {
     const existing = [row({ filename: "1 kick.wav", id: 1 })];
 
-    const plan = planKitScanMerge({
+    const plan = planMerge({
       existing,
-      folder: {
-        filesByVoice: { 1: ["1 kick.wav", "1 kick2.wav"], 2: [], 3: [], 4: [] },
-        kitPath: KIT_PATH,
-      },
-      io: io(),
-      kit: factoryKit,
-      voices: [],
+      files: { 1: ["1 kick.wav", "1 kick2.wav"] },
     });
 
     expect(plan.inserts).toEqual([
@@ -114,15 +128,9 @@ describe("[UC-13] planKitScanMerge", () => {
       voice_number: 3,
     });
 
-    const plan = planKitScanMerge({
+    const plan = planMerge({
       existing: [external, moved],
-      folder: {
-        filesByVoice: { 1: ["1 hat.wav"], 2: [], 3: [], 4: [] },
-        kitPath: KIT_PATH,
-      },
-      io: io(),
-      kit: factoryKit,
-      voices: [],
+      files: { 1: ["1 hat.wav"] },
     });
 
     expect(plan.inserts).toEqual([]);
@@ -139,15 +147,9 @@ describe("[UC-13] planKitScanMerge", () => {
       voice_number: 4,
     });
 
-    const plan = planKitScanMerge({
+    const plan = planMerge({
       existing: [gone],
-      folder: {
-        filesByVoice: { 1: [], 2: [], 3: [], 4: [] },
-        kitPath: KIT_PATH,
-      },
       io: io(["/Volumes/USB/old.wav"]),
-      kit: factoryKit,
-      voices: [],
     });
 
     expect(plan.result.missingSamples).toEqual([
@@ -163,7 +165,7 @@ describe("[UC-13] planKitScanMerge", () => {
 
   it("changes nothing on a locked kit", () => {
     const scanIo = io(["/gone.wav"]);
-    const plan = planKitScanMerge({
+    const plan = planMerge({
       existing: [
         row({
           filename: "gone.wav",
@@ -171,13 +173,9 @@ describe("[UC-13] planKitScanMerge", () => {
           wav_channels: null,
         }),
       ],
-      folder: {
-        filesByVoice: { 1: ["1 new.wav"], 2: [], 3: [], 4: [] },
-        kitPath: KIT_PATH,
-      },
+      files: { 1: ["1 new.wav"] },
       io: scanIo,
       kit: { ...factoryKit, locked: true },
-      voices: [],
     });
 
     expect(plan.inserts).toEqual([]);
@@ -198,20 +196,11 @@ describe("[UC-13] planKitScanMerge", () => {
       row({ filename: `1 s${slot}.wav`, id: slot + 1, slot_number: slot }),
     );
 
-    const plan = planKitScanMerge({
+    const plan = planMerge({
       existing,
-      folder: {
-        filesByVoice: {
-          1: ["1 x.wav", "1 y.wav", "1 z.wav"],
-          2: [],
-          3: [],
-          4: [],
-        },
-        kitPath: KIT_PATH,
+      files: {
+        1: ["1 x.wav", "1 y.wav", "1 z.wav"],
       },
-      io: io(),
-      kit: factoryKit,
-      voices: [],
     });
 
     expect(plan.inserts.map((r) => [r.filename, r.slot_number])).toEqual([
@@ -224,23 +213,14 @@ describe("[UC-13] planKitScanMerge", () => {
   });
 
   it("fills gaps before appending", () => {
-    const plan = planKitScanMerge({
+    const plan = planMerge({
       existing: [
         row({ filename: "1 a.wav", id: 1, slot_number: 0 }),
         row({ filename: "1 c.wav", id: 2, slot_number: 2 }),
       ],
-      folder: {
-        filesByVoice: {
-          1: ["1 a.wav", "1 b.wav", "1 c.wav", "1 d.wav"],
-          2: [],
-          3: [],
-          4: [],
-        },
-        kitPath: KIT_PATH,
+      files: {
+        1: ["1 a.wav", "1 b.wav", "1 c.wav", "1 d.wav"],
       },
-      io: io(),
-      kit: factoryKit,
-      voices: [],
     });
 
     expect(plan.inserts.map((r) => [r.filename, r.slot_number])).toEqual([
@@ -250,15 +230,9 @@ describe("[UC-13] planKitScanMerge", () => {
   });
 
   it("does not re-add folder files to editable kits, so in-app deletions stick", () => {
-    const plan = planKitScanMerge({
-      existing: [],
-      folder: {
-        filesByVoice: { 1: ["1 deleted in app.wav"], 2: [], 3: [], 4: [] },
-        kitPath: KIT_PATH,
-      },
-      io: io(),
+    const plan = planMerge({
+      files: { 1: ["1 deleted in app.wav"] },
       kit: { ...factoryKit, editable: true },
-      voices: [],
     });
 
     expect(plan.inserts).toEqual([]);
@@ -272,7 +246,7 @@ describe("[UC-13] planKitScanMerge", () => {
   });
 
   it("fills in missing WAV metadata on existing rows whose file is readable", () => {
-    const plan = planKitScanMerge({
+    const plan = planMerge({
       existing: [
         row({
           filename: "1 kick.wav",
@@ -283,13 +257,7 @@ describe("[UC-13] planKitScanMerge", () => {
           wav_sample_rate: null,
         }),
       ],
-      folder: {
-        filesByVoice: { 1: ["1 kick.wav"], 2: [], 3: [], 4: [] },
-        kitPath: KIT_PATH,
-      },
-      io: io(),
-      kit: factoryKit,
-      voices: [],
+      files: { 1: ["1 kick.wav"] },
     });
 
     expect(plan.metadataUpdates).toEqual([{ id: 5, metadata: METADATA }]);
@@ -297,19 +265,13 @@ describe("[UC-13] planKitScanMerge", () => {
   });
 
   it("names only voices without a name, from the voice's first sample", () => {
-    const plan = planKitScanMerge({
+    const plan = planMerge({
       existing: [row({ filename: "2 snare.wav", id: 1, voice_number: 2 })],
-      folder: {
-        filesByVoice: {
-          1: ["1 kick.wav"],
-          2: ["2 snare.wav"],
-          3: [],
-          4: ["4 hat.wav"],
-        },
-        kitPath: KIT_PATH,
+      files: {
+        1: ["1 kick.wav"],
+        2: ["2 snare.wav"],
+        4: ["4 hat.wav"],
       },
-      io: io(),
-      kit: factoryKit,
       voices: [voice(1, null), voice(2, null), voice(4, "My Hats")],
     });
 
@@ -322,15 +284,10 @@ describe("[UC-13] planKitScanMerge", () => {
 
   describe("[UC-34] [Q-08] reading a file again when it changed on disk (#793)", () => {
     const plan = (rows: Sample[], scanIo: KitScanIo) =>
-      planKitScanMerge({
+      planMerge({
         existing: rows,
-        folder: {
-          filesByVoice: { 1: rows.map((r) => r.filename), 2: [], 3: [], 4: [] },
-          kitPath: KIT_PATH,
-        },
+        files: { 1: rows.map((r) => r.filename) },
         io: scanIo,
-        kit: factoryKit,
-        voices: [],
       });
 
     it("doesn't read a file whose size and modification time are as stored", () => {
@@ -387,7 +344,7 @@ describe("[UC-13] planKitScanMerge", () => {
         ),
         statFile: vi.fn((p: string) => (p.endsWith("gone.wav") ? null : STAT)),
       };
-      const plan = planKitScanMerge({
+      const plan = planMerge({
         existing: [
           row({ filename: "gone.wav", id: 1 }),
           // Never read: status unknown, no WAV details
@@ -409,13 +366,8 @@ describe("[UC-13] planKitScanMerge", () => {
             source_status: "unreadable",
           }),
         ],
-        folder: {
-          filesByVoice: { 1: [], 2: ["2 new bad.wav"], 3: [], 4: [] },
-          kitPath: KIT_PATH,
-        },
+        files: { 2: ["2 new bad.wav"] },
         io: scanIo,
-        kit: factoryKit,
-        voices: [],
       });
 
       expect(plan.statusUpdates).toEqual([

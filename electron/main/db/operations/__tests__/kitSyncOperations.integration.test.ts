@@ -1,119 +1,32 @@
-import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { describe, expect, it } from "vitest";
 
-import { createStoreDb } from "../../../../../tests/integration/support/storeDb.js";
 import {
   markKitAsModified,
   markKitsAsSynced,
 } from "../../../../../tests/integration/support/storeEdits.js";
-import {
-  createTempStore,
-  removeTempStore,
-} from "../../../../../tests/integration/support/tempStore.js";
-import { addKit, getKit } from "../kitCrudOperations.js";
+import { useTestStore } from "../../../../../tests/integration/support/testStore.js";
+import { getKits } from "../kitCrudOperations.js";
 
-describe("[UC-34] Kit Sync Operations - Integration Tests", () => {
-  let tempDir: string;
-  let dbDir: string;
+describe("[UC-34] the modified flag", () => {
+  const store = useTestStore();
+  const modified = () =>
+    getKits(store.dbDir)
+      .data!.filter((kit) => kit.modified_since_sync)
+      .map((kit) => kit.name);
 
-  beforeEach(() => {
-    tempDir = createTempStore("romper-kit-sync-");
-    dbDir = join(tempDir, ".romperdb");
-    createStoreDb(dbDir);
-  });
+  it("is set and cleared only for the kits named", () => {
+    for (const name of ["A0", "B0", "C0", "D0"]) store.addKit(name);
+    expect(modified()).toEqual([]);
 
-  afterEach(() => {
-    removeTempStore(tempDir);
-  });
+    for (const name of ["A0", "B0", "C0"]) {
+      expect(markKitAsModified(store.dbDir, name).success).toBe(true);
+    }
+    expect(modified()).toEqual(["A0", "B0", "C0"]);
 
-  describe("markKitAsModified", () => {
-    test("sets modified_since_sync to true", () => {
-      addKit(dbDir, { bank_letter: "A", name: "A0" });
+    expect(markKitsAsSynced(store.dbDir, ["A0", "C0"]).success).toBe(true);
+    expect(modified()).toEqual(["B0"]);
 
-      // Verify default is false
-      let kit = getKit(dbDir, "A0");
-      expect(kit.data!.modified_since_sync).toBe(false);
-
-      const result = markKitAsModified(dbDir, "A0");
-      expect(result.success).toBe(true);
-
-      kit = getKit(dbDir, "A0");
-      expect(kit.data!.modified_since_sync).toBe(true);
-    });
-
-    test("is idempotent - calling twice still results in true", () => {
-      addKit(dbDir, { bank_letter: "A", name: "A0" });
-
-      markKitAsModified(dbDir, "A0");
-      markKitAsModified(dbDir, "A0");
-
-      const kit = getKit(dbDir, "A0");
-      expect(kit.data!.modified_since_sync).toBe(true);
-    });
-  });
-
-  describe("markKitAsSynced", () => {
-    test("sets modified_since_sync to false", () => {
-      addKit(dbDir, { bank_letter: "A", name: "A0" });
-      markKitAsModified(dbDir, "A0");
-
-      const result = markKitsAsSynced(dbDir, ["A0"]);
-      expect(result.success).toBe(true);
-
-      const kit = getKit(dbDir, "A0");
-      expect(kit.data!.modified_since_sync).toBe(false);
-    });
-
-    test("is idempotent - calling on already-synced kit is fine", () => {
-      addKit(dbDir, { bank_letter: "A", name: "A0" });
-
-      // Kit starts with modified_since_sync = false
-      markKitsAsSynced(dbDir, ["A0"]);
-
-      const kit = getKit(dbDir, "A0");
-      expect(kit.data!.modified_since_sync).toBe(false);
-    });
-  });
-
-  describe("markKitsAsSynced", () => {
-    test("marks multiple kits as synced in one operation", () => {
-      addKit(dbDir, { bank_letter: "A", name: "A0" });
-      addKit(dbDir, { bank_letter: "B", name: "B0" });
-      addKit(dbDir, { bank_letter: "C", name: "C0" });
-
-      markKitAsModified(dbDir, "A0");
-      markKitAsModified(dbDir, "B0");
-      markKitAsModified(dbDir, "C0");
-
-      const result = markKitsAsSynced(dbDir, ["A0", "B0", "C0"]);
-      expect(result.success).toBe(true);
-
-      const kitA = getKit(dbDir, "A0");
-      const kitB = getKit(dbDir, "B0");
-      const kitC = getKit(dbDir, "C0");
-      expect(kitA.data!.modified_since_sync).toBe(false);
-      expect(kitB.data!.modified_since_sync).toBe(false);
-      expect(kitC.data!.modified_since_sync).toBe(false);
-    });
-
-    test("handles empty array without error", () => {
-      const result = markKitsAsSynced(dbDir, []);
-      expect(result.success).toBe(true);
-    });
-
-    test("only affects specified kits", () => {
-      addKit(dbDir, { bank_letter: "A", name: "A0" });
-      addKit(dbDir, { bank_letter: "B", name: "B0" });
-
-      markKitAsModified(dbDir, "A0");
-      markKitAsModified(dbDir, "B0");
-
-      markKitsAsSynced(dbDir, ["A0"]);
-
-      const kitA = getKit(dbDir, "A0");
-      const kitB = getKit(dbDir, "B0");
-      expect(kitA.data!.modified_since_sync).toBe(false);
-      expect(kitB.data!.modified_since_sync).toBe(true); // Unchanged
-    });
+    expect(markKitsAsSynced(store.dbDir, []).success).toBe(true);
+    expect(modified()).toEqual(["B0"]);
   });
 });

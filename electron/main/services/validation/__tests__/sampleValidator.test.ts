@@ -22,48 +22,17 @@ describe("SampleValidator", () => {
   });
 
   describe("validateVoiceAndSlot", () => {
-    it("should accept valid voice and slot numbers", () => {
-      const result = validator.validateVoiceAndSlot(1, 0);
-      expect(result.isValid).toBe(true);
-      expect(result.error).toBeUndefined();
+    it.each([
+      [1, 0],
+      [4, 11],
+    ])("accepts voice %d, slot %d", (voice, slot) => {
+      expect(validator.validateVoiceAndSlot(voice, slot)).toEqual({
+        isValid: true,
+      });
     });
 
-    it("should accept voice 4 and slot 11", () => {
-      const result = validator.validateVoiceAndSlot(4, 11);
-      expect(result.isValid).toBe(true);
-      expect(result.error).toBeUndefined();
-    });
-
-    it("should reject voice number too low", () => {
-      const result = validator.validateVoiceAndSlot(0, 5);
-      expect(result.isValid).toBe(false);
-      expect(result.error).toBe("Voice number must be between 1 and 4");
-    });
-
-    it("should reject voice number too high", () => {
-      const result = validator.validateVoiceAndSlot(5, 5);
-      expect(result.isValid).toBe(false);
-      expect(result.error).toBe("Voice number must be between 1 and 4");
-    });
-
-    it("should reject slot number too low", () => {
-      const result = validator.validateVoiceAndSlot(2, -1);
-      expect(result.isValid).toBe(false);
-      expect(result.error).toBe(
-        "Slot index must be between 0 and 11 (12 slots per voice)",
-      );
-    });
-
-    it("should reject slot number too high", () => {
-      const result = validator.validateVoiceAndSlot(2, 12);
-      expect(result.isValid).toBe(false);
-      expect(result.error).toBe(
-        "Slot index must be between 0 and 11 (12 slots per voice)",
-      );
-    });
-
-    it.each([Number.NaN, 1.5, Infinity])(
-      "[Q-02] rejects voice %s, which isn't a whole number",
+    it.each([0, 5, Number.NaN, 1.5, Infinity])(
+      "[Q-02] rejects voice %s",
       (voice) => {
         expect(validator.validateVoiceAndSlot(voice, 0)).toEqual({
           error: "Voice number must be between 1 and 4",
@@ -72,8 +41,8 @@ describe("SampleValidator", () => {
       },
     );
 
-    it.each([Number.NaN, 0.5, Infinity])(
-      "[Q-02] rejects slot %s, which isn't a whole number",
+    it.each([-1, 12, Number.NaN, 0.5, Infinity])(
+      "[Q-02] rejects slot %s",
       (slot) => {
         expect(validator.validateVoiceAndSlot(1, slot)).toEqual({
           error: "Slot index must be between 0 and 11 (12 slots per voice)",

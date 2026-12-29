@@ -687,7 +687,9 @@ Each stage is one PR. Stages 2 to 6 wait for the decisions named.
     search and the result says `notResponding`. It skips names starting
     with `.`, links (never followed), and folders with a macOS package
     extension; it stops at a depth and an entry count
-    (`missingFileSearchSettings`) and says `limit`. A cancel (or a newer search) aborts the operation in
+    (`missingFileSearchSettings`) and says `limit`. The store's kit
+    folders don't count toward the entry count, because a full library
+    alone would use it up. A cancel (or a newer search) aborts the operation in
     flight too, so a hung drive doesn't hold it up. A file whose name
     matches (case ignored) is `lstat`-ed; its header is read only when its
     size matches `source_size` (or that is unknown). A match also needs

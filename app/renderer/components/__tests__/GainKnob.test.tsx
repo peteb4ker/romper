@@ -10,10 +10,6 @@ describe("[UC-24] GainKnob", () => {
     value: 0,
   };
 
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   describe("rendering", () => {
     it("renders an SVG slider element", () => {
       render(<GainKnob {...defaultProps} />);

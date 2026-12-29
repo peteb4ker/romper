@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import React from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import KitViewDialogs from "../KitViewDialogs";
 
@@ -36,10 +36,6 @@ describe("KitViewDialogs", () => {
     showChangeDirectoryDialog: false,
     showPreferencesDialog: false,
   };
-
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
 
   describe("rendering", () => {
     it("should render without crashing", () => {

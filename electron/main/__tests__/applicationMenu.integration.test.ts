@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 /**
  * Integration Tests for Menu IPC System
@@ -9,7 +9,25 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
  * 3. Menu system integrates correctly with electron APIs
  */
 
+/** What the tests read of a menu template */
+interface MenuItem {
+  accelerator?: string;
+  click: (item?: MenuItem, window?: unknown) => void;
+  id?: string;
+  label?: string;
+  role?: string;
+  submenu: MenuItem[];
+}
+
 // Mock electron APIs
+const mockApp = {
+  getName: vi.fn(() => "Romper"),
+  getVersion: vi.fn(() => "1.1.0"),
+  isPackaged: false,
+  quit: vi.fn(),
+  setAboutPanelOptions: vi.fn(),
+};
+
 const mockIpcMain = {
   emit: vi.fn(),
   handle: vi.fn(),
@@ -17,13 +35,13 @@ const mockIpcMain = {
 };
 
 const mockMenu = {
-  buildFromTemplate: vi.fn().mockReturnValue({}),
+  buildFromTemplate: vi.fn((_template: MenuItem[]) => ({})),
   setApplicationMenu: vi.fn(),
 };
 
 // A class, so the menu's `instanceof BrowserWindow` check works
 class mockBrowserWindow {
-  static getAllWindows = vi.fn().mockReturnValue([]);
+  static getAllWindows = vi.fn((): unknown[] => []);
   static getFocusedWindow = vi.fn();
   webContents = { send: vi.fn() };
 }
@@ -33,20 +51,14 @@ const mockShell = {
 };
 
 const mockNativeImage = {
-  createFromPath: vi.fn().mockReturnValue({
+  createFromPath: vi.fn(() => ({
     setTemplateImage: vi.fn(),
-  }),
+  })),
 };
 
 // Mock electron modules
 vi.mock("electron", () => ({
-  app: {
-    getName: vi.fn().mockReturnValue("Romper"),
-    getVersion: vi.fn().mockReturnValue("1.1.0"),
-    isPackaged: false,
-    quit: vi.fn(),
-    setAboutPanelOptions: vi.fn(),
-  },
+  app: mockApp,
   BrowserWindow: mockBrowserWindow,
   ipcMain: mockIpcMain,
   Menu: mockMenu,
@@ -54,63 +66,46 @@ vi.mock("electron", () => ({
   shell: mockShell,
 }));
 
+/** Builds the menu afresh and returns the template Electron was given */
+async function buildMenu(): Promise<MenuItem[]> {
+  vi.resetModules();
+  const { createApplicationMenu } = await import("../applicationMenu");
+  createApplicationMenu();
+  return mockMenu.buildFromTemplate.mock.calls[0][0];
+}
+
+function focusWindow() {
+  const window = new mockBrowserWindow();
+  mockBrowserWindow.getAllWindows.mockReturnValue([window]);
+  mockBrowserWindow.getFocusedWindow.mockReturnValue(window);
+  return window;
+}
+
+/** The item with this label, or a failure that lists the labels there are */
+function item(items: MenuItem[], label: string): MenuItem {
+  const found = items.find((entry) => entry.label === label);
+  if (!found) {
+    const labels = items.map((entry) => entry.label ?? entry.role).join(", ");
+    throw new Error(`No "${label}" menu item in: ${labels}`);
+  }
+  return found;
+}
+
 describe("Menu IPC Integration Tests", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   afterEach(() => {
-    vi.clearAllMocks();
+    vi.unstubAllEnvs();
+    mockApp.isPackaged = false;
   });
 
-  it("should create application menu with File submenu containing scan items", async () => {
-    const { createApplicationMenu } = await import("../applicationMenu");
+  it("installs a menu with no Tools menu", async () => {
+    const menu = await buildMenu();
 
-    createApplicationMenu();
-
-    expect(mockMenu.buildFromTemplate).toHaveBeenCalledTimes(1);
-
-    const menuTemplate = mockMenu.buildFromTemplate.mock.calls[0][0];
-
-    // Find the File menu
-    const fileMenu = menuTemplate.find(
-      (item: { label?: string }) => item.label === "File",
-    );
-    expect(fileMenu).toBeDefined();
-    expect(fileMenu.submenu).toBeDefined();
-
-    // Verify File submenu contains scan items and change local store
-    const fileSubmenu = fileMenu.submenu;
-    const fileMenuLabels = fileSubmenu.map(
-      (item: { label?: string }) => item.label,
-    );
-    expect(fileMenuLabels).toContain("Scan All");
-    expect(fileMenuLabels).toContain("Change Local Store...");
-
-    // Verify no Tools menu exists
-    const toolsMenu = menuTemplate.find(
-      (item: { label?: string }) => item.label === "Tools",
-    );
-    expect(toolsMenu).toBeUndefined();
-
-    // Find the Help menu and verify manual links
-    const helpMenu = menuTemplate.find(
-      (item: { label?: string }) => item.label === "Help",
-    );
-    expect(helpMenu).toBeDefined();
-    const helpSubmenu = helpMenu.submenu;
-    const helpMenuLabels = helpSubmenu.map(
-      (item: { label?: string }) => item.label,
-    );
-    expect(helpMenuLabels).toContain("Romper Manual");
-    expect(helpMenuLabels).toContain("Rample Manual");
-
+    expect(menu.map(({ label }) => label)).not.toContain("Tools");
     expect(mockMenu.setApplicationMenu).toHaveBeenCalledTimes(1);
   });
 
   it("should register menu IPC handlers", async () => {
     const consoleSpy = vi.spyOn(console, "log").mockImplementation(() => {});
-
     const { registerMenuIpcHandlers } = await import("../applicationMenu");
 
     registerMenuIpcHandlers();
@@ -118,99 +113,28 @@ describe("Menu IPC Integration Tests", () => {
     expect(consoleSpy).toHaveBeenCalledWith(
       "[Menu] Menu IPC handlers registered",
     );
-
-    consoleSpy.mockRestore();
   });
 
-  it("should send IPC messages to renderer when File menu items are clicked", async () => {
-    const mockWindow = {
-      webContents: {
-        send: vi.fn(),
-      },
-    };
-    mockBrowserWindow.getAllWindows.mockReturnValue([mockWindow]);
-    mockBrowserWindow.getFocusedWindow.mockReturnValue(mockWindow);
+  it.each([
+    ["Scan All", "menu-scan-all-kits"],
+    ["Change Local Store...", "menu-change-local-store-directory"],
+  ])("File > %s sends %s to the window", async (label, channel) => {
+    const window = focusWindow();
 
-    const { createApplicationMenu } = await import("../applicationMenu");
+    item(item(await buildMenu(), "File").submenu, label).click();
 
-    createApplicationMenu();
-
-    const menuTemplate = mockMenu.buildFromTemplate.mock.calls[0][0];
-    const fileMenu = menuTemplate.find(
-      (item: { label?: string }) => item.label === "File",
-    );
-    const submenu = fileMenu.submenu;
-
-    // Find and trigger the "Scan All" menu item
-    const scanMenuItem = submenu.find(
-      (item: { label?: string }) => item.label === "Scan All",
-    );
-    expect(scanMenuItem).toBeDefined();
-    expect(scanMenuItem.click).toBeDefined();
-
-    scanMenuItem.click();
-
-    expect(mockWindow.webContents.send).toHaveBeenCalledWith(
-      "menu-scan-all-kits",
-    );
+    expect(window.webContents.send).toHaveBeenCalledWith(channel);
   });
 
-  it("should handle all IPC menu items correctly", async () => {
-    const mockWindow = {
-      webContents: {
-        send: vi.fn(),
-      },
-    };
-    mockBrowserWindow.getAllWindows.mockReturnValue([mockWindow]);
-    mockBrowserWindow.getFocusedWindow.mockReturnValue(mockWindow);
+  it("does nothing on File > Scan All without a window", async () => {
+    const scanAll = item(item(await buildMenu(), "File").submenu, "Scan All");
 
-    const { createApplicationMenu } = await import("../applicationMenu");
-
-    createApplicationMenu();
-
-    const menuTemplate = mockMenu.buildFromTemplate.mock.calls[0][0];
-
-    // Test each menu item that sends IPC messages
-    const menuItems = [
-      { event: "menu-scan-all-kits", label: "Scan All", menu: "File" },
-      {
-        event: "menu-change-local-store-directory",
-        label: "Change Local Store...",
-        menu: "File",
-      },
-    ];
-
-    menuItems.forEach(({ event, label, menu }) => {
-      const targetMenu = menuTemplate.find(
-        (item: { label?: string }) => item.label === menu,
-      );
-      const submenu = targetMenu.submenu;
-      const menuItem = submenu.find(
-        (item: { label?: string }) => item.label === label,
-      );
-      expect(menuItem).toBeDefined();
-      expect(menuItem.click).toBeDefined();
-
-      mockWindow.webContents.send.mockClear();
-
-      menuItem.click();
-
-      expect(mockWindow.webContents.send).toHaveBeenCalledWith(event);
-    });
+    expect(() => scanAll.click()).not.toThrow();
   });
 
   describe("[UC-26] Edit > Undo and Redo", () => {
-    const editItem = async (label: string) => {
-      const { createApplicationMenu } = await import("../applicationMenu");
-      createApplicationMenu();
-      const menuTemplate = mockMenu.buildFromTemplate.mock.calls[0][0];
-      const editMenu = menuTemplate.find(
-        (item: { label?: string }) => item.label === "Edit",
-      );
-      return editMenu.submenu.find(
-        (item: { label?: string }) => item.label === label,
-      );
-    };
+    const editItem = async (label: string) =>
+      item(item(await buildMenu(), "Edit").submenu, label);
 
     it.each([
       ["Undo", "undo", "CmdOrCtrl+Z", "menu-undo"],
@@ -218,214 +142,88 @@ describe("Menu IPC Integration Tests", () => {
     ])(
       "%s sends %s's channel to the window it acted on, not the native role",
       async (label, id, accelerator, channel) => {
-        const item = await editItem(label);
+        const entry = await editItem(label);
 
         // The native role would only reach text fields, never Romper's undo
-        expect(item.role).toBeUndefined();
-        expect(item.id).toBe(id);
-        expect(item.accelerator).toBe(accelerator);
+        expect(entry.role).toBeUndefined();
+        expect(entry.id).toBe(id);
+        expect(entry.accelerator).toBe(accelerator);
 
         const window = new mockBrowserWindow();
-        item.click(item, window);
+        entry.click(entry, window);
         expect(window.webContents.send).toHaveBeenCalledWith(channel);
         expect(mockBrowserWindow.getFocusedWindow).not.toHaveBeenCalled();
       },
     );
 
     it("falls back to the focused window when the click has none", async () => {
-      const focused = new mockBrowserWindow();
-      mockBrowserWindow.getFocusedWindow.mockReturnValue(focused);
-      const item = await editItem("Undo");
+      const focused = focusWindow();
+      const undo = await editItem("Undo");
 
-      item.click(item, undefined);
+      undo.click(undo, undefined);
 
       expect(focused.webContents.send).toHaveBeenCalledWith("menu-undo");
     });
 
     it("does nothing without a window", async () => {
       mockBrowserWindow.getFocusedWindow.mockReturnValue(null);
-      const item = await editItem("Redo");
+      const redo = await editItem("Redo");
 
-      expect(() => item.click(item, undefined)).not.toThrow();
+      expect(() => redo.click(redo, undefined)).not.toThrow();
     });
   });
 
-  it("[UC-37] should open external links for Help menu manual items", async () => {
-    const { createApplicationMenu } = await import("../applicationMenu");
+  it.each([
+    ["Romper Manual", "https://peteb4ker.github.io/romper/manual/"],
+    ["Rample Manual", "https://squarp.net/rample/manual/"],
+  ])("[UC-37] Help > %s opens %s", async (label, url) => {
+    item(item(await buildMenu(), "Help").submenu, label).click();
 
-    createApplicationMenu();
-
-    const menuTemplate = mockMenu.buildFromTemplate.mock.calls[0][0];
-    const helpMenu = menuTemplate.find(
-      (item: { label?: string }) => item.label === "Help",
-    );
-    const submenu = helpMenu.submenu;
-
-    // Test Romper Manual
-    const romperManual = submenu.find(
-      (item: { label?: string }) => item.label === "Romper Manual",
-    );
-    expect(romperManual).toBeDefined();
-    romperManual.click();
-    expect(mockShell.openExternal).toHaveBeenCalledWith(
-      "https://peteb4ker.github.io/romper/manual/",
-    );
-
-    // Test Rample Manual
-    const rampleManual = submenu.find(
-      (item: { label?: string }) => item.label === "Rample Manual",
-    );
-    expect(rampleManual).toBeDefined();
-    rampleManual.click();
-    expect(mockShell.openExternal).toHaveBeenCalledWith(
-      "https://squarp.net/rample/manual/",
-    );
-  });
-
-  it("should include dev tools in View menu when not packaged", async () => {
-    const { createApplicationMenu } = await import("../applicationMenu");
-
-    createApplicationMenu();
-
-    const menuTemplate = mockMenu.buildFromTemplate.mock.calls[0][0];
-    const viewMenu = menuTemplate.find(
-      (item: { label?: string }) => item.label === "View",
-    );
-    expect(viewMenu).toBeDefined();
-
-    const viewSubmenu = viewMenu.submenu;
-    const viewRoles = viewSubmenu
-      .filter((item: { role?: string }) => item.role)
-      .map((item: { role?: string }) => item.role);
-
-    // Dev items should be present (app.isPackaged is false in tests)
-    expect(viewRoles).toContain("reload");
-    expect(viewRoles).toContain("forceReload");
-    expect(viewRoles).toContain("toggleDevTools");
+    expect(mockShell.openExternal).toHaveBeenCalledWith(url);
   });
 
   it("[UC-37] should route the macOS app-menu About entry to the custom AboutDialog IPC", async () => {
-    const originalPlatform = process.platform;
-    Object.defineProperty(process, "platform", { value: "darwin" });
-
-    const mockWindow = {
-      webContents: {
-        send: vi.fn(),
-      },
-    };
-    mockBrowserWindow.getFocusedWindow.mockReturnValue(mockWindow);
+    const platform = vi.spyOn(process, "platform", "get");
+    platform.mockReturnValue("darwin");
+    const window = focusWindow();
 
     try {
-      const { createApplicationMenu } = await import("../applicationMenu");
+      const menu = await buildMenu();
+      const about = item(item(menu, "Romper").submenu, "About Romper");
 
-      createApplicationMenu();
-
-      const menuTemplate = mockMenu.buildFromTemplate.mock.calls[0][0];
-      const appMenu = menuTemplate.find(
-        (item: { label?: string }) => item.label === "Romper",
-      );
-      expect(appMenu).toBeDefined();
-
-      const aboutItem = appMenu.submenu.find(
-        (item: { label?: string }) => item.label === "About Romper",
-      );
-      expect(aboutItem).toBeDefined();
       // It must be a click handler, not the generic native { role: "about" }
-      expect(aboutItem.role).toBeUndefined();
-      expect(aboutItem.click).toBeDefined();
-
-      aboutItem.click();
-      expect(mockWindow.webContents.send).toHaveBeenCalledWith("menu-about");
+      expect(about.role).toBeUndefined();
+      about.click();
+      expect(window.webContents.send).toHaveBeenCalledWith("menu-about");
 
       // No duplicate About entry should leak into the Help menu on macOS
-      const helpMenu = menuTemplate.find(
-        (item: { label?: string }) => item.label === "Help",
-      );
-      const helpAbout = helpMenu.submenu.find(
-        (item: { label?: string }) => item.label === "About Romper",
-      );
-      expect(helpAbout).toBeUndefined();
+      expect(
+        item(menu, "Help").submenu.map(({ label }) => label),
+      ).not.toContain("About Romper");
     } finally {
-      Object.defineProperty(process, "platform", { value: originalPlatform });
+      platform.mockRestore();
     }
   });
 
-  it("[UC-37] should omit dev tools from View menu when packaged and ROMPER_ENABLE_DEVTOOLS is unset", async () => {
-    vi.resetModules();
-    const electron = await import("electron");
-    // @ts-expect-error -- mock object, writable in test
-    electron.app.isPackaged = true;
-    delete process.env.ROMPER_ENABLE_DEVTOOLS;
+  describe("[UC-37] dev tools in the View menu", () => {
+    it.each([
+      { packaged: false, setting: "", shown: true },
+      { packaged: true, setting: "", shown: false },
+      { packaged: true, setting: "1", shown: true },
+    ])(
+      "shown: $shown when packaged is $packaged and ROMPER_ENABLE_DEVTOOLS is '$setting'",
+      async ({ packaged, setting, shown }) => {
+        mockApp.isPackaged = packaged;
+        vi.stubEnv("ROMPER_ENABLE_DEVTOOLS", setting);
 
-    try {
-      const { createApplicationMenu } = await import("../applicationMenu");
-      createApplicationMenu();
+        const roles = item(await buildMenu(), "View").submenu.map(
+          ({ role }) => role,
+        );
 
-      const menuTemplate = mockMenu.buildFromTemplate.mock.calls.at(-1)?.[0];
-      const viewMenu = menuTemplate.find(
-        (item: { label?: string }) => item.label === "View",
-      );
-      const viewRoles = viewMenu.submenu
-        .filter((item: { role?: string }) => item.role)
-        .map((item: { role?: string }) => item.role);
-
-      expect(viewRoles).not.toContain("reload");
-      expect(viewRoles).not.toContain("forceReload");
-      expect(viewRoles).not.toContain("toggleDevTools");
-    } finally {
-      // @ts-expect-error -- restore mock state
-      electron.app.isPackaged = false;
-    }
-  });
-
-  it("[UC-37] should include dev tools in View menu when packaged but ROMPER_ENABLE_DEVTOOLS=1", async () => {
-    vi.resetModules();
-    const electron = await import("electron");
-    // @ts-expect-error -- mock object, writable in test
-    electron.app.isPackaged = true;
-    process.env.ROMPER_ENABLE_DEVTOOLS = "1";
-
-    try {
-      const { createApplicationMenu } = await import("../applicationMenu");
-      createApplicationMenu();
-
-      const menuTemplate = mockMenu.buildFromTemplate.mock.calls.at(-1)?.[0];
-      const viewMenu = menuTemplate.find(
-        (item: { label?: string }) => item.label === "View",
-      );
-      const viewRoles = viewMenu.submenu
-        .filter((item: { role?: string }) => item.role)
-        .map((item: { role?: string }) => item.role);
-
-      expect(viewRoles).toContain("reload");
-      expect(viewRoles).toContain("forceReload");
-      expect(viewRoles).toContain("toggleDevTools");
-    } finally {
-      // @ts-expect-error -- restore mock state
-      electron.app.isPackaged = false;
-      delete process.env.ROMPER_ENABLE_DEVTOOLS;
-    }
-  });
-
-  it("should handle missing browser windows gracefully", async () => {
-    mockBrowserWindow.getAllWindows.mockReturnValue([]);
-
-    const { createApplicationMenu } = await import("../applicationMenu");
-
-    createApplicationMenu();
-
-    const menuTemplate = mockMenu.buildFromTemplate.mock.calls[0][0];
-    const fileMenu = menuTemplate.find(
-      (item: { label?: string }) => item.label === "File",
+        for (const role of ["reload", "forceReload", "toggleDevTools"]) {
+          expect(roles.includes(role), role).toBe(shown);
+        }
+      },
     );
-    const submenu = fileMenu.submenu;
-
-    const scanMenuItem = submenu.find(
-      (item: { label?: string }) => item.label === "Scan All",
-    );
-
-    expect(() => {
-      scanMenuItem.click();
-    }).not.toThrow();
   });
 });

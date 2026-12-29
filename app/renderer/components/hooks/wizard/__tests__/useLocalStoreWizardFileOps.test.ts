@@ -75,7 +75,6 @@ describe("useLocalStoreWizardFileOps", () => {
   });
 
   afterEach(() => {
-    vi.clearAllMocks();
     vi.unstubAllGlobals();
   });
 
@@ -460,8 +459,6 @@ describe("useLocalStoreWizardFileOps", () => {
   // --- Test createAndPopulateDb ---
   describe("[UC-01] [UC-02] createAndPopulateDb", () => {
     beforeEach(() => {
-      // Database utilities are already mocked at the top level
-      vi.clearAllMocks();
       vi.mocked(importSetupKit).mockResolvedValue({
         addedSamples: 1,
         locked: false,

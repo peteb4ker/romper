@@ -88,7 +88,6 @@ const mockCanvasContext = {
 };
 
 beforeEach(() => {
-  vi.clearAllMocks();
   setupElectronAPIMock();
 
   // Mock canvas methods

@@ -70,7 +70,6 @@ describe("useSampleManagementUndoActions", () => {
   };
 
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.mocked(createActionId).mockReturnValue("test-action-id");
     // Use centralized mocks - they should be accessible via window.electronAPI
     if (window.electronAPI?.getAllSamplesForKit) {

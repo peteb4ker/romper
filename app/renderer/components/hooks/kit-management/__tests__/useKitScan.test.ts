@@ -30,7 +30,6 @@ const scanResult = (overrides: Partial<KitScanResult>): KitScanResult => ({
 
 describe("scanSingleKit", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     setupElectronAPIMock();
   });
 
@@ -71,7 +70,6 @@ describe("scanSingleKit", () => {
 
 describe("scanAllKits", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     setupElectronAPIMock();
     vi.mocked(window.electronAPI.rescanKit).mockResolvedValue({
       data: scanResult({ scannedSamples: 3, updatedVoices: 1 }),
@@ -192,7 +190,6 @@ describe("scanAllKits", () => {
 
 describe("useKitScan", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     setupElectronAPIMock();
     vi.mocked(window.electronAPI.rescanKit).mockResolvedValue({
       data: scanResult({ scannedSamples: 3, updatedVoices: 1 }),
@@ -258,7 +255,6 @@ describe("[UC-13] useKitScan result lifetime", () => {
   const RESULT_CLEAR_MS = 5000;
 
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.useFakeTimers();
     setupElectronAPIMock();
     vi.mocked(globalThis.electronAPI.rescanKit).mockImplementation(

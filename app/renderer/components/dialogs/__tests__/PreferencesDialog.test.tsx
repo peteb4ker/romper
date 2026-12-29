@@ -51,7 +51,6 @@ describe("[UC-35] PreferencesDialog", () => {
   };
 
   beforeEach(() => {
-    vi.clearAllMocks();
     mockSetThemeMode.mockResolvedValue(true);
     mockSetConfirmDestructiveActions.mockResolvedValue(true);
     mockUseSettings.mockReturnValue(defaultSettingsContext);

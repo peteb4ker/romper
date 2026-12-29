@@ -1,7 +1,7 @@
 import type { KitWithRelations } from "@romper/shared/db/schema";
 
 import { act, renderHook } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   addSampleAction,
@@ -29,10 +29,6 @@ const emptySequence = {
   stepPattern: [],
   stepPatternB: null,
 };
-
-beforeEach(() => {
-  vi.clearAllMocks();
-});
 
 // #887: stepping to another kit (the `.` key) while an edit, an undo or a
 // redo is still running must not put it on the new kit's history, and an

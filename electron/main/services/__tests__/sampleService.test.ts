@@ -29,7 +29,6 @@ describe("SampleService", () => {
   const mockSettings = { localStorePath: "/test/path" };
 
   beforeEach(() => {
-    vi.clearAllMocks();
     sampleService = new SampleService();
   });
 

@@ -43,7 +43,6 @@ describe("[UC-34] converting in a worker", () => {
 
   afterEach(() => {
     vi.useRealTimers();
-    vi.clearAllMocks();
   });
 
   const request = (thread: FakeThread, call: number) =>

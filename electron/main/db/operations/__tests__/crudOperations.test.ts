@@ -34,10 +34,6 @@ import {
 } from "../sampleCrudOperations";
 
 describe("crudOperations pure functions", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   describe("buildDeleteConditions", () => {
     const testKitName = "Test Kit";
 

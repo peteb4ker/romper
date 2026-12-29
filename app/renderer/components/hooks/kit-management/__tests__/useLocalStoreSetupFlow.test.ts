@@ -41,7 +41,6 @@ describe("useLocalStoreSetupFlow", () => {
     );
 
   beforeEach(() => {
-    vi.clearAllMocks();
     setupElectronAPIMock();
     refreshLocalStoreStatus.mockResolvedValue(undefined);
   });

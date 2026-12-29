@@ -42,7 +42,6 @@ describe("KitService", () => {
   const noStoreSettings: InMemorySettings = { localStorePath: null };
 
   beforeEach(() => {
-    vi.clearAllMocks();
     kitService = new KitService();
 
     mockPath.join.mockImplementation((...args) => args.join("/"));

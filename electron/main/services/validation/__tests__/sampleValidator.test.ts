@@ -19,7 +19,6 @@ describe("SampleValidator", () => {
 
   beforeEach(() => {
     validator = new SampleValidator();
-    vi.clearAllMocks();
   });
 
   describe("validateVoiceAndSlot", () => {

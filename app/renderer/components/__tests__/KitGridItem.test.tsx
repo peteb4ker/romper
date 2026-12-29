@@ -54,10 +54,6 @@ describe("KitGridItem", () => {
     sampleCounts: [4, 3, 2, 1] satisfies ItemProps["sampleCounts"],
   };
 
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   describe("[UC-30] Preview button", () => {
     const beat = [1, 2, 3, 4].map(() => new Array<number>(16).fill(127));
     const withBeat = createMockKitWithRelations({
@@ -895,12 +891,12 @@ describe("KitGridItem", () => {
         editable: true,
         locked: false,
       },
-      onDeleteKit: vi
-        .fn<NonNullable<ItemProps["onDeleteKit"]>>()
-        .mockResolvedValue(undefined),
-      onRequestDeleteSummary: vi
-        .fn<NonNullable<ItemProps["onRequestDeleteSummary"]>>()
-        .mockResolvedValue({ locked: false, sampleCount: 3 }),
+      onDeleteKit: vi.fn<NonNullable<ItemProps["onDeleteKit"]>>(() =>
+        Promise.resolve(undefined),
+      ),
+      onRequestDeleteSummary: vi.fn<
+        NonNullable<ItemProps["onRequestDeleteSummary"]>
+      >(() => Promise.resolve({ locked: false, sampleCount: 3 })),
     };
 
     it("renders delete button for editable, unlocked, valid kits", () => {
@@ -1067,9 +1063,9 @@ describe("KitGridItem", () => {
   describe("[UC-15] Duplicate popover", () => {
     const duplicateProps = {
       ...defaultProps,
-      onDuplicateKit: vi
-        .fn<NonNullable<ItemProps["onDuplicateKit"]>>()
-        .mockResolvedValue({}),
+      onDuplicateKit: vi.fn<NonNullable<ItemProps["onDuplicateKit"]>>(() =>
+        Promise.resolve({}),
+      ),
     };
 
     it("opens duplicate popover when button is clicked with onDuplicateKit", () => {
@@ -1185,15 +1181,15 @@ describe("KitGridItem", () => {
     const keyProps = {
       ...defaultProps,
       kitData: { ...defaultProps.kitData, editable: true, locked: false },
-      onDeleteKit: vi
-        .fn<NonNullable<ItemProps["onDeleteKit"]>>()
-        .mockResolvedValue(undefined),
-      onDuplicateKit: vi
-        .fn<NonNullable<ItemProps["onDuplicateKit"]>>()
-        .mockResolvedValue({}),
-      onRequestDeleteSummary: vi
-        .fn<NonNullable<ItemProps["onRequestDeleteSummary"]>>()
-        .mockResolvedValue({ locked: false, sampleCount: 3 }),
+      onDeleteKit: vi.fn<NonNullable<ItemProps["onDeleteKit"]>>(() =>
+        Promise.resolve(undefined),
+      ),
+      onDuplicateKit: vi.fn<NonNullable<ItemProps["onDuplicateKit"]>>(() =>
+        Promise.resolve({}),
+      ),
+      onRequestDeleteSummary: vi.fn<
+        NonNullable<ItemProps["onRequestDeleteSummary"]>
+      >(() => Promise.resolve({ locked: false, sampleCount: 3 })),
     };
 
     it.each(["{Enter}", " "])(
@@ -1409,7 +1405,8 @@ describe("KitGridItem", () => {
   describe("[UC-05] [Q-06] store check badge (#824)", () => {
     const MISSING = "2 sample files not found";
 
-    beforeEach(() => {
+    // The store is shared by every test in this file
+    afterEach(() => {
       storeCheckStore.reset();
     });
 

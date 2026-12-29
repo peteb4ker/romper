@@ -1,7 +1,7 @@
 import type { KitWithRelations } from "@romper/shared/db/schema";
 
 import { act, renderHook } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { VoiceSamples } from "../../../kitTypes";
 
@@ -97,10 +97,6 @@ describe("useKitVoicePanels", () => {
   });
 
   describe("sample navigation - down direction", () => {
-    beforeEach(() => {
-      vi.clearAllMocks();
-    });
-
     it("should navigate to next sample in same voice", () => {
       const props = {
         ...defaultProps,
@@ -176,10 +172,6 @@ describe("useKitVoicePanels", () => {
   });
 
   describe("sample navigation - up direction", () => {
-    beforeEach(() => {
-      vi.clearAllMocks();
-    });
-
     it("should navigate to previous sample in same voice", () => {
       const props = {
         ...defaultProps,
@@ -255,10 +247,6 @@ describe("useKitVoicePanels", () => {
   });
 
   describe("sequencer disabled navigation", () => {
-    beforeEach(() => {
-      vi.clearAllMocks();
-    });
-
     it("should disable navigation when sequencer is open", () => {
       const props = {
         ...defaultProps,
@@ -301,10 +289,6 @@ describe("useKitVoicePanels", () => {
   });
 
   describe("edge cases", () => {
-    beforeEach(() => {
-      vi.clearAllMocks();
-    });
-
     it("should handle empty samples object", () => {
       const props = {
         ...defaultProps,

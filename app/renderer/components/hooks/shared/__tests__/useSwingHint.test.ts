@@ -1,5 +1,5 @@
 import { renderHook } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { SWING_NOT_HEARD, useSwingHint } from "../useSwingHint";
 
@@ -19,8 +19,6 @@ describe("[UC-30] useSwingHint", () => {
       { initialProps: { samples, stepPatterns: [beat(...steps)] } },
     );
   const kick = { 1: ["kick.wav"] };
-
-  beforeEach(() => vi.clearAllMocks());
 
   it("says once that a beat of plain eighths won't change", () => {
     const { result } = show([1, 3, 5, 7], kick);

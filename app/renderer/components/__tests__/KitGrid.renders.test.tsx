@@ -51,7 +51,6 @@ function shownKits(): string[] {
 
 describe("[Q-01] [UC-07] Kit grid renders only what changed (#462)", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     setupElectronAPIMock();
   });
 

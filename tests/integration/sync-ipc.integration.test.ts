@@ -66,8 +66,6 @@ describe("Sync IPC Integration Tests", () => {
   }
 
   beforeEach(async () => {
-    vi.clearAllMocks();
-
     // `startKitSync` only writes to an SD card folder main has granted
     // (settings, env, or a folder picked in the dialog this session).
     const { pathAccess } =

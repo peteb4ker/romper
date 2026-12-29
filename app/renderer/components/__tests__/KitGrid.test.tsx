@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import React, { createRef } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createMockKitWithRelations } from "../../../../tests/factories/kit.factory";
 import { setupElectronAPIMock } from "../../../../tests/mocks/electron/electronAPI";
@@ -21,12 +21,7 @@ const baseProps = {
 };
 
 beforeEach(() => {
-  vi.clearAllMocks();
   setupElectronAPIMock();
-});
-
-afterEach(() => {
-  vi.clearAllMocks();
 });
 
 describe("KitGrid", () => {

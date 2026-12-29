@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 // Mock dependencies
 vi.mock("electron", () => ({
@@ -67,10 +67,6 @@ describe("registerSampleIpcHandlers - Unit Tests", () => {
   const mockInMemorySettings = {
     databaseDirectory: "/test/db",
   };
-
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
 
   describe("Handler Registration", () => {
     it("[Q-03] should register all 11 sample IPC handlers", () => {
@@ -148,10 +144,6 @@ describe("registerSampleIpcHandlers - undo source grants", () => {
       .mock.calls.find(([name]) => name === channel);
     return call![1] as (...args: unknown[]) => unknown;
   }
-
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
 
   it("remembers the kit's sources before moving within a kit", async () => {
     await handlerFor("move-sample-in-kit")({}, "A0", 1, 0, 2, 0);

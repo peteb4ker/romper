@@ -24,7 +24,6 @@ const settled = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 describe("[UC-34] Closing the window during a card write", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.mocked(syncService.isWriting).mockReturnValue(true);
     vi.mocked(syncService.whenIdle).mockResolvedValue();
   });

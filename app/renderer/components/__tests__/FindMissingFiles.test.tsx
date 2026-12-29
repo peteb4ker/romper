@@ -5,7 +5,7 @@ import type {
 
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import React from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import FindMissingFiles from "../FindMissingFiles";
 
@@ -86,8 +86,6 @@ describe("[UC-05] [Q-06] FindMissingFiles (#823, stage 6)", () => {
       success: true,
     });
   });
-
-  afterEach(() => vi.clearAllMocks());
 
   it("is a button named for the kit, labelled Find missing files…", () => {
     renderFind();

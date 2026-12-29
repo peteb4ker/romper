@@ -58,8 +58,6 @@ describe("useGlobalKeyboardShortcuts - Basic Tests", () => {
     mockOnBackNavigation = vi.fn();
 
     // Clear all mocks more thoroughly
-    vi.clearAllMocks();
-    vi.resetAllMocks();
 
     // Setup default mock implementation with fresh mocks
     vi.mocked(useUndoRedo).mockReturnValue(undoRedoState());

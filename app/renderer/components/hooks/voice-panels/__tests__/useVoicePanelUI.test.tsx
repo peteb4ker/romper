@@ -1,7 +1,7 @@
 import * as kitUtilsShared from "@romper/shared/kitUtilsShared";
 import { fireEvent, render } from "@testing-library/react";
 import { renderHook } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { useVoicePanelUI } from "../useVoicePanelUI";
 
@@ -41,14 +41,6 @@ describe("useVoicePanelUI", () => {
     voiceName: "Drums",
     voiceNameEditorHook: mockVoiceNameEditorHook,
   };
-
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
-  afterEach(() => {
-    vi.clearAllMocks();
-  });
 
   describe("initialization", () => {
     it("returns render functions", () => {

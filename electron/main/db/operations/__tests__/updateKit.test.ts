@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, type Mock, test, vi } from "vitest";
+import { describe, expect, type Mock, test, vi } from "vitest";
 
 // Mock the database utilities
 vi.mock("../../utils/dbUtilities.js", () => ({
@@ -19,10 +19,6 @@ function mockWithDb(mockDb: Record<string, Mock>) {
 describe("updateKit - Unit Tests", () => {
   const mockDbDir = "/test/db";
   const mockKitName = "A0";
-
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
 
   test("should update kit with single field", () => {
     const mockResult = { changes: 1 };

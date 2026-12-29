@@ -155,7 +155,6 @@ describe("[UC-26] [UC-31] applySequenceEdit", () => {
 
 describe("writeSequenceSnapshot", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.mocked(globalThis.electronAPI.restoreKitSequence).mockResolvedValue({
       success: true,
     });

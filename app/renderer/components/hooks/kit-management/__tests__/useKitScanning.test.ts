@@ -19,7 +19,6 @@ describe("[UC-13] useKitScanning", () => {
   };
 
   beforeEach(() => {
-    vi.clearAllMocks();
     setupElectronAPIMock();
     vi.mocked(window.electronAPI.updateVoiceAlias).mockResolvedValue({
       success: true,

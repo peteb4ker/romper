@@ -1,6 +1,6 @@
 import type { BrowserWindow } from "electron";
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 const popup = vi.hoisted(() => vi.fn());
 vi.mock("electron", () => ({
@@ -30,8 +30,6 @@ function rightClick(params: object) {
 }
 
 describe("[Q-06] text field menu", () => {
-  beforeEach(() => vi.clearAllMocks());
-
   it("offers what the field can do", () => {
     const window = rightClick({ isEditable: true });
 

@@ -58,7 +58,6 @@ describe("[UC-38] a sample's trim and tune panel", () => {
   const handle = (name: string) => screen.getByRole("slider", { name });
 
   beforeEach(() => {
-    vi.clearAllMocks();
     anchor = document.createElement("button");
     document.body.append(anchor);
     vi.mocked(loadSampleAudio).mockResolvedValue({

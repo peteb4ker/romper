@@ -15,7 +15,6 @@ import { MockSettingsProvider } from "./MockSettingsProvider";
 describe("KitVoicePanel Drag & Drop Integration", () => {
   beforeEach(() => {
     setupElectronAPIMock();
-    vi.clearAllMocks();
   });
 
   const createBaseProps = (overrides = {}) => ({

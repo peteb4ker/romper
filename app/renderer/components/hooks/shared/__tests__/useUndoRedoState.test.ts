@@ -1,5 +1,5 @@
 import { act, renderHook } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   addSampleAction,
@@ -13,10 +13,6 @@ const mockAction = addSampleAction();
 const owner = { kitName: "A0" };
 
 describe("[UC-26] useUndoRedoState", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   describe("initial state", () => {
     it("should initialize with empty stacks and no errors", () => {
       const { result } = renderHook(() => useUndoRedoState({ kitName: "A0" }));

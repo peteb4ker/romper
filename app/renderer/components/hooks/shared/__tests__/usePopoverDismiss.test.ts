@@ -8,8 +8,6 @@ describe("usePopoverDismiss", () => {
   let originalCAF: typeof cancelAnimationFrame;
 
   beforeEach(() => {
-    vi.clearAllMocks();
-
     // Mock requestAnimationFrame to call callback immediately
     originalRAF = globalThis.requestAnimationFrame;
     originalCAF = globalThis.cancelAnimationFrame;

@@ -6,7 +6,6 @@ import { useSampleManagement } from "../useSampleManagement";
 
 beforeEach(() => {
   setupElectronAPIMock();
-  vi.clearAllMocks();
 });
 
 describe("useSampleManagement", () => {

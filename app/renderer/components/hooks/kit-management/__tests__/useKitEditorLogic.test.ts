@@ -116,8 +116,6 @@ describe("useKitEditorLogic", () => {
   };
 
   beforeEach(() => {
-    vi.clearAllMocks();
-
     // Re-setup electronAPI mock after clearAllMocks
     setupElectronAPIMock();
 

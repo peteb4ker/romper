@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 // Mock dependencies
 vi.mock("electron", () => ({
@@ -37,10 +37,6 @@ describe("registerSyncIpcHandlers - Unit Tests", () => {
   const mockInMemorySettings = {
     sdCardPath: "/path/to/sd",
   };
-
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
 
   describe("Handler Registration", () => {
     it("should register all 3 sync IPC handlers", () => {
@@ -81,10 +77,6 @@ describe("startKitSync path authorization", () => {
       .mock.calls.find(([channel]) => channel === "startKitSync");
     return call![1] as (event: unknown, options: unknown) => Promise<unknown>;
   }
-
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
 
   it("refuses to sync into a folder Romper wasn't given", async () => {
     vi.mocked(checkPathAccess).mockResolvedValueOnce({
@@ -168,10 +160,6 @@ describe("generateSyncChangeSummary path authorization", () => {
       sdCardPath?: string,
     ) => Promise<unknown>;
   }
-
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
 
   it("reads only a card folder Romper was given", async () => {
     vi.mocked(checkPathAccess).mockResolvedValueOnce({

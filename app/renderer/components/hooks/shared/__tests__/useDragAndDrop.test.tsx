@@ -86,7 +86,6 @@ describe("useDragAndDrop", () => {
   };
 
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.mocked(useFileValidation).mockReturnValue(fileValidation());
     vi.mocked(useExternalDragHandlers).mockReturnValue(externalHandlers());
     vi.mocked(useInternalDragHandlers).mockReturnValue(internalHandlers());
@@ -400,10 +399,7 @@ describe("useDragAndDrop", () => {
   });
 
   describe("mocking validation", () => {
-    afterEach(() => {
-      // Ensure mocks are properly reset for each test
-      vi.clearAllMocks();
-    });
+    afterEach(() => {});
 
     it("verifies mock setup is working", () => {
       renderHookWithSettings(() => useDragAndDrop(defaultProps));

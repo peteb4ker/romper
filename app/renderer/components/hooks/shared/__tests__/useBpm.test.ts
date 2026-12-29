@@ -18,7 +18,6 @@ describe("useBpm", () => {
   let mockUpdateKitBpm: Mock<ElectronAPI["updateKitBpm"]>;
 
   beforeEach(() => {
-    vi.clearAllMocks();
     // Get the global electronAPI mock (set up by test setup)
     mockUpdateKitBpm = vi.mocked(globalThis.electronAPI.updateKitBpm);
     // Reset the mock to default behavior
@@ -26,7 +25,6 @@ describe("useBpm", () => {
   });
 
   afterEach(() => {
-    vi.clearAllMocks();
     vi.unstubAllGlobals();
   });
 

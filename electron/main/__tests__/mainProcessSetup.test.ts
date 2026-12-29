@@ -15,7 +15,6 @@ import {
 } from "../mainProcessSetup.js";
 
 beforeEach(() => {
-  vi.clearAllMocks();
   vi.spyOn(fs, "existsSync").mockReturnValue(true);
   vi.spyOn(fs, "readFileSync").mockReturnValue('{"foo": "bar"}');
   vi.spyOn(fs, "writeFileSync").mockImplementation(() => {});

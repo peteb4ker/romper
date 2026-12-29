@@ -1,5 +1,5 @@
 import { act, renderHook } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 // Mock functions - hoisted to ensure they're available during mocking
 const mockClearError = vi.hoisted(() => vi.fn());
@@ -35,10 +35,6 @@ describe("useKitSync", () => {
     onMessage: mockOnMessage,
     onRefreshKits: mockOnRefreshKits,
   };
-
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
 
   describe("initial state", () => {
     it("initializes with correct default values", () => {

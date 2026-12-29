@@ -50,7 +50,6 @@ describe("sampleSourceAccess", () => {
   afterEach(() => {
     fs.rmSync(tmp, { force: true, recursive: true });
     pathAccess.reset();
-    vi.clearAllMocks();
     if (savedLocal === undefined) delete process.env.ROMPER_LOCAL_PATH;
     else process.env.ROMPER_LOCAL_PATH = savedLocal;
   });

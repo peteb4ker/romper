@@ -28,8 +28,6 @@ describe("useKitDataManager", () => {
   ];
 
   beforeEach(() => {
-    vi.clearAllMocks();
-
     // Reset window.electronAPI to default state for each test
     setupElectronAPIMock({
       getAllSamplesForKit: vi.fn().mockResolvedValue({

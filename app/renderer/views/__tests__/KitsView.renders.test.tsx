@@ -64,7 +64,6 @@ async function renderKitsView() {
 
 describe("[Q-01] [UC-07] [UC-09] Kit browser renders only what changed (#462)", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.mocked(globalThis.electronAPI.getKits).mockResolvedValue({
       data: kits,
       success: true,

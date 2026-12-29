@@ -39,7 +39,6 @@ vi.mock("@phosphor-icons/react", () => ({
 
 describe("StatusBar", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     storeCheckStore.reset();
     mockSetThemeMode.mockResolvedValue(true);
     mockSettings.themeMode = "light";

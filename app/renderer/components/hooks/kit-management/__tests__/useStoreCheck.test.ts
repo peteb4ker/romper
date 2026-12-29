@@ -27,7 +27,6 @@ describe("[UC-05] [Q-01] useStoreCheck (#812)", () => {
   const onMessage = vi.fn();
 
   beforeEach(() => {
-    vi.clearAllMocks();
     storeCheckStore.reset();
     setupElectronAPIMock({
       getStoreCheckStatus: vi.fn().mockResolvedValue({

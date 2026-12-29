@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   createCombinedDragHandlers,
@@ -51,10 +51,6 @@ describe("dragUtils", () => {
     };
 
     const slotNumber = 5;
-
-    beforeEach(() => {
-      vi.clearAllMocks();
-    });
 
     it("calls original handler for internal drags", () => {
       const combinedHandlers = createCombinedDragHandlers(

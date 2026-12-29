@@ -28,7 +28,6 @@ describe("SyncProgressManager", () => {
   };
 
   beforeEach(() => {
-    vi.clearAllMocks();
     mockBrowserWindow.getAllWindows.mockReturnValue([
       mockWindow as unknown as BrowserWindow,
     ]);

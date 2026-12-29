@@ -1,14 +1,9 @@
 import { act, renderHook } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { useLocalStoreWizardState } from "../useLocalStoreWizardState";
 
 describe("useLocalStoreWizardState", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    vi.resetAllMocks();
-  });
-
   describe("initial state", () => {
     it("should initialize with default state values", () => {
       const { result } = renderHook(() =>

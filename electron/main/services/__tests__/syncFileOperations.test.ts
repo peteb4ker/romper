@@ -2,7 +2,7 @@ import type { Sample } from "@romper/shared/db/schema.js";
 
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { SyncResults } from "../syncFileOperations.js";
 
@@ -14,8 +14,8 @@ vi.mock("node:fs", async (importOriginal) => {
     ...actual,
     promises: {
       ...actual.promises,
-      copyFile: vi.fn().mockResolvedValue(undefined),
-      mkdir: vi.fn().mockResolvedValue(undefined),
+      copyFile: vi.fn(() => Promise.resolve(undefined)),
+      mkdir: vi.fn(() => Promise.resolve(undefined)),
     },
   };
 });
@@ -27,7 +27,7 @@ vi.mock("node:path", () => ({
 
 // What the card already holds has its own tests (cardFileMatch)
 vi.mock("../../cardFileMatch.js", () => ({
-  cardFileMatches: vi.fn().mockResolvedValue(false),
+  cardFileMatches: vi.fn(() => Promise.resolve(false)),
 }));
 
 // The temporary-name write has its own tests (cardFileWrite); here it
@@ -40,13 +40,13 @@ vi.mock("../../cardFileWrite.js", () => ({
 }));
 
 vi.mock("../../formatConverter.js", () => ({
-  convertToRampleDefault: vi.fn().mockResolvedValue({ success: true }),
+  convertToRampleDefault: vi.fn(() => Promise.resolve({ success: true })),
 }));
 
 vi.mock("../sdCardSafety.js", () => ({
   cardFailureCause: vi.fn(async (error: unknown) => error),
-  reachesDeviceSaveFolder: vi.fn().mockReturnValue(false),
-  removeAppleDoubleCompanion: vi.fn().mockResolvedValue(undefined),
+  reachesDeviceSaveFolder: vi.fn(() => false),
+  removeAppleDoubleCompanion: vi.fn(() => Promise.resolve(undefined)),
 }));
 
 vi.mock("../syncProgressManager.js", () => ({
@@ -54,33 +54,35 @@ vi.mock("../syncProgressManager.js", () => ({
     emitErrorProgress: vi.fn(),
     emitFileCompletionProgress: vi.fn(),
     emitFileStartProgress: vi.fn(),
-    getCurrentSyncJob: vi.fn().mockReturnValue({ cancelled: false }),
+    getCurrentSyncJob: vi.fn(() => ({ cancelled: false })),
   },
 }));
 
 vi.mock("../syncValidationService.js", () => ({
   syncValidationService: {
     addValidationError: vi.fn(),
-    categorizeError: vi.fn().mockReturnValue({
+    categorizeError: vi.fn(() => ({
       canRetry: true,
       type: "unknown",
       userMessage: "Error",
-    }),
+    })),
     // A native file: 16-bit, 44.1 kHz mono, 0.1 s
-    validateSampleFormat: vi.fn().mockResolvedValue({
-      data: {
-        issues: [],
-        metadata: {
-          bitDepth: 16,
-          channels: 1,
-          encoding: "pcm",
-          extensible: false,
-          frames: 4410,
-          sampleRate: 44100,
+    validateSampleFormat: vi.fn(() =>
+      Promise.resolve({
+        data: {
+          issues: [],
+          metadata: {
+            bitDepth: 16,
+            channels: 1,
+            encoding: "pcm",
+            extensible: false,
+            frames: 4410,
+            sampleRate: 44100,
+          },
         },
-      },
-      success: true,
-    }),
+        success: true,
+      }),
+    ),
     validateSyncSourceFile: vi
       .fn()
       .mockResolvedValue({ fileSize: 1024, isValid: true }),
@@ -116,10 +118,6 @@ const _mockSyncProgressManager = vi.mocked(syncProgressManager);
 const _mockSyncValidationService = vi.mocked(syncValidationService);
 
 describe("[UC-34] SyncFileOperationsService", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   describe("ensureDestinationDirectory", () => {
     it("creates the destination folder, with any missing parents", async () => {
       mockPath.dirname.mockReturnValue("/path/to/dir");

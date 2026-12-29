@@ -57,7 +57,6 @@ describe("[UC-06] ChangeLocalStoreDirectoryDialog", () => {
   });
 
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.mocked(useSettings).mockReturnValue(mockSettings);
     vi.mocked(window.electronAPI.selectExistingLocalStore).mockResolvedValue({
       error: "Selection cancelled",

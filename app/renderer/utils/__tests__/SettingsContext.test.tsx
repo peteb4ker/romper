@@ -29,8 +29,6 @@ const mockMatchMedia = vi.fn((query: string) =>
 
 describe("[UC-35] SettingsContext", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
-
     // Re-setup electronAPI mock after clearAllMocks
     setupElectronAPIMock();
 

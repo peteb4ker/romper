@@ -73,9 +73,6 @@ describe("sampleManagementOps unit tests", () => {
   const testKitName = "Test Kit";
 
   beforeEach(() => {
-    vi.clearAllMocks();
-    vi.resetAllMocks();
-
     consoleLogSpy = vi.spyOn(console, "log").mockImplementation(() => {});
 
     // Mock database operations

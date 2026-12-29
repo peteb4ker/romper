@@ -27,7 +27,6 @@ vi.doMock("electron", () => mockElectron);
 
 describe("preload/index.tsx", () => {
   beforeEach(async () => {
-    vi.clearAllMocks();
     vi.resetModules();
 
     // Set up module cache mock before importing

@@ -34,7 +34,6 @@ describe("SampleBatchOperationsService", () => {
 
   beforeEach(() => {
     service = new SampleBatchOperationsService();
-    vi.clearAllMocks();
 
     // Setup common mocks
     mockFileSystem.ServicePathManager.getLocalStorePath.mockReturnValue(

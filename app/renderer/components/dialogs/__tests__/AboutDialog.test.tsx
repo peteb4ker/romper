@@ -35,7 +35,6 @@ describe("[UC-37] AboutDialog", () => {
   };
 
   beforeEach(() => {
-    vi.clearAllMocks();
     setupElectronAPIMock();
   });
 

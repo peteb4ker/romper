@@ -41,7 +41,6 @@ vi.mock("react-dom/client", () => ({
 describe("renderer/main.tsx", () => {
   beforeEach(() => {
     vi.resetModules();
-    vi.clearAllMocks();
   });
 
   it("renders the app with SettingsProvider and main layout", async () => {

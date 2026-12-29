@@ -41,7 +41,6 @@ describe("useSyncUpdate", () => {
   };
 
   beforeEach(() => {
-    vi.clearAllMocks();
     mockElectronAPI = vi.mocked(createAPI());
   });
 

@@ -83,7 +83,6 @@ describe("[UC-07] useKitGridKeyboard", () => {
   };
 
   beforeEach(() => {
-    vi.clearAllMocks();
     mockIsValidKit.mockReturnValue(true);
     vi.spyOn(globalThis, "requestAnimationFrame").mockImplementation((cb) => {
       cb(0);

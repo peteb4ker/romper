@@ -1,7 +1,7 @@
 import type { AnyUndoAction } from "@romper/shared/undoTypes";
 
 import { renderHook } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   addSampleAction,
@@ -24,11 +24,6 @@ function unknownAction(): AnyUndoAction {
 
 describe("useRedoActionHandlers", () => {
   const testKitName = "A0";
-
-  beforeEach(() => {
-    vi.clearAllMocks();
-    vi.resetAllMocks();
-  });
 
   afterEach(() => {
     vi.unstubAllGlobals();

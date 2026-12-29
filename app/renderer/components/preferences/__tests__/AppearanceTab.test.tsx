@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import React from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { ThemeMode } from "../../../utils/SettingsContext";
 
@@ -11,10 +11,6 @@ describe("AppearanceTab", () => {
     onThemeModeChange: vi.fn(),
     themeMode: "system" as ThemeMode,
   };
-
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
 
   describe("Component rendering", () => {
     it("renders the Appearance heading", () => {

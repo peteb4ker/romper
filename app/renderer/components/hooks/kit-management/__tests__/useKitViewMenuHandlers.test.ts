@@ -9,10 +9,6 @@ vi.mock("../../shared/useMenuEvents", () => ({
 }));
 
 describe("useKitViewMenuHandlers", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   it("registers the menu handlers", () => {
     renderHook(() =>
       useKitViewMenuHandlers({

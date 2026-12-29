@@ -22,7 +22,6 @@ describe("useKitDuplication", () => {
   };
 
   beforeEach(() => {
-    vi.clearAllMocks();
     // Use centralized mocks - they should be accessible via window.electronAPI
     if (window.electronAPI?.rescanKit) {
       vi.mocked(window.electronAPI.rescanKit).mockResolvedValue({

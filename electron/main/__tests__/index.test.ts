@@ -41,9 +41,9 @@ vi.mock("electron", () => {
     setName: vi.fn(),
     whenReady: vi.fn(() => Promise.resolve()),
   };
-  const BrowserWindow = vi.fn().mockImplementation(function () {
+  const BrowserWindow = vi.fn(function () {
     return {
-      getAllWindows: vi.fn().mockReturnValue([]),
+      getAllWindows: vi.fn(() => []),
       getBounds: vi.fn(() => ({ height: 800, width: 1200, x: 0, y: 0 })),
       getFocusedWindow: vi.fn(),
       isMaximized: vi.fn(() => false),
@@ -65,7 +65,7 @@ vi.mock("electron", () => {
     };
   });
   const Menu = {
-    buildFromTemplate: vi.fn().mockReturnValue({}),
+    buildFromTemplate: vi.fn(() => ({})),
     setApplicationMenu: vi.fn(),
   };
   const ipcMain = {
@@ -132,7 +132,6 @@ vi.mock("../localStoreValidator.js", () => ({
 // Clear cache before each test to reload the module
 beforeEach(() => {
   vi.resetModules();
-  vi.clearAllMocks();
 
   // Reset default mocks
   vi.spyOn(fs, "existsSync").mockReturnValue(true);
@@ -601,8 +600,8 @@ describe("main/index.ts", () => {
         return {
           getBounds: vi.fn(() => ({ height: 800, width: 1200, x: 0, y: 0 })),
           isMaximized: vi.fn(() => false),
-          loadFile: vi.fn().mockResolvedValue(undefined),
-          loadURL: vi.fn().mockResolvedValue(undefined),
+          loadFile: vi.fn(() => Promise.resolve(undefined)),
+          loadURL: vi.fn(() => Promise.resolve(undefined)),
           maximize: vi.fn(),
           on: vi.fn(),
           webContents: {

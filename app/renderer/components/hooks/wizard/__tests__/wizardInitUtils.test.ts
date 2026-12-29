@@ -68,9 +68,9 @@ describe("wizardInitUtils", () => {
   });
 
   describe("[UC-01] [UC-02] [UC-03] runPreChecks", () => {
-    const writable = vi
-      .fn()
-      .mockResolvedValue({ writable: true } as { writable: boolean });
+    const writable = vi.fn(() =>
+      Promise.resolve({ writable: true } as { writable: boolean }),
+    );
 
     it("asks main to approve the target before any other check", async () => {
       const requestLocalStoreAccess = vi

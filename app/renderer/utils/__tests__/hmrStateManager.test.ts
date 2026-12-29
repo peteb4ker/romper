@@ -17,7 +17,6 @@ import {
 describe("hmrStateManager", () => {
   beforeEach(() => {
     sessionStorage.clear();
-    vi.clearAllMocks();
   });
 
   describe("saveRouteState", () => {

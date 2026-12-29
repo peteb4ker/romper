@@ -33,10 +33,6 @@ const mockCategorizeSyncFileOperation = vi.mocked(
 );
 
 describe("SyncSampleProcessingService", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   describe("getDestinationPath", () => {
     const sample = {
       filename: "kick.wav",
@@ -130,7 +126,6 @@ describe("SyncSampleProcessingService", () => {
     } as SyncResults;
 
     beforeEach(() => {
-      vi.clearAllMocks();
       mockValidateSyncSourceFile.mockResolvedValue({
         isValid: true,
         stat: { mtimeMs: 1, size: 1024 },

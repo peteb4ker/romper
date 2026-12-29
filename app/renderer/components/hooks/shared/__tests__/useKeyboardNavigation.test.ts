@@ -1,5 +1,5 @@
 import { renderHook } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { useKeyboardNavigation } from "../useKeyboardNavigation";
 
@@ -13,10 +13,6 @@ describe("useKeyboardNavigation", () => {
     selectedIdx: 0,
     voice: 1,
   };
-
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
 
   it("returns handleKeyDown function", () => {
     const { result } = renderHook(() => useKeyboardNavigation(defaultProps));

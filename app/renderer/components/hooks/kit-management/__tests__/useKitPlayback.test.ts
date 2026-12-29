@@ -1,6 +1,6 @@
 // Test suite for useKitPlayback hook
 import { act, renderHook } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { IDLE_SLOT } from "../slotPlaybackStore";
 import { useKitPlayback } from "../useKitPlayback";
@@ -13,9 +13,6 @@ function slotOf(result: Playback, key: string) {
 }
 
 describe("useKitPlayback", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
   afterEach(() => {
     vi.restoreAllMocks();
   });

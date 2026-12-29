@@ -57,7 +57,6 @@ const setKitRows = (rows: ((kitName: string) => Sample[]) | Sample[]) => {
 };
 
 afterEach(() => {
-  vi.clearAllMocks();
   kitRows = undefined;
 });
 
@@ -183,7 +182,6 @@ function voicesToProps(
 describe("KitVoicePanels", () => {
   beforeEach(() => {
     setupElectronAPIMock();
-    vi.clearAllMocks();
   });
 
   it("renders all voices and samples", () => {

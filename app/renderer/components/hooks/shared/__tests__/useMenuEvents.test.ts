@@ -1,5 +1,5 @@
 import { renderHook } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { useMenuEvents } from "../useMenuEvents";
 
@@ -18,10 +18,6 @@ Object.defineProperty(window, "removeEventListener", {
 });
 
 describe("useMenuEvents", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   it("should register event listeners on mount", () => {
     const handlers = {
       onAbout: vi.fn(),

@@ -43,7 +43,6 @@ const renderKitVoicePanel = (props = {}) => {
 describe("KitVoicePanel", () => {
   beforeEach(() => {
     setupElectronAPIMock();
-    vi.clearAllMocks();
   });
 
   it("renders voice panel with voice name", () => {

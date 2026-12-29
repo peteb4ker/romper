@@ -65,7 +65,6 @@ describe("useKitBankNavigation", () => {
   };
 
   beforeEach(() => {
-    vi.clearAllMocks();
     // Mock DOM methods
     Object.defineProperty(global.document, "getElementById", {
       value: vi.fn(() => ({

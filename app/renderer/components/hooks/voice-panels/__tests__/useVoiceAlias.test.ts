@@ -6,8 +6,6 @@ import { useVoiceAlias } from "../useVoiceAlias";
 
 describe("useVoiceAlias", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
-
     // Re-setup electronAPI mock after clearAllMocks
     setupElectronAPIMock();
 

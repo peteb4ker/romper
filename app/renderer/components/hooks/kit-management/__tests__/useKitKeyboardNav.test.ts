@@ -26,8 +26,6 @@ describe("useKitKeyboardNav", () => {
   const mockRemoveEventListener = vi.fn();
 
   beforeEach(() => {
-    vi.clearAllMocks();
-
     // Setup window mock
     Object.defineProperty(window, "addEventListener", {
       value: mockAddEventListener,

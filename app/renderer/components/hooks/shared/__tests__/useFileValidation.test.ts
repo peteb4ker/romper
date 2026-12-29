@@ -17,8 +17,6 @@ const droppedFile = (name: string, path?: string) =>
 
 describe("useFileValidation", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
-
     // Reset centralized mocks to default state
     getDroppedFilePath.mockResolvedValue("/default/path.wav");
 

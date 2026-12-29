@@ -81,7 +81,6 @@ async function settle(work: () => void) {
 
 describe("[Q-02] [UC-05] The library's database file goes missing while Romper runs (#535)", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     setupElectronAPIMock();
     vi.spyOn(console, "error").mockImplementation(() => {});
     vi.spyOn(console, "warn").mockImplementation(() => {});

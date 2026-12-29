@@ -67,7 +67,6 @@ describe("ScanService", () => {
   };
 
   beforeEach(() => {
-    vi.clearAllMocks();
     scanService = new ScanService();
 
     mockPath.join.mockImplementation((...args) => args.join("/"));

@@ -6,7 +6,6 @@ import { useVoiceAlias } from "../useVoiceAlias";
 
 describe("useVoiceAlias", () => {
   beforeEach(() => {
-    // Re-setup electronAPI mock after clearAllMocks
     setupElectronAPIMock();
 
     // Mock electronAPI using centralized mocks

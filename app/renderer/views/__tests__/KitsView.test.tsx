@@ -42,7 +42,6 @@ import { createMockKitWithRelations } from "../../../../tests/factories/kit.fact
 import { createMockSample } from "../../../../tests/factories/sample.factory";
 import { createMockVoice } from "../../../../tests/factories/voice.factory";
 import { setupAudioMocks } from "../../../../tests/mocks/browser/audio";
-import { setupElectronAPIMock } from "../../../../tests/mocks/electron/electronAPI";
 import { createMockSettings } from "../../../../tests/mocks/settings";
 import { TestSettingsProvider } from "../../../../tests/providers/TestSettingsProvider";
 import { useDialogState } from "../../components/hooks/shared/useDialogState";
@@ -139,9 +138,6 @@ vi.mock("../../components/LocalStoreWizardUI", () => ({
 describe("KitsView", () => {
   beforeEach(() => {
     sessionStorage.clear();
-
-    // Re-setup electronAPI mock after clearAllMocks
-    setupElectronAPIMock();
 
     // Setup audio mocks for SampleWaveform component
     setupAudioMocks();

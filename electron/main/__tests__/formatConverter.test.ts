@@ -95,6 +95,14 @@ describe("[UC-34] formatConverter", () => {
       }
     });
 
+    it("leaves channels the source doesn't have silent", async () => {
+      writeTones(STEREO);
+
+      const { channelData } = await convert({ targetChannels: 3 });
+
+      expect(channelData[2].every((sample) => sample === 0)).toBe(true);
+    });
+
     it("keeps stereo unless told otherwise", async () => {
       writeTones(STEREO);
 

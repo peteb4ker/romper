@@ -1,614 +1,202 @@
 import { act, renderHook } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { setupElectronAPIMock } from "../../../../../../tests/mocks/electron/electronAPI";
 import { STEPS_NOT_SAVED, useStepPattern } from "../useStepPattern";
 
-// Mock the step pattern constants
+/** The pattern of a kit without one */
+const DEFAULT = vi.hoisted(() => [
+  [1, 0, 1, 0],
+  [0, 1, 0, 1],
+]);
+
 vi.mock("../stepPatternConstants", () => ({
-  createDefaultStepPattern: vi.fn(() => [
-    [1, 0, 1, 0],
-    [0, 1, 0, 1],
-    [1, 1, 0, 0],
-    [0, 0, 1, 1],
-  ]),
-  ensureValidStepPattern: vi.fn((pattern) => {
-    if (!pattern) {
-      return [
-        [1, 0, 1, 0],
-        [0, 1, 0, 1],
-        [1, 1, 0, 0],
-        [0, 0, 1, 1],
-      ];
-    }
-    return pattern;
-  }),
+  ensureValidStepPattern: vi.fn((pattern) => pattern ?? DEFAULT),
 }));
 
+type Props = Parameters<typeof useStepPattern>[0];
+
+/** The kit's saved steps, and `n` steps more */
+const SAVED = [
+  [1, 0, 0, 0],
+  [0, 0, 0, 0],
+];
+const edit = (n: number) => [
+  [1, ...Array.from({ length: 3 }, (_, i) => (i < n ? 1 : 0))],
+  [0, 0, 0, 0],
+];
+
+const REFUSED = { error: "disk full", success: false };
+
 describe("useStepPattern", () => {
-  beforeEach(() => {
-    // Re-setup electronAPI mock after clearAllMocks
-    setupElectronAPIMock();
+  const updateStepPattern = () =>
+    vi.mocked(globalThis.electronAPI.updateStepPattern);
 
-    // Mock electronAPI using centralized mocks
-    vi.mocked(window.electronAPI.updateStepPattern).mockResolvedValue({
-      success: true,
-    });
-
-    // Mock console.error
-    vi.spyOn(console, "error").mockImplementation(() => {});
-  });
+  /** The hook for kit A0, whose steps are SAVED */
+  function render(props: Partial<Props> = {}) {
+    const onMessage = vi.fn();
+    const onSaved = vi.fn();
+    const initialProps: Props = {
+      initialPattern: SAVED,
+      kitName: "A0",
+      onMessage,
+      onSaved,
+      ...props,
+    };
+    const { rerender, result } = renderHook(useStepPattern, { initialProps });
+    return {
+      onMessage,
+      onSaved,
+      result,
+      save: (pattern: number[][]) =>
+        act(() => result.current.setStepPattern(pattern)),
+      update: (changed: Partial<Props>) =>
+        rerender({ ...initialProps, ...changed }),
+    };
+  }
 
   afterEach(() => {
-    vi.restoreAllMocks();
     vi.unstubAllGlobals();
   });
 
-  describe("initialization", () => {
-    it("initializes with null pattern when no initial pattern provided", () => {
-      const { result } = renderHook(() => useStepPattern({ kitName: "A0" }));
+  it("shows the kit's steps, and the kit's new ones when they change", () => {
+    const { result, update } = render();
+    expect(result.current.stepPattern).toEqual(SAVED);
 
-      expect(result.current.stepPattern).toEqual([
-        [1, 0, 1, 0],
-        [0, 1, 0, 1],
-        [1, 1, 0, 0],
-        [0, 0, 1, 1],
-      ]);
-    });
-
-    it("initializes with provided initial pattern", () => {
-      const initialPattern = [
-        [1, 1, 0, 0],
-        [0, 0, 1, 1],
-      ];
-
-      const { result } = renderHook(() =>
-        useStepPattern({
-          initialPattern,
-          kitName: "A0",
-        }),
-      );
-
-      expect(result.current.stepPattern).toEqual(initialPattern);
-    });
-
-    it("updates pattern when initialPattern prop changes", () => {
-      const initialPattern1 = [
-        [1, 0, 1, 0],
-        [0, 1, 0, 1],
-      ];
-
-      const initialPattern2 = [
-        [1, 1, 0, 0],
-        [0, 0, 1, 1],
-      ];
-
-      const { rerender, result } = renderHook(
-        ({ initialPattern }) =>
-          useStepPattern({ initialPattern, kitName: "A0" }),
-        {
-          initialProps: { initialPattern: initialPattern1 },
-        },
-      );
-
-      expect(result.current.stepPattern).toEqual(initialPattern1);
-
-      rerender({ initialPattern: initialPattern2 });
-
-      expect(result.current.stepPattern).toEqual(initialPattern2);
-    });
+    update({ initialPattern: edit(2) });
+    expect(result.current.stepPattern).toEqual(edit(2));
   });
 
-  describe("updateStepPattern", () => {
-    it("updates step pattern successfully", async () => {
-      const { result } = renderHook(() => useStepPattern({ kitName: "A0" }));
-
-      const newPattern = [
-        [1, 1, 1, 1],
-        [0, 0, 0, 0],
-      ];
-
-      await act(async () => {
-        await result.current.setStepPattern(newPattern);
-      });
-
-      expect(window.electronAPI.updateStepPattern).toHaveBeenCalledWith(
-        "A0",
-        newPattern,
-        "A",
-      );
-      expect(result.current.stepPattern).toEqual(newPattern);
-    });
-
-    it("does not call API when electronAPI is not available", async () => {
-      vi.stubGlobal("electronAPI", undefined);
-
-      const { result } = renderHook(() => useStepPattern({ kitName: "A0" }));
-
-      const newPattern = [
-        [1, 1, 1, 1],
-        [0, 0, 0, 0],
-      ];
-
-      await act(async () => {
-        await result.current.setStepPattern(newPattern);
-      });
-
-      // Should remain at default pattern since API call was skipped
-      expect(result.current.stepPattern).toEqual([
-        [1, 0, 1, 0],
-        [0, 1, 0, 1],
-        [1, 1, 0, 0],
-        [0, 0, 1, 1],
-      ]);
-    });
-
-    it("does not call API when updateStepPattern method is not available", async () => {
-      vi.stubGlobal("electronAPI", {
-        ...globalThis.electronAPI,
-        updateStepPattern: undefined,
-      });
-
-      const { result } = renderHook(() => useStepPattern({ kitName: "A0" }));
-
-      const newPattern = [
-        [1, 1, 1, 1],
-        [0, 0, 0, 0],
-      ];
-
-      await act(async () => {
-        await result.current.setStepPattern(newPattern);
-      });
-
-      // Should remain at default pattern since API call was skipped
-      expect(result.current.stepPattern).toEqual([
-        [1, 0, 1, 0],
-        [0, 1, 0, 1],
-        [1, 1, 0, 0],
-        [0, 0, 1, 1],
-      ]);
-    });
-
-    it("does not call API when kitName is empty", async () => {
-      const { result } = renderHook(() => useStepPattern({ kitName: "" }));
-
-      const newPattern = [
-        [1, 1, 1, 1],
-        [0, 0, 0, 0],
-      ];
-
-      await act(async () => {
-        await result.current.setStepPattern(newPattern);
-      });
-
-      expect(window.electronAPI.updateStepPattern).not.toHaveBeenCalled();
-      // Should remain at default pattern since API call was skipped
-      expect(result.current.stepPattern).toEqual([
-        [1, 0, 1, 0],
-        [0, 1, 0, 1],
-        [1, 1, 0, 0],
-        [0, 0, 1, 1],
-      ]);
-    });
-
-    it("reverts to initial pattern when API call fails", async () => {
-      const initialPattern = [
-        [1, 0, 1, 0],
-        [0, 1, 0, 1],
-      ];
-
-      vi.mocked(window.electronAPI.updateStepPattern).mockResolvedValue({
-        error: "Database error",
-        success: false,
-      });
-
-      const { result } = renderHook(() =>
-        useStepPattern({
-          initialPattern,
-          kitName: "A0",
-        }),
-      );
-
-      const newPattern = [
-        [1, 1, 1, 1],
-        [0, 0, 0, 0],
-      ];
-
-      await act(async () => {
-        await result.current.setStepPattern(newPattern);
-      });
-
-      expect(window.electronAPI.updateStepPattern).toHaveBeenCalledWith(
-        "A0",
-        newPattern,
-        "A",
-      );
-
-      // Should revert to initial pattern after failure
-      expect(result.current.stepPattern).toEqual(initialPattern);
-      expect(console.error).not.toHaveBeenCalled();
-    });
-
-    it("reverts to initial pattern when API call throws exception", async () => {
-      const initialPattern = [
-        [1, 0, 1, 0],
-        [0, 1, 0, 1],
-      ];
-
-      const apiError = new Error("Network error");
-      vi.mocked(window.electronAPI.updateStepPattern).mockRejectedValue(
-        apiError,
-      );
-
-      const { result } = renderHook(() =>
-        useStepPattern({
-          initialPattern,
-          kitName: "A0",
-        }),
-      );
-
-      const newPattern = [
-        [1, 1, 1, 1],
-        [0, 0, 0, 0],
-      ];
-
-      await act(async () => {
-        await result.current.setStepPattern(newPattern);
-      });
-
-      expect(window.electronAPI.updateStepPattern).toHaveBeenCalledWith(
-        "A0",
-        newPattern,
-        "A",
-      );
-
-      // Should revert to initial pattern after exception
-      expect(result.current.stepPattern).toEqual(initialPattern);
-      expect(console.error).not.toHaveBeenCalled();
-    });
-
-    it("reverts to default pattern when no initial pattern and API fails", async () => {
-      vi.mocked(window.electronAPI.updateStepPattern).mockResolvedValue({
-        error: "Database error",
-        success: false,
-      });
-
-      const { result } = renderHook(() => useStepPattern({ kitName: "A0" }));
-
-      const newPattern = [
-        [1, 1, 1, 1],
-        [0, 0, 0, 0],
-      ];
-
-      await act(async () => {
-        await result.current.setStepPattern(newPattern);
-      });
-
-      // Should revert to default pattern (from ensureValidStepPattern)
-      expect(result.current.stepPattern).toEqual([
-        [1, 0, 1, 0],
-        [0, 1, 0, 1],
-        [1, 1, 0, 0],
-        [0, 0, 1, 1],
-      ]);
-    });
+  it("shows the default pattern for a kit without one", () => {
+    const { result } = render({ initialPattern: undefined });
+    expect(result.current.stepPattern).toEqual(DEFAULT);
   });
 
-  describe("dependency updates", () => {
-    it("updates callback when kitName changes", async () => {
-      const { rerender, result } = renderHook(
-        ({ kitName }) => useStepPattern({ kitName }),
-        {
-          initialProps: { kitName: "A0" },
-        },
-      );
-
-      const newPattern = [
-        [1, 1, 1, 1],
-        [0, 0, 0, 0],
-      ];
-
-      await act(async () => {
-        await result.current.setStepPattern(newPattern);
-      });
-
-      expect(window.electronAPI.updateStepPattern).toHaveBeenCalledWith(
-        "A0",
-        newPattern,
-        "A",
-      );
-
-      // Clear previous calls
-      vi.clearAllMocks();
-
-      // Change kitName
-      rerender({ kitName: "B0" });
-
-      await act(async () => {
-        await result.current.setStepPattern(newPattern);
-      });
-
-      expect(window.electronAPI.updateStepPattern).toHaveBeenCalledWith(
-        "B0",
-        newPattern,
-        "A",
-      );
-    });
-
-    it("updates callback when initialPattern changes", async () => {
-      const initialPattern1 = [
-        [1, 0, 0, 0],
-        [0, 1, 0, 0],
-      ];
-
-      const initialPattern2 = [
-        [0, 0, 1, 0],
-        [0, 0, 0, 1],
-      ];
-
-      vi.mocked(window.electronAPI.updateStepPattern).mockResolvedValue({
-        error: "Test error",
-        success: false,
-      });
-
-      const { rerender, result } = renderHook(
-        ({ initialPattern }) =>
-          useStepPattern({ initialPattern, kitName: "A0" }),
-        {
-          initialProps: { initialPattern: initialPattern1 },
-        },
-      );
-
-      const newPattern = [
-        [1, 1, 1, 1],
-        [0, 0, 0, 0],
-      ];
-
-      await act(async () => {
-        await result.current.setStepPattern(newPattern);
-      });
-
-      // Should revert to first initial pattern
-      expect(result.current.stepPattern).toEqual(initialPattern1);
-
-      // Change initial pattern
-      rerender({ initialPattern: initialPattern2 });
-
-      await act(async () => {
-        await result.current.setStepPattern(newPattern);
-      });
-
-      // Should revert to second initial pattern
-      expect(result.current.stepPattern).toEqual(initialPattern2);
-    });
+  it("keeps the same setter from one render to the next", () => {
+    const { result, update } = render();
+    const { setStepPattern } = result.current;
+    update({});
+    expect(result.current.setStepPattern).toBe(setStepPattern);
   });
 
-  describe("onSaved callback", () => {
-    it("[Q-01] [UC-30] passes on the kit main returned with the save (#452)", async () => {
-      const edited = { name: "A0", step_pattern: [[1]] };
-      vi.mocked(window.electronAPI.updateStepPattern).mockResolvedValue({
+  describe("[UC-30] saving steps", () => {
+    it("shows them, and passes on the kit main returned with the save (#452)", async () => {
+      const edited = { name: "A0", step_pattern: edit(1) };
+      updateStepPattern().mockResolvedValue({
         data: edited as never,
         success: true,
       });
-      const onSaved = vi.fn();
-      const { result } = renderHook(() =>
-        useStepPattern({ kitName: "A0", onSaved }),
-      );
+      const { onMessage, onSaved, result, save } = render();
 
-      await act(async () => {
-        await result.current.setStepPattern([[1]]);
-      });
+      await save(edit(1));
 
-      expect(onSaved).toHaveBeenCalledWith(edited);
+      expect(updateStepPattern()).toHaveBeenCalledWith("A0", edit(1), "A");
+      expect(result.current.stepPattern).toEqual(edit(1));
+      expect(onSaved).toHaveBeenCalledExactlyOnceWith(edited);
+      expect(onMessage).not.toHaveBeenCalled();
     });
 
-    it("calls onSaved after successful save", async () => {
-      const onSaved = vi.fn();
-      const { result } = renderHook(() =>
-        useStepPattern({ kitName: "A0", onSaved }),
-      );
+    it("saves to the kit that's open now", async () => {
+      const { save, update } = render();
+      update({ kitName: "B0" });
 
-      const newPattern = [
-        [1, 1, 1, 1],
-        [0, 0, 0, 0],
-      ];
+      await save(edit(1));
 
-      await act(async () => {
-        await result.current.setStepPattern(newPattern);
-      });
-
-      expect(window.electronAPI.updateStepPattern).toHaveBeenCalledWith(
-        "A0",
-        newPattern,
+      expect(updateStepPattern()).toHaveBeenCalledExactlyOnceWith(
+        "B0",
+        edit(1),
         "A",
       );
-      expect(onSaved).toHaveBeenCalledTimes(1);
     });
 
-    it("does not call onSaved when API returns failure", async () => {
-      vi.mocked(window.electronAPI.updateStepPattern).mockResolvedValue({
-        error: "Database error",
-        success: false,
-      });
+    it("changes nothing without a kit", async () => {
+      const { result, save } = render({ kitName: "" });
 
-      const onSaved = vi.fn();
-      const initialPattern = [[1, 0]];
-      const { result } = renderHook(() =>
-        useStepPattern({
-          initialPattern,
-          kitName: "A0",
-          onSaved,
-        }),
-      );
+      await save(edit(1));
 
-      await act(async () => {
-        await result.current.setStepPattern([[0, 1]]);
-      });
-
-      expect(onSaved).not.toHaveBeenCalled();
+      expect(updateStepPattern()).not.toHaveBeenCalled();
+      expect(result.current.stepPattern).toEqual(SAVED);
     });
 
-    it("does not call onSaved when API throws exception", async () => {
-      vi.mocked(window.electronAPI.updateStepPattern).mockRejectedValue(
-        new Error("Network error"),
-      );
+    it.each([
+      ["the bridge to main", undefined],
+      ["a way to save steps", {}],
+    ])("changes nothing without %s", async (_label, electronAPI) => {
+      vi.stubGlobal("electronAPI", electronAPI);
+      const { result, save } = render();
 
-      const onSaved = vi.fn();
-      const initialPattern = [[1, 0]];
-      const { result } = renderHook(() =>
-        useStepPattern({
-          initialPattern,
-          kitName: "A0",
-          onSaved,
-        }),
-      );
+      await save(edit(1));
 
-      await act(async () => {
-        await result.current.setStepPattern([[0, 1]]);
-      });
-
-      expect(onSaved).not.toHaveBeenCalled();
-    });
-  });
-
-  describe("hook return interface", () => {
-    it("returns correct interface structure", () => {
-      const { result } = renderHook(() => useStepPattern({ kitName: "A0" }));
-
-      expect(result.current).toHaveProperty("stepPattern");
-      expect(result.current).toHaveProperty("setStepPattern");
-      expect(typeof result.current.setStepPattern).toBe("function");
-    });
-
-    it("maintains stable function reference", () => {
-      const { rerender, result } = renderHook(() =>
-        useStepPattern({ kitName: "A0" }),
-      );
-
-      const firstSetStepPattern = result.current.setStepPattern;
-
-      rerender();
-
-      const secondSetStepPattern = result.current.setStepPattern;
-
-      expect(firstSetStepPattern).toBe(secondSetStepPattern);
+      expect(result.current.stepPattern).toEqual(SAVED);
     });
   });
 
   describe("[UC-30] [UC-36] a step edit that isn't saved says so (#511)", () => {
-    const saved = [
-      [1, 0, 0, 0],
-      [0, 0, 0, 0],
-    ];
-    const edit = (n: number) => [
-      [1, ...Array.from({ length: 3 }, (_, i) => (i < n ? 1 : 0))],
-      [0, 0, 0, 0],
-    ];
+    it.each([
+      ["main refuses", async () => REFUSED],
+      [
+        "the save throws",
+        async () => {
+          throw new Error("IPC gone");
+        },
+      ],
+    ])(
+      "puts the saved steps back and tells the user once when %s",
+      async (_how, answer) => {
+        updateStepPattern().mockImplementation(answer);
+        const { onMessage, onSaved, result, save } = render();
 
-    it("puts the saved steps back and tells the user once when main refuses", async () => {
-      vi.mocked(globalThis.electronAPI.updateStepPattern).mockResolvedValue({
-        error: "disk full",
-        success: false,
-      });
-      const onMessage = vi.fn();
-      const onSaved = vi.fn();
-      const { result } = renderHook(() =>
-        useStepPattern({
-          initialPattern: saved,
-          kitName: "A0",
-          onMessage,
-          onSaved,
-        }),
-      );
+        await save(edit(1));
 
-      await act(async () => {
-        await result.current.setStepPattern(edit(1));
-      });
+        expect(result.current.stepPattern).toEqual(SAVED);
+        expect(onMessage).toHaveBeenCalledExactlyOnceWith(
+          "Couldn't save the steps, so they're back as they were. Try again.",
+          "error",
+        );
+        expect(onSaved).not.toHaveBeenCalled();
+      },
+    );
 
-      expect(result.current.stepPattern).toEqual(saved);
-      expect(onMessage).toHaveBeenCalledTimes(1);
-      expect(onMessage).toHaveBeenCalledWith(STEPS_NOT_SAVED, "error");
-      expect(STEPS_NOT_SAVED).toBe(
-        "Couldn't save the steps, so they're back as they were. Try again.",
-      );
-      expect(onSaved).not.toHaveBeenCalled();
-    });
+    it("puts the default pattern back in a kit without one", async () => {
+      updateStepPattern().mockResolvedValue(REFUSED);
+      const { result, save } = render({ initialPattern: undefined });
 
-    it("tells the user when the save throws", async () => {
-      vi.mocked(globalThis.electronAPI.updateStepPattern).mockRejectedValue(
-        new Error("IPC gone"),
-      );
-      const onMessage = vi.fn();
-      const { result } = renderHook(() =>
-        useStepPattern({ initialPattern: saved, kitName: "A0", onMessage }),
-      );
+      await save(edit(1));
 
-      await act(async () => {
-        await result.current.setStepPattern(edit(2));
-      });
-
-      expect(result.current.stepPattern).toEqual(saved);
-      expect(onMessage).toHaveBeenCalledWith(STEPS_NOT_SAVED, "error");
-      expect(String(onMessage.mock.calls[0][0])).not.toMatch(/IPC gone|Error/);
+      expect(result.current.stepPattern).toEqual(DEFAULT);
     });
 
     it("gives one message for several quick edits that all fail", async () => {
-      vi.mocked(globalThis.electronAPI.updateStepPattern).mockResolvedValue({
-        error: "disk full",
-        success: false,
-      });
-      const onMessage = vi.fn();
-      const { result } = renderHook(() =>
-        useStepPattern({ initialPattern: saved, kitName: "A0", onMessage }),
-      );
+      updateStepPattern().mockResolvedValue(REFUSED);
+      const { onMessage, result } = render();
 
       await act(async () => {
-        await Promise.all([
-          result.current.setStepPattern(edit(1)),
-          result.current.setStepPattern(edit(2)),
-          result.current.setStepPattern(edit(3)),
-        ]);
+        await Promise.all(
+          [1, 2, 3].map((n) => result.current.setStepPattern(edit(n))),
+        );
       });
 
       expect(onMessage).toHaveBeenCalledTimes(1);
-      expect(result.current.stepPattern).toEqual(saved);
+      expect(result.current.stepPattern).toEqual(SAVED);
     });
 
     it("goes back to the last saved steps, not the ones the kit loaded with", async () => {
-      const onMessage = vi.fn();
-      const { result } = renderHook(() =>
-        useStepPattern({ initialPattern: saved, kitName: "A0", onMessage }),
-      );
+      const { result, save } = render();
+      await save(edit(1));
 
-      await act(async () => {
-        await result.current.setStepPattern(edit(1));
-      });
-      vi.mocked(globalThis.electronAPI.updateStepPattern).mockResolvedValueOnce(
-        {
-          error: "disk full",
-          success: false,
-        },
-      );
-      await act(async () => {
-        await result.current.setStepPattern(edit(3));
-      });
+      updateStepPattern().mockResolvedValue(REFUSED);
+      await save(edit(3));
 
       expect(result.current.stepPattern).toEqual(edit(1));
-      expect(onMessage).toHaveBeenCalledTimes(1);
     });
 
-    it("says nothing when the steps are saved", async () => {
-      const onMessage = vi.fn();
-      const { result } = renderHook(() =>
-        useStepPattern({ initialPattern: saved, kitName: "A0", onMessage }),
-      );
+    it("goes back to the steps the kit was reloaded with", async () => {
+      updateStepPattern().mockResolvedValue(REFUSED);
+      const { result, save, update } = render();
+      update({ initialPattern: edit(2) });
 
-      await act(async () => {
-        await result.current.setStepPattern(edit(1));
-      });
+      await save(edit(3));
 
-      expect(result.current.stepPattern).toEqual(edit(1));
-      expect(onMessage).not.toHaveBeenCalled();
+      expect(result.current.stepPattern).toEqual(edit(2));
     });
   });
 
@@ -772,9 +360,7 @@ describe("useStepPattern", () => {
     const initialPattern = [[0, 0, 0, 0]];
 
     it("is true once main saves them, false when it refuses", async () => {
-      const { result } = renderHook(() =>
-        useStepPattern({ initialPattern, kitName: "A0" }),
-      );
+      const { result } = render({ initialPattern });
       vi.mocked(globalThis.electronAPI.updateStepPattern).mockResolvedValueOnce(
         { success: true },
       );

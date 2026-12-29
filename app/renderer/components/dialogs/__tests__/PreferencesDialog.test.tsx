@@ -1,18 +1,10 @@
-import {
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
-import React from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { setupElectronAPIMock } from "../../../../../tests/mocks/electron/electronAPI";
+import { createMockSettings } from "../../../../../tests/mocks/settings";
 import { useSettings } from "../../../utils/SettingsContext";
 import PreferencesDialog from "../PreferencesDialog";
 
-// Mock the useSettings hook
 vi.mock("../../../utils/SettingsContext", () => ({
   useSettings: vi.fn(),
 }));
@@ -21,535 +13,163 @@ vi.mock("../../hooks/shared/useMessageApi", () => ({
   useMessageApi: () => ({ showMessage: vi.fn() }),
 }));
 
-const mockUseSettings = vi.mocked(useSettings);
+const SETTINGS = createMockSettings({
+  confirmDestructiveActions: true,
+  localStorePath: "/test/path",
+  setConfirmDestructiveActions: vi.fn(async () => true),
+  setLocalStorePath: vi.fn(async () => true),
+  setThemeMode: vi.fn(async () => true),
+  themeMode: "system",
+});
+
+/** Opens Preferences, on `tab` if it's given */
+function open(tab?: string) {
+  const onClose = vi.fn();
+  const dialog = (isOpen: boolean) => (
+    <PreferencesDialog isOpen={isOpen} onClose={onClose} />
+  );
+  const { container, rerender } = render(dialog(true));
+  if (tab) fireEvent.click(screen.getByRole("button", { name: tab }));
+  return {
+    container,
+    onClose,
+    setOpen: (isOpen: boolean) => rerender(dialog(isOpen)),
+  };
+}
 
 describe("[UC-35] PreferencesDialog", () => {
-  const mockSetThemeMode = vi.fn();
-  const mockSetConfirmDestructiveActions = vi.fn();
-  const mockSetLocalStorePath = vi.fn();
-  const mockOnClose = vi.fn();
-  const mockSetTuningKey = vi.fn();
-
-  const defaultSettingsContext = {
-    clearError: vi.fn(),
-    confirmDestructiveActions: true,
-    error: null,
-    isDarkMode: false,
-    isInitialized: true,
-    isLoading: false,
-    keepBeat: false,
-    localStorePath: "/test/path",
-    localStoreStatus: null,
-    refreshLocalStoreStatus: vi.fn(),
-    setConfirmDestructiveActions: mockSetConfirmDestructiveActions,
-    setKeepBeat: vi.fn(),
-    setLocalStorePath: mockSetLocalStorePath,
-    setThemeMode: mockSetThemeMode,
-    setTuningKey: mockSetTuningKey,
-    themeMode: "system" as const,
-    tuningKey: "C" as const,
-  };
-
   beforeEach(() => {
-    mockSetThemeMode.mockResolvedValue(true);
-    mockSetConfirmDestructiveActions.mockResolvedValue(true);
-    mockUseSettings.mockReturnValue(defaultSettingsContext);
-    setupElectronAPIMock();
+    vi.mocked(useSettings).mockReturnValue(SETTINGS);
   });
 
-  afterEach(() => {
-    vi.restoreAllMocks();
+  it("shows nothing until it's opened, then a tab for each section", () => {
+    const { container, setOpen } = open();
+    for (const name of ["Sample Management", "Appearance", "Advanced"]) {
+      expect(screen.getByRole("button", { name })).toBeInTheDocument();
+    }
+
+    setOpen(false);
+    expect(container).toBeEmptyDOMElement();
   });
 
-  describe("Dialog rendering", () => {
-    it("renders nothing when not open", () => {
-      const { container } = render(
-        <PreferencesDialog isOpen={false} onClose={mockOnClose} />,
+  it.each([
+    ["Light", "light", "system"],
+    ["Dark", "dark", "system"],
+    ["System", "system", "dark"],
+  ] as const)("changes the theme to %s", (label, mode, current) => {
+    vi.mocked(useSettings).mockReturnValue({ ...SETTINGS, themeMode: current });
+    open("Appearance");
+
+    // The theme's button is beside its label
+    const labelText = screen.getByText(label, { selector: "span" });
+    fireEvent.click(labelText.parentElement!.querySelector("button")!);
+
+    expect(SETTINGS.setThemeMode).toHaveBeenCalledWith(mode);
+  });
+
+  it("shows and changes whether to confirm destructive actions", () => {
+    open();
+    const checkbox = screen.getByRole("checkbox");
+    expect(checkbox).toBeChecked();
+
+    fireEvent.click(checkbox);
+
+    expect(SETTINGS.setConfirmDestructiveActions).toHaveBeenCalledWith(false);
+  });
+
+  it.each([
+    ["Done", () => fireEvent.click(screen.getByText("Done"))],
+    [
+      "a click outside",
+      () => fireEvent.click(screen.getByTestId("preferences-dialog-backdrop")),
+    ],
+    ["Escape", () => fireEvent.keyDown(document, { key: "Escape" })],
+  ])("closes on %s", (_how, act) => {
+    const { onClose } = open();
+    act();
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it("stays open on a click inside", () => {
+    const { onClose } = open();
+    fireEvent.click(screen.getByTestId("preferences-dialog"));
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  describe("[UC-05] [UC-06] changing the local store", () => {
+    const refused = (error: null | string) => ({
+      error,
+      path: null,
+      success: false,
+    });
+    const FOUND = { error: null, path: "/other", success: true };
+
+    /** Opens the Advanced tab and picks a folder, answered by main in turn */
+    async function pick(...answers: (Error | object | typeof FOUND)[]) {
+      const select = vi.mocked(globalThis.electronAPI.selectExistingLocalStore);
+      const dialog = open("Advanced");
+      for (const [i, answer] of answers.entries()) {
+        if (answer instanceof Error) select.mockRejectedValueOnce(answer);
+        else select.mockResolvedValueOnce(answer as typeof FOUND);
+        fireEvent.click(
+          await screen.findByRole("button", { name: "Change..." }),
+        );
+        await waitFor(() => expect(select).toHaveBeenCalledTimes(i + 1));
+      }
+      return dialog;
+    }
+
+    it("saves the new store, and says nothing", async () => {
+      await pick(refused("Selection cancelled"), FOUND);
+
+      await waitFor(() =>
+        expect(SETTINGS.setLocalStorePath).toHaveBeenCalledWith("/other"),
       );
-
-      expect(container.firstChild).toBeNull();
+      expect(screen.queryByRole("alert")).toBeNull();
     });
 
-    it("renders dialog when open", () => {
-      render(<PreferencesDialog isOpen={true} onClose={mockOnClose} />);
-
-      const preferences = screen.getAllByText("Preferences");
-      expect(preferences.length).toBeGreaterThan(0);
-    });
-
-    it("displays all preference sections", () => {
-      render(<PreferencesDialog isOpen={true} onClose={mockOnClose} />);
-
-      // Use navigation buttons to check for sections (getAllBy handles duplicates from React strict mode)
-      const sampleMgmt = screen.getAllByRole("button", {
-        name: "Sample Management",
-      });
-      const appearance = screen.getAllByRole("button", { name: "Appearance" });
-      const advanced = screen.getAllByRole("button", { name: "Advanced" });
-
-      expect(sampleMgmt.length).toBeGreaterThan(0);
-      expect(appearance.length).toBeGreaterThan(0);
-      expect(advanced.length).toBeGreaterThan(0);
-    });
-  });
-
-  describe("Theme preferences", () => {
-    it("displays current theme mode", () => {
-      render(<PreferencesDialog isOpen={true} onClose={mockOnClose} />);
-
-      // First need to navigate to Appearance tab
-      const appearanceTab = screen.getAllByRole("button", {
-        name: "Appearance",
-      })[0];
-      fireEvent.click(appearanceTab);
-
-      // Check that the theme options are displayed
-      const systemText = screen.getAllByText("System");
-      const lightText = screen.getAllByText("Light");
-      const darkText = screen.getAllByText("Dark");
-
-      expect(systemText.length).toBeGreaterThan(0);
-      expect(lightText.length).toBeGreaterThan(0);
-      expect(darkText.length).toBeGreaterThan(0);
-    });
-
-    it("updates theme mode to light", async () => {
-      render(<PreferencesDialog isOpen={true} onClose={mockOnClose} />);
-
-      // Navigate to Appearance tab
-      const appearanceTab = screen.getAllByRole("button", {
-        name: "Appearance",
-      })[0];
-      fireEvent.click(appearanceTab);
-
-      // Wait for the appearance content to be visible, then find the light theme option
-      await screen.findByText("Light");
-
-      // The theme buttons are the ones with the theme names as siblings
-      const lightSpan = screen
-        .getAllByText("Light")
-        .find((el) => el.tagName === "SPAN");
-      const lightButton = lightSpan?.parentElement?.querySelector("button");
-
-      if (lightButton) {
-        fireEvent.click(lightButton);
-        expect(mockSetThemeMode).toHaveBeenCalledWith("light");
-      } else {
-        throw new Error("Could not find Light theme button");
-      }
-    });
-
-    it("updates theme mode to dark", async () => {
-      render(<PreferencesDialog isOpen={true} onClose={mockOnClose} />);
-
-      // Navigate to Appearance tab
-      const appearanceTab = screen.getAllByRole("button", {
-        name: "Appearance",
-      })[0];
-      fireEvent.click(appearanceTab);
-
-      // Wait for the appearance content to be visible, then find the dark theme option
-      await screen.findByText("Dark");
-
-      // The theme buttons are the ones with the theme names as siblings
-      const darkSpan = screen
-        .getAllByText("Dark")
-        .find((el) => el.tagName === "SPAN");
-      const darkButton = darkSpan?.parentElement?.querySelector("button");
-
-      if (darkButton) {
-        fireEvent.click(darkButton);
-        expect(mockSetThemeMode).toHaveBeenCalledWith("dark");
-      } else {
-        throw new Error("Could not find Dark theme button");
-      }
-    });
-
-    it("updates theme mode to system", async () => {
-      mockUseSettings.mockReturnValue({
-        ...defaultSettingsContext,
-        themeMode: "dark",
-      });
-
-      render(<PreferencesDialog isOpen={true} onClose={mockOnClose} />);
-
-      // Navigate to Appearance tab
-      const appearanceTab = screen.getAllByRole("button", {
-        name: "Appearance",
-      })[0];
-      fireEvent.click(appearanceTab);
-
-      // Wait for the appearance content to be visible, then find the system theme option
-      await screen.findByText("System");
-
-      // The theme buttons are the ones with the theme names as siblings
-      const systemSpan = screen
-        .getAllByText("System")
-        .find((el) => el.tagName === "SPAN");
-      const systemButton = systemSpan?.parentElement?.querySelector("button");
-
-      if (systemButton) {
-        fireEvent.click(systemButton);
-        expect(mockSetThemeMode).toHaveBeenCalledWith("system");
-      } else {
-        throw new Error("Could not find System theme button");
-      }
-    });
-  });
-
-  describe("Confirmation preferences", () => {
-    it("displays current destructive actions setting", () => {
-      render(<PreferencesDialog isOpen={true} onClose={mockOnClose} />);
-
-      const checkboxes = screen.getAllByRole("checkbox");
-      const checkbox = checkboxes[0]; // First checkbox is for destructive actions
-
-      expect(checkbox).toBeChecked();
-    });
-
-    it("toggles destructive actions setting", () => {
-      render(<PreferencesDialog isOpen={true} onClose={mockOnClose} />);
-
-      const checkboxes = screen.getAllByRole("checkbox");
-      const checkbox = checkboxes[0]; // First checkbox is for destructive actions
-
-      fireEvent.click(checkbox);
-
-      expect(mockSetConfirmDestructiveActions).toHaveBeenCalledWith(false);
-    });
-  });
-
-  describe("Dialog interactions", () => {
-    it("closes dialog when Done button is clicked", () => {
-      render(<PreferencesDialog isOpen={true} onClose={mockOnClose} />);
-
-      const doneButtons = screen.getAllByText("Done");
-      fireEvent.click(doneButtons[0]);
-
-      expect(mockOnClose).toHaveBeenCalled();
-    });
-
-    it("closes dialog when clicking outside", () => {
-      render(<PreferencesDialog isOpen={true} onClose={mockOnClose} />);
-
-      // Click the backdrop (the outermost div with fixed positioning)
-      const backdrop = document.querySelector(".fixed.inset-0") as HTMLElement;
-      fireEvent.click(backdrop);
-
-      expect(mockOnClose).toHaveBeenCalled();
-    });
-
-    it("does not close when clicking dialog content", () => {
-      render(<PreferencesDialog isOpen={true} onClose={mockOnClose} />);
-
-      // Click inside the dialog content area
-      const dialogContent = document.querySelector(
-        ".dialog-frame",
-      ) as HTMLElement;
-      fireEvent.click(dialogContent);
-
-      expect(mockOnClose).not.toHaveBeenCalled();
-    });
-  });
-
-  describe("Keyboard interactions", () => {
-    it("closes dialog on Escape key", () => {
-      render(<PreferencesDialog isOpen={true} onClose={mockOnClose} />);
-
-      fireEvent.keyDown(document, { key: "Escape" });
-
-      expect(mockOnClose).toHaveBeenCalled();
-    });
-
-    it("closes dialog on Escape key via backdrop keyDown handler", () => {
-      render(<PreferencesDialog isOpen={true} onClose={mockOnClose} />);
-
-      // Find the backdrop div and trigger keyDown on it
-      const backdrop = document.querySelector(".fixed.inset-0") as HTMLElement;
-      fireEvent.keyDown(backdrop, { key: "Escape" });
-
-      expect(mockOnClose).toHaveBeenCalled();
-    });
-  });
-
-  describe("[UC-06] Advanced tab functionality", () => {
-    it("navigates to advanced tab and shows advanced settings", () => {
-      render(<PreferencesDialog isOpen={true} onClose={mockOnClose} />);
-
-      // Navigate to Advanced tab
-      const advancedTab = screen.getAllByRole("button", {
-        name: "Advanced",
-      })[0];
-      fireEvent.click(advancedTab);
-
-      // Check that advanced tab content is visible (Local Store section)
-      const localStoreHeadings = screen.getAllByText("Local Store");
-      expect(localStoreHeadings.length).toBeGreaterThan(0);
-    });
-
-    it("handles successful local store path selection", async () => {
-      // Override the centralized mock for this test
-      vi.mocked(window.electronAPI.selectExistingLocalStore).mockResolvedValue({
-        error: null,
-        path: "/new/test/path",
-        success: true,
-      });
-
-      render(<PreferencesDialog isOpen={true} onClose={mockOnClose} />);
-
-      // Navigate to Advanced tab
-      const advancedTab = screen.getAllByRole("button", {
-        name: "Advanced",
-      })[0];
-      fireEvent.click(advancedTab);
-
-      // Wait for the advanced tab content to render and find Change button
-      await waitFor(() => {
-        const changeButtons = screen.getAllByRole("button", {
-          name: "Change...",
-        });
-        expect(changeButtons.length).toBeGreaterThan(0);
-      });
-
-      const changeButtons = screen.getAllByRole("button", {
-        name: "Change...",
-      });
-      const changeButton = changeButtons[0];
-      fireEvent.click(changeButton);
-
-      // Wait for async operation to complete
-      await waitFor(() => {
-        expect(window.electronAPI.selectExistingLocalStore).toHaveBeenCalled();
-      });
-
-      expect(mockSetLocalStorePath).toHaveBeenCalledWith("/new/test/path");
-    });
-
-    it("handles failed local store path selection", async () => {
-      // Override the centralized mock for this test
-      vi.mocked(window.electronAPI.selectExistingLocalStore).mockResolvedValue({
-        error: null,
-        path: null,
-        success: false,
-      });
-
-      render(<PreferencesDialog isOpen={true} onClose={mockOnClose} />);
-
-      // Navigate to Advanced tab
-      const advancedTab = screen.getAllByRole("button", {
-        name: "Advanced",
-      })[0];
-      fireEvent.click(advancedTab);
-
-      // Wait for the advanced tab content to render and find Change button
-      await waitFor(() => {
-        const changeButtons = screen.getAllByRole("button", {
-          name: "Change...",
-        });
-        expect(changeButtons.length).toBeGreaterThan(0);
-      });
-
-      const changeButtons = screen.getAllByRole("button", {
-        name: "Change...",
-      });
-      const changeButton = changeButtons[0];
-      fireEvent.click(changeButton);
-
-      // Wait for async operation to complete
-      await waitFor(() => {
-        expect(window.electronAPI.selectExistingLocalStore).toHaveBeenCalled();
-      });
-
-      expect(mockSetLocalStorePath).not.toHaveBeenCalled();
-    });
-
-    it("handles electron API error gracefully", async () => {
-      const consoleErrorSpy = vi
-        .spyOn(console, "error")
-        .mockImplementation(() => {});
-      // Override the centralized mock for this test
-      vi.mocked(window.electronAPI.selectExistingLocalStore).mockRejectedValue(
-        new Error("Permission denied"),
+    it("says why main refused the folder, and keeps the store", async () => {
+      await pick(refused("There's no Romper library in this folder."));
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "There's no Romper library in this folder",
       );
+      expect(SETTINGS.setLocalStorePath).not.toHaveBeenCalled();
+    });
 
-      render(<PreferencesDialog isOpen={true} onClose={mockOnClose} />);
+    it("says so when the new path can't be saved", async () => {
+      vi.mocked(SETTINGS.setLocalStorePath).mockResolvedValue(false);
+      await pick(FOUND);
 
-      // Navigate to Advanced tab
-      const advancedTab = screen.getAllByRole("button", {
-        name: "Advanced",
-      })[0];
-      fireEvent.click(advancedTab);
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "Couldn't save the local store setting",
+      );
+    });
 
-      // Wait for the advanced tab content to render and find Change button
-      await waitFor(() => {
-        const changeButtons = screen.getAllByRole("button", {
-          name: "Change...",
-        });
-        expect(changeButtons.length).toBeGreaterThan(0);
-      });
+    it("logs a picker that failed, and keeps the store", async () => {
+      const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+      const error = new Error("Permission denied");
+      await pick(error);
 
-      const changeButtons = screen.getAllByRole("button", {
-        name: "Change...",
-      });
-      const changeButton = changeButtons[0];
-      fireEvent.click(changeButton);
-
-      // Wait for async operation and error logging
-      await waitFor(() => {
-        expect(window.electronAPI.selectExistingLocalStore).toHaveBeenCalled();
-      });
-
-      await waitFor(() => {
-        expect(consoleErrorSpy).toHaveBeenCalledWith(
+      await waitFor(() =>
+        expect(logged).toHaveBeenCalledWith(
           "Failed to choose a local store:",
-          expect.any(Error),
-        );
-      });
-
-      expect(mockSetLocalStorePath).not.toHaveBeenCalled();
-
-      consoleErrorSpy.mockRestore();
-    });
-
-    it("handles missing electron API gracefully", async () => {
-      const consoleErrorSpy = vi
-        .spyOn(console, "error")
-        .mockImplementation(() => {});
-
-      // Override the centralized mock to simulate missing API method
-      vi.mocked(window.electronAPI.selectExistingLocalStore).mockRejectedValue(
-        new Error("selectExistingLocalStore is not a function"),
+          error,
+        ),
       );
-
-      render(<PreferencesDialog isOpen={true} onClose={mockOnClose} />);
-
-      // Navigate to Advanced tab
-      const advancedTab = screen.getAllByRole("button", {
-        name: "Advanced",
-      })[0];
-      fireEvent.click(advancedTab);
-
-      // Wait for the advanced tab content to render and find Change button
-      await waitFor(() => {
-        const changeButtons = screen.getAllByRole("button", {
-          name: "Change...",
-        });
-        expect(changeButtons.length).toBeGreaterThan(0);
-      });
-
-      const changeButtons = screen.getAllByRole("button", {
-        name: "Change...",
-      });
-      const changeButton = changeButtons[0];
-      fireEvent.click(changeButton);
-
-      // Wait for error to be logged due to missing API method
-      await waitFor(() => {
-        expect(consoleErrorSpy).toHaveBeenCalledWith(
-          "Failed to choose a local store:",
-          expect.any(Error),
-        );
-      });
-
-      expect(mockSetLocalStorePath).not.toHaveBeenCalled();
-
-      consoleErrorSpy.mockRestore();
+      expect(SETTINGS.setLocalStorePath).not.toHaveBeenCalled();
+      logged.mockRestore();
     });
 
-    describe("[UC-05] a folder that can't be used", () => {
-      // Earlier tests leave their dialogs mounted, so look only in this one
-      const renderOpen = () => {
-        const view = render(
-          <PreferencesDialog isOpen={true} onClose={mockOnClose} />,
-        );
-        return { ...view, ui: within(view.container) };
-      };
-      const clickChange = async (ui: ReturnType<typeof within>) => {
-        fireEvent.click(ui.getByRole("button", { name: "Advanced" }));
-        fireEvent.click(await ui.findByRole("button", { name: "Change..." }));
-      };
+    it("clears the message when Preferences closes", async () => {
+      const { setOpen } = await pick(refused("Not a store"));
+      expect(await screen.findByRole("alert")).toBeInTheDocument();
 
-      it("says why main refused the folder, and keeps the store", async () => {
-        vi.mocked(
-          globalThis.electronAPI.selectExistingLocalStore,
-        ).mockResolvedValue({
-          error:
-            "There's no Romper library in this folder. Choose the folder that holds your kits.",
-          path: null,
-          success: false,
-        });
-        const { ui } = renderOpen();
+      setOpen(false);
+      setOpen(true);
 
-        await clickChange(ui);
-
-        expect(await ui.findByRole("alert")).toHaveTextContent(
-          "There's no Romper library in this folder",
-        );
-        expect(mockSetLocalStorePath).not.toHaveBeenCalled();
-      });
-
-      it("says so when the new path can't be saved", async () => {
-        vi.mocked(
-          globalThis.electronAPI.selectExistingLocalStore,
-        ).mockResolvedValue({ error: null, path: "/other", success: true });
-        mockSetLocalStorePath.mockResolvedValue(false);
-        const { ui } = renderOpen();
-
-        await clickChange(ui);
-
-        expect(await ui.findByRole("alert")).toHaveTextContent(
-          "Couldn't save the local store setting",
-        );
-        expect(mockSetLocalStorePath).toHaveBeenCalledWith("/other");
-      });
-
-      it("says nothing when the picker is cancelled or the change saves", async () => {
-        vi.mocked(globalThis.electronAPI.selectExistingLocalStore)
-          .mockResolvedValueOnce({
-            error: "Selection cancelled",
-            path: null,
-            success: false,
-          })
-          .mockResolvedValueOnce({
-            error: null,
-            path: "/other",
-            success: true,
-          });
-        mockSetLocalStorePath.mockResolvedValue(true);
-        const { ui } = renderOpen();
-
-        await clickChange(ui);
-        await waitFor(() =>
-          expect(
-            globalThis.electronAPI.selectExistingLocalStore,
-          ).toHaveBeenCalledTimes(1),
-        );
-        fireEvent.click(await ui.findByRole("button", { name: "Change..." }));
-
-        await waitFor(() =>
-          expect(mockSetLocalStorePath).toHaveBeenCalledWith("/other"),
-        );
-        expect(ui.queryByRole("alert")).toBeNull();
-      });
-
-      it("clears the message when Preferences closes", async () => {
-        vi.mocked(
-          globalThis.electronAPI.selectExistingLocalStore,
-        ).mockResolvedValue({
-          error: "Not a store",
-          path: null,
-          success: false,
-        });
-        const { rerender, ui } = renderOpen();
-        await clickChange(ui);
-        expect(await ui.findByRole("alert")).toBeInTheDocument();
-
-        rerender(<PreferencesDialog isOpen={false} onClose={mockOnClose} />);
-        rerender(<PreferencesDialog isOpen={true} onClose={mockOnClose} />);
-
-        expect(ui.getByRole("button", { name: "Change..." })).toBeVisible();
-        expect(ui.queryByRole("alert")).toBeNull();
-      });
+      expect(screen.getByRole("button", { name: "Change..." })).toBeVisible();
+      expect(screen.queryByRole("alert")).toBeNull();
     });
   });
 });

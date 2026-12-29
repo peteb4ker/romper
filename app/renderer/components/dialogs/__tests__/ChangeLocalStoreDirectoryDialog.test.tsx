@@ -2,7 +2,6 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { setupElectronAPIMock } from "../../../../../tests/mocks/electron/electronAPI";
 import { createMockSettings } from "../../../../../tests/mocks/settings";
 import { useSettings } from "../../../utils/SettingsContext";
 import ChangeLocalStoreDirectoryDialog from "../ChangeLocalStoreDirectoryDialog";
@@ -35,8 +34,10 @@ vi.mock("@phosphor-icons/react", () => ({
   XIcon: vi.fn(() => <div data-testid="close-x">X</div>),
 }));
 
-// Setup centralized electronAPI mock
-setupElectronAPIMock();
+const SETTINGS = createMockSettings({
+  localStorePath: "/current/path",
+  setLocalStorePath: vi.fn(async () => true),
+});
 
 /** Main's answer when the picked folder leads to a library at `path` */
 const found = (path: string) => ({ error: null, path, success: true });
@@ -44,557 +45,195 @@ const found = (path: string) => ({ error: null, path, success: true });
 /** Main's answer when it doesn't */
 const refused = (error: string) => ({ error, path: null, success: false });
 
-describe("[UC-06] ChangeLocalStoreDirectoryDialog", () => {
-  const defaultProps = {
-    isOpen: true,
-    onClose: vi.fn(),
-    onMessage: vi.fn(),
+/** Opens the dialog; `setOpen` closes it and opens it again */
+function open() {
+  const onClose = vi.fn();
+  const onMessage = vi.fn();
+  const dialog = (isOpen: boolean) => (
+    <ChangeLocalStoreDirectoryDialog
+      isOpen={isOpen}
+      onClose={onClose}
+      onMessage={onMessage}
+    />
+  );
+  const { container, rerender } = render(dialog(true));
+  return {
+    container,
+    onClose,
+    onMessage,
+    setOpen: (isOpen: boolean) => rerender(dialog(isOpen)),
   };
+}
 
-  const mockSettings = createMockSettings({
-    localStorePath: "/current/path",
-    setLocalStorePath: vi.fn(),
-  });
+/** Opens the dialog and picks a folder, which main answers with `answer` */
+async function pick(answer: ReturnType<typeof found | typeof refused>) {
+  vi.mocked(globalThis.electronAPI.selectExistingLocalStore).mockResolvedValue(
+    answer,
+  );
+  const dialog = open();
+  fireEvent.click(screen.getByTestId("file-picker-button"));
+  await screen.findByText("Choose Directory");
+  return dialog;
+}
 
+/** Picks a new library and clicks Update Directory */
+async function update() {
+  const dialog = await pick(found("/new/path"));
+  fireEvent.click(screen.getByText("Update Directory"));
+  return dialog;
+}
+
+describe("[UC-06] ChangeLocalStoreDirectoryDialog", () => {
   beforeEach(() => {
-    vi.mocked(useSettings).mockReturnValue(mockSettings);
-    vi.mocked(window.electronAPI.selectExistingLocalStore).mockResolvedValue({
-      error: "Selection cancelled",
-      path: null,
-      success: false,
-    });
+    vi.mocked(useSettings).mockReturnValue(SETTINGS);
   });
 
-  describe("Rendering", () => {
-    it("renders nothing when isOpen is false", () => {
-      render(
-        <ChangeLocalStoreDirectoryDialog {...defaultProps} isOpen={false} />,
-      );
+  it("shows the current directory, and nothing to update yet", () => {
+    open();
 
-      expect(
-        screen.queryByText("Change Local Store Directory"),
-      ).not.toBeInTheDocument();
-    });
-
-    it("renders dialog when isOpen is true", () => {
-      render(<ChangeLocalStoreDirectoryDialog {...defaultProps} />);
-
-      expect(
-        screen.getByText("Change Local Store Directory"),
-      ).toBeInTheDocument();
-      expect(screen.getByText("Current Directory")).toBeInTheDocument();
-      expect(screen.getByText("Select New Directory")).toBeInTheDocument();
-      expect(screen.getByTestId("close-x")).toBeInTheDocument();
-    });
-
-    it("displays current directory path", () => {
-      render(<ChangeLocalStoreDirectoryDialog {...defaultProps} />);
-
-      expect(screen.getByText("/current/path")).toBeInTheDocument();
-    });
-
-    it("displays 'Not set' when no current directory", () => {
-      vi.mocked(useSettings).mockReturnValue({
-        ...mockSettings,
-        localStorePath: null,
-      });
-
-      render(<ChangeLocalStoreDirectoryDialog {...defaultProps} />);
-
-      expect(screen.getByText("Not set")).toBeInTheDocument();
-    });
-
-    it("shows file picker button", () => {
-      render(<ChangeLocalStoreDirectoryDialog {...defaultProps} />);
-
-      expect(screen.getByTestId("file-picker-button")).toBeInTheDocument();
-      expect(screen.getByText("Choose Directory")).toBeInTheDocument();
-    });
-
-    it("shows placeholder when no directory selected", () => {
-      render(<ChangeLocalStoreDirectoryDialog {...defaultProps} />);
-
-      expect(screen.getByText("No directory selected")).toBeInTheDocument();
-    });
+    expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(
+      "Change Local Store Directory",
+    );
+    expect(
+      screen
+        .getAllByRole("heading", { level: 3 })
+        .map((heading) => heading.textContent),
+    ).toEqual(["Current Directory", "Select New Directory"]);
+    expect(screen.getByText("/current/path")).toBeInTheDocument();
+    expect(screen.getByText("No directory selected")).toBeInTheDocument();
+    expect(screen.getByText("Update Directory")).toBeDisabled();
   });
 
-  describe("Directory selection", () => {
-    it("calls selectExistingLocalStore when choose directory button is clicked", async () => {
-      vi.mocked(window.electronAPI.selectExistingLocalStore).mockResolvedValue(
-        found("/new/path"),
-      );
-
-      render(<ChangeLocalStoreDirectoryDialog {...defaultProps} />);
-
-      const chooseButton = screen.getByTestId("file-picker-button");
-      fireEvent.click(chooseButton);
-
-      expect(
-        vi.mocked(window.electronAPI.selectExistingLocalStore),
-      ).toHaveBeenCalled();
+  it("says so when there's no current directory", () => {
+    vi.mocked(useSettings).mockReturnValue({
+      ...SETTINGS,
+      localStorePath: null,
     });
+    open();
+    expect(screen.getByText("Not set")).toBeInTheDocument();
+  });
 
-    it("updates selected path when directory is chosen", async () => {
-      const newPath = "/new/path";
-      vi.mocked(window.electronAPI.selectExistingLocalStore).mockResolvedValue(
-        found(newPath),
+  it("shows nothing until it's opened, and starts over when it's opened again", async () => {
+    const { container, setOpen } = await pick(found("/new/path"));
+
+    fireEvent.click(screen.getByLabelText("Close"));
+    setOpen(false);
+    expect(container).toBeEmptyDOMElement();
+
+    setOpen(true);
+    expect(screen.getByText("No directory selected")).toBeInTheDocument();
+  });
+
+  it.each([
+    ["the close button", () => screen.getByLabelText("Close")],
+    ["Cancel", () => screen.getByText("Cancel")],
+  ])("closes from %s", (_label, button) => {
+    const { onClose } = open();
+    fireEvent.click(button());
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  describe("picking a directory", () => {
+    // Main answers with the library's own folder when a folder around it
+    // was picked
+    it("shows the library main found, ready to update", async () => {
+      await pick(found("/Documents/romper"));
+
+      expect(screen.getByText("/Documents/romper").closest("div")).toHaveClass(
+        "border-accent-success/50",
+        "bg-accent-success/10",
       );
-
-      render(<ChangeLocalStoreDirectoryDialog {...defaultProps} />);
-
-      const chooseButton = screen.getByTestId("file-picker-button");
-      fireEvent.click(chooseButton);
-
-      await waitFor(() => {
-        expect(screen.getByText(newPath)).toBeInTheDocument();
-      });
-    });
-
-    it("[UC-06] shows the library's own folder when a folder around it was picked", async () => {
-      vi.mocked(window.electronAPI.selectExistingLocalStore).mockResolvedValue(
-        found("/Documents/romper"),
-      );
-
-      render(<ChangeLocalStoreDirectoryDialog {...defaultProps} />);
-      fireEvent.click(screen.getByTestId("file-picker-button"));
-
-      expect(await screen.findByText("/Documents/romper")).toBeInTheDocument();
-      expect(screen.getByText("Update Directory")).not.toBeDisabled();
+      expect(screen.getByText("Update Directory")).toBeEnabled();
     });
 
     it("changes nothing when the picker is cancelled", async () => {
-      render(<ChangeLocalStoreDirectoryDialog {...defaultProps} />);
-      fireEvent.click(screen.getByTestId("file-picker-button"));
+      await pick(refused("Selection cancelled"));
 
-      expect(await screen.findByText("Choose Directory")).toBeInTheDocument();
       expect(screen.getByText("No directory selected")).toBeInTheDocument();
-      expect(screen.queryByTestId("alert-triangle")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("alert-triangle")).toBeNull();
     });
 
-    it("handles directory selection error", async () => {
-      const mockOnMessage = vi.fn();
-      vi.mocked(window.electronAPI.selectExistingLocalStore).mockRejectedValue(
-        new Error("Permission denied"),
-      );
-
-      render(
-        <ChangeLocalStoreDirectoryDialog
-          {...defaultProps}
-          onMessage={mockOnMessage}
-        />,
-      );
-
-      const chooseButton = screen.getByTestId("file-picker-button");
-      fireEvent.click(chooseButton);
-
-      await waitFor(() => {
-        expect(mockOnMessage).toHaveBeenCalledWith(
-          "Failed to select directory: Permission denied",
-          "error",
-        );
-      });
-    });
-  });
-
-  describe("Directory validation", () => {
-    it("shows warning for same directory", async () => {
-      const currentPath = "/current/path";
-      vi.mocked(window.electronAPI.selectExistingLocalStore).mockResolvedValue(
-        found(currentPath),
-      );
-
-      render(<ChangeLocalStoreDirectoryDialog {...defaultProps} />);
-
-      const chooseButton = screen.getByTestId("file-picker-button");
-      fireEvent.click(chooseButton);
-
-      await waitFor(() => {
-        expect(
-          screen.getByText(/This is the same as your current directory/),
-        ).toBeInTheDocument();
-        expect(screen.getByTestId("alert-triangle")).toBeInTheDocument();
-      });
-    });
-
-    it("says why a folder can't be used", async () => {
-      vi.mocked(window.electronAPI.selectExistingLocalStore).mockResolvedValue(
+    it.each([
+      [
+        "the current directory",
+        found("/current/path"),
+        /This is the same as your current directory/,
+      ],
+      [
+        "a folder without a library",
         refused("There's no Romper library in this folder."),
-      );
+        "There's no Romper library in this folder.",
+      ],
+    ])("won't update to %s, and says why", async (_label, answer, reason) => {
+      await pick(answer);
 
-      render(<ChangeLocalStoreDirectoryDialog {...defaultProps} />);
-      fireEvent.click(screen.getByTestId("file-picker-button"));
-
-      expect(
-        await screen.findByText("There's no Romper library in this folder."),
-      ).toBeInTheDocument();
+      expect(screen.getByText(reason)).toBeInTheDocument();
+      expect(screen.getByTestId("alert-triangle")).toBeInTheDocument();
       expect(screen.getByText("Update Directory")).toBeDisabled();
     });
 
-    it("applies success styling for valid directory", async () => {
-      const newPath = "/valid/path";
-      vi.mocked(window.electronAPI.selectExistingLocalStore).mockResolvedValue(
-        found(newPath),
-      );
-
-      render(<ChangeLocalStoreDirectoryDialog {...defaultProps} />);
-
-      const chooseButton = screen.getByTestId("file-picker-button");
-      fireEvent.click(chooseButton);
-
-      await waitFor(() => {
-        const pathContainer = screen.getByText(newPath).closest("div");
-        expect(pathContainer).toHaveClass(
-          "border-accent-success/50",
-          "bg-accent-success/10",
-        );
-      });
-    });
-  });
-
-  describe("Update functionality", () => {
-    it("enables update button for valid new directory", async () => {
-      const newPath = "/valid/path";
-      vi.mocked(window.electronAPI.selectExistingLocalStore).mockResolvedValue(
-        found(newPath),
-      );
-
-      render(<ChangeLocalStoreDirectoryDialog {...defaultProps} />);
-
-      const chooseButton = screen.getByTestId("file-picker-button");
-      fireEvent.click(chooseButton);
-
-      await waitFor(() => {
-        const updateButton = screen.getByText("Update Directory");
-        expect(updateButton).not.toBeDisabled();
-      });
-    });
-
-    it("disables update button when no directory selected", () => {
-      render(<ChangeLocalStoreDirectoryDialog {...defaultProps} />);
-
-      const updateButton = screen.getByText("Update Directory");
-      expect(updateButton).toBeDisabled();
-    });
-
-    it("disables update button for same directory", async () => {
-      const currentPath = "/current/path";
-      vi.mocked(window.electronAPI.selectExistingLocalStore).mockResolvedValue(
-        found(currentPath),
-      );
-
-      render(<ChangeLocalStoreDirectoryDialog {...defaultProps} />);
-
-      const chooseButton = screen.getByTestId("file-picker-button");
-      fireEvent.click(chooseButton);
-
-      await waitFor(() => {
-        const updateButton = screen.getByText("Update Directory");
-        expect(updateButton).toBeDisabled();
-      });
-    });
-
-    it("calls setLocalStorePath when update button is clicked", async () => {
-      const newPath = "/valid/path";
-      const mockSetLocalStorePath = vi.fn().mockResolvedValue(undefined);
-      vi.mocked(useSettings).mockReturnValue({
-        ...mockSettings,
-        setLocalStorePath: mockSetLocalStorePath,
-      });
-      vi.mocked(window.electronAPI.selectExistingLocalStore).mockResolvedValue(
-        found(newPath),
-      );
-
-      render(<ChangeLocalStoreDirectoryDialog {...defaultProps} />);
-
-      const chooseButton = screen.getByTestId("file-picker-button");
-      fireEvent.click(chooseButton);
-
-      await waitFor(() => {
-        const updateButton = screen.getByText("Update Directory");
-        expect(updateButton).not.toBeDisabled();
-      });
-
-      const updateButton = screen.getByText("Update Directory");
-      fireEvent.click(updateButton);
-
-      await waitFor(() => {
-        expect(mockSetLocalStorePath).toHaveBeenCalledWith(newPath);
-      });
-    });
-
-    it("reports a save that failed and stays open", async () => {
-      const mockOnMessage = vi.fn();
-      const mockOnClose = vi.fn();
-      vi.mocked(useSettings).mockReturnValue({
-        ...mockSettings,
-        setLocalStorePath: vi.fn().mockResolvedValue(false),
-      });
-      vi.mocked(window.electronAPI.selectExistingLocalStore).mockResolvedValue(
-        found("/valid/path"),
-      );
-
-      render(
-        <ChangeLocalStoreDirectoryDialog
-          {...defaultProps}
-          onClose={mockOnClose}
-          onMessage={mockOnMessage}
-        />,
-      );
+    it("reports a picker that failed", async () => {
+      vi.mocked(
+        globalThis.electronAPI.selectExistingLocalStore,
+      ).mockRejectedValue(new Error("Permission denied"));
+      const { onMessage } = open();
       fireEvent.click(screen.getByTestId("file-picker-button"));
-      await waitFor(() =>
-        expect(screen.getByText("Update Directory")).not.toBeDisabled(),
-      );
-      fireEvent.click(screen.getByText("Update Directory"));
 
       await waitFor(() =>
-        expect(mockOnMessage).toHaveBeenCalledWith(
-          "Couldn't save the new local store directory. The current one is still in use.",
+        expect(onMessage).toHaveBeenCalledWith(
+          "Failed to select directory: Permission denied",
           "error",
         ),
       );
-      expect(mockOnClose).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("updating the directory", () => {
+    it("saves it, says so and closes", async () => {
+      const { onClose, onMessage } = await update();
+
+      await waitFor(() => expect(onClose).toHaveBeenCalled());
+      expect(SETTINGS.setLocalStorePath).toHaveBeenCalledWith("/new/path");
+      expect(onMessage).toHaveBeenCalledWith(
+        "Local store directory updated successfully! The application has been refreshed with the new directory.",
+        "success",
+        5000,
+      );
     });
 
-    it("shows success message and closes dialog after update", async () => {
-      const newPath = "/valid/path";
-      const mockOnMessage = vi.fn();
-      const mockOnClose = vi.fn();
-      const mockSetLocalStorePath = vi.fn().mockResolvedValue(true);
-      vi.mocked(useSettings).mockReturnValue({
-        ...mockSettings,
-        setLocalStorePath: mockSetLocalStorePath,
-      });
-      vi.mocked(window.electronAPI.selectExistingLocalStore).mockResolvedValue(
-        found(newPath),
+    it.each([
+      [
+        "isn't saved",
+        async () => false,
+        "Couldn't save the new local store directory. The current one is still in use.",
+      ],
+      [
+        "throws",
+        async () => {
+          throw new Error("Update failed");
+        },
+        "Failed to update directory: Update failed",
+      ],
+    ])("reports an update that %s and stays open", async (_how, save, says) => {
+      vi.mocked(SETTINGS.setLocalStorePath).mockImplementation(save);
+      const { onClose, onMessage } = await update();
+
+      await waitFor(() =>
+        expect(onMessage).toHaveBeenCalledWith(says, "error"),
       );
-
-      render(
-        <ChangeLocalStoreDirectoryDialog
-          {...defaultProps}
-          onClose={mockOnClose}
-          onMessage={mockOnMessage}
-        />,
-      );
-
-      const chooseButton = screen.getByTestId("file-picker-button");
-      fireEvent.click(chooseButton);
-
-      await waitFor(() => {
-        const updateButton = screen.getByText("Update Directory");
-        expect(updateButton).not.toBeDisabled();
-      });
-
-      const updateButton = screen.getByText("Update Directory");
-      fireEvent.click(updateButton);
-
-      await waitFor(() => {
-        expect(mockOnMessage).toHaveBeenCalledWith(
-          "Local store directory updated successfully! The application has been refreshed with the new directory.",
-          "success",
-          5000,
-        );
-        expect(mockOnClose).toHaveBeenCalled();
-      });
+      expect(onClose).not.toHaveBeenCalled();
     });
 
-    it("shows updating state", async () => {
-      const newPath = "/valid/path";
-      const mockSetLocalStorePath = vi
-        .fn()
-        .mockImplementation(
-          () => new Promise((resolve) => setTimeout(resolve, 100)),
-        );
-      vi.mocked(useSettings).mockReturnValue({
-        ...mockSettings,
-        setLocalStorePath: mockSetLocalStorePath,
-      });
-      vi.mocked(window.electronAPI.selectExistingLocalStore).mockResolvedValue(
-        found(newPath),
+    it("waits while it saves", async () => {
+      vi.mocked(SETTINGS.setLocalStorePath).mockReturnValue(
+        new Promise(() => undefined),
       );
+      await update();
 
-      render(<ChangeLocalStoreDirectoryDialog {...defaultProps} />);
-
-      const chooseButton = screen.getByTestId("file-picker-button");
-      fireEvent.click(chooseButton);
-
-      await waitFor(() => {
-        const updateButton = screen.getByText("Update Directory");
-        expect(updateButton).not.toBeDisabled();
-      });
-
-      const updateButton = screen.getByText("Update Directory");
-      fireEvent.click(updateButton);
-
-      // Should briefly show updating state
       expect(screen.getByText("Updating...")).toBeInTheDocument();
       expect(screen.getByTestId("refresh")).toBeInTheDocument();
-    });
-
-    it("handles update error", async () => {
-      const newPath = "/valid/path";
-      const mockOnMessage = vi.fn();
-      const mockSetLocalStorePath = vi
-        .fn()
-        .mockRejectedValue(new Error("Update failed"));
-      vi.mocked(useSettings).mockReturnValue({
-        ...mockSettings,
-        setLocalStorePath: mockSetLocalStorePath,
-      });
-      vi.mocked(window.electronAPI.selectExistingLocalStore).mockResolvedValue(
-        found(newPath),
-      );
-
-      render(
-        <ChangeLocalStoreDirectoryDialog
-          {...defaultProps}
-          onMessage={mockOnMessage}
-        />,
-      );
-
-      const chooseButton = screen.getByTestId("file-picker-button");
-      fireEvent.click(chooseButton);
-
-      await waitFor(() => {
-        const updateButton = screen.getByText("Update Directory");
-        expect(updateButton).not.toBeDisabled();
-      });
-
-      const updateButton = screen.getByText("Update Directory");
-      fireEvent.click(updateButton);
-
-      await waitFor(() => {
-        expect(mockOnMessage).toHaveBeenCalledWith(
-          "Failed to update directory: Update failed",
-          "error",
-        );
-      });
-    });
-  });
-
-  describe("Dialog interactions", () => {
-    it("calls onClose when close button is clicked", () => {
-      const mockOnClose = vi.fn();
-      render(
-        <ChangeLocalStoreDirectoryDialog
-          {...defaultProps}
-          onClose={mockOnClose}
-        />,
-      );
-
-      const closeButton = screen.getByTestId("close-x");
-      fireEvent.click(closeButton);
-
-      expect(mockOnClose).toHaveBeenCalled();
-    });
-
-    it("calls onClose when cancel button is clicked", () => {
-      const mockOnClose = vi.fn();
-      render(
-        <ChangeLocalStoreDirectoryDialog
-          {...defaultProps}
-          onClose={mockOnClose}
-        />,
-      );
-
-      const cancelButton = screen.getByText("Cancel");
-      fireEvent.click(cancelButton);
-
-      expect(mockOnClose).toHaveBeenCalled();
-    });
-
-    it("resets state when dialog is closed", async () => {
-      const newPath = "/test/path";
-      vi.mocked(window.electronAPI.selectExistingLocalStore).mockResolvedValue(
-        found(newPath),
-      );
-
-      render(<ChangeLocalStoreDirectoryDialog {...defaultProps} />);
-
-      // Select a directory
-      const chooseButton = screen.getByTestId("file-picker-button");
-      fireEvent.click(chooseButton);
-
-      await waitFor(() => {
-        expect(screen.getByText(newPath)).toBeInTheDocument();
-      });
-
-      // Close the dialog
-      const closeButton = screen.getByTestId("close-x");
-      fireEvent.click(closeButton);
-
-      // Reopen the dialog
-      const { rerender } = render(
-        <ChangeLocalStoreDirectoryDialog {...defaultProps} isOpen={false} />,
-      );
-      rerender(
-        <ChangeLocalStoreDirectoryDialog {...defaultProps} isOpen={true} />,
-      );
-
-      // Should be reset - there might be multiple instances, just check one exists
-      expect(
-        screen.getAllByText("No directory selected")[0],
-      ).toBeInTheDocument();
-    });
-
-    it("disables controls during update", async () => {
-      const newPath = "/valid/path";
-      const mockSetLocalStorePath = vi
-        .fn()
-        .mockImplementation(
-          () => new Promise((resolve) => setTimeout(resolve, 100)),
-        );
-      vi.mocked(useSettings).mockReturnValue({
-        ...mockSettings,
-        setLocalStorePath: mockSetLocalStorePath,
-      });
-      vi.mocked(window.electronAPI.selectExistingLocalStore).mockResolvedValue(
-        found(newPath),
-      );
-
-      render(<ChangeLocalStoreDirectoryDialog {...defaultProps} />);
-
-      const chooseButton = screen.getByTestId("file-picker-button");
-      fireEvent.click(chooseButton);
-
-      await waitFor(() => {
-        const updateButton = screen.getByText("Update Directory");
-        expect(updateButton).not.toBeDisabled();
-      });
-
-      const updateButton = screen.getByText("Update Directory");
-      fireEvent.click(updateButton);
-
-      // Controls should be disabled during update
       expect(screen.getByTestId("file-picker-button")).toBeDisabled();
       expect(screen.getByText("Cancel")).toBeDisabled();
-    });
-  });
-
-  describe("Accessibility", () => {
-    it("has proper aria-label for close button", () => {
-      render(<ChangeLocalStoreDirectoryDialog {...defaultProps} />);
-
-      const closeButton = screen.getByLabelText("Close");
-      expect(closeButton).toBeInTheDocument();
-    });
-
-    it("has proper dialog structure", () => {
-      render(<ChangeLocalStoreDirectoryDialog {...defaultProps} />);
-
-      const heading = screen.getByRole("heading", { level: 2 });
-      expect(heading).toHaveTextContent("Change Local Store Directory");
-    });
-
-    it("has proper heading hierarchy", () => {
-      render(<ChangeLocalStoreDirectoryDialog {...defaultProps} />);
-
-      const mainHeading = screen.getByRole("heading", { level: 2 });
-      const subHeadings = screen.getAllByRole("heading", { level: 3 });
-
-      expect(mainHeading).toHaveTextContent("Change Local Store Directory");
-      expect(subHeadings).toHaveLength(2);
-      expect(subHeadings[0]).toHaveTextContent("Current Directory");
-      expect(subHeadings[1]).toHaveTextContent("Select New Directory");
     });
   });
 });

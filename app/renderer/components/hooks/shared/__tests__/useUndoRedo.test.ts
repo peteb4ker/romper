@@ -29,68 +29,83 @@ beforeEach(() => {
   api.restoreKitVoices.mockResolvedValue({ success: true });
 });
 
-describe("[UC-26] useUndoRedo - Basic Tests", () => {
-  it("should initialize with empty stacks", () => {
-    const { result } = renderHook(() => useUndoRedo("A0"));
+/** Adds the sample in voice 1, slot 1 of kit A0 */
+const ADD = addSampleAction({
+  addedSample: { filename: "test.wav", source_path: "/path/to/test.wav" },
+  slot: 0,
+  voice: 1,
+});
 
-    expect(result.current.canUndo).toBe(false);
-    expect(result.current.canRedo).toBe(false);
-    expect(result.current.undoCount).toBe(0);
-    expect(result.current.redoCount).toBe(0);
-    expect(result.current.error).toBe(null);
-  });
+/** Deletes the sample in voice 2, slot 4 of kit A0 */
+const DELETE = deleteSampleAction({
+  deletedSample: { filename: "gone.wav", source_path: "/path/to/gone.wav" },
+  slot: 3,
+  voice: 2,
+});
 
-  it("should add actions to undo stack", () => {
-    const { result } = renderHook(() => useUndoRedo("A0"));
+describe("[UC-26] useUndoRedo", () => {
+  it.each([
+    {
+      action: ADD,
+      description: "Undo add sample to voice 1, slot 1",
+      redone: ["addSampleToSlot", "A0", 1, 0, "/path/to/test.wav"],
+      undone: ["deleteSampleFromSlot", "A0", 1, 0],
+    },
+    {
+      action: DELETE,
+      description: "Undo delete sample from voice 2, slot 4",
+      redone: ["deleteSampleFromSlot", "A0", 2, 3],
+      undone: ["addSampleToSlot", "A0", 2, 3, "/path/to/gone.wav"],
+    },
+  ] as const)(
+    "undoes and redoes $action.type, reloading the samples each time",
+    async ({ action, description, redone, undone }) => {
+      const onRefresh = vi.fn();
+      document.addEventListener("romper:refresh-samples", onRefresh);
+      const { result } = renderHook(() => useUndoRedo("A0"));
+      expect(result.current).toMatchObject({
+        canRedo: false,
+        canUndo: false,
+        error: null,
+        redoCount: 0,
+        undoCount: 0,
+      });
 
-    act(() => {
-      result.current.addAction(
-        addSampleAction({
-          addedSample: {
-            filename: "test.wav",
-            source_path: "/path/to/test.wav",
-          },
-          slot: 0,
-          voice: 1,
+      act(() => result.current.addAction(action));
+      expect(result.current).toMatchObject({
+        canUndo: true,
+        undoCount: 1,
+        undoDescription: description,
+      });
+
+      await act(() => result.current.undo());
+      const [undoMethod, ...undoArgs] = undone;
+      expect(
+        globalThis.electronAPI[undoMethod],
+      ).toHaveBeenCalledExactlyOnceWith(...undoArgs);
+      expect(result.current).toMatchObject({
+        canRedo: true,
+        canUndo: false,
+        redoCount: 1,
+        redoDescription: description,
+      });
+      expect(onRefresh).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          detail: { kitName: "A0", refreshAll: true },
         }),
       );
-    });
 
-    expect(result.current.canUndo).toBe(true);
-    expect(result.current.undoCount).toBe(1);
-    expect(result.current.undoDescription).toBe(
-      "Undo add sample to voice 1, slot 1",
-    );
-  });
+      await act(() => result.current.redo());
+      const [redoMethod, ...redoArgs] = redone;
+      expect(
+        globalThis.electronAPI[redoMethod],
+      ).toHaveBeenCalledExactlyOnceWith(...redoArgs);
+      expect(result.current).toMatchObject({ canRedo: false, canUndo: true });
+      expect(onRefresh).toHaveBeenCalledTimes(2);
 
-  it("should perform basic undo operation", async () => {
-    const { result } = renderHook(() => useUndoRedo("A0"));
-
-    act(() => {
-      result.current.addAction(
-        addSampleAction({
-          addedSample: {
-            filename: "test.wav",
-            source_path: "/path/to/test.wav",
-          },
-          slot: 2,
-          voice: 1,
-        }),
-      );
-    });
-
-    await act(async () => {
-      await result.current.undo();
-    });
-
-    expect(globalThis.electronAPI.deleteSampleFromSlot).toHaveBeenCalledWith(
-      "A0",
-      1,
-      2,
-    );
-    expect(result.current.canUndo).toBe(false);
-    expect(result.current.canRedo).toBe(true);
-  });
+      document.removeEventListener("romper:refresh-samples", onRefresh);
+    },
+  );
 
   it("[UC-05] undoes and redoes Remove missing samples with no kit open, on the action's own kit (#822)", async () => {
     const api = vi.mocked(globalThis.electronAPI);
@@ -114,15 +129,11 @@ describe("[UC-26] useUndoRedo - Basic Tests", () => {
       "Undo remove 2 missing samples from B0",
     );
 
-    await act(async () => {
-      await result.current.undo();
-    });
+    await act(() => result.current.undo());
     expect(api.removeMissingSamples).toHaveBeenLastCalledWith("B0", []);
     expect(result.current.canRedo).toBe(true);
 
-    await act(async () => {
-      await result.current.redo();
-    });
+    await act(() => result.current.redo());
     expect(api.removeMissingSamples).toHaveBeenLastCalledWith("B0");
     expect(result.current.canUndo).toBe(true);
   });
@@ -154,9 +165,7 @@ describe("[UC-26] useUndoRedo - Basic Tests", () => {
     });
     expect(result.current.undoDescription).toBe("Undo copy back kick.wav");
 
-    await act(async () => {
-      await result.current.undo();
-    });
+    await act(() => result.current.undo());
 
     expect(api.restoreMissingFile).toHaveBeenCalledWith("B0", {
       kind: "undo",
@@ -175,9 +184,7 @@ describe("[UC-26] useUndoRedo - Basic Tests", () => {
       result.current.addAction(addSampleAction());
     });
 
-    await act(async () => {
-      await result.current.undo();
-    });
+    await act(() => result.current.undo());
 
     expect(globalThis.electronAPI.deleteSampleFromSlot).not.toHaveBeenCalled();
     // A0's action doesn't go on the history with no kit open (#887)
@@ -193,18 +200,7 @@ describe("[UC-26] useUndoRedo - Basic Tests", () => {
     );
 
     // Add some actions
-    act(() => {
-      result.current.addAction(
-        addSampleAction({
-          addedSample: {
-            filename: "test.wav",
-            source_path: "/path/to/test.wav",
-          },
-          slot: 0,
-          voice: 1,
-        }),
-      );
-    });
+    act(() => result.current.addAction(ADD));
 
     expect(result.current.undoCount).toBe(1);
 
@@ -220,23 +216,10 @@ describe("[UC-26] useUndoRedo - Basic Tests", () => {
       ({ storePath }) => useUndoRedo("A0", undefined, storePath),
       { initialProps: { storePath: "/stores/one" } },
     );
-    act(() => {
-      result.current.addAction(
-        addSampleAction({
-          addedSample: {
-            filename: "test.wav",
-            source_path: "/stores/one/test.wav",
-          },
-          slot: 0,
-          voice: 1,
-        }),
-      );
-    });
+    act(() => result.current.addAction(ADD));
 
     rerender({ storePath: "/stores/two" });
-    await act(async () => {
-      await result.current.undo();
-    });
+    await act(() => result.current.undo());
 
     expect(result.current.canUndo).toBe(false);
     expect(result.current.canRedo).toBe(false);
@@ -291,9 +274,7 @@ describe("[UC-26] useUndoRedo - Basic Tests", () => {
         );
       });
 
-      await act(async () => {
-        await result.current.undo();
-      });
+      await act(() => result.current.undo());
 
       expect(globalThis.electronAPI.restoreKitVoices).toHaveBeenCalledTimes(1);
       expect(globalThis.electronAPI.restoreKitVoices).toHaveBeenCalledWith(
@@ -309,99 +290,12 @@ describe("[UC-26] useUndoRedo - Basic Tests", () => {
   });
 
   describe("Redo Operations", () => {
-    it("should perform basic redo operation", async () => {
-      const { result } = renderHook(() => useUndoRedo("A0"));
-
-      // Add action
-      act(() => {
-        result.current.addAction(
-          addSampleAction({
-            addedSample: {
-              filename: "test.wav",
-              source_path: "/path/to/test.wav",
-            },
-            slot: 0,
-            voice: 1,
-          }),
-        );
-      });
-
-      // Undo it
-      await act(async () => {
-        await result.current.undo();
-      });
-
-      expect(result.current.canRedo).toBe(true);
-      expect(result.current.redoCount).toBe(1);
-      expect(result.current.redoDescription).toBe(
-        "Undo add sample to voice 1, slot 1",
-      );
-
-      // Now redo
-      await act(async () => {
-        await result.current.redo();
-      });
-
-      expect(globalThis.electronAPI.addSampleToSlot).toHaveBeenCalledWith(
-        "A0",
-        1,
-        0,
-        "/path/to/test.wav",
-      );
-      expect(result.current.canRedo).toBe(false);
-      expect(result.current.canUndo).toBe(true);
-    });
-
-    it("should handle redo for DELETE_SAMPLE action", async () => {
-      const { result } = renderHook(() => useUndoRedo("A0"));
-
-      act(() => {
-        result.current.addAction(
-          deleteSampleAction({
-            deletedSample: {
-              filename: "deleted.wav",
-              source_path: "/path/to/deleted.wav",
-            },
-            slot: 1,
-            voice: 2,
-          }),
-        );
-      });
-
-      await act(async () => {
-        await result.current.undo();
-      });
-
-      await act(async () => {
-        await result.current.redo();
-      });
-
-      expect(globalThis.electronAPI.deleteSampleFromSlot).toHaveBeenCalledWith(
-        "A0",
-        2,
-        1,
-      );
-    });
-
     it("should handle redo failure gracefully", async () => {
       const { result } = renderHook(() => useUndoRedo("A0"));
 
-      act(() => {
-        result.current.addAction(
-          addSampleAction({
-            addedSample: {
-              filename: "test.wav",
-              source_path: "/path/to/test.wav",
-            },
-            slot: 0,
-            voice: 1,
-          }),
-        );
-      });
+      act(() => result.current.addAction(ADD));
 
-      await act(async () => {
-        await result.current.undo();
-      });
+      await act(() => result.current.undo());
 
       // Mock failure
       vi.mocked(globalThis.electronAPI.addSampleToSlot).mockResolvedValue({
@@ -409,42 +303,10 @@ describe("[UC-26] useUndoRedo - Basic Tests", () => {
         success: false,
       });
 
-      await act(async () => {
-        await result.current.redo();
-      });
+      await act(() => result.current.redo());
 
       expect(result.current.error).toBe("Redo failed");
       expect(result.current.canRedo).toBe(true); // Should still have redo action
-    });
-  });
-
-  describe("DELETE_SAMPLE Undo Operations", () => {
-    it("should undo DELETE_SAMPLE by restoring the sample", async () => {
-      const { result } = renderHook(() => useUndoRedo("A0"));
-
-      act(() => {
-        result.current.addAction(
-          deleteSampleAction({
-            deletedSample: {
-              filename: "deleted.wav",
-              source_path: "/path/to/deleted.wav",
-            },
-            slot: 3,
-            voice: 2,
-          }),
-        );
-      });
-
-      await act(async () => {
-        await result.current.undo();
-      });
-
-      expect(globalThis.electronAPI.addSampleToSlot).toHaveBeenCalledWith(
-        "A0",
-        2,
-        3,
-        "/path/to/deleted.wav",
-      );
     });
   });
 
@@ -460,9 +322,7 @@ describe("[UC-26] useUndoRedo - Basic Tests", () => {
         result.current.addAction(addSampleAction());
       });
 
-      await act(async () => {
-        await result.current.undo();
-      });
+      await act(() => result.current.undo());
 
       expect(result.current.error).toBeTruthy();
 
@@ -477,18 +337,7 @@ describe("[UC-26] useUndoRedo - Basic Tests", () => {
     it("should not undo when already undoing", async () => {
       const { result } = renderHook(() => useUndoRedo("A0"));
 
-      act(() => {
-        result.current.addAction(
-          addSampleAction({
-            addedSample: {
-              filename: "test.wav",
-              source_path: "/path/to/test.wav",
-            },
-            slot: 0,
-            voice: 1,
-          }),
-        );
-      });
+      act(() => result.current.addAction(ADD));
 
       // Start undo but don't await
       act(() => {
@@ -498,9 +347,7 @@ describe("[UC-26] useUndoRedo - Basic Tests", () => {
       expect(result.current.isUndoing).toBe(true);
 
       // Try to undo again while already undoing - should be ignored
-      await act(async () => {
-        await result.current.undo();
-      });
+      await act(() => result.current.undo());
 
       // Should only be called once
       expect(globalThis.electronAPI.deleteSampleFromSlot).toHaveBeenCalledTimes(
@@ -511,25 +358,9 @@ describe("[UC-26] useUndoRedo - Basic Tests", () => {
     it("should not redo when already redoing", async () => {
       const { result } = renderHook(() => useUndoRedo("A0"));
 
-      act(() => {
-        result.current.addAction(
-          addSampleAction({
-            addedSample: {
-              filename: "test.wav",
-              source_path: "/path/to/test.wav",
-            },
-            slot: 0,
-            voice: 1,
-          }),
-        );
-      });
+      act(() => result.current.addAction(ADD));
 
-      await act(async () => {
-        await result.current.undo();
-      });
-
-      // Clear mocks to count fresh calls
-      vi.clearAllMocks();
+      await act(() => result.current.undo());
 
       // Start redo but don't await
       act(() => {
@@ -539,44 +370,10 @@ describe("[UC-26] useUndoRedo - Basic Tests", () => {
       expect(result.current.isRedoing).toBe(true);
 
       // Try to redo again while already redoing - should be ignored
-      await act(async () => {
-        await result.current.redo();
-      });
+      await act(() => result.current.redo());
 
       // Should only be called once
       expect(globalThis.electronAPI.addSampleToSlot).toHaveBeenCalledTimes(1);
-    });
-
-    it("should emit refresh event after successful operations", async () => {
-      const { result } = renderHook(() => useUndoRedo("A0"));
-
-      const eventListener = vi.fn();
-      document.addEventListener("romper:refresh-samples", eventListener);
-
-      act(() => {
-        result.current.addAction(
-          addSampleAction({
-            addedSample: {
-              filename: "test.wav",
-              source_path: "/path/to/test.wav",
-            },
-            slot: 0,
-            voice: 1,
-          }),
-        );
-      });
-
-      await act(async () => {
-        await result.current.undo();
-      });
-
-      expect(eventListener).toHaveBeenCalledWith(
-        expect.objectContaining({
-          detail: { kitName: "A0", refreshAll: true },
-        }),
-      );
-
-      document.removeEventListener("romper:refresh-samples", eventListener);
     });
   });
 });

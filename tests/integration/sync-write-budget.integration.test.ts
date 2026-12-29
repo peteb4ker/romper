@@ -25,16 +25,14 @@ vi.mock("electron", () => ({
   BrowserWindow: { getAllWindows: () => [] },
 }));
 
-import {
-  addKit,
-  updateSampleGain,
-} from "../../electron/main/db/romperDbCoreORM.js";
+import { updateSampleGain } from "../../electron/main/db/romperDbCoreORM.js";
 import { withDbTransaction } from "../../electron/main/db/utils/dbUtilities.js";
 import { syncService } from "../../electron/main/services/syncService.js";
 import { type NewSample, samples } from "../../shared/db/schema.js";
 import { type BudgetName, enforceBudgets } from "../perf/budgets";
 import { encodeTestWav, sine } from "../validation/support/wav";
 import { createStoreDb } from "./support/storeDb.js";
+import { putKit } from "./support/storeRows.js";
 import { createTempStore, removeTempStore } from "./support/tempStore.js";
 
 /** Setup writes a store and a card; Windows runners are slow */
@@ -80,17 +78,7 @@ function generateStore(): number {
   expect(createStoreDb(dbDir).success).toBe(true);
   const rows: NewSample[] = [];
   KITS.forEach((kit, index) => {
-    expect(
-      addKit(dbDir, {
-        alias: null,
-        bank_letter: kit[0],
-        editable: true,
-        locked: false,
-        modified_since_sync: false,
-        name: kit,
-        step_pattern: null,
-      }).success,
-    ).toBe(true);
+    putKit(dbDir, kit);
     const slots = new Map<number, number>();
     for (const { bytes, name, voice } of kitFiles(index)) {
       const file = path.join(store, kit, `${voice} ${name}`);
@@ -124,11 +112,7 @@ function kitFiles(index: number): StoreFile[] {
       { extraChunk },
     );
   const stereo16 = (seconds: number) =>
-    encodeTestWav([sine(hz, seconds, 44100), sine(hz * 1.5, seconds, 44100)], {
-      bitDepth: 16,
-      encoding: "pcm",
-      sampleRate: 44100,
-    });
+    encodeTestWav([sine(hz, seconds, 44100), sine(hz * 1.5, seconds, 44100)]);
   const files: StoreFile[] = [
     // Factory-style samples: plain copies
     { bytes: mono16(0.05), name: "kick.wav", voice: 1 },

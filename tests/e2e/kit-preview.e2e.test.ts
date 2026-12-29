@@ -1,13 +1,9 @@
-import {
-  _electron as electron,
-  type ElectronApplication,
-  type Page,
-} from "playwright";
+import { type ElectronApplication, type Page } from "playwright";
 
 import type { E2ETestEnvironment } from "../utils/e2e-fixture-extractor";
 
 import { createBeatStore, removeBeatStore } from "../utils/beat-store";
-import { appEnv } from "../utils/e2e-app-env";
+import { kitsWindow, launchApp } from "../utils/e2e-app";
 import { expect, test } from "../utils/e2e-error-guard";
 
 type ProbeWindow = { __starts: number[] } & typeof globalThis;
@@ -24,15 +20,8 @@ test.describe("[UC-30] Previewing a kit from the kit browser", () => {
 
   test.beforeEach(async () => {
     testEnv = await createBeatStore();
-    electronApp = await electron.launch({
-      args: ["dist/electron/main/index.js"],
-      env: appEnv(testEnv.environment),
-      timeout: 30000,
-    });
-    window = await electronApp.firstWindow();
-    await window.waitForSelector('[data-testid="kits-view"]', {
-      timeout: 10000,
-    });
+    electronApp = await launchApp(testEnv.environment);
+    window = await kitsWindow(electronApp);
     // When each sound is due, on the audio clock
     await window.evaluate(() => {
       const starts: number[] = [];

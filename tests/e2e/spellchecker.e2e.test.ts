@@ -1,7 +1,6 @@
 import { type ElectronApplication } from "@playwright/test";
-import { _electron as electron } from "playwright";
 
-import { appEnv } from "../utils/e2e-app-env";
+import { kitsWindow, launchApp } from "../utils/e2e-app";
 import { expect, test } from "../utils/e2e-error-guard";
 import {
   cleanupE2EFixture,
@@ -17,15 +16,8 @@ test.describe("[Q-03] Spellchecker", () => {
 
   test.beforeEach(async () => {
     testEnv = await extractE2EFixture();
-    electronApp = await electron.launch({
-      args: ["dist/electron/main/index.js"],
-      env: appEnv(testEnv.environment),
-      timeout: 30000,
-    });
-    const window = await electronApp.firstWindow();
-    await window.waitForSelector('[data-testid="kits-view"]', {
-      timeout: 10000,
-    });
+    electronApp = await launchApp(testEnv.environment);
+    await kitsWindow(electronApp);
   });
 
   test.afterEach(async () => {

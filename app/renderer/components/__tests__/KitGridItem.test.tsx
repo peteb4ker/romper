@@ -1338,15 +1338,18 @@ describe("KitGridItem", () => {
     });
   });
 
+  const renderKitGridItem = () =>
+    render(
+      <KitGridItem
+        {...defaultProps}
+        kitData={{ ...defaultProps.kitData, quarantined: true }}
+      />,
+    );
+
   // #537: the kit list carries whether main found the kit quarantined
   describe("[UC-08] quarantine indicator", () => {
     it("shows an icon with a label for a quarantined kit", () => {
-      render(
-        <KitGridItem
-          {...defaultProps}
-          kitData={{ ...defaultProps.kitData, quarantined: true }}
-        />,
-      );
+      renderKitGridItem();
       const indicator = screen.getByTestId("quarantine-indicator");
       expect(indicator).toHaveAccessibleName(
         "Quarantined: this kit won't be written to the card until it's fixed",
@@ -1370,24 +1373,14 @@ describe("KitGridItem", () => {
       "Quarantined: this kit won't be written to the card until it's fixed";
 
     it("describes a quarantined kit's cell with the quarantine label", () => {
-      render(
-        <KitGridItem
-          {...defaultProps}
-          kitData={{ ...defaultProps.kitData, quarantined: true }}
-        />,
-      );
+      renderKitGridItem();
       expect(screen.getByRole("gridcell")).toHaveAccessibleDescription(
         QUARANTINED,
       );
     });
 
     it("keeps the cell's name the same for a quarantined kit", () => {
-      render(
-        <KitGridItem
-          {...defaultProps}
-          kitData={{ ...defaultProps.kitData, quarantined: true }}
-        />,
-      );
+      renderKitGridItem();
       expect(screen.getByRole("gridcell")).toHaveAccessibleName(
         /^Kit .+ - \d+ samples$/,
       );
@@ -1461,12 +1454,7 @@ describe("KitGridItem", () => {
     });
 
     it("shows beside the quarantine icon when both apply", () => {
-      render(
-        <KitGridItem
-          {...defaultProps}
-          kitData={{ ...defaultProps.kitData, quarantined: true }}
-        />,
-      );
+      renderKitGridItem();
 
       find({ kitName: "A0", missing: 2, quarantined: true, unreadable: 1 });
 
@@ -1475,12 +1463,7 @@ describe("KitGridItem", () => {
     });
 
     it("isn't shown for a file that can't be read: the quarantine icon is", () => {
-      render(
-        <KitGridItem
-          {...defaultProps}
-          kitData={{ ...defaultProps.kitData, quarantined: true }}
-        />,
-      );
+      renderKitGridItem();
 
       find({ kitName: "A0", quarantined: true, unreadable: 1 });
 

@@ -50,6 +50,22 @@ describe("useGlobalKeyboardShortcuts - Basic Tests", () => {
     ...overrides,
   });
 
+  const renderGlobalKeyboardShortcuts = () =>
+    renderHook(() =>
+      useGlobalKeyboardShortcuts({
+        currentKitName: "A0",
+        isEditMode: true,
+      }),
+    );
+
+  const renderOutsideEditMode = () =>
+    renderHook(() =>
+      useGlobalKeyboardShortcuts({
+        currentKitName: "A0",
+        isEditMode: false,
+      }),
+    );
+
   beforeEach(() => {
     // Create fresh mocks for each test
     mockUndo = vi.fn();
@@ -57,20 +73,12 @@ describe("useGlobalKeyboardShortcuts - Basic Tests", () => {
     mockAddAction = vi.fn();
     mockOnBackNavigation = vi.fn();
 
-    // Clear all mocks more thoroughly
-
-    // Setup default mock implementation with fresh mocks
     vi.mocked(useUndoRedo).mockReturnValue(undoRedoState());
   });
 
   describe("basic functionality", () => {
     it("should expose hook state correctly", () => {
-      const { result } = renderHook(() =>
-        useGlobalKeyboardShortcuts({
-          currentKitName: "A0",
-          isEditMode: true,
-        }),
-      );
+      const { result } = renderGlobalKeyboardShortcuts();
 
       expect(result.current.canUndo).toBe(true);
       expect(result.current.canRedo).toBe(true);
@@ -91,176 +99,38 @@ describe("useGlobalKeyboardShortcuts - Basic Tests", () => {
     });
   });
 
-  describe("[UC-26] undo operations", () => {
-    it("should handle Cmd+Z for undo when in edit mode", () => {
-      renderHook(() =>
-        useGlobalKeyboardShortcuts({
-          currentKitName: "A0",
-          isEditMode: true,
-        }),
-      );
+  describe("[UC-26] undo and redo keys", () => {
+    const undoKey = { key: "z", metaKey: true };
+    const redoKey = { key: "z", metaKey: true, shiftKey: true };
 
-      fireEvent.keyDown(document, {
-        key: "z",
-        metaKey: true,
-        shiftKey: false,
-      });
+    it.each([
+      ["Cmd+Z", undoKey, 1, 0],
+      ["Ctrl+Z", { ctrlKey: true, key: "z" }, 1, 0],
+      ["Cmd+Shift+Z", redoKey, 0, 1],
+      ["Cmd+Y", { key: "y", metaKey: true }, 0, 1],
+      ["Ctrl+Y", { ctrlKey: true, key: "y" }, 0, 1],
+      ["Z alone", { key: "z" }, 0, 0],
+    ])("%s", (_keys, event, undos, redos) => {
+      renderGlobalKeyboardShortcuts();
 
-      expect(mockUndo).toHaveBeenCalledTimes(1);
+      fireEvent.keyDown(document, event);
+
+      expect(mockUndo).toHaveBeenCalledTimes(undos);
+      expect(mockRedo).toHaveBeenCalledTimes(redos);
     });
 
-    it("should handle Ctrl+Z for undo on Windows/Linux", () => {
-      renderHook(() =>
-        useGlobalKeyboardShortcuts({
-          currentKitName: "A0",
-          isEditMode: true,
-        }),
-      );
+    it.each([
+      ["undo with nothing to undo", { canUndo: false }, undoKey],
+      ["undo during an undo", { isUndoing: true }, undoKey],
+      ["redo with nothing to redo", { canRedo: false }, redoKey],
+      ["redo during a redo", { isRedoing: true }, redoKey],
+    ])("doesn't %s", (_case, state, event) => {
+      vi.mocked(useUndoRedo).mockReturnValue(undoRedoState(state));
+      renderGlobalKeyboardShortcuts();
 
-      fireEvent.keyDown(document, {
-        ctrlKey: true,
-        key: "z",
-        shiftKey: false,
-      });
-
-      expect(mockUndo).toHaveBeenCalledTimes(1);
-    });
-
-    it("should not undo when canUndo is false", () => {
-      vi.mocked(useUndoRedo).mockReturnValue(
-        undoRedoState({
-          canUndo: false,
-          undoCount: 0,
-          undoDescription: "Nothing to undo",
-        }),
-      );
-
-      renderHook(() =>
-        useGlobalKeyboardShortcuts({
-          currentKitName: "A0",
-          isEditMode: true,
-        }),
-      );
-
-      fireEvent.keyDown(document, {
-        key: "z",
-        metaKey: true,
-        shiftKey: false,
-      });
+      fireEvent.keyDown(document, event);
 
       expect(mockUndo).not.toHaveBeenCalled();
-    });
-
-    it("should not undo when isUndoing is true", () => {
-      vi.mocked(useUndoRedo).mockReturnValue(
-        undoRedoState({ isUndoing: true }),
-      );
-
-      renderHook(() =>
-        useGlobalKeyboardShortcuts({
-          currentKitName: "A0",
-          isEditMode: true,
-        }),
-      );
-
-      fireEvent.keyDown(document, {
-        key: "z",
-        metaKey: true,
-        shiftKey: false,
-      });
-
-      expect(mockUndo).not.toHaveBeenCalled();
-    });
-  });
-
-  describe("[UC-26] redo operations", () => {
-    it("should handle Cmd+Shift+Z for redo", () => {
-      renderHook(() =>
-        useGlobalKeyboardShortcuts({
-          currentKitName: "A0",
-          isEditMode: true,
-        }),
-      );
-
-      fireEvent.keyDown(document, {
-        key: "z",
-        metaKey: true,
-        shiftKey: true,
-      });
-
-      expect(mockRedo).toHaveBeenCalledTimes(1);
-    });
-
-    it("should handle Cmd+Y for redo", () => {
-      renderHook(() =>
-        useGlobalKeyboardShortcuts({
-          currentKitName: "A0",
-          isEditMode: true,
-        }),
-      );
-
-      fireEvent.keyDown(document, {
-        key: "y",
-        metaKey: true,
-      });
-
-      expect(mockRedo).toHaveBeenCalledTimes(1);
-    });
-
-    it("should handle Ctrl+Y for redo on Windows/Linux", () => {
-      renderHook(() =>
-        useGlobalKeyboardShortcuts({
-          currentKitName: "A0",
-          isEditMode: true,
-        }),
-      );
-
-      fireEvent.keyDown(document, {
-        ctrlKey: true,
-        key: "y",
-      });
-
-      expect(mockRedo).toHaveBeenCalledTimes(1);
-    });
-
-    it("should not redo when canRedo is false", () => {
-      vi.mocked(useUndoRedo).mockReturnValue(
-        undoRedoState({ canRedo: false, redoDescription: "Nothing to redo" }),
-      );
-
-      renderHook(() =>
-        useGlobalKeyboardShortcuts({
-          currentKitName: "A0",
-          isEditMode: true,
-        }),
-      );
-
-      fireEvent.keyDown(document, {
-        key: "z",
-        metaKey: true,
-        shiftKey: true,
-      });
-
-      expect(mockRedo).not.toHaveBeenCalled();
-    });
-
-    it("should not redo when isRedoing is true", () => {
-      vi.mocked(useUndoRedo).mockReturnValue(
-        undoRedoState({ isRedoing: true }),
-      );
-
-      renderHook(() =>
-        useGlobalKeyboardShortcuts({
-          currentKitName: "A0",
-          isEditMode: true,
-        }),
-      );
-
-      fireEvent.keyDown(document, {
-        key: "y",
-        metaKey: true,
-      });
-
       expect(mockRedo).not.toHaveBeenCalled();
     });
   });
@@ -283,12 +153,7 @@ describe("useGlobalKeyboardShortcuts - Basic Tests", () => {
     });
 
     it("should not handle escape when no onBackNavigation provided", () => {
-      renderHook(() =>
-        useGlobalKeyboardShortcuts({
-          currentKitName: "A0",
-          isEditMode: false,
-        }),
-      );
+      renderOutsideEditMode();
 
       fireEvent.keyDown(document, {
         key: "Escape",
@@ -315,12 +180,7 @@ describe("useGlobalKeyboardShortcuts - Basic Tests", () => {
 
   describe("edit mode restrictions", () => {
     it("should not handle undo/redo when not in edit mode", () => {
-      renderHook(() =>
-        useGlobalKeyboardShortcuts({
-          currentKitName: "A0",
-          isEditMode: false,
-        }),
-      );
+      renderOutsideEditMode();
 
       fireEvent.keyDown(document, {
         key: "z",
@@ -341,22 +201,6 @@ describe("useGlobalKeyboardShortcuts - Basic Tests", () => {
       fireEvent.keyDown(document, {
         key: "z",
         metaKey: true,
-        shiftKey: false,
-      });
-
-      expect(mockUndo).not.toHaveBeenCalled();
-    });
-
-    it("should not handle undo/redo without modifier key", () => {
-      renderHook(() =>
-        useGlobalKeyboardShortcuts({
-          currentKitName: "A0",
-          isEditMode: true,
-        }),
-      );
-
-      fireEvent.keyDown(document, {
-        key: "z",
         shiftKey: false,
       });
 
@@ -394,12 +238,7 @@ describe("useGlobalKeyboardShortcuts - Basic Tests", () => {
 
     it("undoes a sequencer edit in a locked kit", () => {
       mockNextUndo(sequenceEdit);
-      renderHook(() =>
-        useGlobalKeyboardShortcuts({
-          currentKitName: "A0",
-          isEditMode: false,
-        }),
-      );
+      renderOutsideEditMode();
 
       fireEvent.keyDown(document, { key: "z", metaKey: true });
 
@@ -408,12 +247,7 @@ describe("useGlobalKeyboardShortcuts - Basic Tests", () => {
 
     it("does not undo a sample edit in a locked kit", () => {
       mockNextUndo(addSampleAction());
-      renderHook(() =>
-        useGlobalKeyboardShortcuts({
-          currentKitName: "A0",
-          isEditMode: false,
-        }),
-      );
+      renderOutsideEditMode();
 
       fireEvent.keyDown(document, { key: "z", metaKey: true });
 
@@ -431,12 +265,7 @@ describe("useGlobalKeyboardShortcuts - Basic Tests", () => {
       vi.mocked(useUndoRedo).mockReturnValue(
         undoRedoState({ nextRedo: removal, nextUndo: removal }),
       );
-      const readOnly = renderHook(() =>
-        useGlobalKeyboardShortcuts({
-          currentKitName: "A0",
-          isEditMode: false,
-        }),
-      );
+      const readOnly = renderOutsideEditMode();
       const noKit = renderHook(() =>
         useGlobalKeyboardShortcuts({ isEditMode: false }),
       );
@@ -469,12 +298,7 @@ describe("useGlobalKeyboardShortcuts - Basic Tests", () => {
       vi.mocked(useUndoRedo).mockReturnValue(
         undoRedoState({ nextRedo: restore, nextUndo: restore }),
       );
-      const readOnly = renderHook(() =>
-        useGlobalKeyboardShortcuts({
-          currentKitName: "A0",
-          isEditMode: false,
-        }),
-      );
+      const readOnly = renderOutsideEditMode();
       const noKit = renderHook(() =>
         useGlobalKeyboardShortcuts({ isEditMode: false }),
       );
@@ -484,12 +308,7 @@ describe("useGlobalKeyboardShortcuts - Basic Tests", () => {
     });
 
     it("leaves Cmd+Z in a text field to the field", () => {
-      renderHook(() =>
-        useGlobalKeyboardShortcuts({
-          currentKitName: "A0",
-          isEditMode: true,
-        }),
-      );
+      renderGlobalKeyboardShortcuts();
       const input = document.createElement("input");
       document.body.appendChild(input);
 
@@ -543,12 +362,7 @@ describe("useGlobalKeyboardShortcuts - Basic Tests", () => {
 
   describe("Edit menu undo and redo", () => {
     it("undoes and redoes under the same rules as the keys", () => {
-      const { result } = renderHook(() =>
-        useGlobalKeyboardShortcuts({
-          currentKitName: "A0",
-          isEditMode: true,
-        }),
-      );
+      const { result } = renderGlobalKeyboardShortcuts();
 
       expect(result.current.undoIfAllowed()).toBe(true);
       expect(result.current.redoIfAllowed()).toBe(true);
@@ -558,12 +372,7 @@ describe("useGlobalKeyboardShortcuts - Basic Tests", () => {
     });
 
     it("does nothing in a locked kit, or with no kit open", () => {
-      const locked = renderHook(() =>
-        useGlobalKeyboardShortcuts({
-          currentKitName: "A0",
-          isEditMode: false,
-        }),
-      );
+      const locked = renderOutsideEditMode();
       const noKit = renderHook(() =>
         useGlobalKeyboardShortcuts({ isEditMode: true }),
       );
@@ -591,12 +400,7 @@ describe("useGlobalKeyboardShortcuts - Basic Tests", () => {
       });
 
       it("undoes and redoes nothing from the menu", () => {
-        const { result } = renderHook(() =>
-          useGlobalKeyboardShortcuts({
-            currentKitName: "A0",
-            isEditMode: true,
-          }),
-        );
+        const { result } = renderGlobalKeyboardShortcuts();
 
         expect(result.current.undoIfAllowed()).toBe(false);
         expect(result.current.redoIfAllowed()).toBe(false);
@@ -630,12 +434,7 @@ describe("useGlobalKeyboardShortcuts - Basic Tests", () => {
       });
 
       it("undoes again once the dialog closes", () => {
-        const { result } = renderHook(() =>
-          useGlobalKeyboardShortcuts({
-            currentKitName: "A0",
-            isEditMode: true,
-          }),
-        );
+        const { result } = renderGlobalKeyboardShortcuts();
         expect(result.current.undoIfAllowed()).toBe(false);
 
         modal.remove();
@@ -646,12 +445,7 @@ describe("useGlobalKeyboardShortcuts - Basic Tests", () => {
     });
 
     it("marks a handled Cmd+Z so the menu's accelerator doesn't undo again", () => {
-      renderHook(() =>
-        useGlobalKeyboardShortcuts({
-          currentKitName: "A0",
-          isEditMode: true,
-        }),
-      );
+      renderGlobalKeyboardShortcuts();
       const event = new KeyboardEvent("keydown", {
         bubbles: true,
         cancelable: true,
@@ -666,12 +460,7 @@ describe("useGlobalKeyboardShortcuts - Basic Tests", () => {
     });
 
     it("leaves an unhandled Cmd+Z unmarked, for the menu to handle", () => {
-      renderHook(() =>
-        useGlobalKeyboardShortcuts({
-          currentKitName: "A0",
-          isEditMode: false,
-        }),
-      );
+      renderOutsideEditMode();
       const event = new KeyboardEvent("keydown", {
         bubbles: true,
         cancelable: true,
@@ -685,12 +474,7 @@ describe("useGlobalKeyboardShortcuts - Basic Tests", () => {
     });
 
     it("treats Shift+Cmd+Z reported as an uppercase Z as redo", () => {
-      renderHook(() =>
-        useGlobalKeyboardShortcuts({
-          currentKitName: "A0",
-          isEditMode: true,
-        }),
-      );
+      renderGlobalKeyboardShortcuts();
 
       fireEvent.keyDown(document, { key: "Z", metaKey: true, shiftKey: true });
 
@@ -717,12 +501,7 @@ describe("useGlobalKeyboardShortcuts - Basic Tests", () => {
     it("should remove event listeners on unmount", () => {
       const removeEventListenerSpy = vi.spyOn(document, "removeEventListener");
 
-      const { unmount } = renderHook(() =>
-        useGlobalKeyboardShortcuts({
-          currentKitName: "A0",
-          isEditMode: true,
-        }),
-      );
+      const { unmount } = renderGlobalKeyboardShortcuts();
 
       unmount();
 

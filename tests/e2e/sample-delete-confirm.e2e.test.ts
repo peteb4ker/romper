@@ -7,6 +7,7 @@ import fs from "fs-extra";
 import os from "node:os";
 import path from "node:path";
 
+import { kitsWindow } from "../utils/e2e-app";
 import { appEnv } from "../utils/e2e-app-env";
 import { expect, test } from "../utils/e2e-error-guard";
 import {
@@ -43,10 +44,7 @@ test.describe("[UC-23] [UC-35] Confirm destructive actions", () => {
       }),
       timeout: 30000,
     });
-    window = await electronApp.firstWindow();
-    await window.waitForSelector('[data-testid="kits-view"]', {
-      timeout: 15000,
-    });
+    window = await kitsWindow(electronApp);
   });
 
   test.afterEach(async () => {

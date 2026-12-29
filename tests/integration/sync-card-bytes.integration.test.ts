@@ -9,8 +9,6 @@ vi.mock("electron", () => ({
 }));
 
 import {
-  addKit,
-  addSample,
   updateSampleEdits,
   updateVoiceStereoMode,
 } from "../../electron/main/db/romperDbCoreORM.js";
@@ -26,6 +24,7 @@ import {
   type WavFormat,
 } from "../validation/support/wav";
 import { createStoreDb } from "./support/storeDb.js";
+import { putKit, putSample } from "./support/storeRows.js";
 import { createTempStore, removeTempStore } from "./support/tempStore.js";
 
 // Romper's main promise, checked on the bytes. A kit of generated
@@ -211,27 +210,16 @@ describe("[UC-28] [UC-34] [Q-07] What reaches the card, byte for byte", () => {
       sources.set(file.name, source);
     }
 
-    addKit(dbDir, {
-      alias: null,
-      bank_letter: "A",
-      editable: true,
-      locked: false,
-      modified_since_sync: true,
-      name: "A0",
-      step_pattern: null,
-    });
+    putKit(dbDir, "A0", { modified_since_sync: true });
     expect(updateVoiceStereoMode(dbDir, "A0", 1, true).success).toBe(true);
     for (const file of KIT) {
-      expect(
-        addSample(dbDir, {
-          filename: file.name,
-          gain_db: file.gainDb ?? 0,
-          kit_name: "A0",
-          slot_number: file.slot,
-          source_path: sources.get(file.name) ?? "",
-          voice_number: file.voice,
-        }).success,
-      ).toBe(true);
+      putSample(dbDir, "A0", {
+        filename: file.name,
+        gain_db: file.gainDb ?? 0,
+        slot_number: file.slot,
+        source_path: sources.get(file.name) ?? "",
+        voice_number: file.voice,
+      });
     }
   });
 

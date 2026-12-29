@@ -13,7 +13,6 @@ import { planKitStereo, stereoSampleOf } from "@romper/shared/stereoLinkRules";
 
 import { getCompatibilityStatus } from "../../app/renderer/utils/wavMetadataFormatter.js";
 import {
-  addKit,
   addSample,
   getSyncPlanData,
   updateVoiceStereoMode,
@@ -22,6 +21,7 @@ import { readWavMetadata } from "../../electron/main/services/scanService.js";
 import { syncService } from "../../electron/main/services/syncService.js";
 import { type WavSpec, writeWavFile } from "../utils/wavFiles.js";
 import { createStoreDb } from "./support/storeDb.js";
+import { putKit } from "./support/storeRows.js";
 import { createTempStore, removeTempStore } from "./support/tempStore.js";
 
 // #576: a sample's format badge and the write plan their answer with one
@@ -79,15 +79,7 @@ describe("[UC-34] [Q-08] One format rule for the badge and the write (#576)", ()
     const samplesDir = path.join(tempDir, "samples");
     fs.mkdirSync(samplesDir);
     for (const kit of ["A0", "A1"]) {
-      addKit(dbDir, {
-        alias: null,
-        bank_letter: "A",
-        editable: true,
-        locked: false,
-        modified_since_sync: false,
-        name: kit,
-        step_pattern: null,
-      });
+      putKit(dbDir, kit);
     }
     updateVoiceStereoMode(dbDir, "A0", 1, true);
 

@@ -40,11 +40,11 @@ describe("[UC-09] useKitSearch", () => {
     createMockKitWithRelations({ bank_letter: "A", name: "A1" }),
     createMockKitWithRelations({ bank_letter: "B", name: "B0" }),
   ];
+  const renderKitSearch = () =>
+    renderHook(() => useKitSearch({ allKitSamples: {}, kits: mockKits }));
 
   it("should initialize with empty search state", () => {
-    const { result } = renderHook(() =>
-      useKitSearch({ allKitSamples: {}, kits: mockKits }),
-    );
+    const { result } = renderKitSearch();
 
     expect(result.current.searchQuery).toBe("");
     expect(result.current.isSearching).toBe(false);
@@ -52,9 +52,7 @@ describe("[UC-09] useKitSearch", () => {
   });
 
   it("should return all kits when no search query", () => {
-    const { result } = renderHook(() =>
-      useKitSearch({ allKitSamples: {}, kits: mockKits }),
-    );
+    const { result } = renderKitSearch();
 
     expect(result.current.filteredKits).toHaveLength(3);
     expect(result.current.filteredKits.every((kit) => !kit.searchMatch)).toBe(
@@ -63,9 +61,7 @@ describe("[UC-09] useKitSearch", () => {
   });
 
   it("should filter kits based on search query", () => {
-    const { result } = renderHook(() =>
-      useKitSearch({ allKitSamples: {}, kits: mockKits }),
-    );
+    const { result } = renderKitSearch();
 
     act(() => {
       result.current.searchChange("A0");
@@ -77,9 +73,7 @@ describe("[UC-09] useKitSearch", () => {
   });
 
   it("should return all kits for queries shorter than 2 characters", () => {
-    const { result } = renderHook(() =>
-      useKitSearch({ allKitSamples: {}, kits: mockKits }),
-    );
+    const { result } = renderKitSearch();
 
     act(() => {
       result.current.searchChange("A");
@@ -90,9 +84,7 @@ describe("[UC-09] useKitSearch", () => {
   });
 
   it("should handle search state transitions", () => {
-    const { result } = renderHook(() =>
-      useKitSearch({ allKitSamples: {}, kits: mockKits }),
-    );
+    const { result } = renderKitSearch();
 
     act(() => {
       result.current.searchChange("A0");
@@ -110,9 +102,7 @@ describe("[UC-09] useKitSearch", () => {
   });
 
   it("should clear search when clearSearch is called", () => {
-    const { result } = renderHook(() =>
-      useKitSearch({ allKitSamples: {}, kits: mockKits }),
-    );
+    const { result } = renderKitSearch();
 
     // First set a search query
     act(() => {

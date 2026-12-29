@@ -58,6 +58,9 @@ describe("useSampleManagementOperations", () => {
     setupElectronAPIMock(mockElectronAPI);
   });
 
+  const renderSampleManagementOperations = () =>
+    renderHook(() => useSampleManagementOperations(mockOptions));
+
   describe("[UC-19] [Q-07] handleSampleAdd", () => {
     it("should add sample successfully", async () => {
       mockElectronAPI.addSampleToSlot.mockResolvedValue({
@@ -65,9 +68,7 @@ describe("useSampleManagementOperations", () => {
         success: true,
       });
 
-      const { result } = renderHook(() =>
-        useSampleManagementOperations(mockOptions),
-      );
+      const { result } = renderSampleManagementOperations();
 
       const added = await result.current.handleSampleAdd(
         1,
@@ -96,9 +97,7 @@ describe("useSampleManagementOperations", () => {
         success: false,
       });
 
-      const { result } = renderHook(() =>
-        useSampleManagementOperations(mockOptions),
-      );
+      const { result } = renderSampleManagementOperations();
 
       const added = await result.current.handleSampleAdd(
         1,
@@ -120,9 +119,7 @@ describe("useSampleManagementOperations", () => {
         new Error("Network error"),
       );
 
-      const { result } = renderHook(() =>
-        useSampleManagementOperations(mockOptions),
-      );
+      const { result } = renderSampleManagementOperations();
 
       const added = await result.current.handleSampleAdd(
         1,
@@ -182,9 +179,7 @@ describe("useSampleManagementOperations", () => {
     it("should handle missing electronAPI", async () => {
       vi.stubGlobal("electronAPI", undefined);
 
-      const { result } = renderHook(() =>
-        useSampleManagementOperations(mockOptions),
-      );
+      const { result } = renderSampleManagementOperations();
 
       const added = await result.current.handleSampleAdd(
         1,
@@ -238,9 +233,7 @@ describe("useSampleManagementOperations", () => {
       };
       mockElectronAPI.deleteSampleFromSlot.mockResolvedValue(mockDeleteResult);
 
-      const { result } = renderHook(() =>
-        useSampleManagementOperations(mockOptions),
-      );
+      const { result } = renderSampleManagementOperations();
 
       await result.current.handleSampleDelete(1, 0);
 
@@ -271,9 +264,7 @@ describe("useSampleManagementOperations", () => {
         success: false,
       });
 
-      const { result } = renderHook(() =>
-        useSampleManagementOperations(mockOptions),
-      );
+      const { result } = renderSampleManagementOperations();
 
       await result.current.handleSampleDelete(1, 0);
 
@@ -290,9 +281,7 @@ describe("useSampleManagementOperations", () => {
         new Error("IPC closed"),
       );
 
-      const { result } = renderHook(() =>
-        useSampleManagementOperations(mockOptions),
-      );
+      const { result } = renderSampleManagementOperations();
 
       await result.current.handleSampleDelete(1, 0);
 
@@ -308,9 +297,7 @@ describe("useSampleManagementOperations", () => {
         success: true,
       });
 
-      const { result } = renderHook(() =>
-        useSampleManagementOperations(mockOptions),
-      );
+      const { result } = renderSampleManagementOperations();
 
       await result.current.handleSampleDelete(1, 0);
 
@@ -321,9 +308,7 @@ describe("useSampleManagementOperations", () => {
     it("should handle missing electronAPI for delete", async () => {
       setupElectronAPIMock({ deleteSampleFromSlot: undefined });
 
-      const { result } = renderHook(() =>
-        useSampleManagementOperations(mockOptions),
-      );
+      const { result } = renderSampleManagementOperations();
 
       await result.current.handleSampleDelete(1, 0);
 

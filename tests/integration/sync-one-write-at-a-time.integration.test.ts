@@ -5,26 +5,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-type Handler = (event: unknown, ...args: unknown[]) => unknown;
-
-const probe = vi.hoisted(() => ({
-  handlers: new Map<string, Handler>(),
-}));
-
-vi.mock("electron", () => ({
-  app: {
-    getPath: () => "/nonexistent",
-    getVersion: () => "0.0.0-test",
-    isPackaged: false,
-  },
-  BrowserWindow: { getAllWindows: () => [] },
-  ipcMain: {
-    handle: (channel: string, handler: Handler) => {
-      probe.handlers.set(channel, handler);
-    },
-    removeHandler: (channel: string) => probe.handlers.delete(channel),
-  },
-}));
+vi.mock("electron", async () =>
+  (await import("./support/fakeElectron.js")).electronModule(),
+);
 
 /** What the copy of the card's `_save` folder returns instead, when set */
 const saveBackup = vi.hoisted(() => ({
@@ -46,11 +29,7 @@ vi.mock(
   },
 );
 
-import {
-  addKit,
-  addSample,
-  getKit,
-} from "../../electron/main/db/romperDbCoreORM.js";
+import { getKit } from "../../electron/main/db/romperDbCoreORM.js";
 import { registerSyncIpcHandlers } from "../../electron/main/db/syncIpcHandlers.js";
 import { pathAccess } from "../../electron/main/security/pathAccess.js";
 import { CARD_NOT_RESPONDING_MESSAGE } from "../../electron/main/services/cardWatchdog.js";
@@ -59,7 +38,9 @@ import { syncProgressManager } from "../../electron/main/services/syncProgressMa
 import { syncSampleProcessingService } from "../../electron/main/services/syncSampleProcessing.js";
 import { syncService } from "../../electron/main/services/syncService.js";
 import { encodeTestWav, sine } from "../validation/support/wav.js";
+import { fakeElectron } from "./support/fakeElectron.js";
 import { createStoreDb } from "./support/storeDb.js";
+import { putKit, putSample } from "./support/storeRows.js";
 import { createTempStore, removeTempStore } from "./support/tempStore.js";
 
 interface WriteResult {
@@ -102,37 +83,16 @@ describe("[UC-34] [Q-04] One write to the card at a time (#886)", () => {
 
     // Two edited kits, a tone on voices 1-3 of each: six files to write
     for (const kit of KITS) {
-      expect(
-        addKit(dbDir, {
-          alias: null,
-          bank_letter: "A",
-          editable: true,
-          locked: false,
-          modified_since_sync: true,
-          name: kit,
-          step_pattern: null,
-        }).success,
-      ).toBe(true);
+      putKit(dbDir, kit, { modified_since_sync: true });
       fs.mkdirSync(path.join(store, kit));
       for (const voice of VOICES) {
         const file = path.join(store, kit, `tone${voice}.wav`);
-        fs.writeFileSync(
-          file,
-          encodeTestWav([sine(110 * voice, 0.5, 44100)], {
-            bitDepth: 16,
-            encoding: "pcm",
-            sampleRate: 44100,
-          }),
-        );
-        expect(
-          addSample(dbDir, {
-            filename: `tone${voice}.wav`,
-            kit_name: kit,
-            slot_number: 0,
-            source_path: file,
-            voice_number: voice,
-          }).success,
-        ).toBe(true);
+        fs.writeFileSync(file, encodeTestWav([sine(110 * voice, 0.5, 44100)]));
+        putSample(dbDir, kit, {
+          filename: `tone${voice}.wav`,
+          source_path: file,
+          voice_number: voice,
+        });
         sources.set(path.join(kit, cardName(voice)), file);
       }
     }
@@ -142,7 +102,7 @@ describe("[UC-34] [Q-04] One write to the card at a time (#886)", () => {
 
     pathAccess.reset();
     pathAccess.grantRoot(card);
-    probe.handlers.clear();
+    fakeElectron.reset();
     registerSyncIpcHandlers(settings);
   });
 
@@ -155,7 +115,7 @@ describe("[UC-34] [Q-04] One write to the card at a time (#886)", () => {
 
   /** Ask main to write, as the dialog does */
   async function requestWrite(sdCardPath = card): Promise<WriteResult> {
-    const handler = probe.handlers.get("startKitSync");
+    const handler = fakeElectron.handlers.get("startKitSync");
     if (!handler) throw new Error("no startKitSync handler");
     return (await handler(
       {},
@@ -252,7 +212,7 @@ describe("[UC-34] [Q-04] One write to the card at a time (#886)", () => {
     const { first, release } = await startHeldWrite();
     expect(await requestWrite()).toEqual(REFUSED);
 
-    await probe.handlers.get("cancelKitSync")?.({});
+    await fakeElectron.handlers.get("cancelKitSync")?.({});
     release();
 
     expect(await first).toMatchObject({

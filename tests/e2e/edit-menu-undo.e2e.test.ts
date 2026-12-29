@@ -1,13 +1,9 @@
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import {
-  _electron as electron,
-  type ElectronApplication,
-  type Page,
-} from "playwright";
+import { type ElectronApplication, type Page } from "playwright";
 
-import { appEnv } from "../utils/e2e-app-env";
+import { kitsWindow, launchApp } from "../utils/e2e-app";
 import { dropFiles } from "../utils/e2e-drop";
 import { expect, test } from "../utils/e2e-error-guard";
 import {
@@ -34,17 +30,9 @@ test.describe("Edit menu undo", () => {
     testEnv = await extractE2EFixture();
     sources = await fs.mkdtemp(path.join(os.tmpdir(), "romper-e2e-sources-"));
 
-    electronApp = await electron.launch({
-      args: ["dist/electron/main/index.js"],
-      env: appEnv(testEnv.environment),
-      timeout: 30000,
-    });
+    electronApp = await launchApp(testEnv.environment);
 
-    window = await electronApp.firstWindow();
-    await window.waitForLoadState("domcontentloaded");
-    await window.waitForSelector('[data-testid="kits-view"]', {
-      timeout: 10000,
-    });
+    window = await kitsWindow(electronApp);
 
     await window.locator(`[data-testid="kit-item-${KIT}"]`).click();
     await window.waitForSelector('[data-testid="kit-editor"]', {
@@ -213,14 +201,7 @@ test.describe("Edit menu undo", () => {
 
   async function addSample(voice: number, name: string) {
     const file = path.join(sources, name);
-    await fs.writeFile(
-      file,
-      encodeTestWav([sine(220, 0.2, 44100)], {
-        bitDepth: 16,
-        encoding: "pcm",
-        sampleRate: 44100,
-      }),
-    );
+    await fs.writeFile(file, encodeTestWav([sine(220, 0.2, 44100)]));
     await dropFiles(window, voice, [file]);
   }
 

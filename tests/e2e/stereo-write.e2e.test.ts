@@ -1,13 +1,9 @@
 import fs from "fs-extra";
 import os from "node:os";
 import path from "node:path";
-import {
-  _electron as electron,
-  type ElectronApplication,
-  type Page,
-} from "playwright";
+import { type ElectronApplication, type Page } from "playwright";
 
-import { appEnv } from "../utils/e2e-app-env";
+import { launchApp } from "../utils/e2e-app";
 import { dropFiles } from "../utils/e2e-drop";
 import { expect, test } from "../utils/e2e-error-guard";
 import {
@@ -76,13 +72,9 @@ test.describe("[UC-13] [UC-34] [Q-04] Quarantined kits and the write (#537)", ()
     testEnv = await extractE2EFixture();
     card = await fs.mkdtemp(path.join(os.tmpdir(), "romper-e2e-card-"));
     sourceDir = await fs.mkdtemp(path.join(os.tmpdir(), "romper-e2e-src-"));
-    electronApp = await electron.launch({
-      args: ["dist/electron/main/index.js"],
-      env: appEnv({
-        ...testEnv.environment,
-        ROMPER_SDCARD_PATH: card,
-      }),
-      timeout: 30000,
+    electronApp = await launchApp({
+      ...testEnv.environment,
+      ROMPER_SDCARD_PATH: card,
     });
     window = await electronApp.firstWindow();
     await window.waitForSelector('[data-testid="kit-grid"]', {
@@ -116,21 +108,10 @@ test.describe("[UC-13] [UC-34] [Q-04] Quarantined kits and the write (#537)", ()
     const pad = path.join(sourceDir, "pad.wav");
     await fs.writeFile(
       pad,
-      encodeTestWav([sine(220, 0.3, 44100), sine(330, 0.3, 44100, 0.3)], {
-        bitDepth: 16,
-        encoding: "pcm",
-        sampleRate: 44100,
-      }),
+      encodeTestWav([sine(220, 0.3, 44100), sine(330, 0.3, 44100, 0.3)]),
     );
     const click = path.join(sourceDir, "click.wav");
-    await fs.writeFile(
-      click,
-      encodeTestWav([sine(880, 0.1, 44100)], {
-        bitDepth: 16,
-        encoding: "pcm",
-        sampleRate: 44100,
-      }),
-    );
+    await fs.writeFile(click, encodeTestWav([sine(880, 0.1, 44100)]));
     await expect(
       window.locator('[data-testid="drop-zone-voice-3"]'),
     ).toBeVisible();

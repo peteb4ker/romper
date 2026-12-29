@@ -175,8 +175,8 @@ describe("SampleWaveform", () => {
     );
   });
 
-  it("re-loads audio buffer when kit parameters change", async () => {
-    const { rerender } = render(
+  const renderSampleWaveform = () =>
+    render(
       <SampleWaveform
         kitName="A1"
         playsStereo={false}
@@ -185,6 +185,9 @@ describe("SampleWaveform", () => {
         voiceNumber={1}
       />,
     );
+
+  it("re-loads audio buffer when kit parameters change", async () => {
+    const { rerender } = renderSampleWaveform();
 
     vi.clearAllMocks();
 
@@ -355,15 +358,7 @@ describe("SampleWaveform", () => {
   });
 
   it("cleans up resources on unmount", async () => {
-    const { container, unmount } = render(
-      <SampleWaveform
-        kitName="A1"
-        playsStereo={false}
-        playTrigger={0}
-        slotNumber={1}
-        voiceNumber={1}
-      />,
-    );
+    const { container, unmount } = renderSampleWaveform();
 
     await act(async () => {
       unmount();
@@ -525,15 +520,7 @@ describe("SampleWaveform", () => {
     async function renderAndPlay(
       playRegion: { length: number; start: number } | undefined,
     ) {
-      const { rerender } = render(
-        <SampleWaveform
-          kitName="A1"
-          playsStereo={false}
-          playTrigger={0}
-          slotNumber={1}
-          voiceNumber={1}
-        />,
-      );
+      const { rerender } = renderSampleWaveform();
       await act(async () => {
         await new Promise((resolve) => setTimeout(resolve, 50));
       });
@@ -679,15 +666,7 @@ describe("SampleWaveform", () => {
 
     it("plays a trigger that arrives before its audio has loaded", async () => {
       const { sources } = setupRegionMocks();
-      const { rerender } = render(
-        <SampleWaveform
-          kitName="A1"
-          playsStereo={false}
-          playTrigger={0}
-          slotNumber={1}
-          voiceNumber={1}
-        />,
-      );
+      const { rerender } = renderSampleWaveform();
       rerender(
         <SampleWaveform
           kitName="A1"
@@ -884,15 +863,7 @@ describe("SampleWaveform", () => {
     it("starts at the scheduled time when one is given", async () => {
       const { sources } = setupRegionMocks();
       vi.spyOn(performance, "now").mockReturnValue(1000);
-      const { rerender } = render(
-        <SampleWaveform
-          kitName="A1"
-          playsStereo={false}
-          playTrigger={0}
-          slotNumber={1}
-          voiceNumber={1}
-        />,
-      );
+      const { rerender } = renderSampleWaveform();
       await act(async () => {
         await new Promise((resolve) => setTimeout(resolve, 50));
       });
@@ -1236,15 +1207,7 @@ describe("SampleWaveform", () => {
       success: true,
     });
 
-    render(
-      <SampleWaveform
-        kitName="A1"
-        playsStereo={false}
-        playTrigger={0}
-        slotNumber={1}
-        voiceNumber={1}
-      />,
-    );
+    renderSampleWaveform();
 
     expect(document.querySelector("canvas")).toBeInTheDocument();
     await waitFor(() => expect(mockCanvasContext.fill).toHaveBeenCalled());

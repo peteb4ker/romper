@@ -7,11 +7,8 @@ import { afterEach, beforeEach } from "vitest";
 
 import type { InMemorySettings } from "../../../electron/main/types/settings.js";
 
-import {
-  addKit,
-  addSample,
-} from "../../../electron/main/db/romperDbCoreORM.js";
 import { createStoreDb } from "./storeDb.js";
+import { putKit, putSample } from "./storeRows.js";
 import { createTempStore, removeTempStore } from "./tempStore.js";
 
 export interface TestStore {
@@ -37,34 +34,18 @@ export interface TestStore {
  */
 export function useTestStore(): TestStore {
   const store: TestStore = {
-    addKit(name, fields) {
-      check(
-        addKit(store.dbDir, {
-          bank_letter: name.charAt(0),
-          editable: true,
-          modified_since_sync: false,
-          name,
-          ...fields,
-        }),
-      );
-    },
+    addKit: (name, fields) => putKit(store.dbDir, name, fields),
     addSample(kitName, fields) {
       const { slot_number = 0, voice_number = 1 } = fields ?? {};
       const filename =
         fields?.filename ?? `sample-${voice_number}-${slot_number}.wav`;
-      const added = check(
-        addSample(store.dbDir, {
-          filename,
-          kit_name: kitName,
-          slot_number,
-          source_path: `/samples/${filename}`,
-          voice_number,
-          wav_bitrate: 16,
-          wav_sample_rate: 44100,
-          ...fields,
-        }),
-      );
-      return added!.sampleId;
+      return putSample(store.dbDir, kitName, {
+        filename,
+        source_path: `/samples/${filename}`,
+        wav_bitrate: 16,
+        wav_sample_rate: 44100,
+        ...fields,
+      });
     },
     dbDir: "",
     dir: "",
@@ -83,9 +64,4 @@ export function useTestStore(): TestStore {
   });
 
   return store;
-}
-
-function check<T>(result: { data?: T; error?: string; success: boolean }) {
-  if (!result.success) throw new Error(result.error);
-  return result.data;
 }

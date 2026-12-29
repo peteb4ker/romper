@@ -4,7 +4,7 @@ import path from "node:path";
 import { _electron as electron } from "playwright";
 
 import { RAMPLE_SAVE_WRITE_BACKUP_FAILED_MESSAGE } from "../../shared/rampleSaveMessages";
-import { appEnv } from "../utils/e2e-app-env";
+import { launchApp } from "../utils/e2e-app";
 import { expect, test } from "../utils/e2e-error-guard";
 import {
   cleanupE2EFixture,
@@ -61,14 +61,10 @@ test.describe("[UC-34] Sync Real Operations E2E Tests", () => {
     console.log(`[E2E Sync Test] Created temp SD card: ${tempSdCardDir}`);
 
     // Launch Electron app with fixture environment + custom SD card path
-    electronApp = await electron.launch({
-      args: ["dist/electron/main/index.js"],
-      env: appEnv({
-        ...testEnv.environment,
-        // Override SD card path for isolated testing
-        ROMPER_SDCARD_PATH: tempSdCardDir,
-      }),
-      timeout: 30000,
+    electronApp = await launchApp({
+      ...testEnv.environment,
+      // Override SD card path for isolated testing
+      ROMPER_SDCARD_PATH: tempSdCardDir,
     });
 
     window = await electronApp.firstWindow();

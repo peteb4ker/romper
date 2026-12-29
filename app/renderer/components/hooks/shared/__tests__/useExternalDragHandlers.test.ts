@@ -77,6 +77,8 @@ describe("useExternalDragHandlers", () => {
   // Shared mock factory functions
   const createMockFile = (name: string) =>
     new File([], name, { type: "audio/wav" });
+  const renderExternalDragHandlers = () =>
+    renderHook(() => useExternalDragHandlers(defaultProps));
 
   // A drop or dragover carrying files: one "file" item per file
   const createMockEvent = (files: File[]) =>
@@ -84,18 +86,14 @@ describe("useExternalDragHandlers", () => {
 
   describe("initialization", () => {
     it("initializes with null state", () => {
-      const { result } = renderHook(() =>
-        useExternalDragHandlers(defaultProps),
-      );
+      const { result } = renderExternalDragHandlers();
 
       expect(result.current.dragOverSlot).toBeNull();
       expect(result.current.dropZone).toBeNull();
     });
 
     it("returns all expected functions", () => {
-      const { result } = renderHook(() =>
-        useExternalDragHandlers(defaultProps),
-      );
+      const { result } = renderExternalDragHandlers();
 
       expect(typeof result.current.handleDragLeave).toBe("function");
       expect(typeof result.current.handleDragOver).toBe("function");
@@ -118,9 +116,7 @@ describe("useExternalDragHandlers", () => {
     });
 
     it("prevents default and sets state for file drag", () => {
-      const { rerender, result } = renderHook(() =>
-        useExternalDragHandlers(defaultProps),
-      );
+      const { rerender, result } = renderExternalDragHandlers();
 
       const mockEvent = makeDragEvent({ items: [{ kind: "file" }] });
 
@@ -134,9 +130,7 @@ describe("useExternalDragHandlers", () => {
     });
 
     it("ignores non-file drags", () => {
-      const { result } = renderHook(() =>
-        useExternalDragHandlers(defaultProps),
-      );
+      const { result } = renderExternalDragHandlers();
 
       // Mock items that's not an array to simulate browser behavior
       const mockItems = {
@@ -156,9 +150,7 @@ describe("useExternalDragHandlers", () => {
     });
 
     it("handles Array.from on dataTransfer.items", () => {
-      const { result } = renderHook(() =>
-        useExternalDragHandlers(defaultProps),
-      );
+      const { result } = renderExternalDragHandlers();
 
       // Mock items that's not a real array
       const mockItems = {
@@ -184,9 +176,7 @@ describe("useExternalDragHandlers", () => {
 
   describe("handleDragLeave", () => {
     it("clears drag state", () => {
-      const { rerender, result } = renderHook(() =>
-        useExternalDragHandlers(defaultProps),
-      );
+      const { rerender, result } = renderExternalDragHandlers();
 
       // Set up some drag state first using createMockEvent for consistency
       const mockEvent = createMockEvent([createMockFile("test.wav")]);
@@ -276,9 +266,7 @@ describe("useExternalDragHandlers", () => {
     });
 
     it("clears drag state on drop", async () => {
-      const { rerender, result } = renderHook(() =>
-        useExternalDragHandlers(defaultProps),
-      );
+      const { rerender, result } = renderExternalDragHandlers();
 
       // Set up drag state using createMockEvent for consistency
       const dragEvent = createMockEvent([createMockFile("test.wav")]);
@@ -297,9 +285,7 @@ describe("useExternalDragHandlers", () => {
     });
 
     it("does nothing with no files", async () => {
-      const { result } = renderHook(() =>
-        useExternalDragHandlers(defaultProps),
-      );
+      const { result } = renderExternalDragHandlers();
 
       const mockEvent = createMockEvent([]);
       await result.current.handleDrop(mockEvent, 1);
@@ -308,9 +294,7 @@ describe("useExternalDragHandlers", () => {
     });
 
     it("processes single file successfully", async () => {
-      const { result } = renderHook(() =>
-        useExternalDragHandlers(defaultProps),
-      );
+      const { result } = renderExternalDragHandlers();
 
       const mockFile = createMockFile("test.wav");
       const mockEvent = createMockEvent([mockFile]);
@@ -335,9 +319,7 @@ describe("useExternalDragHandlers", () => {
     });
 
     it("processes multiple files", async () => {
-      const { result } = renderHook(() =>
-        useExternalDragHandlers(defaultProps),
-      );
+      const { result } = renderExternalDragHandlers();
 
       const mockFiles = [
         createMockFile("file1.wav"),
@@ -356,9 +338,7 @@ describe("useExternalDragHandlers", () => {
     });
 
     it("skips duplicate files", async () => {
-      const { result } = renderHook(() =>
-        useExternalDragHandlers(defaultProps),
-      );
+      const { result } = renderExternalDragHandlers();
 
       mockSampleProcessing.isDuplicateSample.mockResolvedValue(true);
 
@@ -369,9 +349,7 @@ describe("useExternalDragHandlers", () => {
     });
 
     it("skips files with invalid format", async () => {
-      const { result } = renderHook(() =>
-        useExternalDragHandlers(defaultProps),
-      );
+      const { result } = renderExternalDragHandlers();
 
       mockFileValidation.validateDroppedFile.mockResolvedValue({
         rejection: "unsupported",
@@ -384,9 +362,7 @@ describe("useExternalDragHandlers", () => {
     });
 
     it("handles getCurrentKitSamples failure", async () => {
-      const { result } = renderHook(() =>
-        useExternalDragHandlers(defaultProps),
-      );
+      const { result } = renderExternalDragHandlers();
 
       mockSampleProcessing.getCurrentKitSamples.mockResolvedValue(null);
 
@@ -397,9 +373,7 @@ describe("useExternalDragHandlers", () => {
     });
 
     it("handles errors gracefully", async () => {
-      const { result } = renderHook(() =>
-        useExternalDragHandlers(defaultProps),
-      );
+      const { result } = renderExternalDragHandlers();
 
       mockFileValidation.getFilePathFromDrop.mockRejectedValue(
         new Error("File error"),
@@ -415,9 +389,7 @@ describe("useExternalDragHandlers", () => {
     });
 
     it("processes the resolved dropped file path", async () => {
-      const { result } = renderHook(() =>
-        useExternalDragHandlers(defaultProps),
-      );
+      const { result } = renderExternalDragHandlers();
 
       const mockEvent = createMockEvent([createMockFile("logged.wav")]);
       await result.current.handleDrop(mockEvent, 1);
@@ -429,9 +401,7 @@ describe("useExternalDragHandlers", () => {
     });
 
     it("handles Array.from on dataTransfer.files", async () => {
-      const { result } = renderHook(() =>
-        useExternalDragHandlers(defaultProps),
-      );
+      const { result } = renderExternalDragHandlers();
 
       const mockFiles = {
         0: createMockFile("test.wav"),
@@ -456,9 +426,7 @@ describe("useExternalDragHandlers", () => {
 
   describe("integration scenarios", () => {
     it("handles complete drag and drop workflow", async () => {
-      const { rerender, result } = renderHook(() =>
-        useExternalDragHandlers(defaultProps),
-      );
+      const { rerender, result } = renderExternalDragHandlers();
 
       // Start drag over using createMockEvent for consistency
       const dragEvent = createMockEvent([createMockFile("test.wav")]);
@@ -481,9 +449,7 @@ describe("useExternalDragHandlers", () => {
     });
 
     it("handles drag over then drag leave", () => {
-      const { rerender, result } = renderHook(() =>
-        useExternalDragHandlers(defaultProps),
-      );
+      const { rerender, result } = renderExternalDragHandlers();
 
       // Start drag over with two files
       const dragEvent = createMockEvent([
@@ -506,9 +472,7 @@ describe("useExternalDragHandlers", () => {
 
   describe("edge cases", () => {
     it("handles mixed item kinds in drag over", () => {
-      const { result } = renderHook(() =>
-        useExternalDragHandlers(defaultProps),
-      );
+      const { result } = renderExternalDragHandlers();
 
       const mockEvent = makeDragEvent({
         items: [{ kind: "file" }, { kind: "string" }, { kind: "file" }],
@@ -520,9 +484,7 @@ describe("useExternalDragHandlers", () => {
     });
 
     it("handles empty items array in drag over", () => {
-      const { result } = renderHook(() =>
-        useExternalDragHandlers(defaultProps),
-      );
+      const { result } = renderExternalDragHandlers();
 
       const mockEvent = makeDragEvent({ items: [] });
 
@@ -659,9 +621,7 @@ describe("useExternalDragHandlers", () => {
     });
 
     it("says nothing when every file is added", async () => {
-      const { result } = renderHook(() =>
-        useExternalDragHandlers(defaultProps),
-      );
+      const { result } = renderExternalDragHandlers();
 
       await result.current.handleDrop(createMockEvent(files("a.wav")), 0);
 
@@ -707,9 +667,7 @@ describe("useExternalDragHandlers", () => {
 
     it("names a duplicate", async () => {
       mockSampleProcessing.isDuplicateSample.mockResolvedValue(true);
-      const { result } = renderHook(() =>
-        useExternalDragHandlers(defaultProps),
-      );
+      const { result } = renderExternalDragHandlers();
 
       await result.current.handleDrop(createMockEvent(files("snare.wav")), 0);
 
@@ -723,9 +681,7 @@ describe("useExternalDragHandlers", () => {
       mockFileValidation.validateDroppedFile.mockResolvedValue({
         rejection: "unsupported",
       });
-      const { result } = renderHook(() =>
-        useExternalDragHandlers(defaultProps),
-      );
+      const { result } = renderExternalDragHandlers();
 
       await result.current.handleDrop(createMockEvent(files("notes.txt")), 0);
 
@@ -746,9 +702,7 @@ describe("useExternalDragHandlers", () => {
             ? { rejection: "unsupported" }
             : validFile(),
       );
-      const { result } = renderHook(() =>
-        useExternalDragHandlers(defaultProps),
-      );
+      const { result } = renderExternalDragHandlers();
 
       await result.current.handleDrop(
         createMockEvent(files("kick.wav", "notes.txt", "hat.wav", "a.txt")),
@@ -766,9 +720,7 @@ describe("useExternalDragHandlers", () => {
 
     it("reports an error when the kit's samples can't be read", async () => {
       mockSampleProcessing.getCurrentKitSamples.mockResolvedValue(null);
-      const { result } = renderHook(() =>
-        useExternalDragHandlers(defaultProps),
-      );
+      const { result } = renderExternalDragHandlers();
 
       await result.current.handleDrop(
         createMockEvent(files("a.wav", "b.wav")),
@@ -785,9 +737,7 @@ describe("useExternalDragHandlers", () => {
       mockFileValidation.validateDroppedFile
         .mockResolvedValueOnce(validFile())
         .mockRejectedValueOnce(new Error("IPC channel closed"));
-      const { result } = renderHook(() =>
-        useExternalDragHandlers(defaultProps),
-      );
+      const { result } = renderExternalDragHandlers();
 
       await result.current.handleDrop(
         createMockEvent(files("a.wav", "b.wav", "c.wav")),
@@ -894,9 +844,7 @@ describe("useExternalDragHandlers", () => {
     });
 
     it("adds every file of both, in order", async () => {
-      const { result } = renderHook(() =>
-        useExternalDragHandlers(defaultProps),
-      );
+      const { result } = renderExternalDragHandlers();
 
       const first = result.current.handleDrop(
         createMockEvent(files("a.wav", "b.wav")),

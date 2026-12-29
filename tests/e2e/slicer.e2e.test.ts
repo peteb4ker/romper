@@ -1,13 +1,9 @@
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import {
-  _electron as electron,
-  type ElectronApplication,
-  type Page,
-} from "playwright";
+import { type ElectronApplication, type Page } from "playwright";
 
-import { appEnv } from "../utils/e2e-app-env";
+import { kitsWindow, launchApp } from "../utils/e2e-app";
 import { dropFiles } from "../utils/e2e-drop";
 import { expect, test } from "../utils/e2e-error-guard";
 import {
@@ -114,15 +110,8 @@ test.describe("[UC-33] Slicer playback", () => {
 
   test.beforeEach(async () => {
     testEnv = await extractE2EFixture();
-    electronApp = await electron.launch({
-      args: ["dist/electron/main/index.js"],
-      env: appEnv(testEnv.environment),
-      timeout: 30000,
-    });
-    window = await electronApp.firstWindow();
-    await window.waitForSelector('[data-testid="kits-view"]', {
-      timeout: 10000,
-    });
+    electronApp = await launchApp(testEnv.environment);
+    window = await kitsWindow(electronApp);
 
     // Fixture kit A0: voice 1 = 150 ms kick, voice 2 = 100 ms snare
     await window.locator('[data-testid="kit-item-A0"]').click();
@@ -192,14 +181,7 @@ test.describe("[UC-33] Slicer playback", () => {
     try {
       // A quiet tone after voice 1's kick: it draws another waveform
       const tone = path.join(dir, "2_tone.wav");
-      await fs.writeFile(
-        tone,
-        encodeTestWav([sine(220, 0.5, 44100, 0.2)], {
-          bitDepth: 16,
-          encoding: "pcm",
-          sampleRate: 44100,
-        }),
-      );
+      await fs.writeFile(tone, encodeTestWav([sine(220, 0.5, 44100, 0.2)]));
       await window.getByTitle("Enable editable mode").click();
       await window.waitForSelector('[data-testid="drop-zone-voice-1"]');
       await dropFiles(window, 1, [tone]);

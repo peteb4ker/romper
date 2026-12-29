@@ -8,10 +8,11 @@ vi.mock("electron", () => ({
   },
 }));
 
-import { addKit, addSample } from "../../electron/main/db/romperDbCoreORM.js";
+import { addSample } from "../../electron/main/db/romperDbCoreORM.js";
 import { syncService } from "../../electron/main/services/syncService.js";
 import { chunk, fmtChunk, riff } from "../utils/wavFiles.js";
 import { createStoreDb } from "./support/storeDb.js";
+import { putKit, putSample } from "./support/storeRows.js";
 import { createTempStore, removeTempStore } from "./support/tempStore.js";
 
 // WAV files whose fmt chunk isn't the first 16 bytes after the RIFF
@@ -75,15 +76,7 @@ describe("[UC-34] Syncing WAV files with unusual headers", () => {
       fs.writeFileSync(sources[name], buffer);
     }
 
-    addKit(dbDir, {
-      alias: null,
-      bank_letter: "A",
-      editable: true,
-      locked: false,
-      modified_since_sync: false,
-      name: "A0",
-      step_pattern: null,
-    });
+    putKit(dbDir, "A0");
     ["junk-first.wav", "extensible.wav", "float.wav"].forEach((name, slot) =>
       addSample(dbDir, {
         filename: name,
@@ -95,21 +88,10 @@ describe("[UC-34] Syncing WAV files with unusual headers", () => {
     );
     // A WAV Romper can't read quarantines its kit (#537 rule 4), so it
     // lives in a kit of its own
-    addKit(dbDir, {
-      alias: null,
-      bank_letter: "A",
-      editable: true,
-      locked: false,
-      modified_since_sync: false,
-      name: "A1",
-      step_pattern: null,
-    });
-    addSample(dbDir, {
+    putKit(dbDir, "A1");
+    putSample(dbDir, "A1", {
       filename: "adpcm.wav",
-      kit_name: "A1",
-      slot_number: 0,
       source_path: sources["adpcm.wav"],
-      voice_number: 1,
     });
   });
 

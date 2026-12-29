@@ -1,12 +1,8 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
-import {
-  _electron as electron,
-  type ElectronApplication,
-  type Page,
-} from "playwright";
+import { type ElectronApplication, type Page } from "playwright";
 
-import { appEnv } from "../utils/e2e-app-env";
+import { kitsWindow, launchApp } from "../utils/e2e-app";
 import { expect, test } from "../utils/e2e-error-guard";
 import {
   cleanupE2EFixture,
@@ -34,15 +30,8 @@ test.describe("[UC-34] [Q-03] The write panel checks the card", () => {
     fs.rmSync(testEnv.tempSdcardPath, { force: true, recursive: true });
     fs.mkdirSync(testEnv.tempSdcardPath, { recursive: true });
     fs.writeFileSync(path.join(testEnv.tempSdcardPath, "notes.txt"), "mine");
-    electronApp = await electron.launch({
-      args: ["dist/electron/main/index.js"],
-      env: appEnv(testEnv.environment),
-      timeout: 30000,
-    });
-    window = await electronApp.firstWindow();
-    await window.waitForSelector('[data-testid="kits-view"]', {
-      timeout: 10000,
-    });
+    electronApp = await launchApp(testEnv.environment);
+    window = await kitsWindow(electronApp);
   });
 
   test.afterEach(async () => {

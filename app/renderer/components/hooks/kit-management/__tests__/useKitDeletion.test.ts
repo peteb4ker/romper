@@ -57,6 +57,14 @@ describe("useKitDeletion", () => {
     });
   });
 
+  const renderKitDeletion = () =>
+    renderHook(() =>
+      useKitDeletion({
+        onMessage: mockOnMessage,
+        onRefreshKits: mockOnRefreshKits,
+      }),
+    );
+
   describe("[UC-16] requestDeleteSummary", () => {
     it("returns summary for unlocked kit", async () => {
       mockGetKitDeleteSummary.mockResolvedValue({
@@ -66,12 +74,7 @@ describe("useKitDeletion", () => {
         voiceCount: 4,
       });
 
-      const { result } = renderHook(() =>
-        useKitDeletion({
-          onMessage: mockOnMessage,
-          onRefreshKits: mockOnRefreshKits,
-        }),
-      );
+      const { result } = renderKitDeletion();
 
       let summary: { locked: boolean; sampleCount: number } | null = null;
       await act(async () => {
@@ -89,12 +92,7 @@ describe("useKitDeletion", () => {
         voiceCount: 4,
       });
 
-      const { result } = renderHook(() =>
-        useKitDeletion({
-          onMessage: mockOnMessage,
-          onRefreshKits: mockOnRefreshKits,
-        }),
-      );
+      const { result } = renderKitDeletion();
 
       let summary: { locked: boolean; sampleCount: number } | null = null;
       await act(async () => {
@@ -112,12 +110,7 @@ describe("useKitDeletion", () => {
     it("returns null on error", async () => {
       mockGetKitDeleteSummary.mockRejectedValue(new Error("DB error"));
 
-      const { result } = renderHook(() =>
-        useKitDeletion({
-          onMessage: mockOnMessage,
-          onRefreshKits: mockOnRefreshKits,
-        }),
-      );
+      const { result } = renderKitDeletion();
 
       let summary: { locked: boolean; sampleCount: number } | null = null;
       await act(async () => {
@@ -137,12 +130,7 @@ describe("useKitDeletion", () => {
     it("deletes kit and refreshes", async () => {
       mockDeleteKit.mockResolvedValue(undefined);
 
-      const { result } = renderHook(() =>
-        useKitDeletion({
-          onMessage: mockOnMessage,
-          onRefreshKits: mockOnRefreshKits,
-        }),
-      );
+      const { result } = renderKitDeletion();
 
       await act(async () => {
         await result.current.deleteKitDirect("A5");
@@ -156,12 +144,7 @@ describe("useKitDeletion", () => {
     it("reports the error AND rethrows so the caller can roll back", async () => {
       mockDeleteKit.mockRejectedValue(new Error("Delete failed"));
 
-      const { result } = renderHook(() =>
-        useKitDeletion({
-          onMessage: mockOnMessage,
-          onRefreshKits: mockOnRefreshKits,
-        }),
-      );
+      const { result } = renderKitDeletion();
 
       await act(async () => {
         // Must reject — KitGridItem relies on this to revert its exit animation

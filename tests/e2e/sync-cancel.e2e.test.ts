@@ -1,13 +1,9 @@
 import fs from "fs-extra";
 import os from "node:os";
 import path from "node:path";
-import {
-  _electron as electron,
-  type ElectronApplication,
-  type Page,
-} from "playwright";
+import { type ElectronApplication, type Page } from "playwright";
 
-import { appEnv } from "../utils/e2e-app-env";
+import { launchApp } from "../utils/e2e-app";
 import { expect, test } from "../utils/e2e-error-guard";
 import {
   cleanupE2EFixture,
@@ -88,13 +84,9 @@ test.describe("[UC-34] Cancel a write to the card", () => {
     await fs.outputFile(path.join(card, "Z9", "1-01 gone.wav"), "gone");
     await fs.outputFile(path.join(card, "_save", "A0.rpl"), "rample");
 
-    electronApp = await electron.launch({
-      args: ["dist/electron/main/index.js"],
-      env: appEnv({
-        ...testEnv.environment,
-        ROMPER_SDCARD_PATH: card,
-      }),
-      timeout: 30000,
+    electronApp = await launchApp({
+      ...testEnv.environment,
+      ROMPER_SDCARD_PATH: card,
     });
     window = await electronApp.firstWindow();
     await window.waitForSelector('[data-testid="kit-grid"]', {

@@ -67,6 +67,9 @@ describe("useKitStepSequencerLogic", () => {
     stepPattern: defaultStepPattern,
   });
 
+  const renderKitStepSequencerLogic = () =>
+    renderHook(() => useKitStepSequencerLogic(getDefaultParams()));
+
   describe("Firing voices", () => {
     it("marks the rows that fire on the current step", () => {
       const pattern = defaultStepPattern.map((row) => [...row]);
@@ -91,9 +94,7 @@ describe("useKitStepSequencerLogic", () => {
 
   describe("Initialization", () => {
     it("should initialize with default state", () => {
-      const { result } = renderHook(() =>
-        useKitStepSequencerLogic(getDefaultParams()),
-      );
+      const { result } = renderKitStepSequencerLogic();
 
       expect(result.current.isSeqPlaying).toBe(false);
       expect(result.current.currentSeqStep).toBe(0);
@@ -133,9 +134,7 @@ describe("useKitStepSequencerLogic", () => {
     });
 
     it("should handle step messages from worker", () => {
-      const { result } = renderHook(() =>
-        useKitStepSequencerLogic(getDefaultParams()),
-      );
+      const { result } = renderKitStepSequencerLogic();
 
       act(() => result.current.setIsSeqPlaying(true));
       // Simulate worker sending step message
@@ -149,9 +148,7 @@ describe("useKitStepSequencerLogic", () => {
     });
 
     it("should ignore non-STEP messages from worker", () => {
-      const { result } = renderHook(() =>
-        useKitStepSequencerLogic(getDefaultParams()),
-      );
+      const { result } = renderKitStepSequencerLogic();
 
       act(() => {
         mockWorker.onmessage?.({
@@ -163,9 +160,7 @@ describe("useKitStepSequencerLogic", () => {
     });
 
     it("should terminate worker on cleanup", () => {
-      const { unmount } = renderHook(() =>
-        useKitStepSequencerLogic(getDefaultParams()),
-      );
+      const { unmount } = renderKitStepSequencerLogic();
 
       unmount();
 
@@ -175,9 +170,7 @@ describe("useKitStepSequencerLogic", () => {
 
   describe("Playback Control", () => {
     it("should start worker when playback begins", () => {
-      const { result } = renderHook(() =>
-        useKitStepSequencerLogic(getDefaultParams()),
-      );
+      const { result } = renderKitStepSequencerLogic();
 
       act(() => {
         result.current.setIsSeqPlaying(true);
@@ -190,9 +183,7 @@ describe("useKitStepSequencerLogic", () => {
     });
 
     it("should stop worker when playback stops", () => {
-      const { result } = renderHook(() =>
-        useKitStepSequencerLogic(getDefaultParams()),
-      );
+      const { result } = renderKitStepSequencerLogic();
 
       // Start playback first
       act(() => {
@@ -211,9 +202,7 @@ describe("useKitStepSequencerLogic", () => {
   });
 
   it("[UC-30] silences every voice when playback stops (#908)", () => {
-    const { result } = renderHook(() =>
-      useKitStepSequencerLogic(getDefaultParams()),
-    );
+    const { result } = renderKitStepSequencerLogic();
     act(() => result.current.setIsSeqPlaying(true));
     const stops = [1, 2, 3, 4].map((voice) => {
       const stop = vi.fn();
@@ -228,9 +217,7 @@ describe("useKitStepSequencerLogic", () => {
 
   describe("Sample Triggering", () => {
     it("should trigger samples when step advances during playback", () => {
-      const { result } = renderHook(() =>
-        useKitStepSequencerLogic(getDefaultParams()),
-      );
+      const { result } = renderKitStepSequencerLogic();
 
       // Start playback
       act(() => {
@@ -268,9 +255,7 @@ describe("useKitStepSequencerLogic", () => {
     });
 
     it("should not trigger same step twice", () => {
-      const { result } = renderHook(() =>
-        useKitStepSequencerLogic(getDefaultParams()),
-      );
+      const { result } = renderKitStepSequencerLogic();
 
       act(() => {
         result.current.setIsSeqPlaying(true);
@@ -587,9 +572,7 @@ describe("useKitStepSequencerLogic", () => {
     });
 
     it("should default to first mode when no sampleModes provided", () => {
-      const { result } = renderHook(() =>
-        useKitStepSequencerLogic(getDefaultParams()),
-      );
+      const { result } = renderKitStepSequencerLogic();
 
       act(() => {
         result.current.setIsSeqPlaying(true);
@@ -610,6 +593,14 @@ describe("useKitStepSequencerLogic", () => {
       );
     });
   });
+
+  const renderOpenSequencer = () =>
+    renderHook(() =>
+      useKitStepSequencerLogic({
+        ...getDefaultParams(),
+        sequencerOpen: true,
+      }),
+    );
 
   describe("[UC-18] [UC-30] stepping to another kit (#565)", () => {
     /** The step at `cycle` arrives, heard now */
@@ -689,9 +680,7 @@ describe("useKitStepSequencerLogic", () => {
 
   describe("[UC-30] Step Pattern Management", () => {
     it("should toggle an off step to a normal one", () => {
-      const { result } = renderHook(() =>
-        useKitStepSequencerLogic(getDefaultParams()),
-      );
+      const { result } = renderKitStepSequencerLogic();
 
       act(() => {
         result.current.toggleStep(0, 1); // Toggle voice 0, step 1 (currently 0)
@@ -712,9 +701,7 @@ describe("useKitStepSequencerLogic", () => {
     });
 
     it("should toggle step from 127 to 0", () => {
-      const { result } = renderHook(() =>
-        useKitStepSequencerLogic(getDefaultParams()),
-      );
+      const { result } = renderKitStepSequencerLogic();
 
       act(() => {
         result.current.toggleStep(0, 0); // Toggle voice 0, step 0 (currently 127)
@@ -732,12 +719,7 @@ describe("useKitStepSequencerLogic", () => {
     });
 
     it("changes strength with A, and turns an off step on at normal", () => {
-      const { result } = renderHook(() =>
-        useKitStepSequencerLogic({
-          ...getDefaultParams(),
-          sequencerOpen: true,
-        }),
-      );
+      const { result } = renderOpenSequencer();
       const press = () =>
         act(() => {
           result.current.handleStepGridKeyDown({
@@ -753,9 +735,7 @@ describe("useKitStepSequencerLogic", () => {
     });
 
     it("paints steps on without changing the strength of lit ones, as one undo", () => {
-      const { result } = renderHook(() =>
-        useKitStepSequencerLogic(getDefaultParams()),
-      );
+      const { result } = renderKitStepSequencerLogic();
       const cells = [0, 1, 2].map((step) => ({ step, voice: 0 }));
       act(() => result.current.paintSteps(cells, true, 7));
       const [pattern, meta] = mockSetStepPattern.mock.lastCall!;
@@ -764,9 +744,7 @@ describe("useKitStepSequencerLogic", () => {
     });
 
     it("saves nothing when a drag changes nothing", () => {
-      const { result } = renderHook(() =>
-        useKitStepSequencerLogic(getDefaultParams()),
-      );
+      const { result } = renderKitStepSequencerLogic();
       act(() => result.current.paintSteps([{ step: 1, voice: 0 }], false, 1));
       expect(mockSetStepPattern).not.toHaveBeenCalled();
     });
@@ -972,12 +950,7 @@ describe("useKitStepSequencerLogic", () => {
     });
 
     it("plays and stops on Space anywhere outside controls while open", () => {
-      const { result } = renderHook(() =>
-        useKitStepSequencerLogic({
-          ...getDefaultParams(),
-          sequencerOpen: true,
-        }),
-      );
+      const { result } = renderOpenSequencer();
 
       act(() => {
         document.body.dispatchEvent(
@@ -999,12 +972,7 @@ describe("useKitStepSequencerLogic", () => {
     });
 
     it("ignores keys from popovers portalled out of the grid", () => {
-      const { result } = renderHook(() =>
-        useKitStepSequencerLogic({
-          ...getDefaultParams(),
-          sequencerOpen: true,
-        }),
-      );
+      const { result } = renderOpenSequencer();
       const grid = document.createElement("div");
       const popoverButton = document.createElement("button");
       const preventDefault = vi.fn();
@@ -1023,12 +991,7 @@ describe("useKitStepSequencerLogic", () => {
     });
 
     it("leaves keys on the row controls to the controls", () => {
-      const { result } = renderHook(() =>
-        useKitStepSequencerLogic({
-          ...getDefaultParams(),
-          sequencerOpen: true,
-        }),
-      );
+      const { result } = renderOpenSequencer();
       const grid = document.createElement("div");
       const muteButton = document.createElement("button");
       const pad = document.createElement("button");
@@ -1199,9 +1162,7 @@ describe("useKitStepSequencerLogic", () => {
 
   describe("Constants and UI Styling", () => {
     it("should return correct UI constants", () => {
-      const { result } = renderHook(() =>
-        useKitStepSequencerLogic(getDefaultParams()),
-      );
+      const { result } = renderKitStepSequencerLogic();
 
       expect(result.current.NUM_VOICES).toBe(4);
       expect(result.current.NUM_STEPS).toBe(16);
@@ -1209,9 +1170,7 @@ describe("useKitStepSequencerLogic", () => {
     });
 
     it("should return proper row colors", () => {
-      const { result } = renderHook(() =>
-        useKitStepSequencerLogic(getDefaultParams()),
-      );
+      const { result } = renderKitStepSequencerLogic();
 
       expect(result.current.ROW_COLORS[0]).toContain("bg-voice-1");
       expect(result.current.ROW_COLORS[1]).toContain("bg-voice-2");
@@ -1222,9 +1181,7 @@ describe("useKitStepSequencerLogic", () => {
 
   describe("Performance and Edge Cases", () => {
     it("should handle rapid step changes efficiently", () => {
-      const { result } = renderHook(() =>
-        useKitStepSequencerLogic(getDefaultParams()),
-      );
+      const { result } = renderKitStepSequencerLogic();
 
       act(() => {
         result.current.setIsSeqPlaying(true);
@@ -1622,9 +1579,7 @@ describe("useKitStepSequencerLogic", () => {
 
   describe("[UC-30] Scheduled timing", () => {
     it("schedules each step at its ideal time from the worker", () => {
-      const { result } = renderHook(() =>
-        useKitStepSequencerLogic(getDefaultParams()),
-      );
+      const { result } = renderKitStepSequencerLogic();
       act(() => {
         result.current.setIsSeqPlaying(true);
       });
@@ -1755,9 +1710,7 @@ describe("useKitStepSequencerLogic", () => {
       });
 
     it("sounds step 1 when stopped during step 1 and played again", () => {
-      const { result } = renderHook(() =>
-        useKitStepSequencerLogic(getDefaultParams()),
-      );
+      const { result } = renderKitStepSequencerLogic();
       act(() => result.current.setIsSeqPlaying(true));
       expect(mockOnPlaySample).toHaveBeenCalledTimes(1);
       act(() => result.current.setIsSeqPlaying(false));
@@ -1770,9 +1723,7 @@ describe("useKitStepSequencerLogic", () => {
     });
 
     it("sounds step 1, not the stale step, when played before the worker answers the stop", () => {
-      const { result } = renderHook(() =>
-        useKitStepSequencerLogic(getDefaultParams()),
-      );
+      const { result } = renderKitStepSequencerLogic();
       act(() => result.current.setIsSeqPlaying(true));
       step(5); // voice 2 fires on step 6
       act(() => result.current.setIsSeqPlaying(false));
@@ -1786,12 +1737,7 @@ describe("useKitStepSequencerLogic", () => {
     });
 
     it("plays step 1 again after Space, Space, Space in quick succession", () => {
-      const { result } = renderHook(() =>
-        useKitStepSequencerLogic({
-          ...getDefaultParams(),
-          sequencerOpen: true,
-        }),
-      );
+      const { result } = renderOpenSequencer();
       const space = () =>
         act(() => {
           globalThis.dispatchEvent(new KeyboardEvent("keydown", { key: " " }));

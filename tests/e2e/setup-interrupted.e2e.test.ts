@@ -46,11 +46,7 @@ test.describe("[UC-01] setup that is interrupted", () => {
     dir = await fs.mkdtemp(path.join(os.tmpdir(), "romper-e2e-stopped-"));
     card = path.join(dir, "RAMPLE");
     store = path.join(dir, "store");
-    const wav = encodeTestWav([sine(220, 0.05, 44100)], {
-      bitDepth: 16,
-      encoding: "pcm",
-      sampleRate: 44100,
-    });
+    const wav = encodeTestWav([sine(220, 0.05, 44100)]);
     // Enough files that setup is still copying when it's interrupted
     for (const kit of KITS) {
       for (let n = 1; n <= 8; n++) {

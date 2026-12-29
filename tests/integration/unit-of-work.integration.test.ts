@@ -33,8 +33,6 @@ vi.mock("better-sqlite3", async (importOriginal) => {
 });
 
 import {
-  addKit,
-  addSample,
   closeAllDbConnections,
   closeDbConnection,
   createRomperDbFile,
@@ -52,6 +50,7 @@ import { kitService } from "../../electron/main/services/kitService.js";
 import { LocalStoreSetupService } from "../../electron/main/services/localStoreSetupService.js";
 import { sampleService } from "../../electron/main/services/sampleService.js";
 import { encodeTestWav, sine } from "../validation/support/wav.js";
+import { putKit, putSample } from "./support/storeRows.js";
 import { createTempStore, removeTempStore } from "./support/tempStore.js";
 
 let work: string;
@@ -70,14 +69,7 @@ function injectFault(dir: string, name: string, trigger: string) {
 }
 
 function newKit(dir: string, name: string) {
-  expect(
-    addKit(dir, {
-      bank_letter: name.charAt(0),
-      editable: true,
-      modified_since_sync: false,
-      name,
-    }).success,
-  ).toBe(true);
+  putKit(dir, name);
 }
 
 function opened(dir: string) {
@@ -95,14 +87,7 @@ function slots(kitName: string, voice: number) {
 
 function wav(file: string, hz = 220) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(
-    file,
-    encodeTestWav([sine(hz, 0.02, 44100)], {
-      bitDepth: 16,
-      encoding: "pcm",
-      sampleRate: 44100,
-    }),
-  );
+  fs.writeFileSync(file, encodeTestWav([sine(hz, 0.02, 44100)]));
   return file;
 }
 
@@ -115,18 +100,11 @@ beforeEach(() => {
   // A0 holds three samples on voice 1
   newKit(dbDir, "A0");
   for (const [slot, name] of ["a", "b", "c"].entries()) {
-    expect(
-      addSample(dbDir, {
-        filename: `${name}.wav`,
-        kit_name: "A0",
-        slot_number: slot,
-        source_path: wav(
-          path.join(store, "A0", `${name}.wav`),
-          110 * (slot + 1),
-        ),
-        voice_number: 1,
-      }).success,
-    ).toBe(true);
+    putSample(dbDir, "A0", {
+      filename: `${name}.wav`,
+      slot_number: slot,
+      source_path: wav(path.join(store, "A0", `${name}.wav`), 110 * (slot + 1)),
+    });
   }
   probe.opened.length = 0;
 });

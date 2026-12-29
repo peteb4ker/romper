@@ -1,27 +1,15 @@
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// Capture the IPC handlers main registers, to call them as the renderer would
-const handlers = new Map<string, (...args: unknown[]) => unknown>();
-vi.mock("electron", () => ({
-  app: { getPath: vi.fn(() => os.tmpdir()) },
-  BrowserWindow: { getAllWindows: vi.fn(() => []) },
-  dialog: { showOpenDialog: vi.fn() },
-  ipcMain: {
-    handle: vi.fn((channel: string, handler: (...args: unknown[]) => unknown) =>
-      handlers.set(channel, handler),
-    ),
-    on: vi.fn(),
-    removeHandler: vi.fn(),
-  },
-}));
+vi.mock("electron", async () =>
+  (await import("./support/fakeElectron.js")).electronModule(),
+);
 
-import { addSample } from "../../electron/main/db/operations/sampleCrudOperations.js";
-import { addKit } from "../../electron/main/db/romperDbCoreORM.js";
 import { registerDbIpcHandlers } from "../../electron/main/dbIpcHandlers.js";
+import { fakeElectron } from "./support/fakeElectron.js";
 import { createStoreDb } from "./support/storeDb.js";
+import { putKit, putSample } from "./support/storeRows.js";
 import { createTempStore, removeTempStore } from "./support/tempStore.js";
 
 type Result = { error?: string; isValid: boolean };
@@ -39,9 +27,12 @@ describe("[UC-05] The Invalid Local Store dialog checks only that the store open
   // Main only reads folders Romper has been given, so the store checked is
   // the one the settings name
   const check = (channel: string, storePath = localStorePath) => {
-    handlers.clear();
+    fakeElectron.reset();
     registerDbIpcHandlers({ localStorePath: storePath });
-    return handlers.get(channel)!({}, storePath) as Promise<Result>;
+    return fakeElectron.handlers.get(channel)!(
+      {},
+      storePath,
+    ) as Promise<Result>;
   };
 
   beforeEach(() => {
@@ -52,17 +43,7 @@ describe("[UC-05] The Invalid Local Store dialog checks only that the store open
     dbDir = path.join(localStorePath, ".romperdb");
     fs.mkdirSync(path.join(localStorePath, "A0"), { recursive: true });
     createStoreDb(dbDir);
-    expect(
-      addKit(dbDir, {
-        alias: null,
-        bank_letter: "A",
-        editable: true,
-        locked: false,
-        modified_since_sync: false,
-        name: "A0",
-        step_pattern: null,
-      }).success,
-    ).toBe(true);
+    putKit(dbDir, "A0");
     // One sample the store has, one whose file has gone, and a WAV in the
     // kit folder (an AppleDouble file from a copy off a card) that no row
     // names
@@ -73,17 +54,13 @@ describe("[UC-05] The Invalid Local Store dialog checks only that the store open
       [1, present],
       [2, path.join(localStorePath, "A0", "gone.wav")],
     ] as const) {
-      expect(
-        addSample(dbDir, {
-          filename: path.basename(file),
-          kit_name: "A0",
-          slot_number: 0,
-          source_path: file,
-          voice_number: voice,
-        }).success,
-      ).toBe(true);
+      putSample(dbDir, "A0", {
+        filename: path.basename(file),
+        source_path: file,
+        voice_number: voice,
+      });
     }
-    handlers.clear();
+    fakeElectron.reset();
     registerDbIpcHandlers({ localStorePath });
   });
 

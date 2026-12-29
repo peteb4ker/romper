@@ -69,6 +69,15 @@ describe("useKitDataManager", () => {
     expect(result.current.sampleCounts).toEqual({});
   });
 
+  const renderKitDataManager = () =>
+    renderHook(() =>
+      useKitDataManager({
+        isInitialized: true,
+        isLocalStoreReady: true,
+        localStorePath: "/test/path",
+      }),
+    );
+
   it("should not load data when not initialized", () => {
     renderHook(() =>
       useKitDataManager({
@@ -94,13 +103,7 @@ describe("useKitDataManager", () => {
   });
 
   it("should load kits when initialized and ready", async () => {
-    renderHook(() =>
-      useKitDataManager({
-        isInitialized: true,
-        isLocalStoreReady: true,
-        localStorePath: "/test/path",
-      }),
-    );
+    renderKitDataManager();
 
     // Wait for useEffect to run
     await new Promise((resolve) => setTimeout(resolve, 0));
@@ -109,13 +112,7 @@ describe("useKitDataManager", () => {
   });
 
   it("does not fetch samples kit-by-kit at startup (N+1 regression guard)", async () => {
-    renderHook(() =>
-      useKitDataManager({
-        isInitialized: true,
-        isLocalStoreReady: true,
-        localStorePath: "/test/path",
-      }),
-    );
+    renderKitDataManager();
 
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 50));
@@ -133,13 +130,7 @@ describe("useKitDataManager", () => {
       success: false,
     });
 
-    const { result } = renderHook(() =>
-      useKitDataManager({
-        isInitialized: true,
-        isLocalStoreReady: true,
-        localStorePath: "/test/path",
-      }),
-    );
+    const { result } = renderKitDataManager();
 
     // Wait for useEffect to run
     await new Promise((resolve) => setTimeout(resolve, 0));
@@ -152,13 +143,7 @@ describe("useKitDataManager", () => {
       new Error("Network error"),
     );
 
-    const { result } = renderHook(() =>
-      useKitDataManager({
-        isInitialized: true,
-        isLocalStoreReady: true,
-        localStorePath: "/test/path",
-      }),
-    );
+    const { result } = renderKitDataManager();
 
     // Wait for useEffect to run
     await new Promise((resolve) => setTimeout(resolve, 0));
@@ -167,13 +152,7 @@ describe("useKitDataManager", () => {
   });
 
   it("should reload samples for a specific kit", async () => {
-    const { result } = renderHook(() =>
-      useKitDataManager({
-        isInitialized: true,
-        isLocalStoreReady: true,
-        localStorePath: "/test/path",
-      }),
-    );
+    const { result } = renderKitDataManager();
 
     // Mock new sample data
     const newSamples = [
@@ -198,13 +177,7 @@ describe("useKitDataManager", () => {
   });
 
   it("should refresh all kits and samples", async () => {
-    const { result } = renderHook(() =>
-      useKitDataManager({
-        isInitialized: true,
-        isLocalStoreReady: true,
-        localStorePath: "/test/path",
-      }),
-    );
+    const { result } = renderKitDataManager();
 
     // Mock updated data
     const newKits = [
@@ -228,13 +201,7 @@ describe("useKitDataManager", () => {
   });
 
   it("should handle refresh all kits failure", async () => {
-    const { result } = renderHook(() =>
-      useKitDataManager({
-        isInitialized: true,
-        isLocalStoreReady: true,
-        localStorePath: "/test/path",
-      }),
-    );
+    const { result } = renderKitDataManager();
 
     vi.mocked(window.electronAPI.getKits).mockResolvedValue({
       error: "Failed to refresh kits",
@@ -249,13 +216,7 @@ describe("useKitDataManager", () => {
   });
 
   it("should calculate sample counts correctly", async () => {
-    const { result } = renderHook(() =>
-      useKitDataManager({
-        isInitialized: true,
-        isLocalStoreReady: true,
-        localStorePath: "/test/path",
-      }),
-    );
+    const { result } = renderKitDataManager();
 
     // Wait for async data loading to complete
     await act(async () => {
@@ -271,13 +232,7 @@ describe("useKitDataManager", () => {
   });
 
   it("should handle empty kit name in refreshKit", async () => {
-    const { result } = renderHook(() =>
-      useKitDataManager({
-        isInitialized: true,
-        isLocalStoreReady: true,
-        localStorePath: "/test/path",
-      }),
-    );
+    const { result } = renderKitDataManager();
 
     await act(async () => {
       await result.current.refreshKit("");
@@ -312,13 +267,7 @@ describe("useKitDataManager", () => {
   });
 
   it("should provide loadKitsData function", async () => {
-    const { result } = renderHook(() =>
-      useKitDataManager({
-        isInitialized: true,
-        isLocalStoreReady: true,
-        localStorePath: "/test/path",
-      }),
-    );
+    const { result } = renderKitDataManager();
 
     await act(async () => {
       await result.current.loadKitsData();
@@ -329,13 +278,7 @@ describe("useKitDataManager", () => {
 
   describe("getKitByName", () => {
     it("should return kit when it exists", async () => {
-      const { result } = renderHook(() =>
-        useKitDataManager({
-          isInitialized: true,
-          isLocalStoreReady: true,
-          localStorePath: "/test/path",
-        }),
-      );
+      const { result } = renderKitDataManager();
 
       // Wait for data to load
       await act(async () => {
@@ -349,13 +292,7 @@ describe("useKitDataManager", () => {
     });
 
     it("should return undefined for non-existing kit", async () => {
-      const { result } = renderHook(() =>
-        useKitDataManager({
-          isInitialized: true,
-          isLocalStoreReady: true,
-          localStorePath: "/test/path",
-        }),
-      );
+      const { result } = renderKitDataManager();
 
       // Wait for data to load
       await act(async () => {
@@ -369,13 +306,7 @@ describe("useKitDataManager", () => {
 
   describe("updateKit", () => {
     it("should update kit properties in state", async () => {
-      const { result } = renderHook(() =>
-        useKitDataManager({
-          isInitialized: true,
-          isLocalStoreReady: true,
-          localStorePath: "/test/path",
-        }),
-      );
+      const { result } = renderKitDataManager();
 
       // Wait for data to load
       await act(async () => {
@@ -397,13 +328,7 @@ describe("useKitDataManager", () => {
     });
 
     it("should not affect other kits", async () => {
-      const { result } = renderHook(() =>
-        useKitDataManager({
-          isInitialized: true,
-          isLocalStoreReady: true,
-          localStorePath: "/test/path",
-        }),
-      );
+      const { result } = renderKitDataManager();
 
       // Wait for data to load
       await act(async () => {
@@ -427,13 +352,7 @@ describe("useKitDataManager", () => {
   // main again.
   describe("[UC-11] [UC-24] markGainSaved (#452)", () => {
     const loaded = async () => {
-      const hook = renderHook(() =>
-        useKitDataManager({
-          isInitialized: true,
-          isLocalStoreReady: true,
-          localStorePath: "/test/path",
-        }),
-      );
+      const hook = renderKitDataManager();
       await act(async () => {
         await new Promise((resolve) => setTimeout(resolve, 0));
       });
@@ -561,13 +480,7 @@ describe("useKitDataManager", () => {
   // without its samples, and the renderer shows it instead of reading it
   describe("[Q-01] [UC-30] applyKitEdit (#452)", () => {
     const loaded = async () => {
-      const hook = renderHook(() =>
-        useKitDataManager({
-          isInitialized: true,
-          isLocalStoreReady: true,
-          localStorePath: "/test/path",
-        }),
-      );
+      const hook = renderKitDataManager();
       await act(async () => {
         await new Promise((resolve) => setTimeout(resolve, 0));
       });
@@ -672,13 +585,7 @@ describe("useKitDataManager", () => {
   // #452 step 3b: a sample edit returns the kit, samples and all
   describe("[Q-01] [UC-19] applyReadKit (#452)", () => {
     const loaded = async () => {
-      const hook = renderHook(() =>
-        useKitDataManager({
-          isInitialized: true,
-          isLocalStoreReady: true,
-          localStorePath: "/test/path",
-        }),
-      );
+      const hook = renderKitDataManager();
       await act(async () => {
         await new Promise((resolve) => setTimeout(resolve, 0));
       });
@@ -747,13 +654,7 @@ describe("useKitDataManager", () => {
   // #812: the store check finds a kit quarantined without it being opened
   describe("[Q-01] [UC-05] applyQuarantine (#812)", () => {
     const loaded = async () => {
-      const hook = renderHook(() =>
-        useKitDataManager({
-          isInitialized: true,
-          isLocalStoreReady: true,
-          localStorePath: "/test/path",
-        }),
-      );
+      const hook = renderKitDataManager();
       await act(async () => {
         await new Promise((resolve) => setTimeout(resolve, 0));
       });
@@ -827,13 +728,7 @@ describe("useKitDataManager", () => {
   // without reading every kit
   describe("[Q-01] addKit and removeKit (#452)", () => {
     const loaded = async () => {
-      const hook = renderHook(() =>
-        useKitDataManager({
-          isInitialized: true,
-          isLocalStoreReady: true,
-          localStorePath: "/test/path",
-        }),
-      );
+      const hook = renderKitDataManager();
       await act(async () => {
         await new Promise((resolve) => setTimeout(resolve, 0));
       });
@@ -976,13 +871,7 @@ describe("useKitDataManager", () => {
 
   describe("[UC-10] a saved change and an older reload (#452)", () => {
     it("keeps a favorite saved after a full reload was sent", async () => {
-      const { result } = renderHook(() =>
-        useKitDataManager({
-          isInitialized: true,
-          isLocalStoreReady: true,
-          localStorePath: "/test/path",
-        }),
-      );
+      const { result } = renderKitDataManager();
       await act(async () => {
         await new Promise((resolve) => setTimeout(resolve, 0));
       });
@@ -1016,13 +905,7 @@ describe("useKitDataManager", () => {
         success: true,
       });
 
-      const { result } = renderHook(() =>
-        useKitDataManager({
-          isInitialized: true,
-          isLocalStoreReady: true,
-          localStorePath: "/test/path",
-        }),
-      );
+      const { result } = renderKitDataManager();
 
       // Wait for data to load
       await act(async () => {
@@ -1051,13 +934,7 @@ describe("useKitDataManager", () => {
         success: false,
       });
 
-      const { result } = renderHook(() =>
-        useKitDataManager({
-          isInitialized: true,
-          isLocalStoreReady: true,
-          localStorePath: "/test/path",
-        }),
-      );
+      const { result } = renderKitDataManager();
 
       // Wait for data to load
       await act(async () => {
@@ -1080,13 +957,7 @@ describe("useKitDataManager", () => {
         new Error("Network error"),
       );
 
-      const { result } = renderHook(() =>
-        useKitDataManager({
-          isInitialized: true,
-          isLocalStoreReady: true,
-          localStorePath: "/test/path",
-        }),
-      );
+      const { result } = renderKitDataManager();
 
       // Wait for data to load
       await act(async () => {
@@ -1111,13 +982,7 @@ describe("useKitDataManager", () => {
         success: true,
       });
 
-      const { result } = renderHook(() =>
-        useKitDataManager({
-          isInitialized: true,
-          isLocalStoreReady: true,
-          localStorePath: "/test/path",
-        }),
-      );
+      const { result } = renderKitDataManager();
 
       // Wait for data to load
       await act(async () => {
@@ -1143,13 +1008,7 @@ describe("useKitDataManager", () => {
         success: false,
       });
 
-      const { result } = renderHook(() =>
-        useKitDataManager({
-          isInitialized: true,
-          isLocalStoreReady: true,
-          localStorePath: "/test/path",
-        }),
-      );
+      const { result } = renderKitDataManager();
 
       // Wait for data to load
       await act(async () => {
@@ -1168,13 +1027,7 @@ describe("useKitDataManager", () => {
         new Error("Network error"),
       );
 
-      const { result } = renderHook(() =>
-        useKitDataManager({
-          isInitialized: true,
-          isLocalStoreReady: true,
-          localStorePath: "/test/path",
-        }),
-      );
+      const { result } = renderKitDataManager();
 
       // Wait for data to load
       await act(async () => {
@@ -1194,13 +1047,7 @@ describe("useKitDataManager", () => {
         updateKit: undefined,
       });
 
-      const { result } = renderHook(() =>
-        useKitDataManager({
-          isInitialized: true,
-          isLocalStoreReady: true,
-          localStorePath: "/test/path",
-        }),
-      );
+      const { result } = renderKitDataManager();
 
       // Wait for data to load
       await act(async () => {
@@ -1221,13 +1068,7 @@ describe("useKitDataManager", () => {
         success: true,
       });
 
-      const { result } = renderHook(() =>
-        useKitDataManager({
-          isInitialized: true,
-          isLocalStoreReady: true,
-          localStorePath: "/test/path",
-        }),
-      );
+      const { result } = renderKitDataManager();
 
       // Wait for data to load
       await act(async () => {
@@ -1256,13 +1097,7 @@ describe("useKitDataManager", () => {
         success: true,
       });
 
-      const { result } = renderHook(() =>
-        useKitDataManager({
-          isInitialized: true,
-          isLocalStoreReady: true,
-          localStorePath: "/test/path",
-        }),
-      );
+      const { result } = renderKitDataManager();
 
       // Wait for data to load
       await act(async () => {
@@ -1294,13 +1129,7 @@ describe("useKitDataManager", () => {
         success: true,
       });
 
-      const { result } = renderHook(() =>
-        useKitDataManager({
-          isInitialized: true,
-          isLocalStoreReady: true,
-          localStorePath: "/test/path",
-        }),
-      );
+      const { result } = renderKitDataManager();
 
       // Wait for data to load
       await act(async () => {
@@ -1320,13 +1149,7 @@ describe("useKitDataManager", () => {
         success: false,
       });
 
-      const { result } = renderHook(() =>
-        useKitDataManager({
-          isInitialized: true,
-          isLocalStoreReady: true,
-          localStorePath: "/test/path",
-        }),
-      );
+      const { result } = renderKitDataManager();
 
       // Wait for data to load
       await act(async () => {
@@ -1345,13 +1168,7 @@ describe("useKitDataManager", () => {
         new Error("Network error"),
       );
 
-      const { result } = renderHook(() =>
-        useKitDataManager({
-          isInitialized: true,
-          isLocalStoreReady: true,
-          localStorePath: "/test/path",
-        }),
-      );
+      const { result } = renderKitDataManager();
 
       // Wait for data to load
       await act(async () => {
@@ -1371,13 +1188,7 @@ describe("useKitDataManager", () => {
         updateKit: undefined,
       });
 
-      const { result } = renderHook(() =>
-        useKitDataManager({
-          isInitialized: true,
-          isLocalStoreReady: true,
-          localStorePath: "/test/path",
-        }),
-      );
+      const { result } = renderKitDataManager();
 
       // Wait for data to load
       await act(async () => {
@@ -1915,13 +1726,7 @@ describe("useKitDataManager", () => {
     const ok = <T>(data: T) => ({ data, success: true as const });
 
     const renderLoaded = async () => {
-      const rendered = renderHook(() =>
-        useKitDataManager({
-          isInitialized: true,
-          isLocalStoreReady: true,
-          localStorePath: "/test/path",
-        }),
-      );
+      const rendered = renderKitDataManager();
       await act(async () => {
         await new Promise((resolve) => setTimeout(resolve, 0));
       });

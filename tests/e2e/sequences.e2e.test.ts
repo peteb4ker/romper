@@ -1,8 +1,4 @@
-import {
-  _electron as electron,
-  type ElectronApplication,
-  type Page,
-} from "playwright";
+import { type ElectronApplication, type Page } from "playwright";
 
 import type { E2ETestEnvironment } from "../utils/e2e-fixture-extractor";
 
@@ -11,7 +7,7 @@ import {
   createBeatStore,
   removeBeatStore,
 } from "../utils/beat-store";
-import { appEnv } from "../utils/e2e-app-env";
+import { launchApp } from "../utils/e2e-app";
 import { expect, test } from "../utils/e2e-error-guard";
 import { openSequencer } from "../utils/e2e-sequencer";
 import { openStoreDb } from "../utils/e2e-store-db";
@@ -37,11 +33,7 @@ test.describe("[UC-31] Sequences A and B", () => {
     } finally {
       db.close();
     }
-    electronApp = await electron.launch({
-      args: ["dist/electron/main/index.js"],
-      env: appEnv(testEnv.environment),
-      timeout: 30000,
-    });
+    electronApp = await launchApp(testEnv.environment);
     window = await electronApp.firstWindow();
     await window.getByTestId(`kit-item-${BEAT_KITS[0]}`).click();
     await window.waitForSelector('[data-testid="kit-editor"]');

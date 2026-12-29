@@ -34,6 +34,15 @@ const scrollContainer = () => {
   return container;
 };
 
+/** A key press as the window handler gets it, on an element of `tagName`. */
+const keyEvent = (key: string, tagName = "DIV", held = {}) =>
+  ({
+    key,
+    preventDefault: vi.fn(),
+    target: { tagName },
+    ...held,
+  }) as unknown as KeyboardEvent;
+
 describe("useKitBankNavigation", () => {
   const mockKits: KitWithRelations[] = [
     createMockKitWithRelations({
@@ -83,9 +92,12 @@ describe("useKitBankNavigation", () => {
     });
   });
 
+  const renderNavigation = () =>
+    renderHook(() => useKitBankNavigation(defaultProps));
+
   describe("initial state", () => {
     it("should initialize with correct default values", () => {
-      const { result } = renderHook(() => useKitBankNavigation(defaultProps));
+      const { result } = renderNavigation();
 
       expect(result.current.selectedBank).toBe("A");
       expect(result.current.focusedKit).toBe("A0"); // First kit
@@ -244,7 +256,7 @@ describe("useKitBankNavigation", () => {
     });
 
     it("doesn't load names without a store", () => {
-      renderHook(() => useKitBankNavigation(defaultProps));
+      renderNavigation();
 
       expect(globalThis.electronAPI.getAllBanks).not.toHaveBeenCalled();
     });
@@ -252,7 +264,7 @@ describe("useKitBankNavigation", () => {
 
   describe("bank selection", () => {
     it("should update focused kit when selected bank changes", () => {
-      const { result } = renderHook(() => useKitBankNavigation(defaultProps));
+      const { result } = renderNavigation();
 
       act(() => {
         result.current.setSelectedBank("B");
@@ -300,7 +312,7 @@ describe("useKitBankNavigation", () => {
     });
 
     it("[UC-07] keeps a focused kit in the bank the grid scrolls to", () => {
-      const { result } = renderHook(() => useKitBankNavigation(defaultProps));
+      const { result } = renderNavigation();
       act(() => {
         result.current.setSelectedBank("B");
       });
@@ -315,7 +327,7 @@ describe("useKitBankNavigation", () => {
     });
 
     it("should not update focused kit for bank without kits", () => {
-      const { result } = renderHook(() => useKitBankNavigation(defaultProps));
+      const { result } = renderNavigation();
 
       // Mock bankHasKits to return false for bank C
       vi.mocked(bankHasKits).mockReturnValueOnce(false);
@@ -331,7 +343,7 @@ describe("useKitBankNavigation", () => {
 
   describe("bank clicking", () => {
     it("should handle bank click with scroll", () => {
-      const { result } = renderHook(() => useKitBankNavigation(defaultProps));
+      const { result } = renderNavigation();
 
       // Mock scrollContainerRef
       result.current.scrollContainerRef.current = scrollContainer();
@@ -344,7 +356,7 @@ describe("useKitBankNavigation", () => {
     });
 
     it("should not handle click for bank without kits", () => {
-      const { result } = renderHook(() => useKitBankNavigation(defaultProps));
+      const { result } = renderNavigation();
       const initialBank = result.current.selectedBank;
 
       // Mock bankHasKits to return false
@@ -360,13 +372,9 @@ describe("useKitBankNavigation", () => {
 
   describe("keyboard navigation", () => {
     it("should handle A-Z hotkeys", () => {
-      const { result } = renderHook(() => useKitBankNavigation(defaultProps));
+      const { result } = renderNavigation();
 
-      const mockEvent = {
-        key: "B",
-        preventDefault: vi.fn(),
-        target: { tagName: "DIV" },
-      } as unknown as KeyboardEvent;
+      const mockEvent = keyEvent("B");
 
       act(() => {
         result.current.globalBankHotkeyHandler(mockEvent);
@@ -381,15 +389,10 @@ describe("useKitBankNavigation", () => {
     it.each(["metaKey", "ctrlKey", "altKey"])(
       "[UC-07] ignores a letter with %s held",
       (modifier) => {
-        const { result } = renderHook(() => useKitBankNavigation(defaultProps));
+        const { result } = renderNavigation();
         const before = result.current.focusedKit;
 
-        const mockEvent = {
-          key: "b",
-          [modifier]: true,
-          preventDefault: vi.fn(),
-          target: { tagName: "DIV" },
-        } as unknown as KeyboardEvent;
+        const mockEvent = keyEvent("b", "DIV", { [modifier]: true });
 
         act(() => {
           result.current.globalBankHotkeyHandler(mockEvent);
@@ -407,11 +410,7 @@ describe("useKitBankNavigation", () => {
         useKitBankNavigation({ ...defaultProps, kits }),
       );
       const press = (key: string) => {
-        const e = {
-          key,
-          preventDefault: vi.fn(),
-          target: { tagName: "DIV" },
-        } as unknown as KeyboardEvent;
+        const e = keyEvent(key);
         act(() => {
           result.current.globalBankHotkeyHandler(e);
         });
@@ -434,13 +433,9 @@ describe("useKitBankNavigation", () => {
         selector.includes('aria-modal="true"')
           ? ({} as Element)
           : null) as typeof document.querySelector);
-      const { result } = renderHook(() => useKitBankNavigation(defaultProps));
+      const { result } = renderNavigation();
       const before = result.current.focusedKit;
-      const mockEvent = {
-        key: "b",
-        preventDefault: vi.fn(),
-        target: { tagName: "BODY" },
-      } as unknown as KeyboardEvent;
+      const mockEvent = keyEvent("b", "BODY");
 
       act(() => {
         result.current.globalBankHotkeyHandler(mockEvent);
@@ -451,13 +446,9 @@ describe("useKitBankNavigation", () => {
     });
 
     it("should scroll grid via scrollAndFocusKitByIndex on hotkey press", () => {
-      const { result } = renderHook(() => useKitBankNavigation(defaultProps));
+      const { result } = renderNavigation();
 
-      const mockEvent = {
-        key: "B",
-        preventDefault: vi.fn(),
-        target: { tagName: "DIV" },
-      } as unknown as KeyboardEvent;
+      const mockEvent = keyEvent("B");
 
       act(() => {
         result.current.globalBankHotkeyHandler(mockEvent);
@@ -469,83 +460,27 @@ describe("useKitBankNavigation", () => {
       ).toHaveBeenCalledWith(2); // B0 is at index 2
     });
 
-    it("should ignore hotkeys when typing in inputs", () => {
-      const { result } = renderHook(() => useKitBankNavigation(defaultProps));
-      const initialBank = result.current.selectedBank;
-
-      const mockEvent = {
-        key: "B",
-        preventDefault: vi.fn(),
-        target: { tagName: "INPUT" },
-      } as unknown as KeyboardEvent;
-
-      act(() => {
-        result.current.globalBankHotkeyHandler(mockEvent);
-      });
-
-      expect(result.current.selectedBank).toBe(initialBank); // Should not change
-      expect(mockEvent.preventDefault).not.toHaveBeenCalled();
-    });
-
-    it("should ignore hotkeys in textarea", () => {
-      const { result } = renderHook(() => useKitBankNavigation(defaultProps));
-      const initialBank = result.current.selectedBank;
-
-      const mockEvent = {
-        key: "B",
-        preventDefault: vi.fn(),
-        target: { tagName: "TEXTAREA" },
-      } as unknown as KeyboardEvent;
+    it.each([
+      ["a letter typed in an input", "B", "INPUT"],
+      ["a letter typed in a textarea", "B", "TEXTAREA"],
+      ["a key that isn't a letter", "1", "DIV"],
+      ["a bank without kits", "Z", "DIV"],
+    ])("ignores %s", (_case, key, tagName) => {
+      const { result } = renderNavigation();
+      const mockEvent = keyEvent(key, tagName);
 
       act(() => {
         result.current.globalBankHotkeyHandler(mockEvent);
       });
 
-      expect(result.current.selectedBank).toBe(initialBank); // Should not change
-    });
-
-    it("should ignore non-letter keys", () => {
-      const { result } = renderHook(() => useKitBankNavigation(defaultProps));
-      const initialBank = result.current.selectedBank;
-
-      const mockEvent = {
-        key: "1",
-        preventDefault: vi.fn(),
-        target: { tagName: "DIV" },
-      } as unknown as KeyboardEvent;
-
-      act(() => {
-        result.current.globalBankHotkeyHandler(mockEvent);
-      });
-
-      expect(result.current.selectedBank).toBe(initialBank); // Should not change
-    });
-
-    it("should ignore keys for banks without kits", () => {
-      const { result } = renderHook(() => useKitBankNavigation(defaultProps));
-      const initialBank = result.current.selectedBank;
-
-      // Mock bankHasKits to return false for bank Z
-      vi.mocked(bankHasKits).mockReturnValueOnce(false);
-
-      const mockEvent = {
-        key: "Z",
-        preventDefault: vi.fn(),
-        target: { tagName: "DIV" },
-      } as unknown as KeyboardEvent;
-
-      act(() => {
-        result.current.globalBankHotkeyHandler(mockEvent);
-      });
-
-      expect(result.current.selectedBank).toBe(initialBank); // Should not change
+      expect(result.current.selectedBank).toBe("A");
       expect(mockEvent.preventDefault).not.toHaveBeenCalled();
     });
   });
 
   describe("virtualization support", () => {
     it("should focus bank in kit list", () => {
-      const { result } = renderHook(() => useKitBankNavigation(defaultProps));
+      const { result } = renderNavigation();
 
       act(() => {
         result.current.focusBankInKitList("B");
@@ -559,7 +494,7 @@ describe("useKitBankNavigation", () => {
     });
 
     it("should not focus bank without kits in list", () => {
-      const { result } = renderHook(() => useKitBankNavigation(defaultProps));
+      const { result } = renderNavigation();
       const initialBank = result.current.selectedBank;
 
       act(() => {
@@ -591,7 +526,7 @@ describe("useKitBankNavigation", () => {
 
   describe("visible bank change handler", () => {
     it("should handle visible bank change", () => {
-      const { result } = renderHook(() => useKitBankNavigation(defaultProps));
+      const { result } = renderNavigation();
 
       act(() => {
         result.current.handleVisibleBankChange("C");
@@ -601,7 +536,7 @@ describe("useKitBankNavigation", () => {
     });
 
     it("should handle invalid bank letters", () => {
-      const { result } = renderHook(() => useKitBankNavigation(defaultProps));
+      const { result } = renderNavigation();
 
       // Should handle numeric bank letter
       act(() => {
@@ -635,7 +570,7 @@ describe("useKitBankNavigation", () => {
 
   describe("[UC-14] showing an empty bank", () => {
     it("shows and selects a bank with no kits", () => {
-      const { result } = renderHook(() => useKitBankNavigation(defaultProps));
+      const { result } = renderNavigation();
       expect(result.current.shownEmptyBank).toBeNull();
 
       act(() => {
@@ -651,7 +586,7 @@ describe("useKitBankNavigation", () => {
 
   describe("programmatic scroll suppression", () => {
     it("should suppress handleVisibleBankChange during bank click", () => {
-      const { result } = renderHook(() => useKitBankNavigation(defaultProps));
+      const { result } = renderNavigation();
 
       result.current.scrollContainerRef.current = scrollContainer();
 
@@ -665,15 +600,11 @@ describe("useKitBankNavigation", () => {
     });
 
     it("should suppress handleVisibleBankChange during hotkey navigation", () => {
-      const { result } = renderHook(() => useKitBankNavigation(defaultProps));
+      const { result } = renderNavigation();
 
       result.current.scrollContainerRef.current = scrollContainer();
 
-      const mockEvent = {
-        key: "B",
-        preventDefault: vi.fn(),
-        target: { tagName: "DIV" },
-      } as unknown as KeyboardEvent;
+      const mockEvent = keyEvent("B");
 
       act(() => {
         result.current.globalBankHotkeyHandler(mockEvent);
@@ -685,7 +616,7 @@ describe("useKitBankNavigation", () => {
     });
 
     it("should suppress handleVisibleBankChange during focusBankInKitList", () => {
-      const { result } = renderHook(() => useKitBankNavigation(defaultProps));
+      const { result } = renderNavigation();
 
       act(() => {
         result.current.focusBankInKitList("B");
@@ -697,7 +628,7 @@ describe("useKitBankNavigation", () => {
     });
 
     it("should allow handleVisibleBankChange during manual scroll", () => {
-      const { result } = renderHook(() => useKitBankNavigation(defaultProps));
+      const { result } = renderNavigation();
 
       act(() => {
         result.current.handleVisibleBankChange("B");
@@ -709,7 +640,7 @@ describe("useKitBankNavigation", () => {
     it("should reset flag after instant scroll via double-rAF", () => {
       vi.useFakeTimers();
 
-      const { result } = renderHook(() => useKitBankNavigation(defaultProps));
+      const { result } = renderNavigation();
 
       result.current.scrollContainerRef.current = scrollContainer();
 
@@ -735,7 +666,7 @@ describe("useKitBankNavigation", () => {
     it("should reset flag after smooth scroll via 1000ms timeout", () => {
       vi.useFakeTimers();
 
-      const { result } = renderHook(() => useKitBankNavigation(defaultProps));
+      const { result } = renderNavigation();
 
       act(() => {
         result.current.focusBankInKitList("B");
@@ -757,7 +688,7 @@ describe("useKitBankNavigation", () => {
     });
 
     it("should resolve to last target on rapid successive clicks", () => {
-      const { result } = renderHook(() => useKitBankNavigation(defaultProps));
+      const { result } = renderNavigation();
 
       result.current.scrollContainerRef.current = scrollContainer();
 
@@ -770,7 +701,7 @@ describe("useKitBankNavigation", () => {
     });
 
     it("should suppress multiple intermediate header changes", () => {
-      const { result } = renderHook(() => useKitBankNavigation(defaultProps));
+      const { result } = renderNavigation();
 
       result.current.scrollContainerRef.current = scrollContainer();
 
@@ -788,7 +719,7 @@ describe("useKitBankNavigation", () => {
     it("should restore target bank after smooth scroll timeout clears", () => {
       vi.useFakeTimers();
 
-      const { result } = renderHook(() => useKitBankNavigation(defaultProps));
+      const { result } = renderNavigation();
 
       act(() => {
         result.current.focusBankInKitList("B");
@@ -826,7 +757,7 @@ describe("useKitBankNavigation", () => {
 
   describe("state setters", () => {
     it("should allow manual state updates", () => {
-      const { result } = renderHook(() => useKitBankNavigation(defaultProps));
+      const { result } = renderNavigation();
 
       act(() => {
         result.current.setFocusedKit("A1");
@@ -847,25 +778,11 @@ describe("useKitBankNavigation", () => {
       vi.mocked(globalThis.electronAPI.getAllBanks)
         .mockReset()
         .mockResolvedValueOnce({
-          data: [
-            {
-              artist: "Artist A",
-              letter: "A",
-              rtf_filename: null,
-              scanned_at: null,
-            },
-          ],
+          data: [bankOf("A", "Artist A")],
           success: true,
         })
         .mockResolvedValueOnce({
-          data: [
-            {
-              artist: "New Artist",
-              letter: "A",
-              rtf_filename: null,
-              scanned_at: null,
-            },
-          ],
+          data: [bankOf("A", "New Artist")],
           success: true,
         });
     });
@@ -897,20 +814,11 @@ describe("useKitBankNavigation", () => {
       vi.mocked(globalThis.electronAPI.getAllBanks)
         .mockReset()
         .mockResolvedValueOnce({
-          data: [
-            {
-              artist: "Artist A",
-              letter: "A",
-              rtf_filename: null,
-              scanned_at: null,
-            },
-          ],
+          data: [bankOf("A", "Artist A")],
           success: true,
         })
         .mockResolvedValueOnce({
-          data: [
-            { artist: null, letter: "A", rtf_filename: null, scanned_at: null },
-          ],
+          data: [bankOf("A", null)],
           success: true,
         });
       const { result } = await renderLoaded();

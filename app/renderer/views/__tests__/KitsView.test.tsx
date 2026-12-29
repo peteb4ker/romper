@@ -220,13 +220,16 @@ describe("KitsView", () => {
     globalMenuCallbacks = null;
   });
 
+  const renderKitsView = () =>
+    render(
+      <TestSettingsProvider>
+        <KitsView />
+      </TestSettingsProvider>,
+    );
+
   describe("Component rendering", () => {
     it("renders KitBrowser with kits", async () => {
-      render(
-        <TestSettingsProvider>
-          <KitsView />
-        </TestSettingsProvider>,
-      );
+      renderKitsView();
       // There may be multiple elements with the same kit label, so use findAllByText
       const kitA0s = await screen.findAllByText("A0");
       const kitA1s = await screen.findAllByText("A1");
@@ -235,11 +238,7 @@ describe("KitsView", () => {
     });
 
     it("renders KitEditor when a kit is selected", async () => {
-      render(
-        <TestSettingsProvider>
-          <KitsView />
-        </TestSettingsProvider>,
-      );
+      renderKitsView();
 
       // Wait for kits to load and click on a kit
       await waitFor(() => {
@@ -257,11 +256,7 @@ describe("KitsView", () => {
 
   describe("Kit navigation", () => {
     it("handles kit selection correctly", async () => {
-      render(
-        <TestSettingsProvider>
-          <KitsView />
-        </TestSettingsProvider>,
-      );
+      renderKitsView();
 
       await waitFor(() => {
         expect(screen.getByText("A0")).toBeInTheDocument();
@@ -276,11 +271,7 @@ describe("KitsView", () => {
     });
 
     it("handles back navigation from kit editor", async () => {
-      render(
-        <TestSettingsProvider>
-          <KitsView />
-        </TestSettingsProvider>,
-      );
+      renderKitsView();
 
       await waitFor(() => {
         expect(screen.getByText("A0")).toBeInTheDocument();
@@ -308,11 +299,7 @@ describe("KitsView", () => {
       // What the view saved before the reload
       saveSelectedKitState("A1");
 
-      render(
-        <TestSettingsProvider>
-          <KitsView />
-        </TestSettingsProvider>,
-      );
+      renderKitsView();
 
       await waitFor(() => {
         expect(screen.getByText("Back")).toBeInTheDocument();
@@ -324,11 +311,7 @@ describe("KitsView", () => {
       saveSelectedKitState("A1");
       markExplicitNavigation();
 
-      render(
-        <TestSettingsProvider>
-          <KitsView />
-        </TestSettingsProvider>,
-      );
+      renderKitsView();
 
       await waitFor(() => {
         expect(screen.getByText("A0")).toBeInTheDocument();
@@ -347,11 +330,7 @@ describe("KitsView", () => {
 
     it("handles scan all kits menu event", async () => {
       const confirm = vi.spyOn(globalThis, "confirm").mockReturnValue(true);
-      render(
-        <TestSettingsProvider>
-          <KitsView />
-        </TestSettingsProvider>,
-      );
+      renderKitsView();
 
       // Scan All covers the kits loaded, so wait for them: a scan started
       // before they load scans none
@@ -370,11 +349,7 @@ describe("KitsView", () => {
 
     it("[UC-13] scans every kit while a search filters the grid", async () => {
       const confirm = vi.spyOn(globalThis, "confirm").mockReturnValue(true);
-      render(
-        <TestSettingsProvider>
-          <KitsView />
-        </TestSettingsProvider>,
-      );
+      renderKitsView();
       await screen.findAllByText("B0");
 
       fireEvent.change(screen.getByLabelText("Search kits"), {
@@ -398,11 +373,7 @@ describe("KitsView", () => {
 
     it("[UC-13] scans every kit from the kit editor and reports the result", async () => {
       const confirm = vi.spyOn(globalThis, "confirm").mockReturnValue(true);
-      render(
-        <TestSettingsProvider>
-          <KitsView />
-        </TestSettingsProvider>,
-      );
+      renderKitsView();
       await waitFor(() => {
         expect(screen.getByText("A0")).toBeInTheDocument();
       });
@@ -442,11 +413,7 @@ describe("KitsView", () => {
                 success: true,
               },
       );
-      render(
-        <TestSettingsProvider>
-          <KitsView />
-        </TestSettingsProvider>,
-      );
+      renderKitsView();
       await waitFor(() => {
         expect(screen.getByText("A0")).toBeInTheDocument();
       });
@@ -472,11 +439,7 @@ describe("KitsView", () => {
 
     it("[UC-13] leaves the result to the browser header when the browser is open", async () => {
       const confirm = vi.spyOn(globalThis, "confirm").mockReturnValue(true);
-      render(
-        <TestSettingsProvider>
-          <KitsView />
-        </TestSettingsProvider>,
-      );
+      renderKitsView();
       await screen.findAllByText("A0");
 
       menuCallbacks().onScanAll?.();
@@ -493,11 +456,7 @@ describe("KitsView", () => {
 
     it("does not scan when Scan All is not confirmed", async () => {
       const confirm = vi.spyOn(globalThis, "confirm").mockReturnValue(false);
-      render(
-        <TestSettingsProvider>
-          <KitsView />
-        </TestSettingsProvider>,
-      );
+      renderKitsView();
 
       // Wait for component to render and callbacks to be set up
       await waitFor(() => {
@@ -513,11 +472,7 @@ describe("KitsView", () => {
     });
 
     it("handles change local store directory menu event", async () => {
-      render(
-        <TestSettingsProvider>
-          <KitsView />
-        </TestSettingsProvider>,
-      );
+      renderKitsView();
 
       // Wait for component to render and callbacks to be set up
       await waitFor(() => {
@@ -533,11 +488,7 @@ describe("KitsView", () => {
     });
 
     it("handles preferences menu event", async () => {
-      render(
-        <TestSettingsProvider>
-          <KitsView />
-        </TestSettingsProvider>,
-      );
+      renderKitsView();
 
       // Wait for component to render and callbacks to be set up
       await waitFor(() => {
@@ -555,11 +506,7 @@ describe("KitsView", () => {
 
   describe("Data loading", () => {
     it("loads kits and samples from database", async () => {
-      render(
-        <TestSettingsProvider>
-          <KitsView />
-        </TestSettingsProvider>,
-      );
+      renderKitsView();
 
       await waitFor(() => {
         expect(window.electronAPI.getKits).toHaveBeenCalled();
@@ -576,11 +523,7 @@ describe("KitsView", () => {
         success: false,
       });
 
-      render(
-        <TestSettingsProvider>
-          <KitsView />
-        </TestSettingsProvider>,
-      );
+      renderKitsView();
 
       await waitFor(() => {
         expect(window.electronAPI.getKits).toHaveBeenCalled();
@@ -601,11 +544,7 @@ describe("KitsView", () => {
         success: true,
       });
 
-      render(
-        <TestSettingsProvider>
-          <KitsView />
-        </TestSettingsProvider>,
-      );
+      renderKitsView();
 
       await waitFor(() => {
         expect(window.electronAPI.getKits).toHaveBeenCalled();
@@ -636,11 +575,7 @@ describe("KitsView", () => {
     });
 
     const openA0 = async () => {
-      render(
-        <TestSettingsProvider>
-          <KitsView />
-        </TestSettingsProvider>,
-      );
+      renderKitsView();
       fireEvent.click(await screen.findByText("A0"));
       await screen.findByText("Back");
     };
@@ -728,11 +663,7 @@ describe("KitsView", () => {
         success: true,
       });
 
-      render(
-        <TestSettingsProvider>
-          <KitsView />
-        </TestSettingsProvider>,
-      );
+      renderKitsView();
 
       await waitFor(() => {
         expect(window.electronAPI.getKits).toHaveBeenCalled();
@@ -761,11 +692,7 @@ describe("KitsView", () => {
 
   describe("Kit selection and navigation", () => {
     it("handles next kit navigation", async () => {
-      render(
-        <TestSettingsProvider>
-          <KitsView />
-        </TestSettingsProvider>,
-      );
+      renderKitsView();
 
       fireEvent.click(await screen.findByText("A0"));
       await screen.findByText("Back");
@@ -778,11 +705,7 @@ describe("KitsView", () => {
     });
 
     it("handles previous kit navigation", async () => {
-      render(
-        <TestSettingsProvider>
-          <KitsView />
-        </TestSettingsProvider>,
-      );
+      renderKitsView();
 
       fireEvent.click(await screen.findByText("A1"));
       await screen.findByText("Back");
@@ -889,11 +812,7 @@ describe("KitsView", () => {
 
   describe("Dialog management", () => {
     it("opens and closes change directory dialog", async () => {
-      render(
-        <TestSettingsProvider>
-          <KitsView />
-        </TestSettingsProvider>,
-      );
+      renderKitsView();
 
       // Wait for component to render and callbacks to be set up
       await waitFor(() => {
@@ -909,11 +828,7 @@ describe("KitsView", () => {
     });
 
     it("opens and closes preferences dialog", async () => {
-      render(
-        <TestSettingsProvider>
-          <KitsView />
-        </TestSettingsProvider>,
-      );
+      renderKitsView();
 
       // Wait for component to render and callbacks to be set up
       await waitFor(() => {
@@ -935,11 +850,7 @@ describe("KitsView", () => {
         new Error("Network error"),
       );
 
-      render(
-        <TestSettingsProvider>
-          <KitsView />
-        </TestSettingsProvider>,
-      );
+      renderKitsView();
 
       await waitFor(() => {
         expect(window.electronAPI.getKits).toHaveBeenCalled();
@@ -952,11 +863,7 @@ describe("KitsView", () => {
     });
 
     it("handles single-kit sample reload exceptions", async () => {
-      render(
-        <TestSettingsProvider>
-          <KitsView />
-        </TestSettingsProvider>,
-      );
+      renderKitsView();
 
       fireEvent.click(await screen.findByText("A0"));
       await screen.findByText("Back");
@@ -981,11 +888,7 @@ describe("KitsView", () => {
 
   describe("Kit details navigation", () => {
     it("handles next kit navigation at boundary", async () => {
-      render(
-        <TestSettingsProvider>
-          <KitsView />
-        </TestSettingsProvider>,
-      );
+      renderKitsView();
 
       fireEvent.click(await screen.findByText("B0"));
       await screen.findByText("Back");
@@ -995,11 +898,7 @@ describe("KitsView", () => {
     });
 
     it("handles previous kit navigation at boundary", async () => {
-      render(
-        <TestSettingsProvider>
-          <KitsView />
-        </TestSettingsProvider>,
-      );
+      renderKitsView();
 
       fireEvent.click(await screen.findByText("A0"));
       await screen.findByText("Back");
@@ -1011,11 +910,7 @@ describe("KitsView", () => {
 
   describe("Sample reload functionality", () => {
     it("handles sample reload success for selected kit", async () => {
-      render(
-        <TestSettingsProvider>
-          <KitsView />
-        </TestSettingsProvider>,
-      );
+      renderKitsView();
 
       fireEvent.click(await screen.findByText("A0"));
       await screen.findByText("Back");
@@ -1062,11 +957,7 @@ describe("KitsView", () => {
     });
 
     it("handles sample reload error for selected kit", async () => {
-      render(
-        <TestSettingsProvider>
-          <KitsView />
-        </TestSettingsProvider>,
-      );
+      renderKitsView();
 
       fireEvent.click(await screen.findByText("A0"));
       await screen.findByText("Back");
@@ -1102,11 +993,7 @@ describe("KitsView", () => {
         ],
         success: true,
       });
-      render(
-        <TestSettingsProvider>
-          <KitsView />
-        </TestSettingsProvider>,
-      );
+      renderKitsView();
       fireEvent.click(await screen.findByText("A0"));
       await screen.findByText("Back");
     };
@@ -1290,11 +1177,7 @@ describe("KitsView", () => {
         success: true,
       });
 
-      render(
-        <TestSettingsProvider>
-          <KitsView />
-        </TestSettingsProvider>,
-      );
+      renderKitsView();
 
       // Wait for all data to load
       await waitFor(() => {
@@ -1383,11 +1266,7 @@ describe("KitsView", () => {
 
   describe("Search functionality integration", () => {
     it("renders search input in kit browser", async () => {
-      render(
-        <TestSettingsProvider>
-          <KitsView />
-        </TestSettingsProvider>,
-      );
+      renderKitsView();
 
       // Wait for component to load
       await waitFor(() => {
@@ -1400,11 +1279,7 @@ describe("KitsView", () => {
     });
 
     it("handles search query changes", async () => {
-      render(
-        <TestSettingsProvider>
-          <KitsView />
-        </TestSettingsProvider>,
-      );
+      renderKitsView();
 
       await waitFor(() => {
         expect(screen.getByText("A0")).toBeInTheDocument();
@@ -1449,11 +1324,7 @@ describe("KitsView", () => {
         success: true,
       });
 
-      render(
-        <TestSettingsProvider>
-          <KitsView />
-        </TestSettingsProvider>,
-      );
+      renderKitsView();
 
       await waitFor(() => {
         expect(screen.getByText("A0")).toBeInTheDocument();
@@ -1475,11 +1346,7 @@ describe("KitsView", () => {
     });
 
     it("clears search results", async () => {
-      render(
-        <TestSettingsProvider>
-          <KitsView />
-        </TestSettingsProvider>,
-      );
+      renderKitsView();
 
       await waitFor(() => {
         expect(screen.getByText("A0")).toBeInTheDocument();
@@ -1506,11 +1373,7 @@ describe("KitsView", () => {
     });
 
     it("handles search with no results", async () => {
-      render(
-        <TestSettingsProvider>
-          <KitsView />
-        </TestSettingsProvider>,
-      );
+      renderKitsView();
 
       await waitFor(() => {
         expect(screen.getByText("A0")).toBeInTheDocument();
@@ -1562,11 +1425,7 @@ describe("KitsView", () => {
         success: true,
       });
 
-      render(
-        <TestSettingsProvider>
-          <KitsView />
-        </TestSettingsProvider>,
-      );
+      renderKitsView();
 
       await waitFor(() => {
         expect(screen.getByText("A0")).toBeInTheDocument();
@@ -1613,11 +1472,7 @@ describe("KitsView", () => {
         success: true,
       });
 
-      render(
-        <TestSettingsProvider>
-          <KitsView />
-        </TestSettingsProvider>,
-      );
+      renderKitsView();
 
       await waitFor(() => {
         expect(screen.getByText("A0")).toBeInTheDocument();
@@ -1744,11 +1599,7 @@ describe("KitsView", () => {
 
   describe("Refresh samples event handling", () => {
     it("handles refresh samples custom event", async () => {
-      render(
-        <TestSettingsProvider>
-          <KitsView />
-        </TestSettingsProvider>,
-      );
+      renderKitsView();
 
       await waitFor(() => {
         expect(screen.getByText("A0")).toBeInTheDocument();
@@ -1777,11 +1628,7 @@ describe("KitsView", () => {
     });
 
     it("ignores refresh event for non-selected kit", async () => {
-      render(
-        <TestSettingsProvider>
-          <KitsView />
-        </TestSettingsProvider>,
-      );
+      renderKitsView();
 
       await waitFor(() => {
         expect(screen.getByText("A0")).toBeInTheDocument();
@@ -1817,11 +1664,7 @@ describe("KitsView", () => {
         value: mockHot,
       });
 
-      render(
-        <TestSettingsProvider>
-          <KitsView />
-        </TestSettingsProvider>,
-      );
+      renderKitsView();
 
       await waitFor(() => {
         expect(screen.getByText("A0")).toBeInTheDocument();

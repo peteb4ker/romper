@@ -3,29 +3,18 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// Capture the IPC handlers main registers, to call them as the renderer would
-const handlers = new Map<string, (...args: unknown[]) => unknown>();
-vi.mock("electron", () => ({
-  app: { getPath: vi.fn(() => os.tmpdir()) },
-  BrowserWindow: { getAllWindows: vi.fn(() => []) },
-  dialog: { showOpenDialog: vi.fn() },
-  ipcMain: {
-    handle: vi.fn((channel: string, handler: (...args: unknown[]) => unknown) =>
-      handlers.set(channel, handler),
-    ),
-    on: vi.fn(),
-    removeHandler: vi.fn(),
-  },
-}));
+vi.mock("electron", async () =>
+  (await import("./support/fakeElectron.js")).electronModule(),
+);
 
 import {
-  addKit,
-  addSample,
   getKit,
   getKitSamples,
 } from "../../electron/main/db/romperDbCoreORM.js";
 import { registerDbIpcHandlers } from "../../electron/main/dbIpcHandlers.js";
+import { fakeElectron, invoke as invokeMain } from "./support/fakeElectron.js";
 import { createStoreDb } from "./support/storeDb.js";
+import { putKit, putSample } from "./support/storeRows.js";
 
 type Result = { error?: string; success: boolean };
 
@@ -38,8 +27,7 @@ describe("[Q-02] Out-of-range settings are refused and change nothing", () => {
   let dbDir: string;
   let savedEnvPath: string | undefined;
 
-  const invoke = (channel: string, ...args: unknown[]) =>
-    handlers.get(channel)!({}, ...args) as Promise<Result>;
+  const invoke = invokeMain<Result>;
   const kit = () => getKit(dbDir, "A0").data!;
   const voice = (n: number) => kit().voices!.find((v) => v.voice_number === n)!;
   const gain = () => getKitSamples(dbDir, "A0").data![0].gain_db;
@@ -52,23 +40,12 @@ describe("[Q-02] Out-of-range settings are refused and change nothing", () => {
     fs.mkdirSync(localStorePath, { recursive: true });
     dbDir = path.join(localStorePath, ".romperdb");
     createStoreDb(dbDir);
-    addKit(dbDir, {
-      alias: null,
-      bank_letter: "A",
-      editable: true,
-      locked: false,
-      modified_since_sync: false,
-      name: "A0",
-      step_pattern: null,
-    });
-    addSample(dbDir, {
+    putKit(dbDir, "A0");
+    putSample(dbDir, "A0", {
       filename: "kick.wav",
-      kit_name: "A0",
-      slot_number: 0,
       source_path: path.join(tempDir, "kick.wav"),
-      voice_number: 1,
     });
-    handlers.clear();
+    fakeElectron.reset();
     registerDbIpcHandlers({ localStorePath });
   });
 

@@ -8,13 +8,11 @@ vi.mock("electron", () => ({
   },
 }));
 
-import {
-  addKit,
-  getKitSamples,
-} from "../../electron/main/db/romperDbCoreORM.js";
+import { getKitSamples } from "../../electron/main/db/romperDbCoreORM.js";
 import { sampleService } from "../../electron/main/services/sampleService.js";
 import { syncService } from "../../electron/main/services/syncService.js";
 import { createStoreDb } from "./support/storeDb.js";
+import { putKit } from "./support/storeRows.js";
 import { createTempStore, removeTempStore } from "./support/tempStore.js";
 
 const FIXTURES = path.resolve("tests/fixtures/formats");
@@ -48,7 +46,7 @@ describe("[UC-19] [UC-34] AIFF, FLAC and MP3 samples", () => {
     fs.mkdirSync(localStorePath, { recursive: true });
     createStoreDb(dbDir);
     settings = { localStorePath };
-    addKit(dbDir, { bank_letter: "A", editable: true, name: "A0" });
+    putKit(dbDir, "A0");
     sources = FILES.map((name) => {
       const file = path.join(tempDir, name);
       fs.copyFileSync(path.join(FIXTURES, name), file);

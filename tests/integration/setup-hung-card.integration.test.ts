@@ -2,29 +2,9 @@ import * as fs from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-type Handler = (event: unknown, ...args: unknown[]) => unknown;
-
-const probe = vi.hoisted(() => ({
-  handlers: new Map<string, (event: unknown, ...args: unknown[]) => unknown>(),
-}));
-
-vi.mock("electron", () => ({
-  app: {
-    getPath: () => "/nonexistent",
-    getVersion: () => "0.0.0-test",
-    isPackaged: false,
-    quit: () => undefined,
-  },
-  BrowserWindow: { getAllWindows: () => [] },
-  dialog: { showOpenDialog: () => Promise.resolve({ canceled: true }) },
-  ipcMain: {
-    handle: (channel: string, handler: Handler) => {
-      probe.handlers.set(channel, handler);
-    },
-    removeHandler: (channel: string) => probe.handlers.delete(channel),
-  },
-  shell: { openExternal: () => undefined, showItemInFolder: () => undefined },
-}));
+vi.mock("electron", async () =>
+  (await import("./support/fakeElectron.js")).electronModule(),
+);
 
 // Real fs, with its synchronous calls spied on, so a test can check that
 // setup never made one against the card
@@ -64,6 +44,7 @@ import {
   cardWatchdogSettings,
 } from "../../electron/main/services/cardWatchdog.js";
 import { encodeTestWav, sine } from "../validation/support/wav.js";
+import { fakeElectron, invoke as invokeMain } from "./support/fakeElectron.js";
 import { createTempStore, removeTempStore } from "./support/tempStore.js";
 
 // #724: setting up a local store from the card read the card synchronously
@@ -85,11 +66,7 @@ const SHORT_WATCHDOG_MS = 1000;
 
 type HandlerResult = Record<string, unknown>;
 
-async function invoke(channel: string, ...args: unknown[]) {
-  const handler = probe.handlers.get(channel);
-  if (!handler) throw new Error(`no handler for ${channel}`);
-  return (await handler({}, ...args)) as HandlerResult;
-}
+const invoke = invokeMain<HandlerResult>;
 
 /**
  * Run `call` and count the event-loop turns and timers that ran while it
@@ -115,14 +92,7 @@ async function whileCounting<T>(call: () => Promise<T>) {
 }
 
 function writeWav(file: string) {
-  fs.writeFileSync(
-    file,
-    encodeTestWav([sine(220, 0.05, 44100)], {
-      bitDepth: 16,
-      encoding: "pcm",
-      sampleRate: 44100,
-    }),
-  );
+  fs.writeFileSync(file, encodeTestWav([sine(220, 0.05, 44100)]));
 }
 
 const never = <T>() => new Promise<T>(() => undefined);
@@ -193,7 +163,7 @@ describe("[UC-01] [Q-01] setting up from a card that stopped responding (#724)",
     cardPaths = [card, fs.realpathSync.native(card)];
 
     pathAccess.reset();
-    probe.handlers.clear();
+    fakeElectron.reset();
     const settings = { localStorePath: null, sdCardPath: card };
     registerIpcHandlers(settings);
     registerDbIpcHandlers(settings);

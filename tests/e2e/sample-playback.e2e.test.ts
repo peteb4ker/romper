@@ -1,14 +1,9 @@
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import {
-  _electron as electron,
-  type ElectronApplication,
-  type Locator,
-  type Page,
-} from "playwright";
+import { type ElectronApplication, type Locator, type Page } from "playwright";
 
-import { appEnv } from "../utils/e2e-app-env";
+import { kitsWindow, launchApp } from "../utils/e2e-app";
 import { dropFiles } from "../utils/e2e-drop";
 import { expect, test } from "../utils/e2e-error-guard";
 import {
@@ -98,14 +93,7 @@ test.describe("[UC-29] Play a sample", () => {
   /** A tone `seconds` long, written to the source folder for the test to drop */
   async function writeTone(name: string, hz: number, seconds: number) {
     const file = path.join(sourceDir, name);
-    await fs.writeFile(
-      file,
-      encodeTestWav([sine(hz, seconds, 44100)], {
-        bitDepth: 16,
-        encoding: "pcm",
-        sampleRate: 44100,
-      }),
-    );
+    await fs.writeFile(file, encodeTestWav([sine(hz, seconds, 44100)]));
     return file;
   }
 
@@ -142,15 +130,8 @@ test.describe("[UC-29] Play a sample", () => {
   test.beforeEach(async () => {
     testEnv = await extractE2EFixture();
     sourceDir = await fs.mkdtemp(path.join(os.tmpdir(), "romper-e2e-play-"));
-    electronApp = await electron.launch({
-      args: ["dist/electron/main/index.js"],
-      env: appEnv(testEnv.environment),
-      timeout: 30000,
-    });
-    window = await electronApp.firstWindow();
-    await window.waitForSelector('[data-testid="kits-view"]', {
-      timeout: 10000,
-    });
+    electronApp = await launchApp(testEnv.environment);
+    window = await kitsWindow(electronApp);
     await installAudioProbe(window);
 
     // Fixture kit A0: a kick on voice 1, a snare on voice 2, 3 and 4 empty

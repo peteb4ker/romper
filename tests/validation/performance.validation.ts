@@ -312,14 +312,7 @@ test("[Q-01] performance profile", async () => {
     });
 
     const wav = path.join(dirs.sources, "perf drop.wav");
-    await fs.writeFile(
-      wav,
-      encodeTestWav([sine(220, 0.5, 44100)], {
-        bitDepth: 16,
-        encoding: "pcm",
-        sampleRate: 44100,
-      }),
-    );
+    await fs.writeFile(wav, encodeTestWav([sine(220, 0.5, 44100)]));
     await measure("drop a sample on voice 4", async () => {
       await dropFiles(p, 4, [wav]);
     });

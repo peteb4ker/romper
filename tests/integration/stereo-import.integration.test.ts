@@ -3,6 +3,7 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { markKitAsModified, setSampleColumns } from "./support/storeEdits.js";
+import { putSample } from "./support/storeRows.js";
 
 vi.mock("electron", () => ({
   BrowserWindow: {
@@ -11,7 +12,6 @@ vi.mock("electron", () => ({
 }));
 
 import {
-  addSample,
   getKit,
   getKits,
   updateVoiceStereoMode,
@@ -36,11 +36,7 @@ import { createTempStore, removeTempStore } from "./support/tempStore.js";
 /** A short tone, one sine per channel */
 function wav(channels: 1 | 2): Buffer {
   const tone = (hz: number) => sine(hz, 0.05, 44100);
-  return encodeTestWav(channels === 1 ? [tone(220)] : [tone(220), tone(330)], {
-    bitDepth: 16,
-    encoding: "pcm",
-    sampleRate: 44100,
-  });
+  return encodeTestWav(channels === 1 ? [tone(220)] : [tone(220), tone(330)]);
 }
 
 /** Channel count of a WAV file's fmt chunk (canonical 44-byte header) */
@@ -252,30 +248,23 @@ describe("[UC-01] [UC-13] [UC-34] [Q-04] Stereo samples from a card stay stereo 
     // A mono sample on A0's pair (#574), and a change to A1 to write
     const kick = path.join(tempDir, "mono kick.wav");
     fs.writeFileSync(kick, wav(1));
-    expect(
-      addSample(dbDir, {
-        filename: "mono kick.wav",
-        kit_name: "A0",
-        slot_number: 1,
-        source_path: kick,
-        voice_number: 1,
-        wav_channels: 1,
-      }).success,
-    ).toBe(true);
+    putSample(dbDir, "A0", {
+      filename: "mono kick.wav",
+      slot_number: 1,
+      source_path: kick,
+      wav_channels: 1,
+    });
     // As the kit editor's add does
     expect(markKitAsModified(dbDir, "A0").success).toBe(true);
     const hat = path.join(tempDir, "hat 2.wav");
     fs.writeFileSync(hat, wav(1));
-    expect(
-      addSample(dbDir, {
-        filename: "hat 2.wav",
-        kit_name: "A1",
-        slot_number: 1,
-        source_path: hat,
-        voice_number: 3,
-        wav_channels: 1,
-      }).success,
-    ).toBe(true);
+    putSample(dbDir, "A1", {
+      filename: "hat 2.wav",
+      slot_number: 1,
+      source_path: hat,
+      voice_number: 3,
+      wav_channels: 1,
+    });
 
     const summary = await syncService.generateChangeSummary(settings(), card);
     expect(summary.data?.stereo.quarantined).toEqual([
@@ -455,15 +444,12 @@ describe("[UC-01] [UC-13] [UC-34] [Q-04] Stereo samples from a card stay stereo 
         ["gone.wav", path.join(tempDir, "gone.wav"), 2],
         ["bad.wav", path.join(tempDir, "bad.wav"), 3],
       ] as const) {
-        expect(
-          addSample(dbDir, {
-            filename,
-            kit_name: "A1",
-            slot_number: slot,
-            source_path: source,
-            voice_number: 3,
-          }).success,
-        ).toBe(true);
+        putSample(dbDir, "A1", {
+          filename,
+          slot_number: slot,
+          source_path: source,
+          voice_number: 3,
+        });
       }
       fs.writeFileSync(path.join(tempDir, "bad.wav"), "not a wav file");
 

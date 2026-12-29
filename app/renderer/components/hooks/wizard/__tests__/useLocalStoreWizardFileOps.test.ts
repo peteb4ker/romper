@@ -78,6 +78,17 @@ describe("useLocalStoreWizardFileOps", () => {
     vi.unstubAllGlobals();
   });
 
+  const renderLocalStoreWizardFileOps = () =>
+    renderHook(() =>
+      useLocalStoreWizardFileOps({
+        api: mockApi,
+        reportProgress: mockReportProgress,
+        reportStepProgress: mockReportStepProgress,
+        setError: mockSetError,
+        setWizardState: mockSetWizardState,
+      }),
+    );
+
   // --- Test validateSdCardFolder (working tests) ---
   describe("[UC-01] readCard", () => {
     it("says so without the file API", async () => {
@@ -106,15 +117,7 @@ describe("useLocalStoreWizardFileOps", () => {
         listed(["file.txt", "README.md"]),
       );
 
-      const { result } = renderHook(() =>
-        useLocalStoreWizardFileOps({
-          api: mockApi,
-          reportProgress: mockReportProgress,
-          reportStepProgress: mockReportStepProgress,
-          setError: mockSetError,
-          setWizardState: mockSetWizardState,
-        }),
-      );
+      const { result } = renderLocalStoreWizardFileOps();
 
       const card = await result.current.readCard("/path");
 
@@ -130,15 +133,7 @@ describe("useLocalStoreWizardFileOps", () => {
         listed(["A0", "B12", "file.txt"]),
       );
 
-      const { result } = renderHook(() =>
-        useLocalStoreWizardFileOps({
-          api: mockApi,
-          reportProgress: mockReportProgress,
-          reportStepProgress: mockReportStepProgress,
-          setError: mockSetError,
-          setWizardState: mockSetWizardState,
-        }),
-      );
+      const { result } = renderLocalStoreWizardFileOps();
 
       const card = await result.current.readCard("/path");
 
@@ -156,15 +151,7 @@ describe("useLocalStoreWizardFileOps", () => {
         error: "card removed",
         success: false,
       });
-      const { result } = renderHook(() =>
-        useLocalStoreWizardFileOps({
-          api: mockApi,
-          reportProgress: mockReportProgress,
-          reportStepProgress: mockReportStepProgress,
-          setError: mockSetError,
-          setWizardState: mockSetWizardState,
-        }),
-      );
+      const { result } = renderLocalStoreWizardFileOps();
 
       await expect(
         result.current.validateAndCopySdCardKits("/sd", "/store"),
@@ -178,15 +165,7 @@ describe("useLocalStoreWizardFileOps", () => {
       );
       vi.mocked(mockApi.copyDir).mockResolvedValue({ success: true });
 
-      const { result } = renderHook(() =>
-        useLocalStoreWizardFileOps({
-          api: mockApi,
-          reportProgress: mockReportProgress,
-          reportStepProgress: mockReportStepProgress,
-          setError: mockSetError,
-          setWizardState: mockSetWizardState,
-        }),
-      );
+      const { result } = renderLocalStoreWizardFileOps();
 
       await result.current.validateAndCopySdCardKits("/sd/card", "/target");
 
@@ -207,15 +186,7 @@ describe("useLocalStoreWizardFileOps", () => {
       );
       vi.mocked(mockApi.copyDir).mockResolvedValue({ success: true });
 
-      const { result } = renderHook(() =>
-        useLocalStoreWizardFileOps({
-          api: mockApi,
-          reportProgress: mockReportProgress,
-          reportStepProgress: mockReportStepProgress,
-          setError: mockSetError,
-          setWizardState: mockSetWizardState,
-        }),
-      );
+      const { result } = renderLocalStoreWizardFileOps();
 
       await result.current.validateAndCopySdCardKits("/sd/card", "/target");
 
@@ -234,15 +205,7 @@ describe("useLocalStoreWizardFileOps", () => {
         listed(["file.txt"]),
       ); // No kit folders
 
-      const { result } = renderHook(() =>
-        useLocalStoreWizardFileOps({
-          api: mockApi,
-          reportProgress: mockReportProgress,
-          reportStepProgress: mockReportStepProgress,
-          setError: mockSetError,
-          setWizardState: mockSetWizardState,
-        }),
-      );
+      const { result } = renderLocalStoreWizardFileOps();
 
       await expect(
         result.current.validateAndCopySdCardKits("/invalid/path", "/target"),
@@ -272,15 +235,7 @@ describe("useLocalStoreWizardFileOps", () => {
     });
 
     it("should handle empty source path", async () => {
-      const { result } = renderHook(() =>
-        useLocalStoreWizardFileOps({
-          api: mockApi,
-          reportProgress: mockReportProgress,
-          reportStepProgress: mockReportStepProgress,
-          setError: mockSetError,
-          setWizardState: mockSetWizardState,
-        }),
-      );
+      const { result } = renderLocalStoreWizardFileOps();
 
       await expect(
         result.current.validateAndCopySdCardKits("", "/target"),
@@ -295,15 +250,7 @@ describe("useLocalStoreWizardFileOps", () => {
         success: true,
       });
 
-      const { result } = renderHook(() =>
-        useLocalStoreWizardFileOps({
-          api: mockApi,
-          reportProgress: mockReportProgress,
-          reportStepProgress: mockReportStepProgress,
-          setError: mockSetError,
-          setWizardState: mockSetWizardState,
-        }),
-      );
+      const { result } = renderLocalStoreWizardFileOps();
 
       await result.current.extractSquarpArchive("/target/path");
 
@@ -327,15 +274,7 @@ describe("useLocalStoreWizardFileOps", () => {
         },
       );
 
-      const { result } = renderHook(() =>
-        useLocalStoreWizardFileOps({
-          api: mockApi,
-          reportProgress: mockReportProgress,
-          reportStepProgress: mockReportStepProgress,
-          setError: mockSetError,
-          setWizardState: mockSetWizardState,
-        }),
-      );
+      const { result } = renderLocalStoreWizardFileOps();
 
       // Act
       await result.current.extractSquarpArchive("/target/path");
@@ -475,15 +414,7 @@ describe("useLocalStoreWizardFileOps", () => {
         listed(["A0", "B1"]),
       ); // Kit folders
 
-      const { result } = renderHook(() =>
-        useLocalStoreWizardFileOps({
-          api: mockApi,
-          reportProgress: mockReportProgress,
-          reportStepProgress: mockReportStepProgress,
-          setError: mockSetError,
-          setWizardState: mockSetWizardState,
-        }),
-      );
+      const { result } = renderLocalStoreWizardFileOps();
 
       const dbResult = await result.current.createAndPopulateDb("/target/path");
 
@@ -500,15 +431,7 @@ describe("useLocalStoreWizardFileOps", () => {
     // with the kits
     it("[UC-12] imports the bank names in the folder it's given", async () => {
       vi.mocked(mockApi.listFilesInRoot).mockResolvedValue(listed(["A0"]));
-      const { result } = renderHook(() =>
-        useLocalStoreWizardFileOps({
-          api: mockApi,
-          reportProgress: mockReportProgress,
-          reportStepProgress: mockReportStepProgress,
-          setError: mockSetError,
-          setWizardState: mockSetWizardState,
-        }),
-      );
+      const { result } = renderLocalStoreWizardFileOps();
 
       await result.current.createAndPopulateDb("/target/path", "/Volumes/SD");
       expect(importSetupBankNames).toHaveBeenCalledWith(
@@ -535,15 +458,7 @@ describe("useLocalStoreWizardFileOps", () => {
       vi.mocked(importSetupBankNames).mockRejectedValueOnce(
         new Error("Can't read the bank names in /Volumes/SD: EIO"),
       );
-      const { result } = renderHook(() =>
-        useLocalStoreWizardFileOps({
-          api: mockApi,
-          reportProgress: mockReportProgress,
-          reportStepProgress: mockReportStepProgress,
-          setError: mockSetError,
-          setWizardState: mockSetWizardState,
-        }),
-      );
+      const { result } = renderLocalStoreWizardFileOps();
 
       await expect(
         result.current.createAndPopulateDb("/target/path", "/Volumes/SD"),
@@ -555,15 +470,7 @@ describe("useLocalStoreWizardFileOps", () => {
         listed(["file.txt"]),
       ); // No kit folders
 
-      const { result } = renderHook(() =>
-        useLocalStoreWizardFileOps({
-          api: mockApi,
-          reportProgress: mockReportProgress,
-          reportStepProgress: mockReportStepProgress,
-          setError: mockSetError,
-          setWizardState: mockSetWizardState,
-        }),
-      );
+      const { result } = renderLocalStoreWizardFileOps();
 
       const dbResult = await result.current.createAndPopulateDb("/target/path");
 
@@ -576,15 +483,7 @@ describe("useLocalStoreWizardFileOps", () => {
         listed(["A0", "invalid-folder", "B12", "README.txt"]),
       ); // Mixed content
 
-      const { result } = renderHook(() =>
-        useLocalStoreWizardFileOps({
-          api: mockApi,
-          reportProgress: mockReportProgress,
-          reportStepProgress: mockReportStepProgress,
-          setError: mockSetError,
-          setWizardState: mockSetWizardState,
-        }),
-      );
+      const { result } = renderLocalStoreWizardFileOps();
 
       const dbResult = await result.current.createAndPopulateDb("/target/path");
 
@@ -611,15 +510,7 @@ describe("useLocalStoreWizardFileOps", () => {
         updatedVoices: 2,
       });
 
-      const { result } = renderHook(() =>
-        useLocalStoreWizardFileOps({
-          api: mockApi,
-          reportProgress: mockReportProgress,
-          reportStepProgress: mockReportStepProgress,
-          setError: mockSetError,
-          setWizardState: mockSetWizardState,
-        }),
-      );
+      const { result } = renderLocalStoreWizardFileOps();
 
       const dbResult = await result.current.createAndPopulateDb("/target/path");
 

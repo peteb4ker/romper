@@ -25,14 +25,7 @@ import { createTempStore, removeTempStore } from "./support/tempStore.js";
 
 function writeWav(file: string) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(
-    file,
-    encodeTestWav([sine(220, 0.05, 44100)], {
-      bitDepth: 16,
-      encoding: "pcm",
-      sampleRate: 44100,
-    }),
-  );
+  fs.writeFileSync(file, encodeTestWav([sine(220, 0.05, 44100)]));
 }
 
 describe("[Q-04] [UC-01] setup and the write agree on which card folders are kits (#573)", () => {

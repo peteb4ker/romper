@@ -3,30 +3,9 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-type Handler = (event: unknown, ...args: unknown[]) => unknown;
-
-const probe = vi.hoisted(() => ({
-  handlers: new Map<string, (event: unknown, ...args: unknown[]) => unknown>(),
-  userData: "",
-}));
-
-vi.mock("electron", () => ({
-  app: {
-    getPath: () => probe.userData,
-    getVersion: () => "0.0.0-test",
-    isPackaged: false,
-    quit: () => undefined,
-  },
-  BrowserWindow: { getAllWindows: () => [] },
-  dialog: { showOpenDialog: () => Promise.resolve({ canceled: true }) },
-  ipcMain: {
-    handle: (channel: string, handler: Handler) => {
-      probe.handlers.set(channel, handler);
-    },
-    removeHandler: (channel: string) => probe.handlers.delete(channel),
-  },
-  shell: { openExternal: () => undefined, showItemInFolder: () => undefined },
-}));
+vi.mock("electron", async () =>
+  (await import("./support/fakeElectron.js")).electronModule(),
+);
 
 import type { InMemorySettings } from "../../electron/main/types/settings.js";
 
@@ -36,6 +15,7 @@ import {
   checkPathAccess,
   pathAccess,
 } from "../../electron/main/security/pathAccess.js";
+import { fakeElectron } from "./support/fakeElectron.js";
 
 // The renderer is untrusted: a settings write must not reach the
 // settings object's prototype, where an inherited path setting would make
@@ -61,7 +41,7 @@ describe("[Q-03] settings keys can't widen file access", () => {
     value: unknown,
   ) {
     registerIpcHandlers(settings);
-    const handler = probe.handlers.get("write-settings");
+    const handler = fakeElectron.handlers.get("write-settings");
     if (!handler) throw new Error("no write-settings handler");
     return handler({}, key, value);
   }
@@ -76,11 +56,13 @@ describe("[Q-03] settings keys can't widen file access", () => {
   beforeEach(() => {
     delete process.env.ROMPER_LOCAL_PATH;
     delete process.env.ROMPER_SDCARD_PATH;
-    probe.userData = fs.mkdtempSync(path.join(os.tmpdir(), "romper-keys-"));
+    fakeElectron.userData = fs.mkdtempSync(
+      path.join(os.tmpdir(), "romper-keys-"),
+    );
     outside = fs.mkdtempSync(path.join(os.tmpdir(), "romper-outside-"));
     outsideFile = path.join(outside, "secret.txt");
     fs.writeFileSync(outsideFile, "x");
-    settingsPath = path.join(probe.userData, "romper-settings.json");
+    settingsPath = path.join(fakeElectron.userData, "romper-settings.json");
     pathAccess.reset();
     vi.spyOn(console, "warn").mockImplementation(() => {});
     vi.spyOn(console, "log").mockImplementation(() => {});
@@ -88,7 +70,7 @@ describe("[Q-03] settings keys can't widen file access", () => {
 
   afterEach(() => {
     pathAccess.reset();
-    fs.rmSync(probe.userData, { force: true, recursive: true });
+    fs.rmSync(fakeElectron.userData, { force: true, recursive: true });
     fs.rmSync(outside, { force: true, recursive: true });
     if (savedEnv.local === undefined) delete process.env.ROMPER_LOCAL_PATH;
     else process.env.ROMPER_LOCAL_PATH = savedEnv.local;

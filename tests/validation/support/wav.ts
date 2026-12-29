@@ -60,12 +60,17 @@ export function decodeWav(buffer: Buffer): DecodedAudio {
 }
 
 /**
- * Encode test audio. `extraChunk` inserts a LIST chunk before `data`;
+ * Encode test audio, 16-bit PCM at 44.1 kHz unless `format` says otherwise.
+ * `extraChunk` inserts a LIST chunk before `data`;
  * `extensible` writes a WAVE_FORMAT_EXTENSIBLE fmt chunk.
  */
 export function encodeTestWav(
   channels: Float64Array[],
-  format: Omit<WavFormat, "channels">,
+  format: Omit<WavFormat, "channels"> = {
+    bitDepth: 16,
+    encoding: "pcm",
+    sampleRate: 44100,
+  },
   options: { extensible?: boolean; extraChunk?: boolean } = {},
 ): Buffer {
   const bytesPerSample = format.bitDepth / 8;

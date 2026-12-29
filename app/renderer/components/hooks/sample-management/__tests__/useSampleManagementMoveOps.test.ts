@@ -52,6 +52,9 @@ describe("useSampleManagementMoveOps", () => {
     setupElectronAPIMock(mockElectronAPI);
   });
 
+  const renderSampleManagementMoveOps = () =>
+    renderHook(() => useSampleManagementMoveOps(mockOptions));
+
   describe("[UC-21] handleSampleMove - within kit", () => {
     it("should handle successful same-kit move with undo recording", async () => {
       const mockSamples = [
@@ -82,9 +85,7 @@ describe("useSampleManagementMoveOps", () => {
       };
       mockElectronAPI.moveSampleInKit.mockResolvedValue(mockMoveResult);
 
-      const { result } = renderHook(() =>
-        useSampleManagementMoveOps(mockOptions),
-      );
+      const { result } = renderSampleManagementMoveOps();
 
       await result.current.handleSampleMove(1, 0, 2, 1);
 
@@ -172,9 +173,7 @@ describe("useSampleManagementMoveOps", () => {
       };
       mockElectronAPI.moveSampleInKit.mockResolvedValue(mockMoveResult);
 
-      const { result } = renderHook(() =>
-        useSampleManagementMoveOps(mockOptions),
-      );
+      const { result } = renderSampleManagementMoveOps();
 
       await result.current.handleSampleMove(1, 0, 2, 1);
 
@@ -189,9 +188,7 @@ describe("useSampleManagementMoveOps", () => {
     it("should handle same-kit move API unavailable", async () => {
       setupElectronAPIMock({ moveSampleInKit: undefined });
 
-      const { result } = renderHook(() =>
-        useSampleManagementMoveOps(mockOptions),
-      );
+      const { result } = renderSampleManagementMoveOps();
 
       await result.current.handleSampleMove(1, 0, 2, 1);
 
@@ -209,9 +206,7 @@ describe("useSampleManagementMoveOps", () => {
         new Error("Network error"),
       );
 
-      const { result } = renderHook(() =>
-        useSampleManagementMoveOps(mockOptions),
-      );
+      const { result } = renderSampleManagementMoveOps();
 
       await result.current.handleSampleMove(1, 0, 2, 1);
 
@@ -234,9 +229,7 @@ describe("useSampleManagementMoveOps", () => {
         success: true,
       });
 
-      const { result } = renderHook(() =>
-        useSampleManagementMoveOps(mockOptions),
-      );
+      const { result } = renderSampleManagementMoveOps();
 
       await result.current.handleSampleMove(1, 0, 2, 1);
 
@@ -253,9 +246,7 @@ describe("useSampleManagementMoveOps", () => {
         success: true,
       });
 
-      const { result } = renderHook(() =>
-        useSampleManagementMoveOps(mockOptions),
-      );
+      const { result } = renderSampleManagementMoveOps();
 
       await result.current.handleSampleMove(1, 0, 2, 1);
 
@@ -272,9 +263,7 @@ describe("useSampleManagementMoveOps", () => {
         success: true,
       });
 
-      const { result } = renderHook(() =>
-        useSampleManagementMoveOps(mockOptions),
-      );
+      const { result } = renderSampleManagementMoveOps();
 
       await result.current.handleSampleMove(1, 0, 2, 1);
 
@@ -307,9 +296,7 @@ describe("useSampleManagementMoveOps", () => {
         success: false,
       });
 
-      const { result } = renderHook(() =>
-        useSampleManagementMoveOps(mockOptions),
-      );
+      const { result } = renderSampleManagementMoveOps();
 
       await result.current.handleSampleMove(1, 0, 2, 1);
 
@@ -347,9 +334,7 @@ describe("useSampleManagementMoveOps", () => {
 
   describe("return values", () => {
     it("should return handleSampleMove function", () => {
-      const { result } = renderHook(() =>
-        useSampleManagementMoveOps(mockOptions),
-      );
+      const { result } = renderSampleManagementMoveOps();
 
       expect(result.current).toEqual({
         handleSampleMove: expect.any(Function),

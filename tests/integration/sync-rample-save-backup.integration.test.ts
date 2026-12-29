@@ -8,11 +8,7 @@ vi.mock("electron", () => ({
   },
 }));
 
-import {
-  addKit,
-  addSample,
-  getKit,
-} from "../../electron/main/db/romperDbCoreORM.js";
+import { getKit } from "../../electron/main/db/romperDbCoreORM.js";
 import { RAMPLE_SAVE_BACKUP_FOLDER } from "../../electron/main/rample/rampleSaveBackup.js";
 import {
   CARD_NOT_RESPONDING_MESSAGE,
@@ -24,6 +20,7 @@ import { syncService } from "../../electron/main/services/syncService.js";
 import { syntheticSaveFolder } from "../factories/rampleSave.factory.js";
 import { encodeTestWav, sine } from "../validation/support/wav.js";
 import { createStoreDb } from "./support/storeDb.js";
+import { putKit, putSample } from "./support/storeRows.js";
 import { createTempStore, removeTempStore } from "./support/tempStore.js";
 
 // #786, stage 2: before every write, Romper keeps a copy of the Rample's
@@ -65,36 +62,11 @@ describe("[UC-34] [Q-04] a write keeps a copy of the card's _save folder first (
     settings = { localStorePath: store };
 
     // One edited kit with one sample to write
-    expect(
-      addKit(dbDir, {
-        alias: null,
-        bank_letter: "A",
-        editable: true,
-        locked: false,
-        modified_since_sync: true,
-        name: "A0",
-        step_pattern: null,
-      }).success,
-    ).toBe(true);
+    putKit(dbDir, "A0", { modified_since_sync: true });
     fs.mkdirSync(path.join(store, "A0"));
     const source = path.join(store, "A0", "tone.wav");
-    fs.writeFileSync(
-      source,
-      encodeTestWav([sine(220, 0.1, 44100)], {
-        bitDepth: 16,
-        encoding: "pcm",
-        sampleRate: 44100,
-      }),
-    );
-    expect(
-      addSample(dbDir, {
-        filename: "tone.wav",
-        kit_name: "A0",
-        slot_number: 0,
-        source_path: source,
-        voice_number: 1,
-      }).success,
-    ).toBe(true);
+    fs.writeFileSync(source, encodeTestWav([sine(220, 0.1, 44100)]));
+    putSample(dbDir, "A0", { filename: "tone.wav", source_path: source });
 
     // The device's saved settings on the card
     fs.mkdirSync(saveDir, { recursive: true });

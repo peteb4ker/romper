@@ -32,7 +32,7 @@ describe("StepSequencerControls", () => {
     };
   });
 
-  it("renders play button when sequencer is stopped", () => {
+  const renderStepSequencerControls = () =>
     render(
       <StepSequencerControls
         bpmLogic={mockBpmLogic}
@@ -41,6 +41,9 @@ describe("StepSequencerControls", () => {
         setIsSeqPlaying={setIsSeqPlaying}
       />,
     );
+
+  it("renders play button when sequencer is stopped", () => {
+    renderStepSequencerControls();
 
     const playButton = screen.getByTestId("play-step-sequencer");
     expect(playButton).toBeInTheDocument();
@@ -64,14 +67,7 @@ describe("StepSequencerControls", () => {
   });
 
   it("calls setIsSeqPlaying when play button is clicked", () => {
-    render(
-      <StepSequencerControls
-        bpmLogic={mockBpmLogic}
-        isSeqPlaying={false}
-        kitName="TestKit"
-        setIsSeqPlaying={setIsSeqPlaying}
-      />,
-    );
+    renderStepSequencerControls();
 
     const playButton = screen.getByTestId("play-step-sequencer");
     fireEvent.click(playButton);
@@ -117,14 +113,7 @@ describe("StepSequencerControls", () => {
   });
 
   it("displays BPM input field with correct attributes", () => {
-    render(
-      <StepSequencerControls
-        bpmLogic={mockBpmLogic}
-        isSeqPlaying={false}
-        kitName="TestKit"
-        setIsSeqPlaying={setIsSeqPlaying}
-      />,
-    );
+    renderStepSequencerControls();
 
     const bpmInput = screen.getByTestId("bpm-input");
     expect(bpmInput).toHaveAttribute("type", "number");
@@ -135,14 +124,7 @@ describe("StepSequencerControls", () => {
   it("handles arrow key BPM changes", () => {
     mockBpmLogic.validateBpm.mockReturnValue(true);
 
-    render(
-      <StepSequencerControls
-        bpmLogic={mockBpmLogic}
-        isSeqPlaying={false}
-        kitName="TestKit"
-        setIsSeqPlaying={setIsSeqPlaying}
-      />,
-    );
+    renderStepSequencerControls();
 
     const bpmInput = screen.getByTestId("bpm-input");
 
@@ -158,14 +140,7 @@ describe("StepSequencerControls", () => {
   it("validates BPM range on arrow key changes", () => {
     mockBpmLogic.validateBpm.mockReturnValue(false);
 
-    render(
-      <StepSequencerControls
-        bpmLogic={mockBpmLogic}
-        isSeqPlaying={false}
-        kitName="TestKit"
-        setIsSeqPlaying={setIsSeqPlaying}
-      />,
-    );
+    renderStepSequencerControls();
 
     const bpmInput = screen.getByTestId("bpm-input");
 
@@ -196,14 +171,7 @@ describe("StepSequencerControls", () => {
 
   describe("BPM scrubbing", () => {
     it("scrolls the BPM up and down, by 10 with Shift", () => {
-      render(
-        <StepSequencerControls
-          bpmLogic={mockBpmLogic}
-          isSeqPlaying={false}
-          kitName="TestKit"
-          setIsSeqPlaying={setIsSeqPlaying}
-        />,
-      );
+      renderStepSequencerControls();
       const bpm = screen.getByTestId("bpm-input");
 
       fireEvent.wheel(bpm, { deltaY: -100 });
@@ -215,14 +183,7 @@ describe("StepSequencerControls", () => {
 
     it("stays within 30–180", () => {
       mockBpmLogic.bpm = 180;
-      render(
-        <StepSequencerControls
-          bpmLogic={mockBpmLogic}
-          isSeqPlaying={false}
-          kitName="TestKit"
-          setIsSeqPlaying={setIsSeqPlaying}
-        />,
-      );
+      renderStepSequencerControls();
 
       fireEvent.wheel(screen.getByTestId("bpm-input"), { deltaY: -100 });
       expect(mockBpmLogic.setBpm).not.toHaveBeenCalled();

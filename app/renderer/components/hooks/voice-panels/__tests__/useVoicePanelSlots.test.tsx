@@ -1,5 +1,4 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { createSlotPlaybackStore } from "../../kit-management/slotPlaybackStore";
@@ -86,19 +85,18 @@ describe("useVoicePanelSlots", () => {
     voice: 1,
   };
 
-  it("initializes without errors", () => {
-    const { result } = renderHook(() => useVoicePanelSlots(defaultProps));
-    expect(result.current.renderSampleSlots).toBeDefined();
-    expect(result.current.renderSampleSlot).toBeDefined();
-  });
+  const renderSlots = (props = defaultProps) => {
+    const Slots = () => (
+      <ul>{useVoicePanelSlots(props).renderSampleSlots()}</ul>
+    );
+    render(<Slots />);
+  };
+
+  const sampleRow = (name: string) =>
+    screen.getByRole("gridcell", { name }).closest("li")!;
 
   it("renders sample slots correctly", () => {
-    const TestComponent = () => {
-      const { renderSampleSlots } = useVoicePanelSlots(defaultProps);
-      return <ul>{renderSampleSlots()}</ul>;
-    };
-
-    render(<TestComponent />);
+    renderSlots();
 
     expect(
       screen.getByRole("gridcell", { name: "sample1.wav" }),
@@ -108,29 +106,13 @@ describe("useVoicePanelSlots", () => {
     ).toBeInTheDocument();
   });
 
-  it("renders drop zone when voice is not full", () => {
-    const TestComponent = () => {
-      const { renderSampleSlots } = useVoicePanelSlots(defaultProps);
-      return <ul>{renderSampleSlots()}</ul>;
-    };
-
-    render(<TestComponent />);
-
-    expect(screen.getByTestId("drop-zone-voice-1")).toBeInTheDocument();
-  });
-
   it("does not render drop zone when voice is full", () => {
     const fullSamples = Array(12)
       .fill(0)
       .map((_, i) => `sample${i + 1}.wav`);
     const fullVoiceProps = { ...defaultProps, samples: fullSamples };
 
-    const TestComponent = () => {
-      const { renderSampleSlots } = useVoicePanelSlots(fullVoiceProps);
-      return <ul>{renderSampleSlots()}</ul>;
-    };
-
-    render(<TestComponent />);
+    renderSlots(fullVoiceProps);
 
     expect(screen.queryByTestId("drop-zone-voice-1")).not.toBeInTheDocument();
   });
@@ -138,23 +120,13 @@ describe("useVoicePanelSlots", () => {
   it("does not render drop zone when not editable", () => {
     const notEditableProps = { ...defaultProps, isEditable: false };
 
-    const TestComponent = () => {
-      const { renderSampleSlots } = useVoicePanelSlots(notEditableProps);
-      return <ul>{renderSampleSlots()}</ul>;
-    };
-
-    render(<TestComponent />);
+    renderSlots(notEditableProps);
 
     expect(screen.queryByTestId("drop-zone-voice-1")).not.toBeInTheDocument();
   });
 
   it("handles drag events when editable", () => {
-    const TestComponent = () => {
-      const { renderSampleSlots } = useVoicePanelSlots(defaultProps);
-      return <ul>{renderSampleSlots()}</ul>;
-    };
-
-    render(<TestComponent />);
+    renderSlots();
 
     const dropZone = screen.getByTestId("drop-zone-voice-1");
 
@@ -169,12 +141,7 @@ describe("useVoicePanelSlots", () => {
   });
 
   it("handles internal drag events differently from external", () => {
-    const TestComponent = () => {
-      const { renderSampleSlots } = useVoicePanelSlots(defaultProps);
-      return <ul>{renderSampleSlots()}</ul>;
-    };
-
-    render(<TestComponent />);
+    renderSlots();
 
     const dropZone = screen.getByTestId("drop-zone-voice-1");
 
@@ -195,17 +162,10 @@ describe("useVoicePanelSlots", () => {
       samples: ["sample.wav"],
     };
 
-    const TestComponent = () => {
-      const { renderSampleSlots } = useVoicePanelSlots(notEditableProps);
-      return <ul>{renderSampleSlots()}</ul>;
-    };
-
-    render(<TestComponent />);
+    renderSlots(notEditableProps);
 
     // Should not have drag handlers attached when not editable
-    const sampleSlot = screen
-      .getByRole("gridcell", { name: "sample.wav" })
-      .closest("li");
+    const sampleSlot = sampleRow("sample.wav");
     expect(sampleSlot).not.toHaveAttribute("draggable", "true");
   });
 
@@ -223,12 +183,7 @@ describe("useVoicePanelSlots", () => {
       },
     };
 
-    const TestComponent = () => {
-      const { renderSampleSlots } = useVoicePanelSlots(propsWithMetadata);
-      return <ul>{renderSampleSlots()}</ul>;
-    };
-
-    render(<TestComponent />);
+    renderSlots(propsWithMetadata);
 
     expect(
       screen.getByRole("gridcell", { name: "sample1.wav" }),
@@ -245,29 +200,21 @@ describe("useVoicePanelSlots", () => {
   });
 
   it("handles sample selection and keyboard interactions", () => {
-    const TestComponent = () => {
-      const { renderSampleSlots } = useVoicePanelSlots(defaultProps);
-      return <ul>{renderSampleSlots()}</ul>;
-    };
+    renderSlots();
 
-    render(<TestComponent />);
-
-    const firstSample = screen
-      .getByRole("gridcell", { name: "sample1.wav" })
-      .closest("li");
-    expect(firstSample).toBeInTheDocument();
+    const firstSample = sampleRow("sample1.wav");
 
     // Test click selection
-    firstSample?.click();
+    firstSample.click();
     expect(defaultProps.onSampleSelect).toHaveBeenCalledWith(1, 0);
 
     // Test keyboard selection (Enter key)
-    firstSample?.focus();
-    fireEvent.keyDown(firstSample!, { key: "Enter" });
+    firstSample.focus();
+    fireEvent.keyDown(firstSample, { key: "Enter" });
     expect(defaultProps.onSampleSelect).toHaveBeenCalledWith(1, 0);
 
     // Test keyboard selection (Space key)
-    fireEvent.keyDown(firstSample!, { key: " " });
+    fireEvent.keyDown(firstSample, { key: " " });
     expect(defaultProps.onSampleSelect).toHaveBeenCalledWith(1, 0);
   });
 
@@ -277,12 +224,7 @@ describe("useVoicePanelSlots", () => {
       slotPlayback: playingStore("1:0"),
     };
 
-    const TestComponent = () => {
-      const { renderSampleSlots } = useVoicePanelSlots(propsWithPlaying);
-      return <ul>{renderSampleSlots()}</ul>;
-    };
-
-    render(<TestComponent />);
+    renderSlots(propsWithPlaying);
 
     expect(defaultProps.renderPlayButton).toHaveBeenCalledWith(true, 0);
   });
@@ -298,11 +240,7 @@ describe("useVoicePanelSlots", () => {
     };
 
     const renderTwins = (props: UseVoicePanelSlotsOptions) => {
-      const TestComponent = () => {
-        const { renderSampleSlots } = useVoicePanelSlots(props);
-        return <ul>{renderSampleSlots()}</ul>;
-      };
-      render(<TestComponent />);
+      renderSlots(props);
       return screen.getAllByRole("row", { name: /^Sample / });
     };
 
@@ -339,42 +277,17 @@ describe("useVoicePanelSlots", () => {
     });
   });
 
-  it("renders waveform component with correct props", () => {
-    const TestComponent = () => {
-      const { renderSampleSlots } = useVoicePanelSlots(defaultProps);
-      return <ul>{renderSampleSlots()}</ul>;
-    };
-
-    render(<TestComponent />);
-
-    expect(
-      screen.getByTestId("sample-waveform-TestKit-1-0"),
-    ).toBeInTheDocument();
-  });
-
   it("handles context menu events", () => {
-    const TestComponent = () => {
-      const { renderSampleSlots } = useVoicePanelSlots(defaultProps);
-      return <ul>{renderSampleSlots()}</ul>;
-    };
+    renderSlots();
 
-    render(<TestComponent />);
-
-    const firstSample = screen
-      .getByRole("gridcell", { name: "sample1.wav" })
-      .closest("li");
-    fireEvent.contextMenu(firstSample!);
+    const firstSample = sampleRow("sample1.wav");
+    fireEvent.contextMenu(firstSample);
 
     expect(mockSampleActionsHook.handleSampleContextMenu).toHaveBeenCalled();
   });
 
   it("renders delete button when editable", () => {
-    const TestComponent = () => {
-      const { renderSampleSlots } = useVoicePanelSlots(defaultProps);
-      return <ul>{renderSampleSlots()}</ul>;
-    };
-
-    render(<TestComponent />);
+    renderSlots();
 
     expect(defaultProps.renderDeleteButton).toHaveBeenCalledWith(
       0,
@@ -386,12 +299,7 @@ describe("useVoicePanelSlots", () => {
   it("does not render delete button when not editable", () => {
     const notEditableProps = { ...defaultProps, isEditable: false };
 
-    const TestComponent = () => {
-      const { renderSampleSlots } = useVoicePanelSlots(notEditableProps);
-      return <ul>{renderSampleSlots()}</ul>;
-    };
-
-    render(<TestComponent />);
+    renderSlots(notEditableProps);
 
     expect(screen.queryByText("Delete")).not.toBeInTheDocument();
   });
@@ -399,12 +307,7 @@ describe("useVoicePanelSlots", () => {
   it("always renders exactly 12 slots for consistent height", () => {
     const singleSampleProps = { ...defaultProps, samples: ["sample1.wav"] };
 
-    const TestComponent = () => {
-      const { renderSampleSlots } = useVoicePanelSlots(singleSampleProps);
-      return <ul>{renderSampleSlots()}</ul>;
-    };
-
-    render(<TestComponent />);
+    renderSlots(singleSampleProps);
 
     const allSlots = screen.getByRole("list").children;
     expect(allSlots).toHaveLength(12); // Always 12 slots
@@ -413,12 +316,7 @@ describe("useVoicePanelSlots", () => {
   it("handles empty samples array correctly", () => {
     const emptyProps = { ...defaultProps, samples: [] };
 
-    const TestComponent = () => {
-      const { renderSampleSlots } = useVoicePanelSlots(emptyProps);
-      return <ul>{renderSampleSlots()}</ul>;
-    };
-
-    render(<TestComponent />);
+    renderSlots(emptyProps);
 
     const allSlots = screen.getByRole("list").children;
     expect(allSlots).toHaveLength(12); // Still renders 12 slots
@@ -426,16 +324,9 @@ describe("useVoicePanelSlots", () => {
   });
 
   it("renders appropriate accessibility attributes", () => {
-    const TestComponent = () => {
-      const { renderSampleSlots } = useVoicePanelSlots(defaultProps);
-      return <ul>{renderSampleSlots()}</ul>;
-    };
+    renderSlots();
 
-    render(<TestComponent />);
-
-    const firstSample = screen
-      .getByRole("gridcell", { name: "sample1.wav" })
-      .closest("li");
+    const firstSample = sampleRow("sample1.wav");
     expect(firstSample).toHaveAttribute("role", "row");
     expect(firstSample).toHaveAttribute(
       "aria-label",
@@ -451,12 +342,7 @@ describe("useVoicePanelSlots", () => {
     };
     globalThis.addEventListener("SampleWaveformError", onWaveformError);
 
-    const TestComponent = () => {
-      const { renderSampleSlots } = useVoicePanelSlots(defaultProps);
-      return <ul>{renderSampleSlots()}</ul>;
-    };
-
-    render(<TestComponent />);
+    renderSlots();
 
     fireEvent.click(screen.getByTestId("sample-waveform-TestKit-1-0"));
     globalThis.removeEventListener("SampleWaveformError", onWaveformError);

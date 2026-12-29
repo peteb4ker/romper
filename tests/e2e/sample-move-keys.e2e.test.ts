@@ -1,10 +1,6 @@
-import {
-  _electron as electron,
-  type ElectronApplication,
-  type Page,
-} from "playwright";
+import { type ElectronApplication, type Page } from "playwright";
 
-import { appEnv } from "../utils/e2e-app-env";
+import { kitsWindow, launchApp } from "../utils/e2e-app";
 import { expect, test } from "../utils/e2e-error-guard";
 import {
   cleanupE2EFixture,
@@ -35,15 +31,8 @@ test.describe("[Q-06] [UC-21] [UC-25] [UC-26] Sample move keys", () => {
 
   test.beforeEach(async () => {
     testEnv = await extractE2EFixture();
-    electronApp = await electron.launch({
-      args: ["dist/electron/main/index.js"],
-      env: appEnv(testEnv.environment),
-      timeout: 30000,
-    });
-    window = await electronApp.firstWindow();
-    await window.waitForSelector('[data-testid="kits-view"]', {
-      timeout: 15000,
-    });
+    electronApp = await launchApp(testEnv.environment);
+    window = await kitsWindow(electronApp);
     await window.locator(`[data-testid="kit-item-${KIT}"]`).click();
     await window.waitForSelector('[data-testid="kit-editor"]');
   });

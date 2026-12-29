@@ -3,6 +3,7 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { markKitsAsSynced } from "./support/storeEdits.js";
+import { putSample } from "./support/storeRows.js";
 
 vi.mock("electron", () => ({
   BrowserWindow: {
@@ -12,7 +13,6 @@ vi.mock("electron", () => ({
 
 import {
   addKit,
-  addSample,
   copyKit,
   getKit,
   toggleKitFavorite,
@@ -84,13 +84,7 @@ describe("[UC-11] Edits the next write puts on the card mark a kit modified (#56
     kit("A0");
     kit("A1");
     kit("B0");
-    addSample(dbDir, {
-      filename: "kick.wav",
-      kit_name: "A0",
-      slot_number: 0,
-      source_path: source,
-      voice_number: 1,
-    });
+    putSample(dbDir, "A0", { filename: "kick.wav", source_path: source });
   });
 
   afterEach(() => {
@@ -305,14 +299,11 @@ describe("[UC-11] Edits the next write puts on the card mark a kit modified (#56
   });
 
   it("a kit with a sample the write skipped stays modified", async () => {
-    addSample(dbDir, {
+    putSample(dbDir, "A1", {
       filename: "gone.wav",
-      kit_name: "A1",
-      slot_number: 0,
       source_mtime_ms: null,
       source_path: path.join(tempDir, "gone.wav"),
       source_size: null,
-      voice_number: 1,
     });
     updateSampleGain(dbDir, "A0", 1, 0, -6);
     updateSampleGain(dbDir, "A1", 1, 0, -6);
@@ -374,13 +365,7 @@ describe("[UC-11] Edits the next write puts on the card mark a kit modified (#56
 
     it("leaves a sample added to an empty kit for the next write", async () => {
       await writeWithEdit(() => {
-        addSample(dbDir, {
-          filename: "kick.wav",
-          kit_name: "A1",
-          slot_number: 0,
-          source_path: kickPath,
-          voice_number: 1,
-        });
+        putSample(dbDir, "A1", { filename: "kick.wav", source_path: kickPath });
         updateSampleGain(dbDir, "A1", 1, 0, -6);
       });
 
@@ -393,13 +378,7 @@ describe("[UC-11] Edits the next write puts on the card mark a kit modified (#56
       bytes.writeUInt16LE(2, 22);
       bytes.writeUInt16LE(4, 32);
       fs.writeFileSync(stereo, bytes);
-      addSample(dbDir, {
-        filename: "pad.wav",
-        kit_name: "A1",
-        slot_number: 0,
-        source_path: stereo,
-        voice_number: 1,
-      });
+      putSample(dbDir, "A1", { filename: "pad.wav", source_path: stereo });
 
       await writeWithEdit(() => updateVoiceStereoMode(dbDir, "A1", 1, false));
 

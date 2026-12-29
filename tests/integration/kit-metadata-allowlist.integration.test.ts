@@ -3,24 +3,15 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// Capture the IPC handlers main registers, to call them as the renderer would
-const handlers = new Map<string, (...args: unknown[]) => unknown>();
-vi.mock("electron", () => ({
-  app: { getPath: vi.fn(() => os.tmpdir()) },
-  BrowserWindow: { getAllWindows: vi.fn(() => []) },
-  dialog: { showOpenDialog: vi.fn() },
-  ipcMain: {
-    handle: vi.fn((channel: string, handler: (...args: unknown[]) => unknown) =>
-      handlers.set(channel, handler),
-    ),
-    on: vi.fn(),
-    removeHandler: vi.fn(),
-  },
-}));
+vi.mock("electron", async () =>
+  (await import("./support/fakeElectron.js")).electronModule(),
+);
 
-import { addKit, getKit } from "../../electron/main/db/romperDbCoreORM.js";
+import { getKit } from "../../electron/main/db/romperDbCoreORM.js";
 import { registerDbIpcHandlers } from "../../electron/main/dbIpcHandlers.js";
+import { fakeElectron, invoke as invokeMain } from "./support/fakeElectron.js";
 import { createStoreDb } from "./support/storeDb.js";
+import { putKit } from "./support/storeRows.js";
 
 type Result = { error?: string; success: boolean };
 
@@ -33,8 +24,7 @@ describe("[Q-02] Editing a kit's details changes only its alias and editable fla
   let dbDir: string;
   let savedEnvPath: string | undefined;
 
-  const invoke = (channel: string, ...args: unknown[]) =>
-    handlers.get(channel)!({}, ...args) as Promise<Result>;
+  const invoke = invokeMain<Result>;
 
   beforeEach(() => {
     savedEnvPath = process.env.ROMPER_LOCAL_PATH;
@@ -44,16 +34,8 @@ describe("[Q-02] Editing a kit's details changes only its alias and editable fla
     fs.mkdirSync(localStorePath, { recursive: true });
     dbDir = path.join(localStorePath, ".romperdb");
     createStoreDb(dbDir);
-    addKit(dbDir, {
-      alias: null,
-      bank_letter: "A",
-      editable: false,
-      locked: true,
-      modified_since_sync: false,
-      name: "A0",
-      step_pattern: null,
-    });
-    handlers.clear();
+    putKit(dbDir, "A0", { editable: false, locked: true });
+    fakeElectron.reset();
     registerDbIpcHandlers({ localStorePath });
   });
 

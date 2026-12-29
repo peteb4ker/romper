@@ -1,13 +1,9 @@
-import {
-  _electron as electron,
-  type ElectronApplication,
-  type Page,
-} from "@playwright/test";
+import { type ElectronApplication, type Page } from "@playwright/test";
 import fs from "fs-extra";
 import path from "node:path";
 
 import { CARD_REMOVED_MESSAGE } from "../../shared/cardMessages";
-import { appEnv } from "../utils/e2e-app-env";
+import { launchApp } from "../utils/e2e-app";
 import { expect, test } from "../utils/e2e-error-guard";
 import {
   cleanupE2EFixture,
@@ -108,10 +104,9 @@ test.describe("[UC-34] [Q-04] Write to a virtual SD card", () => {
   }
 
   async function launch() {
-    app = await electron.launch({
-      args: ["dist/electron/main/index.js"],
-      env: appEnv({ ...testEnv!.environment, ROMPER_SDCARD_PATH: card!.path }),
-      timeout: 30_000,
+    app = await launchApp({
+      ...testEnv!.environment,
+      ROMPER_SDCARD_PATH: card!.path,
     });
     window = await app.firstWindow();
     await window.waitForSelector('[data-testid="kit-grid"]', {

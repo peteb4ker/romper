@@ -1,17 +1,13 @@
 import fs from "fs-extra";
 import os from "node:os";
 import path from "node:path";
-import {
-  _electron as electron,
-  type ElectronApplication,
-  type Page,
-} from "playwright";
+import { type ElectronApplication, type Page } from "playwright";
 
 import {
   createBrokenKitStore,
   removeBrokenKitStore,
 } from "../utils/broken-kit-store";
-import { appEnv } from "../utils/e2e-app-env";
+import { launchApp } from "../utils/e2e-app";
 import { expect, test } from "../utils/e2e-error-guard";
 import { type E2ETestEnvironment } from "../utils/e2e-fixture-extractor";
 import { misalignedVoices } from "../utils/e2e-voice-rows";
@@ -53,13 +49,9 @@ test.describe("[UC-13] [Q-04] Missing and unreadable sample files (#537)", () =>
   test.beforeEach(async () => {
     testEnv = await createBrokenKitStore();
     card = await fs.mkdtemp(path.join(os.tmpdir(), "romper-e2e-card-"));
-    electronApp = await electron.launch({
-      args: ["dist/electron/main/index.js"],
-      env: appEnv({
-        ...testEnv.environment,
-        ROMPER_SDCARD_PATH: card,
-      }),
-      timeout: 30000,
+    electronApp = await launchApp({
+      ...testEnv.environment,
+      ROMPER_SDCARD_PATH: card,
     });
     window = await electronApp.firstWindow();
     await window.waitForSelector('[data-testid="kit-grid"]', {

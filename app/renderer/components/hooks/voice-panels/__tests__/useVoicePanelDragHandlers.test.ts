@@ -15,13 +15,16 @@ describe("useVoicePanelDragHandlers", () => {
   };
 
   describe("when editable", () => {
-    it("returns combined drag handlers", () => {
-      const { result } = renderHook(() =>
+    const renderVoicePanelDragHandlers = () =>
+      renderHook(() =>
         useVoicePanelDragHandlers({
           dragAndDropHook: mockDragAndDropHook,
           isEditable: true,
         }),
       );
+
+    it("returns combined drag handlers", () => {
+      const { result } = renderVoicePanelDragHandlers();
 
       expect(result.current.handleCombinedDragOver).toBeDefined();
       expect(result.current.handleCombinedDragLeave).toBeDefined();
@@ -29,12 +32,7 @@ describe("useVoicePanelDragHandlers", () => {
     });
 
     it("calls internal handler for internal drags", () => {
-      const { result } = renderHook(() =>
-        useVoicePanelDragHandlers({
-          dragAndDropHook: mockDragAndDropHook,
-          isEditable: true,
-        }),
-      );
+      const { result } = renderVoicePanelDragHandlers();
 
       const internalDragEvent = {
         dataTransfer: {
@@ -58,12 +56,7 @@ describe("useVoicePanelDragHandlers", () => {
     });
 
     it("calls external handler for external drags", () => {
-      const { result } = renderHook(() =>
-        useVoicePanelDragHandlers({
-          dragAndDropHook: mockDragAndDropHook,
-          isEditable: true,
-        }),
-      );
+      const { result } = renderVoicePanelDragHandlers();
 
       const externalDragEvent = {
         dataTransfer: {
@@ -87,12 +80,7 @@ describe("useVoicePanelDragHandlers", () => {
     });
 
     it("calls drag leave handler", () => {
-      const { result } = renderHook(() =>
-        useVoicePanelDragHandlers({
-          dragAndDropHook: mockDragAndDropHook,
-          isEditable: true,
-        }),
-      );
+      const { result } = renderVoicePanelDragHandlers();
 
       result.current.handleCombinedDragLeave();
 

@@ -1,15 +1,11 @@
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import {
-  _electron as electron,
-  type ElectronApplication,
-  type Page,
-} from "playwright";
+import { type ElectronApplication, type Page } from "playwright";
 
 import type { ElectronAPI } from "../../shared/electronApi";
 
-import { appEnv } from "../utils/e2e-app-env";
+import { kitsWindow, launchApp } from "../utils/e2e-app";
 import { dropFiles } from "../utils/e2e-drop";
 import { expect, test } from "../utils/e2e-error-guard";
 import {
@@ -33,15 +29,8 @@ test.describe("[UC-19] Dropping a file on a filled slot", () => {
   test.beforeEach(async () => {
     testEnv = await extractE2EFixture();
     sourceDir = await fs.mkdtemp(path.join(os.tmpdir(), "romper-e2e-src-"));
-    electronApp = await electron.launch({
-      args: ["dist/electron/main/index.js"],
-      env: appEnv(testEnv.environment),
-      timeout: 30000,
-    });
-    window = await electronApp.firstWindow();
-    await window.waitForSelector('[data-testid="kits-view"]', {
-      timeout: 10000,
-    });
+    electronApp = await launchApp(testEnv.environment);
+    window = await kitsWindow(electronApp);
     // Fixture kit A0 has a kick on voice 1
     await window.locator('[data-testid="kit-item-A0"]').click();
     await window.waitForSelector('[data-testid="kit-editor"]');
@@ -62,14 +51,7 @@ test.describe("[UC-19] Dropping a file on a filled slot", () => {
 
   test("shows the slot it will land in, and lands there", async () => {
     const file = path.join(sourceDir, "1 snare.wav");
-    await fs.writeFile(
-      file,
-      encodeTestWav([sine(200, 0.2, 44100)], {
-        bitDepth: 16,
-        encoding: "pcm",
-        sampleRate: 44100,
-      }),
-    );
+    await fs.writeFile(file, encodeTestWav([sine(200, 0.2, 44100)]));
     // A real file input, so the drop carries the file's path
     await window.evaluate(() => {
       const input = document.createElement("input");

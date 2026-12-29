@@ -43,6 +43,25 @@ you can do. Problems and ideas are
 - **It works from the keyboard and with a screen reader**, in light and dark
   themes.
 
+## How it should feel to use
+
+Simple to use comes first, ahead of any feature.
+
+- **Add as little as you can.** Most features fit in a panel or menu that's
+  already there. The sequencer is busy enough, so new controls go elsewhere.
+- **Put a control on the thing it changes.** Tuning a voice is in the voice's
+  header, not inside one of its samples.
+- **Show a control when it's useful.** One used now and then appears when you
+  point at its row or card, or reach it with the keyboard.
+- **Voice colors only mean voices.** Everything else is neutral, with no
+  large blocks of color.
+- **Keep text short.** A note on one voice or row never moves the others.
+- **Waveforms belong to samples.** Small ones on a sample's row help; large
+  ones, or ones standing for a whole kit, say nothing.
+- **Improve the screens there are.** A change to how something looks starts
+  from today's app, and has to look better beside it at the same size.
+- **The sequencer stays a 16-step XOX grid.** It's there to preview a kit.
+
 ## What Romper won't do
 
 - **Share your information with anyone.** Everything runs locally. Romper goes

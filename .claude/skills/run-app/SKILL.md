@@ -51,7 +51,8 @@ React handlers in Electron.
 
 To try edits (steps, slices, settings) without touching the user's kits,
 copy their store and start dev with `ROMPER_LOCAL_PATH=<copy> npm run dev`;
-the app shows a "Test Mode" banner.
+the app shows a "Test Mode" banner. To try a feature at full size, make a
+library with every kit the Rample can hold: `npm run library:full -- <new folder>`.
 
 When you're done, stop the instance (step 2) unless the user wants it left
 open.

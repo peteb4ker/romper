@@ -95,7 +95,7 @@ describe("[UC-38] a sample's trim and tune panel", () => {
 
   it("tunes to another key, and keeps it for next time", async () => {
     await panel();
-    fireEvent.change(screen.getByLabelText("Tune to another key"), {
+    fireEvent.change(screen.getByLabelText("Key or original pitch"), {
       target: { value: "A" },
     });
     expect(onPickKey).toHaveBeenCalledWith("A");
@@ -103,6 +103,30 @@ describe("[UC-38] a sample's trim and tune panel", () => {
       expect.objectContaining({ tuneCents: 400, tuneKey: "A" }),
     );
   });
+
+  it.each([
+    ["a key", { tune_cents: -500, tune_key: "C" }, "C"],
+    ["a pitch set by hand", { tune_cents: 200 }, "mixed"],
+  ])(
+    "goes back from %s with the menu, and keeps the trim",
+    async (_, tuning, shown) => {
+      const view = await panel({ ...tuning, trim_end_frames: 9000 });
+      const menu = screen.getByLabelText("Key or original pitch");
+      expect(menu).toHaveValue(shown);
+      fireEvent.change(menu, { target: { value: "original" } });
+      expect(onEdit).toHaveBeenCalledWith({
+        trimEndFrames: 9000,
+        trimStartFrames: null,
+        tuneCents: 0,
+        tuneKey: null,
+      });
+      view.unmount();
+      await panel();
+      expect(screen.getByLabelText("Key or original pitch")).toHaveValue(
+        "original",
+      );
+    },
+  );
 
   it("offers no key for a sample without a clear note, only semitones", async () => {
     await panel({}, null);

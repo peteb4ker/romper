@@ -205,6 +205,7 @@ export function useSampleTools({
             editOfSample(s).tuneKey === only || notes.get(noteId(s)) === null,
         );
       return {
+        atOriginalPitch: !samples.some((s) => isTuned(editOfSample(s))),
         hasSamples: samples.length > 0,
         key: tuned ? only : key,
         name: voiceName(voice),
@@ -290,7 +291,7 @@ export function useSampleTools({
           slotNumber: sample.slot_number ?? 0,
           voiceNumber: voice,
         }))
-        .filter(({ edit }) => edit.tuneKey !== null || edit.tuneCents !== 0)
+        .filter(({ edit }) => isTuned(edit))
         .map((change) => ({
           ...change,
           edit: { ...change.edit, tuneCents: 0, tuneKey: null },
@@ -368,6 +369,11 @@ function describeEdit(name: string, from: SampleEdit, to: SampleEdit): string {
     return from.tuneCents === to.tuneCents ? `Trim ${name}` : `Reset ${name}`;
   }
   return to.tuneKey ? `Tune ${name} to ${to.tuneKey}` : `Tune ${name}`;
+}
+
+/** To a key or by hand. A sample already at its key moves by nothing. */
+function isTuned(edit: SampleEdit): boolean {
+  return edit.tuneKey !== null || edit.tuneCents !== 0;
 }
 
 function sameEdit(a: SampleEdit, b: SampleEdit): boolean {

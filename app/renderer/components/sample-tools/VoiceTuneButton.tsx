@@ -12,7 +12,8 @@ const VoiceTuneButton: React.FC<{ voice: number }> = ({ voice }) => {
   const [busy, setBusy] = React.useState(false);
   const boxRef = React.useRef<HTMLDivElement>(null);
   if (!tools) return null;
-  const { hasSamples, key, name, tuned } = tools.voiceTuning(voice);
+  const { atOriginalPitch, hasSamples, key, name, tuned } =
+    tools.voiceTuning(voice);
   if (!hasSamples) return null;
 
   const run = async (change: Promise<void>) => {
@@ -46,16 +47,13 @@ const VoiceTuneButton: React.FC<{ voice: number }> = ({ voice }) => {
             ? `${name} is tuned to ${key}`
             : `Tune every sample in ${name} to ${key}`
         }
+        atOriginalPitch={atOriginalPitch}
         className="h-6"
         color={`var(--voice-${voice})`}
         disabled={busy}
         noteKey={key}
-        onPickKey={(picked) => void run(tools.tuneVoice(voice, picked))}
-        onToggle={() =>
-          void run(
-            tuned ? tools.untuneVoice(voice) : tools.tuneVoice(voice, key),
-          )
-        }
+        onTune={(picked) => void run(tools.tuneVoice(voice, picked))}
+        onUntune={() => void run(tools.untuneVoice(voice))}
         testId={`tune-voice-${voice}`}
         tuned={tuned}
       />

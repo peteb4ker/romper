@@ -19,6 +19,8 @@ export interface SampleTools {
 }
 
 export interface VoiceTuning {
+  /** No sample is tuned, or moved by hand */
+  atOriginalPitch: boolean;
   hasSamples: boolean;
   key: NoteName;
   name: string;

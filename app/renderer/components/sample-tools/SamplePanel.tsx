@@ -167,18 +167,15 @@ const SamplePanel: React.FC<SamplePanelProps> = ({
         </span>
         {note != null && (
           <TuneButton
+            atOriginalPitch={edit.tuneCents === 0}
             className="h-8"
             color={color}
             noteKey={shownKey}
-            onPickKey={(key) => {
+            onTune={(key) => {
               onPickKey(key);
               tuneTo(key);
             }}
-            onToggle={() => {
-              if (edit.tuneKey) {
-                onEdit({ ...edit, tuneCents: 0, tuneKey: null });
-              } else tuneTo(shownKey);
-            }}
+            onUntune={() => onEdit({ ...edit, tuneCents: 0, tuneKey: null })}
             testId="tune-sample"
             tuned={edit.tuneKey !== null}
           />

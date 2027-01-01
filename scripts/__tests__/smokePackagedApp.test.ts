@@ -8,6 +8,7 @@ import {
   appFolder,
   checkAppFolder,
   devToolsEndpoint,
+  evaluatedValue,
   smokeEnv,
   windowProblems,
 } from "../smoke-packaged-app.mjs";
@@ -172,5 +173,22 @@ describe("[Q-03] packaged-app smoke test window check", () => {
     expect(windowProblems({ ...good, localFile: "read, status 200" })).toEqual([
       "the window could read a local file (read, status 200)",
     ]);
+  });
+
+  it("returns what the page's script saw", () => {
+    expect(evaluatedValue({ result: { result: { value: good } } })).toBe(good);
+  });
+
+  it("says why DevTools or the page's script failed", () => {
+    expect(() =>
+      evaluatedValue({
+        error: { message: "Inspected target navigated or closed" },
+      }),
+    ).toThrow("Inspected target navigated or closed");
+    expect(() =>
+      evaluatedValue({
+        result: { exceptionDetails: { text: "Uncaught" }, result: {} },
+      }),
+    ).toThrow("Uncaught");
   });
 });

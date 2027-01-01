@@ -154,6 +154,32 @@ function slicerButtonTitle(
   return "Slice this voice: play parts of a long sample from each step";
 }
 
+/** ✂ on a row: shows or hides the slicer for its voice. */
+const SlicerButton: React.FC<{
+  onToggle: (voiceNumber: number) => void;
+  showing: boolean;
+  sliced: boolean;
+  unavailable: boolean;
+  voiceNumber: number;
+}> = ({ onToggle, showing, sliced, unavailable, voiceNumber }) => (
+  <button
+    aria-expanded={showing}
+    aria-label={`Slicer for voice ${voiceNumber}${sliced ? ", sliced" : ""}`}
+    className={`flex items-center justify-center h-[min(28px,var(--seq-pad-h))] rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary transition-colors disabled:opacity-40 ${slicerButtonClass(sliced, showing)}`}
+    data-testid={`slice-toggle-${voiceNumber - 1}`}
+    disabled={unavailable && !sliced && !showing}
+    onClick={() => onToggle(voiceNumber)}
+    style={{
+      color: sliced ? `var(--voice-${voiceNumber})` : undefined,
+      width: SLICE_COLUMN_WIDTH,
+    }}
+    title={slicerButtonTitle(sliced, showing, unavailable)}
+    type="button"
+  >
+    <ScissorsIcon size={15} weight={sliced ? "bold" : "regular"} />
+  </button>
+);
+
 /** Slice number (or dice), length bar and lock mark on a lit pad. */
 const StepSliceContent: React.FC<{
   slice: StepSliceDisplay;
@@ -978,34 +1004,13 @@ const StepSequencerGrid: React.FC<StepSequencerGridProps> = ({
                 style={{ marginLeft: SETTINGS_GAP }}
               >
                 {onSlicerToggle && (
-                  <button
-                    aria-expanded={slicerVoice === voiceNumber}
-                    aria-label={`Slicer for voice ${voiceNumber}${sliceEnabled[voiceNumber] ? ", sliced" : ""}`}
-                    className={`flex items-center justify-center h-[min(28px,var(--seq-pad-h))] rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary transition-colors disabled:opacity-40 ${slicerButtonClass(sliceEnabled[voiceNumber] ?? false, slicerVoice === voiceNumber)}`}
-                    data-testid={`slice-toggle-${voiceIdx}`}
-                    disabled={
-                      !sliceEnabled[voiceNumber] &&
-                      sliceUnavailable[voiceNumber]
-                    }
-                    onClick={() => onSlicerToggle(voiceNumber)}
-                    style={{
-                      color: sliceEnabled[voiceNumber]
-                        ? `var(--voice-${voiceNumber})`
-                        : undefined,
-                      width: SLICE_COLUMN_WIDTH,
-                    }}
-                    title={slicerButtonTitle(
-                      sliceEnabled[voiceNumber] ?? false,
-                      slicerVoice === voiceNumber,
-                      sliceUnavailable[voiceNumber] ?? false,
-                    )}
-                    type="button"
-                  >
-                    <ScissorsIcon
-                      size={15}
-                      weight={sliceEnabled[voiceNumber] ? "bold" : "regular"}
-                    />
-                  </button>
+                  <SlicerButton
+                    onToggle={onSlicerToggle}
+                    showing={slicerVoice === voiceNumber}
+                    sliced={sliceEnabled[voiceNumber] ?? false}
+                    unavailable={sliceUnavailable[voiceNumber] ?? false}
+                    voiceNumber={voiceNumber}
+                  />
                 )}
 
                 {/* Sample mode: which of the voice's samples each hit plays */}

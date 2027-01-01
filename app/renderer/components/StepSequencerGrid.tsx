@@ -110,14 +110,14 @@ interface StepButtonProps {
 function offPadClass(stepIdx: number): string {
   return Math.floor(stepIdx / 4) % 2 === 0
     ? "bg-pad-off hover:bg-surface-4"
-    : "bg-pad-off-alt hover:bg-border-default";
+    : "bg-pad-off-alt hover:bg-surface-4";
 }
 
 /** A lit pad's color: its voice's, or for a soft step a paler one */
 function padColor(voiceNumber: number, isSoft: boolean): string {
   const voice = `var(--voice-${voiceNumber})`;
   return isSoft
-    ? `color-mix(in srgb, ${voice} 32%, var(--surface-2))`
+    ? `color-mix(in srgb, ${voice} var(--pad-soft), var(--surface-2))`
     : `color-mix(in oklab, ${voice} 88%, var(--surface-2))`;
 }
 

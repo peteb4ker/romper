@@ -16,7 +16,7 @@ const StepSequencerDrawer: React.FC<StepSequencerDrawerProps> = ({
 }) => {
   return (
     <div
-      className="relative w-full flex flex-col items-center"
+      className="seq-tray relative w-full flex flex-col items-center"
       style={{ zIndex: 19 }}
     >
       {/* Behind the Hide button, so controls scrolled sideways end cleanly */}

@@ -379,6 +379,8 @@ async function showSequencer(window: Page) {
     await window.waitForTimeout(500);
   }
   await window.evaluate(() => (document.activeElement as HTMLElement)?.blur());
+  // Keep the mouse off the pads, or one looks hovered
+  await window.mouse.move(640, 2);
 }
 
 /** Undo PNG row filters, giving the raw samples row by row. */

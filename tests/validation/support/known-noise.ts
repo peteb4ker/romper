@@ -88,6 +88,19 @@ export const KNOWN_NOISE: KnownNoise[] = [
   },
   {
     examples: [
+      // Windows: https://github.com/peteb4ker/romper/actions/runs/53095601993
+      "[2896:0101/055052.318:ERROR:content\\browser\\gpu\\gpu_process_host.cc:1044] GPU process exited unexpectedly: exit_code=-2147483645",
+    ],
+    link: `${CHROMIUM_SOURCE}content/browser/gpu/gpu_process_host.cc`,
+    pattern:
+      /:ERROR:content\\browser\\gpu\\gpu_process_host\.cc:\d+\] GPU process exited unexpectedly: exit_code=-2147483645$/,
+    platforms: ["win32"],
+    reason:
+      "Chromium's GPU process stopped itself (exit code 0x80000003, a breakpoint) on a Windows CI runner, and Chromium starts it again; any other exit code still fails",
+    source: "Chromium GPU process host",
+  },
+  {
+    examples: [
       // Linux, Electron 45.1: https://github.com/peteb4ker/romper/actions/runs/42762328667
       "[13025:1110/053019.908508:ERROR:cc/raster/one_copy_raster_buffer_provider.cc:285] Creation of StagingBuffer's SharedImage failed.",
     ],

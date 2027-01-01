@@ -9,7 +9,7 @@ import { readKitRampleSave } from "./rampleKitSaveView.js";
 export function registerRampleSaveIpcHandlers(
   inMemorySettings: Record<string, unknown>,
 ): void {
-  // The kit editor's "On the Rample" section, when it opens (#800)
+  // The kit editor's "Settings stored on the Rample" section (#800)
   handle("get-kit-rample-save", (_event, kitName: unknown) => {
     const localStorePath =
       ServicePathManager.getLocalStorePath(inMemorySettings);

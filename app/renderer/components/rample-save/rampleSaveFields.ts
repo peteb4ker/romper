@@ -1,8 +1,8 @@
-// The kit file's fields the "On the Rample" section shows (#800), and how
-// sure we are of what each means. The confirmation status comes from the
-// key tables in docs/developer/rample-save-integration.md: a field stays
-// "inferred" until its hardware check confirms it, and the section labels
-// it as inferred until then.
+// The kit file's fields the "Settings stored on the Rample" section shows
+// (#800), and how sure we are of what each means. The confirmation status
+// comes from the key tables in docs/developer/rample-save-integration.md: a
+// field stays "inferred" until its hardware check confirms it, and the
+// section labels it as inferred until then.
 
 import type { RampleDisplayValue } from "@romper/shared/rampleKitSaveView";
 import type {
@@ -17,6 +17,12 @@ import { RAMPLE_SAVE_FIELD_LABELS, RAMPLE_SAVE_TEXT } from "./rampleSaveText";
 /** What a field's label rests on */
 export type RampleFieldMeaning = "confirmed" | "inferred";
 
+/** A knob saved away from its resting position. */
+export interface RampleMovedKnob {
+  info: RampleVoiceFieldInfo;
+  value: number;
+}
+
 export type RampleVoiceField = keyof typeof RAMPLE_SAVE_FIELD_LABELS;
 
 /** A per-voice field: one value for each of the four voices. */
@@ -30,6 +36,12 @@ export interface RampleVoiceFieldInfo {
   knob: boolean;
   label: string;
   meaning: RampleFieldMeaning;
+  /**
+   * Where the knob sits when nobody has turned it, going by the saved files
+   * seen so far (check 3). Undefined when that isn't known, and for fields
+   * that aren't knobs.
+   */
+  resting?: number;
 }
 
 /** A row of the per-voice table: a field and its four values. */
@@ -45,6 +57,7 @@ const field = (
   name: RampleVoiceField,
   check: number,
   knob: boolean,
+  resting?: number,
 ): RampleVoiceFieldInfo => ({
   check,
   deviceKey: RAMPLE_KIT_SAVE_KEYS[name],
@@ -52,21 +65,28 @@ const field = (
   knob,
   label: RAMPLE_SAVE_FIELD_LABELS[name],
   meaning: "inferred",
+  resting,
 });
+
+/** The highest knob value the device is thought to write (check 3) */
+export const RAMPLE_KNOB_MAX = 254;
+/** The knob's middle, probably (check 3) */
+export const RAMPLE_KNOB_MIDDLE = 127;
 
 /**
  * The per-voice fields: the knobs, then run mode, then the layer settings.
- * Every meaning is inferred so far.
+ * Every meaning is inferred so far. Run mode has no resting position: the
+ * files seen have both 0 and 127 (check 4).
  */
 export const RAMPLE_VOICE_FIELDS: readonly RampleVoiceFieldInfo[] = [
-  field("level", 3, true),
-  field("pitch", 3, true),
-  field("filter", 3, true),
-  field("bitcrush", 3, true),
-  field("freeze", 3, true),
-  field("env", 3, true),
-  field("start", 3, true),
-  field("length", 3, true),
+  field("level", 3, true, RAMPLE_KNOB_MIDDLE),
+  field("pitch", 3, true, RAMPLE_KNOB_MIDDLE),
+  field("filter", 3, true, RAMPLE_KNOB_MIDDLE),
+  field("bitcrush", 3, true, RAMPLE_KNOB_MIDDLE),
+  field("freeze", 3, true, RAMPLE_KNOB_MIDDLE),
+  field("env", 3, true, RAMPLE_KNOB_MIDDLE),
+  field("start", 3, true, 0),
+  field("length", 3, true, RAMPLE_KNOB_MAX),
   field("loop", 4, true),
   field("layerModes", 12, false),
   field("selectedLayer", 12, false),
@@ -80,11 +100,6 @@ export const RAMPLE_KIT_FIELDS = {
   "assignments" | "muteGroup",
   { check: number; meaning: RampleFieldMeaning }
 >;
-
-/** The highest knob value the device is thought to write (check 3) */
-export const RAMPLE_KNOB_MAX = 254;
-/** The knob's middle, probably (check 3) */
-export const RAMPLE_KNOB_MIDDLE = 127;
 
 /**
  * The release a firmware guess points to, for people: one release, or the
@@ -126,6 +141,39 @@ export function formatTakenAt(takenAt: string): string {
   return new Date(takenAt).toLocaleString(undefined, {
     dateStyle: "medium",
     timeStyle: "short",
+  });
+}
+
+/** The day a copy was taken, with the year once it isn't this one */
+export function formatTakenOn(takenAt: string): string {
+  const date = new Date(takenAt);
+  return date.toLocaleDateString(undefined, {
+    day: "numeric",
+    month: "short",
+    ...(date.getFullYear() !== new Date().getFullYear() && {
+      year: "numeric",
+    }),
+  });
+}
+
+/**
+ * The knobs each voice was saved with away from their resting positions, in
+ * the fields' order; undefined for a voice the file has no knob values for.
+ */
+export function movedKnobs(
+  values: RampleKitSave,
+): (RampleMovedKnob[] | undefined)[] {
+  const knobs = voiceRows(values).filter(
+    ({ info }) => info.resting !== undefined,
+  );
+  return RAMPLE_VOICES.map((voice) => {
+    const saved = knobs.flatMap(({ info, values: perVoice }) => {
+      const value = perVoice[voice - 1];
+      return value === undefined ? [] : [{ info, value }];
+    });
+    return saved.length > 0
+      ? saved.filter(({ info, value }) => value !== info.resting)
+      : undefined;
   });
 }
 

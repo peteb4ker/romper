@@ -10,7 +10,7 @@ import {
 } from "../utils/e2e-fixture-extractor";
 import { seedRampleSaveCopy } from "../utils/rample-save-copy";
 
-// #800 (stage 3 of #786): the kit editor's "On the Rample" section shows
+// #800 (stage 3 of #786): the kit editor's "Settings stored on the Rample" section shows
 // what the device saved for a kit, from the store's latest copy of the
 // card's `_save` folder. The fixture's store gets a copy holding A0.rpl and
 // settings.rpl; B1 has no file.
@@ -33,7 +33,7 @@ test.describe("[UC-08] [Q-08] [Q-06] The Rample's saved settings in the kit edit
   }
 
   const toggle = () =>
-    window.getByRole("button", { exact: true, name: RAMPLE_SAVE_TEXT.title });
+    window.getByRole("button", { name: RAMPLE_SAVE_TEXT.title });
 
   test.beforeEach(async () => {
     testEnv = await extractE2EFixture();
@@ -55,7 +55,9 @@ test.describe("[UC-08] [Q-08] [Q-06] The Rample's saved settings in the kit edit
     await toggle().focus();
     await window.keyboard.press("Enter");
     await expect(toggle()).toHaveAttribute("aria-expanded", "true");
+    await expect(window.getByTestId("rample-save-moved")).toContainText("42");
 
+    await window.getByTestId("rample-save-show-all").click();
     const level = window.getByTestId("rample-save-row-level");
     await expect(level.getByRole("cell")).toHaveText([
       "42",
@@ -70,20 +72,9 @@ test.describe("[UC-08] [Q-08] [Q-06] The Rample's saved settings in the kit edit
       "zz_test",
     );
 
-    // Another kit, with no file in the copy: no values, not defaults
+    // Another kit, with no file in the copy: no section
     await window.keyboard.press(".");
-    await expect(window.getByTestId("rample-save-no-file")).toContainText(
-      RAMPLE_SAVE_TEXT.noFile("B1"),
-    );
-    await expect(window.getByTestId("rample-save-voices")).toHaveCount(0);
-  });
-
-  test("says there's no copy yet when the store has none", async () => {
-    await launch();
-    await openKit("A0");
-    await toggle().click();
-    await expect(window.getByTestId("rample-save-no-copy")).toHaveText(
-      RAMPLE_SAVE_TEXT.noCopy,
-    );
+    await expect(window.getByTestId("kit-editor")).toContainText("B1");
+    await expect(window.getByTestId("rample-save-panel")).toHaveCount(0);
   });
 });

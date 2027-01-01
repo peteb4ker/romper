@@ -1,4 +1,4 @@
-// What the kit editor's "On the Rample" section shows for a kit (#800,
+// What the kit editor's "Settings stored on the Rample" section shows for a kit (#800,
 // stage 3 of #786): the kit's `_save/<kit>.rpl` from the latest copy of the
 // card's `_save` folder in the store, decoded in main by the stage 1b reader
 // (electron/main/rample/). Plain data, so it crosses IPC as it is: no `Map`s

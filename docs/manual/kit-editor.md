@@ -222,20 +222,24 @@ The step sequencer lets you audition all four voices together in a rhythmic patt
 
 See the full [Step Sequencer]({{ site.baseurl }}/manual/step-sequencer/) guide for details on the grid, transport controls, sequences A and B, sample selection modes, voice volume, mute and solo, and a walkthrough example.
 
-## On the Rample
+## Settings stored on the Rample
 
-When you **STORE** a kit on the Rample, the device saves that kit's settings on the card: each voice's level, pitch, filter, bits, freeze, envelope, start, length and run mode, its layer mode and selected layer, and the kit's mute groups and CV assignments. The **On the Rample** section at the bottom of the Kit Editor shows what the device saved for the kit you're looking at. It starts collapsed; click its title, or press `Enter` or `Space` on it, to open it.
+When you **STORE** a kit on the Rample, the device saves that kit's settings on the card: each voice's level, pitch, filter and other knobs, its layer mode and selected layer, and the kit's mute groups and CV assignments. They can make the kit sound different on the Rample than in Romper's previews.
 
-![The On the Rample section, open, with a kit's saved settings]({{ site.baseurl }}/images/manual/kit-rample-save.png)
+The **Settings stored on the Rample** section, below the voices, shows what the device saved. Its title says how many knobs moved and when Romper copied the settings from the card. Click it, or press `Enter` or `Space` on it, to see those knobs, each under its voice. A kit with nothing stored has no section.
 
-The section reads Romper's latest copy of the card's saved settings, not the card itself, and says when that copy was taken. Romper takes a copy when you set up from a card and before each write. It only reads: nothing here changes what the Rample saved.
+![The Settings stored on the Rample section, open, with the knobs that moved]({{ site.baseurl }}/images/manual/kit-rample-save.png)
 
-- **Raw values.** The numbers are the ones the Rample stores, not the units or names it shows on its screen, because what most of them mean hasn't been checked on a Rample yet. Knobs probably run from 0 to 254, with 127 in the middle; the small gauge beside each knob value marks 127 with a line. Names with a dotted underline are Romper's best guess at what each value is, and the device's own name for it is shown beside it.
-- **Firmware.** No saved file says which firmware wrote it, so Romper infers the firmware from the keys in the card's settings, and labels it as inferred.
+The section reads Romper's latest copy of the card's saved settings, not the card itself. Romper takes a copy when you set up from a card and before each write. It only reads: to change a setting, turn the knob on the Rample and **STORE** the kit again.
+
+A knob counts as moved when it's away from where it probably rests: the middle for most, the start of the sample for **Start** and its full length for **Length**. That's Romper's best guess and hasn't been checked on a Rample yet. Run mode isn't counted, because its resting position isn't known.
+
+Click **Show all values** for everything in the file:
+
+- **Raw values.** The numbers are the ones the Rample stores, not the units or names on its screen. Knobs probably run from 0 to 254, with 127 in the middle, which the small gauge marks with a line. Names with a dotted underline are Romper's best guess at what each value is, with the device's own name beside it.
+- **Firmware.** No saved file says which firmware wrote it, so Romper infers it from the card's settings.
 - **Mute groups and CV assignments** are shown as stored: a grid of voices for the mute groups (which way round it goes hasn't been checked), and the raw numbers of each CV input's assignment, used when ASSIGN is set to KIT.
-- **Other values.** Anything in the file that Romper doesn't know yet is listed as the file has it, rather than hidden.
-
-If the card had no saved settings for the kit when Romper last copied them, the section says so instead of showing defaults. The Rample saves a kit's settings only when you **STORE** it.
+- **Other values.** Anything Romper doesn't know yet is listed as the file has it.
 
 ## Navigating Between Kits
 

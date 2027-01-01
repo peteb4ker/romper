@@ -4,13 +4,14 @@ import type {
 } from "@romper/shared/rampleKitSaveView";
 import type { RampleFirmwareGuess } from "@romper/shared/rampleSave";
 
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   formatTakenAt,
+  formatTakenOn,
   RAMPLE_KIT_FIELDS,
   RAMPLE_VOICE_FIELDS,
 } from "../rampleSaveFields";
@@ -66,12 +67,19 @@ function foundView(
   };
 }
 
+/** Open the section, then its raw values */
+async function openAllValues() {
+  const opened = await openPanel();
+  await opened.user.click(
+    screen.getByRole("button", { name: RAMPLE_SAVE_TEXT.showAll(false) }),
+  );
+  return opened;
+}
+
 async function openPanel(kitName = "L1") {
   const user = userEvent.setup();
   const view = render(<RampleSavePanel kitName={kitName} />);
-  await user.click(
-    screen.getByRole("button", { name: RAMPLE_SAVE_TEXT.title }),
-  );
+  await user.click(await screen.findByTestId("rample-save-toggle"));
   return { user, ...view };
 }
 
@@ -82,35 +90,36 @@ function serve(view: RampleKitSaveView) {
   });
 }
 
-describe("[UC-08] [Q-08] the kit editor's On the Rample section (#800)", () => {
+describe("[UC-08] [Q-08] the kit editor's stored settings section (#800)", () => {
   beforeEach(() => {
     vi.mocked(globalThis.electronAPI.getKitRampleSave).mockReset();
     serve(foundView());
   });
 
   describe("[Q-06] collapsed by default, and opened from the keyboard", () => {
-    it("starts collapsed, under a heading, and reads nothing until opened", () => {
+    it("starts collapsed, under a heading, saying how many knobs moved and when it was copied", async () => {
       render(<RampleSavePanel kitName="L1" />);
 
-      const heading = screen.getByRole("heading", {
-        level: 2,
+      const region = await screen.findByRole("region", {
         name: RAMPLE_SAVE_TEXT.title,
       });
-      const toggle = within(heading).getByRole("button");
-      expect(toggle).toHaveAttribute("aria-expanded", "false");
+      const heading = within(region).getByRole("heading", { level: 2 });
+      expect(within(heading).getByRole("button")).toHaveAttribute(
+        "aria-expanded",
+        "false",
+      );
       expect(screen.getByTestId("rample-save-body")).not.toBeVisible();
-      expect(
-        screen.getByRole("region", { name: RAMPLE_SAVE_TEXT.title }),
-      ).toBeInTheDocument();
-      expect(globalThis.electronAPI.getKitRampleSave).not.toHaveBeenCalled();
+      // Level and filter on voice 1; its run mode isn't counted
+      expect(screen.getByTestId("rample-save-summary")).toHaveTextContent(
+        `${RAMPLE_SAVE_TEXT.movedCount(2)} · ${RAMPLE_SAVE_TEXT.copiedOn(formatTakenOn(TAKEN_AT))}`,
+      );
     });
 
-    it("opens with Enter and closes with Space, from the toggle", async () => {
+    it("opens with Enter, reading again for a newer copy, and closes with Space", async () => {
       const user = userEvent.setup();
       render(<RampleSavePanel kitName="L1" />);
-      const toggle = screen.getByRole("button", {
-        name: RAMPLE_SAVE_TEXT.title,
-      });
+      const toggle = await screen.findByTestId("rample-save-toggle");
+      expect(globalThis.electronAPI.getKitRampleSave).toHaveBeenCalledTimes(1);
 
       await user.tab();
       expect(toggle).toHaveFocus();
@@ -121,8 +130,9 @@ describe("[UC-08] [Q-08] the kit editor's On the Rample section (#800)", () => {
         "aria-controls",
         screen.getByTestId("rample-save-body").id,
       );
-      expect(await screen.findByTestId("rample-save-found")).toBeVisible();
-      expect(globalThis.electronAPI.getKitRampleSave).toHaveBeenCalledWith(
+      expect(screen.getByTestId("rample-save-found")).toBeVisible();
+      expect(globalThis.electronAPI.getKitRampleSave).toHaveBeenCalledTimes(2);
+      expect(globalThis.electronAPI.getKitRampleSave).toHaveBeenLastCalledWith(
         "L1",
       );
 
@@ -131,25 +141,81 @@ describe("[UC-08] [Q-08] the kit editor's On the Rample section (#800)", () => {
       expect(screen.getByTestId("rample-save-body")).not.toBeVisible();
     });
 
-    it("reads the new kit's file when the kit changes while it's open", async () => {
+    it("goes away for a kit with nothing stored, and is still open for the next one with some", async () => {
       const { rerender } = await openPanel("L1");
-      await screen.findByTestId("rample-save-found");
 
       serve({ copy: COPY, firmware, kitName: "L4", status: "noFile" });
       rerender(<RampleSavePanel kitName="L4" />);
+      await waitFor(() =>
+        expect(
+          globalThis.electronAPI.getKitRampleSave,
+        ).toHaveBeenLastCalledWith("L4"),
+      );
+      expect(screen.queryByTestId("rample-save-panel")).toBeNull();
+
+      serve(foundView({ kitName: "L5" }));
+      rerender(<RampleSavePanel kitName="L5" />);
+      expect(await screen.findByTestId("rample-save-found")).toBeVisible();
+    });
+  });
+
+  describe("the knobs that moved", () => {
+    const voice = (number: number) =>
+      screen.getByRole("list", { name: RAMPLE_SAVE_TEXT.voice(number) });
+
+    it("shows only those, each under its voice, and the raw values on request", async () => {
+      const { user } = await openPanel();
 
       expect(
-        await screen.findByTestId("rample-save-no-file"),
-      ).toHaveTextContent(RAMPLE_SAVE_TEXT.noFile("L4"));
-      expect(globalThis.electronAPI.getKitRampleSave).toHaveBeenLastCalledWith(
-        "L4",
+        within(voice(1))
+          .getAllByRole("listitem")
+          .map((li) => li.textContent),
+      ).toEqual(["Level42", "Filter189"]);
+      expect(voice(2)).toHaveTextContent(RAMPLE_SAVE_TEXT.noneMoved);
+      expect(screen.getByText(RAMPLE_SAVE_TEXT.movedNote)).toBeVisible();
+      expect(screen.queryByRole("table")).not.toBeInTheDocument();
+
+      const showAll = screen.getByTestId("rample-save-show-all");
+      await user.click(showAll);
+      expect(showAll).toHaveTextContent(RAMPLE_SAVE_TEXT.showAll(true));
+      expect(showAll).toHaveAttribute("aria-expanded", "true");
+      expect(screen.getByTestId("rample-save-all")).toBeVisible();
+    });
+
+    it("leaves them and their note out when none moved", async () => {
+      const view = foundView();
+      view.values.filter = four(127);
+      view.values.level = four(127);
+      serve(view);
+      await openPanel();
+
+      expect(screen.getByTestId("rample-save-summary")).toHaveTextContent(
+        RAMPLE_SAVE_TEXT.movedCount(0),
+      );
+      expect(screen.queryByTestId("rample-save-moved")).toBeNull();
+      expect(screen.queryByText(RAMPLE_SAVE_TEXT.movedNote)).toBeNull();
+      expect(screen.getByTestId("rample-save-show-all")).toBeVisible();
+    });
+
+    it("shows a dash for a voice the file has no knob values for", async () => {
+      serve(foundView({ values: { level: [42] } }));
+      await openPanel();
+      expect(voice(1)).toHaveTextContent("Level42");
+      expect(voice(2)).toHaveTextContent(RAMPLE_SAVE_TEXT.missingValueTooltip);
+    });
+
+    it("gives no count when the file has no knob values at all", async () => {
+      serve(foundView({ values: {} }));
+      await openPanel();
+      expect(screen.getByTestId("rample-save-summary").textContent).toBe(
+        RAMPLE_SAVE_TEXT.copiedOn(formatTakenOn(TAKEN_AT)),
       );
     });
   });
 
-  describe("a kit with a saved file", () => {
+  describe("all values", () => {
     it("shows each voice's raw values, a field to a row", async () => {
-      await openPanel();
+      await openAllValues();
       const table = await screen.findByRole("table", {
         name: RAMPLE_SAVE_TEXT.voiceTableCaption,
       });
@@ -171,7 +237,7 @@ describe("[UC-08] [Q-08] the kit editor's On the Rample section (#800)", () => {
     });
 
     it("shows every per-voice field, labeled from the field table, with the device's key", async () => {
-      await openPanel();
+      await openAllValues();
       await screen.findByTestId("rample-save-found");
 
       const rowHeaders = screen
@@ -190,7 +256,7 @@ describe("[UC-08] [Q-08] the kit editor's On the Rample section (#800)", () => {
     });
 
     it("marks every inferred meaning as inferred, with the check that would confirm it", async () => {
-      await openPanel();
+      await openAllValues();
       await screen.findByTestId("rample-save-found");
 
       for (const info of RAMPLE_VOICE_FIELDS) {
@@ -213,7 +279,7 @@ describe("[UC-08] [Q-08] the kit editor's On the Rample section (#800)", () => {
     });
 
     it("says when the copy was taken, and the firmware, labeled inferred", async () => {
-      await openPanel();
+      await openAllValues();
       const source = await screen.findByTestId("rample-save-source");
       expect(source).toHaveTextContent(
         RAMPLE_SAVE_TEXT.readFrom(formatTakenAt(TAKEN_AT)),
@@ -232,14 +298,14 @@ describe("[UC-08] [Q-08] the kit editor's On the Rample section (#800)", () => {
           firmware: { ...firmware, candidates: [], label: "unknown" },
         }),
       );
-      await openPanel();
+      await openAllValues();
       expect(
         await screen.findByTestId("rample-save-firmware"),
       ).toHaveTextContent(RAMPLE_SAVE_TEXT.firmwareUnknown);
     });
 
     it("shows the mute-group matrix as raw booleans, and the CV assignments as raw numbers", async () => {
-      await openPanel();
+      await openAllValues();
       const mutes = await screen.findByTestId("rample-save-mutes");
       const cells = [...mutes.querySelectorAll("tbody td")];
       expect(cells).toHaveLength(16);
@@ -262,7 +328,7 @@ describe("[UC-08] [Q-08] the kit editor's On the Rample section (#800)", () => {
       delete view.values.filter;
       delete view.values.muteGroup;
       serve(view);
-      await openPanel();
+      await openAllValues();
 
       const filter = await screen.findByTestId("rample-save-row-filter");
       expect(
@@ -292,7 +358,7 @@ describe("[UC-08] [Q-08] the kit editor's On the Rample section (#800)", () => {
           ],
         }),
       );
-      await openPanel();
+      await openAllValues();
 
       const other = await screen.findByTestId("rample-save-other");
       expect(
@@ -316,31 +382,30 @@ describe("[UC-08] [Q-08] the kit editor's On the Rample section (#800)", () => {
     });
 
     it("has no other values section when every key is known", async () => {
-      await openPanel();
+      await openAllValues();
       await screen.findByTestId("rample-save-found");
       expect(screen.queryByTestId("rample-save-other")).not.toBeInTheDocument();
     });
   });
 
   describe("without values to show", () => {
-    it("says so when there's no copy of the card's saved settings yet", async () => {
-      serve({ kitName: "L1", status: "noCopy" });
-      await openPanel();
-      expect(
-        await screen.findByTestId("rample-save-no-copy"),
-      ).toHaveTextContent(RAMPLE_SAVE_TEXT.noCopy);
-      expect(screen.queryByRole("table")).not.toBeInTheDocument();
-    });
-
-    it("says the kit has no saved file, and shows no values", async () => {
-      serve({ copy: COPY, firmware, kitName: "L1", status: "noFile" });
-      await openPanel();
-      const body = await screen.findByTestId("rample-save-no-file");
-      expect(body).toHaveTextContent(RAMPLE_SAVE_TEXT.noFile("L1"));
-      expect(body).toHaveTextContent(
-        RAMPLE_SAVE_TEXT.readFrom(formatTakenAt(TAKEN_AT)),
+    it.each([
+      [
+        "there's no copy of the card's saved settings yet",
+        { kitName: "L1", status: "noCopy" },
+      ],
+      [
+        "the kit has nothing stored",
+        { copy: COPY, firmware, kitName: "L1", status: "noFile" },
+      ],
+    ] as const)("has no section when %s", async (_why, view) => {
+      serve(view);
+      render(<RampleSavePanel kitName="L1" />);
+      await waitFor(() =>
+        expect(globalThis.electronAPI.getKitRampleSave).toHaveBeenCalled(),
       );
-      expect(screen.queryByRole("table")).not.toBeInTheDocument();
+      await act(async () => {});
+      expect(screen.queryByTestId("rample-save-panel")).toBeNull();
     });
 
     it("says a file Romper can't decode is unreadable, with the reason", async () => {
@@ -353,6 +418,9 @@ describe("[UC-08] [Q-08] the kit editor's On the Rample section (#800)", () => {
         status: "unreadable",
       });
       await openPanel();
+      expect(screen.getByTestId("rample-save-summary")).toHaveTextContent(
+        RAMPLE_SAVE_TEXT.unreadableSummary,
+      );
       const body = await screen.findByTestId("rample-save-unreadable");
       expect(body).toHaveTextContent(RAMPLE_SAVE_TEXT.unreadable("L1"));
       expect(body).toHaveTextContent(
@@ -369,19 +437,6 @@ describe("[UC-08] [Q-08] the kit editor's On the Rample section (#800)", () => {
       await openPanel();
       expect(await screen.findByTestId("rample-save-error")).toHaveTextContent(
         RAMPLE_SAVE_TEXT.loadError("EACCES"),
-      );
-    });
-
-    it("says it's reading while main reads", async () => {
-      vi.mocked(globalThis.electronAPI.getKitRampleSave).mockReturnValue(
-        new Promise(() => {}),
-      );
-      await openPanel();
-      expect(screen.getByRole("status")).toHaveTextContent(
-        RAMPLE_SAVE_TEXT.loading,
-      );
-      await waitFor(() =>
-        expect(globalThis.electronAPI.getKitRampleSave).toHaveBeenCalled(),
       );
     });
   });

@@ -867,7 +867,7 @@ const SCREENSHOT_TARGETS = [
   },
   {
     description:
-      "Kit Editor: the On the Rample section, open, with a kit's saved settings (#800)",
+      "Kit Editor: the Settings stored on the Rample section, open (#800)",
     name: "manual-kit-rample-save",
     navigate: async (window) => {
       await openBrokenKit(window, MISSING_FILE_KIT);

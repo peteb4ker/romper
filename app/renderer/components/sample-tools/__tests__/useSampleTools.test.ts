@@ -160,7 +160,11 @@ describe("[UC-38] trimming and tuning in the kit editor", () => {
       "1:0": row(1, 0, "kick.wav", { tune_cents: -500, tune_key: "C" }),
     });
     await waitFor(() => expect(hook.result.current.notes.size).toBe(2));
-    expect(tools().voiceTuning(1).tuned).toBe(false);
+    expect(tools().voiceTuning(1)).toMatchObject({
+      atOriginalPitch: false,
+      tuned: false,
+    });
+    expect(tools().voiceTuning(2).atOriginalPitch).toBe(true);
   });
 
   it("plays a sample after each edit, and saves only a change", async () => {

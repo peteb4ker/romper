@@ -153,7 +153,8 @@ In an editable kit, click a sample's waveform to open its panel. You can cut the
 ![A sample's panel: the waveform with a handle at each end, the note it had, and the tuning controls]({{ site.baseurl }}/images/manual/trim-and-tune.png)
 
 - **Trim** -- Drag the handle at either end of the waveform. What's faded isn't kept. At least 50 ms stays, because the [Rample manual](https://squarp.net/rample/manual/) gives that as a sample's "minimum length"; a sample that's already shorter can't be trimmed
-- **Tune to C** -- Moves the sample to the nearest C, never more than half an octave, so a low kick stays low. The button then says **Tuned to C**; click it again to go back to the original pitch. The arrow beside it picks another key
+- **Tune to C** -- Moves the sample to the nearest C, never more than half an octave, so a low kick stays low. The button then says **Tuned to C**. The arrow beside it opens a menu of every key
+- **Original pitch** -- At the top of that menu. It takes the tuning off and keeps the trim. Clicking **Tuned to C** again does the same
 - **Sounds like** -- The note Romper hears in the sample. Romper only names a note it's sure of. Hats, claps, many snares and drums whose pitch keeps moving have **No clear note**, and then only − and + are offered. If the note sounds wrong to you, trust your ears and use − and +
 - **−** and **+** -- A semitone lower or higher, up to an octave each way. Hold Shift for a tenth of a semitone
 - **Reset** -- Takes the trim and the tuning off
@@ -170,7 +171,7 @@ Point at a voice and click **Tune to C** in its header to tune all its samples t
 
 ![A voice tuned to C, with the key on each tuned sample]({{ site.baseurl }}/images/manual/tune-voice.png)
 
-Samples without a clear note are left as they are, and a message says how many, for example "Snare: 4 samples tuned to A. 1 without a clear note left as it is." Click **Tuned to C** to put the whole voice back at its original pitch. In a narrow window the button shows only the key.
+Samples without a clear note are left as they are, and a message says how many, for example "Snare: 4 samples tuned to A. 1 without a clear note left as it is." To put the whole voice back, choose **Original pitch** from the arrow's menu, or click **Tuned to C** again. The menu works when only some of the samples are tuned, or they're in different keys. In a narrow window the button shows only the key.
 
 ### The Default Key
 

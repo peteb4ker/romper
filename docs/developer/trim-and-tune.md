@@ -27,7 +27,9 @@ editable kit. It's only about that sample, and holds:
 - the waveform, with a start and an end handle to drag;
 - the note Romper hears, for example "Sounds like F♯";
 - **Tune to C**, one click. Clicking it again goes back to the original
-  pitch, so you can compare the two. The arrow beside it picks another key;
+  pitch, so you can compare the two. The arrow beside it opens a menu: every
+  key, and **Original pitch** at the top, which takes the tuning off and keeps
+  the trim;
 - − and + for a semitone down or up, or a tenth with Shift held;
 - **Reset**.
 
@@ -38,7 +40,9 @@ Escape or a click elsewhere closes the panel.
 keyboard, shows the same **Tune to C** control there, for every sample in the
 voice. It's hidden the rest of the time, so the kit editor stays quiet, and a
 read-only kit doesn't have it. Once the voice is tuned it reads **Tuned to
-C**, and clicking it puts the whole voice back at its original pitch.
+C**, and clicking it puts the whole voice back at its original pitch. So does
+**Original pitch** in its menu, also when only some samples are tuned or they're
+in different keys, which the button itself can't say.
 
 Tuning a voice moves each sample to the nearest note of the key, never more
 than half an octave, so a low kick stays low. Samples without a clear note,

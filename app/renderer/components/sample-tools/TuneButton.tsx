@@ -2,31 +2,40 @@ import { CaretDownIcon } from "@phosphor-icons/react";
 import { NOTE_NAMES, type NoteName } from "@romper/shared/sampleEdit";
 import React from "react";
 
+/** Menu choices that aren't a key */
+const ORIGINAL = "original";
+const MIXED = "mixed";
+
 interface TuneButtonProps {
   /** What pressing it does, when "Tune to C" alone doesn't say to what */
   ariaLabel?: string;
+  /** Nothing is tuned or moved by hand: the menu's Original pitch is ticked */
+  atOriginalPitch: boolean;
   className?: string;
   /** Color of the button once tuned */
   color: string;
   disabled?: boolean;
   noteKey: NoteName;
-  /** Another key picked from the menu: tune to it */
-  onPickKey: (key: NoteName) => void;
-  /** Tune to the key, or back to the original pitch */
-  onToggle: () => void;
+  onTune: (key: NoteName) => void;
+  /** Back to the original pitch */
+  onUntune: () => void;
   testId: string;
   tuned: boolean;
 }
 
-/** "Tune to C", with a menu of the other keys: for a sample and for a voice */
+/**
+ * "Tune to C", with a menu of the original pitch and every key: for a sample
+ * and for a voice
+ */
 const TuneButton: React.FC<TuneButtonProps> = ({
   ariaLabel,
+  atOriginalPitch,
   className = "",
   color,
   disabled = false,
   noteKey,
-  onPickKey,
-  onToggle,
+  onTune,
+  onUntune,
   testId,
   tuned,
 }) => (
@@ -39,7 +48,7 @@ const TuneButton: React.FC<TuneButtonProps> = ({
       className="h-full px-2 whitespace-nowrap rounded-l-md hover:bg-surface-4 disabled:opacity-50"
       data-testid={testId}
       disabled={disabled}
-      onClick={onToggle}
+      onClick={() => (tuned ? onUntune() : onTune(noteKey))}
       style={
         tuned
           ? { color: `color-mix(in oklab, ${color} 78%, var(--text-primary))` }
@@ -61,14 +70,23 @@ const TuneButton: React.FC<TuneButtonProps> = ({
         size={10}
       />
       <select
-        aria-label="Tune to another key"
-        className="absolute inset-0 w-full h-full opacity-0"
+        aria-label="Key or original pitch"
+        // The open menu takes its colors from here, on Windows and Linux
+        className="absolute inset-0 w-full h-full opacity-0 bg-surface-2 text-text-primary"
         data-testid={`${testId}-key`}
         disabled={disabled}
-        onChange={(e) => onPickKey(e.target.value as NoteName)}
-        title="Tune to another key"
-        value={noteKey}
+        onChange={(e) =>
+          e.target.value === ORIGINAL
+            ? onUntune()
+            : onTune(e.target.value as NoteName)
+        }
+        title="Key or original pitch"
+        value={menuValue(tuned, atOriginalPitch, noteKey)}
       >
+        {/* Ticks nothing, so that anything in the menu can be picked */}
+        <option hidden value={MIXED} />
+        <option value={ORIGINAL}>Original pitch</option>
+        <hr />
         {NOTE_NAMES.map((name) => (
           <option key={name} value={name}>
             {name}
@@ -78,5 +96,14 @@ const TuneButton: React.FC<TuneButtonProps> = ({
     </div>
   </div>
 );
+
+function menuValue(
+  tuned: boolean,
+  atOriginalPitch: boolean,
+  noteKey: NoteName,
+): string {
+  if (tuned) return noteKey;
+  return atOriginalPitch ? ORIGINAL : MIXED;
+}
 
 export default TuneButton;

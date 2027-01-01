@@ -23,6 +23,7 @@ describe("[UC-38] tuning a voice from its header", () => {
           tuneVoice,
           untuneVoice,
           voiceTuning: () => ({
+            atOriginalPitch: !tuning.tuned,
             hasSamples: true,
             key: "C",
             name: "Kick",
@@ -63,11 +64,20 @@ describe("[UC-38] tuning a voice from its header", () => {
 
   it("tunes to a key picked from the menu", async () => {
     show({ tuned: true });
-    fireEvent.change(screen.getByLabelText("Tune to another key"), {
+    fireEvent.change(screen.getByLabelText("Key or original pitch"), {
       target: { value: "F♯" },
     });
     await act(async () => {});
     expect(tuneVoice).toHaveBeenCalledWith(1, "F♯");
+  });
+
+  it("puts a partly tuned voice back from the menu", async () => {
+    show({ atOriginalPitch: false });
+    fireEvent.change(screen.getByLabelText("Key or original pitch"), {
+      target: { value: "original" },
+    });
+    await act(async () => {});
+    expect(untuneVoice).toHaveBeenCalledWith(1);
   });
 
   it("isn't there for an empty voice, or a kit that can't be edited", () => {

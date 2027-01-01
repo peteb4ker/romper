@@ -29,6 +29,11 @@ test.describe("[UC-01] setup that is interrupted", () => {
         pattern: /No local store configured/,
         sources: ["main-stdout"],
       },
+      // Main cancels the copy, and the window can log that before it closes
+      "Stop and Quit cancels the copy that's running": {
+        pattern: /Couldn't copy kit \w+ from the card: Setup cancelled/,
+        sources: ["renderer-console"],
+      },
     },
   });
 

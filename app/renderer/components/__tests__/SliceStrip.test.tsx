@@ -188,6 +188,20 @@ describe("SliceStrip", () => {
     expect(props.onSelectVoice).toHaveBeenCalledWith(3);
   });
 
+  it("turns slicing off and on, and can't edit slices while it's off", () => {
+    const settings = { ...stripProps().settings, enabled: false };
+    const props = renderStrip({ settings });
+    expect(screen.getByTestId("slice-hint")).toHaveTextContent(
+      /plays whole samples/,
+    );
+    expect(screen.getByTestId("slice-roll")).toBeDisabled();
+    fireEvent.click(screen.getByTestId("slice-3"));
+    expect(props.onAssign).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("checkbox", { name: "Slice" }));
+    expect(props.onSettingsChange).toHaveBeenCalledWith({ enabled: true });
+  });
+
   it("shows a notice in place of the hint when there is one", () => {
     renderStrip({ notice: "Nothing to roll" });
     expect(screen.getByTestId("slice-hint")).toHaveTextContent(
@@ -353,6 +367,7 @@ describe("sliceHint", () => {
     selectedStep: null,
     selectedStepRandom: false,
     selectedView: null,
+    settings: stripProps().settings,
     voiceLabel: "1",
   };
 

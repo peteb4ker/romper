@@ -127,7 +127,7 @@ test.describe("[UC-33] Slicer playback", () => {
     if (testEnv) await cleanupE2EFixture(testEnv);
   });
 
-  test("sliced voices keep playing slices after the slicer is closed", async () => {
+  test("sliced voices keep playing slices while the slicer is hidden", async () => {
     for (const voiceIdx of [0, 1]) {
       await window.locator(`[data-testid="slice-toggle-${voiceIdx}"]`).click();
       for (const step of [0, 4, 8, 12]) {
@@ -144,8 +144,13 @@ test.describe("[UC-33] Slicer playback", () => {
     for (const voiceIdx of [0, 1]) {
       await expect(
         window.locator(`[data-testid="slice-toggle-${voiceIdx}"]`),
-      ).toHaveAttribute("aria-pressed", "true");
+      ).toHaveAccessibleName(/, sliced$/);
     }
+    // The slicer button brings it back, and doesn't turn slicing off
+    await window.locator('[data-testid="slice-toggle-1"]').click();
+    await expect(window.locator('[data-testid="slice-enabled"]')).toBeChecked();
+    await window.locator('[data-testid="slice-toggle-1"]').click();
+    await expect(window.locator('[data-testid="slice-strip"]')).toHaveCount(0);
 
     // Both the kick (150 ms) and the snare (100 ms) play slices
     const probe = await playUntil(

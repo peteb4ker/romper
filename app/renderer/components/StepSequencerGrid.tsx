@@ -136,12 +136,22 @@ function sliceAriaSuffix(slice?: StepSliceDisplay): string {
   return `, ${parts.join(", ")}`;
 }
 
-function sliceToggleTitle(enabled: boolean, unavailable: boolean): string {
-  if (enabled) {
-    return "Slice mode on: each step plays a slice of the sample. Click to play whole samples again.";
-  }
+/** The slicer button shows and hides the slicer; its look says which voices are sliced. */
+function slicerButtonClass(sliced: boolean, showing: boolean): string {
+  if (showing) return "bg-surface-4";
+  if (sliced) return "hover:bg-surface-3";
+  return "text-text-tertiary hover:text-text-primary hover:bg-surface-3";
+}
+
+function slicerButtonTitle(
+  sliced: boolean,
+  showing: boolean,
+  unavailable: boolean,
+): string {
+  if (showing) return "Hide the slicer";
+  if (sliced) return "Sliced: show the slicer";
   if (unavailable) return "Add a sample to this voice to slice it";
-  return "Slice mode: play parts of a long sample from each step";
+  return "Slice this voice: play parts of a long sample from each step";
 }
 
 /** Slice number (or dice), length bar and lock mark on a lit pad. */
@@ -440,12 +450,12 @@ interface StepSequencerGridProps {
   /** Play the row's sample */
   onPlayRow?: (voiceNumber: number) => void;
   onSampleModeChange?: (voiceNumber: number, mode: SampleMode) => void;
+  onSlicerToggle?: (voiceNumber: number) => void;
   onSliceStepUpdate?: (
     voiceIdx: number,
     stepIdx: number,
     edit: (step: SliceStep) => SliceStep,
   ) => void;
-  onSliceToggle?: (voiceNumber: number) => void;
   onSoloToggle?: (voiceNumber: number) => void;
   /** Replaces the default click (toggle) — used for slice-row selection. */
   onStepClick?: (voiceIdx: number, stepIdx: number) => void;
@@ -476,6 +486,8 @@ interface StepSequencerGridProps {
   /** Voices (by number) in slice mode. */
   sliceEnabled?: Record<number, boolean>;
   slicerDivision?: number;
+  /** The voice (by number) the slicer is showing, or null while it's hidden. */
+  slicerVoice?: null | number;
   sliceSteps?: (null | SliceStep)[][];
   /** Voices (by number) that can't be sliced (no samples). */
   sliceUnavailable?: Record<number, boolean>;
@@ -521,8 +533,8 @@ const StepSequencerGrid: React.FC<StepSequencerGridProps> = ({
   onPaintSteps,
   onPlayRow,
   onSampleModeChange,
+  onSlicerToggle,
   onSliceStepUpdate,
-  onSliceToggle,
   onSoloToggle,
   onStepClick,
   onStepHover,
@@ -539,6 +551,7 @@ const StepSequencerGrid: React.FC<StepSequencerGridProps> = ({
   setFocusedStep,
   sliceEnabled = {},
   slicerDivision = 16,
+  slicerVoice = null,
   sliceSteps,
   sliceUnavailable = {},
   sliceViews,
@@ -755,7 +768,7 @@ const StepSequencerGrid: React.FC<StepSequencerGridProps> = ({
           className="flex items-end gap-2.5 pb-1"
           style={{ marginLeft: SETTINGS_GAP }}
         >
-          {onSliceToggle && (
+          {onSlicerToggle && (
             <span
               aria-hidden
               className={`${headerClass} text-center`}
@@ -964,30 +977,34 @@ const StepSequencerGrid: React.FC<StepSequencerGridProps> = ({
                 className="flex items-center gap-2.5"
                 style={{ marginLeft: SETTINGS_GAP }}
               >
-                {onSliceToggle && (
+                {onSlicerToggle && (
                   <button
-                    aria-label={`Slice mode for voice ${voiceNumber}`}
-                    aria-pressed={sliceEnabled[voiceNumber] ?? false}
-                    className={`flex items-center justify-center h-[min(28px,var(--seq-pad-h))] rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary transition-colors disabled:opacity-40 ${sliceEnabled[voiceNumber] ? "bg-surface-4" : "text-text-tertiary hover:text-text-primary hover:bg-surface-3"}`}
+                    aria-expanded={slicerVoice === voiceNumber}
+                    aria-label={`Slicer for voice ${voiceNumber}${sliceEnabled[voiceNumber] ? ", sliced" : ""}`}
+                    className={`flex items-center justify-center h-[min(28px,var(--seq-pad-h))] rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary transition-colors disabled:opacity-40 ${slicerButtonClass(sliceEnabled[voiceNumber] ?? false, slicerVoice === voiceNumber)}`}
                     data-testid={`slice-toggle-${voiceIdx}`}
                     disabled={
                       !sliceEnabled[voiceNumber] &&
                       sliceUnavailable[voiceNumber]
                     }
-                    onClick={() => onSliceToggle(voiceNumber)}
+                    onClick={() => onSlicerToggle(voiceNumber)}
                     style={{
                       color: sliceEnabled[voiceNumber]
                         ? `var(--voice-${voiceNumber})`
                         : undefined,
                       width: SLICE_COLUMN_WIDTH,
                     }}
-                    title={sliceToggleTitle(
+                    title={slicerButtonTitle(
                       sliceEnabled[voiceNumber] ?? false,
+                      slicerVoice === voiceNumber,
                       sliceUnavailable[voiceNumber] ?? false,
                     )}
                     type="button"
                   >
-                    <ScissorsIcon size={15} />
+                    <ScissorsIcon
+                      size={15}
+                      weight={sliceEnabled[voiceNumber] ? "bold" : "regular"}
+                    />
                   </button>
                 )}
 

@@ -956,7 +956,7 @@ describe("KitStepSequencer", () => {
       );
     }
 
-    it("shows no slice strip until a voice is in slice mode", () => {
+    it("shows the slice strip from a voice's slicer button", () => {
       renderSequencer();
       expect(screen.queryByTestId("slice-strip")).not.toBeInTheDocument();
 
@@ -973,11 +973,16 @@ describe("KitStepSequencer", () => {
       );
     });
 
-    it("opens with the strip for a voice already in slice mode", () => {
-      renderSequencer({
-        slicerDivision: 32,
-        voices: sliceVoices,
-      });
+    function renderSliced(extra = {}) {
+      renderSequencer({ voices: sliceVoices, ...extra });
+      fireEvent.click(screen.getByTestId("slice-toggle-2"));
+    }
+
+    it("opens with the strip hidden for a voice already sliced", () => {
+      renderSequencer({ slicerDivision: 32, voices: sliceVoices });
+      expect(screen.queryByTestId("slice-strip")).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByTestId("slice-toggle-2"));
       expect(screen.getByTestId("slice-strip")).toBeInTheDocument();
       expect(screen.getByTestId("slice-division")).toHaveValue("32");
       expect(screen.getByTestId("slice-hint")).toHaveTextContent(
@@ -986,7 +991,7 @@ describe("KitStepSequencer", () => {
     });
 
     it("wires the strip's controls to persistence and the slicer", async () => {
-      renderSequencer({ voices: sliceVoices });
+      renderSliced();
 
       fireEvent.change(screen.getByTestId("slice-division"), {
         target: { value: "8" },
@@ -1015,8 +1020,24 @@ describe("KitStepSequencer", () => {
       fireEvent.click(screen.getByTestId("slice-undo-roll"));
     });
 
+    it("Escape hides the strip first, then lets the kit have it", () => {
+      renderSliced();
+      const button = screen.getByTestId("slice-toggle-2");
+      // In the roll settings, Escape is for closing them
+      fireEvent.click(screen.getByTestId("slice-roll-options"));
+      fireEvent.keyDown(screen.getByTestId("slice-roll-amount"), {
+        key: "Escape",
+      });
+      expect(screen.getByTestId("slice-strip")).toBeInTheDocument();
+
+      // false: something handled it
+      expect(fireEvent.keyDown(button, { key: "Escape" })).toBe(false);
+      expect(screen.queryByTestId("slice-strip")).not.toBeInTheDocument();
+      expect(fireEvent.keyDown(button, { key: "Escape" })).toBe(true);
+    });
+
     it("previews a slice when one is clicked with the sequencer stopped", () => {
-      renderSequencer({ voices: sliceVoices });
+      renderSliced();
       fireEvent.click(screen.getByTestId("slice-4"));
       expect(onPlaySample).toHaveBeenCalledWith(3, 0, 100, {
         region: { length: 1 / 16, start: 4 / 16 },

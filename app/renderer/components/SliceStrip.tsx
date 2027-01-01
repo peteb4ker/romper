@@ -68,12 +68,16 @@ export function sliceHint(
     | "selectedStep"
     | "selectedStepRandom"
     | "selectedView"
+    | "settings"
     | "voiceLabel"
   >,
 ): string {
   const { sampleName, selectedStep, selectedStepRandom, selectedView } = props;
   if (!sampleName) {
     return `Voice ${props.voiceLabel} has no sample to slice. Drop a long sample into one of its slots.`;
+  }
+  if (!props.settings.enabled) {
+    return `Voice ${props.voiceLabel} plays whole samples. Turn on Slice to play parts of them; your slices are kept.`;
   }
   if (selectedStep == null || !selectedView) {
     return "Click a step in the ✂ row, then click a slice here to choose what it plays.";
@@ -389,6 +393,7 @@ const SliceStrip: React.FC<SliceStripProps> = (props) => {
   } = props;
 
   const voiceColor = `var(--voice-${editingVoice})`;
+  const canSlice = settings.enabled && sampleName != null;
   const peaks = useWaveformPeaks(
     kitName,
     editingVoice,
@@ -424,7 +429,7 @@ const SliceStrip: React.FC<SliceStripProps> = (props) => {
   };
 
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.button !== 0 || !sampleName) return;
+    if (e.button !== 0 || !canSlice) return;
     const slice = sliceAt(e.clientX);
     if (slice == null) return;
     e.preventDefault();
@@ -466,7 +471,7 @@ const SliceStrip: React.FC<SliceStripProps> = (props) => {
       <div className="flex flex-wrap items-center gap-2 mb-1.5 pr-9 text-xs">
         <span
           className="flex items-center gap-1 font-semibold text-text-primary"
-          title="Slice mode: each step plays part of this sample"
+          title="Each step plays part of this sample"
         >
           <ScissorsIcon size={14} style={{ color: voiceColor }} weight="bold" />
           {sliceVoices.length > 1 ? (
@@ -497,6 +502,18 @@ const SliceStrip: React.FC<SliceStripProps> = (props) => {
         >
           {sampleLabel(sampleName, slotIndex)}
         </span>
+        <label
+          className="ml-2 flex items-center gap-1.5 text-text-primary"
+          title="On: each step plays a slice. Off: steps play whole samples, and your slices are kept."
+        >
+          <input
+            checked={settings.enabled}
+            data-testid="slice-enabled"
+            onChange={(e) => onSettingsChange({ enabled: e.target.checked })}
+            type="checkbox"
+          />
+          <span>Slice</span>
+        </label>
 
         <span className="flex-1" />
 
@@ -525,7 +542,7 @@ const SliceStrip: React.FC<SliceStripProps> = (props) => {
         <button
           className={buttonClass}
           data-testid="slice-roll"
-          disabled={!sampleName}
+          disabled={!canSlice}
           onClick={onRoll}
           title="Give steps random slices (D). Locked steps are kept."
           type="button"
@@ -546,11 +563,11 @@ const SliceStrip: React.FC<SliceStripProps> = (props) => {
           Undo
         </button>
         <button
-          aria-label="Close slicer"
+          aria-label="Hide slicer"
           className="btn-quiet w-7 h-7"
           data-testid="slice-close"
           onClick={onClose}
-          title="Close the slicer. Sliced voices keep playing their slices; click a step on a sliced row to edit again."
+          title="Hide the slicer. Sliced voices keep playing their slices; click ✂ on a row to show it again."
           type="button"
         >
           <XIcon size={14} weight="bold" />
@@ -560,7 +577,7 @@ const SliceStrip: React.FC<SliceStripProps> = (props) => {
       {/* Waveform with slice grid, and slice numbers */}
       <div style={waveformStyle}>
         <div
-          className="relative h-16 rounded-md bg-pad-off overflow-hidden cursor-pointer select-none touch-none"
+          className={`relative h-16 rounded-md bg-pad-off overflow-hidden select-none touch-none ${canSlice ? "cursor-pointer" : "opacity-40"}`}
           data-testid="slice-waveform"
           onPointerCancel={() => setDrag(null)}
           onPointerDown={onPointerDown}
@@ -620,10 +637,10 @@ const SliceStrip: React.FC<SliceStripProps> = (props) => {
                 onClick={(e) => {
                   // Mouse clicks are handled by the pointer events above;
                   // this handles keyboard activation (Enter/Space).
-                  if (e.detail !== 0 || !sampleName) return;
+                  if (e.detail !== 0 || !canSlice) return;
                   onAssign(i, selectedView?.lengthSlices ?? 1);
                 }}
-                tabIndex={sampleName ? 0 : -1}
+                tabIndex={canSlice ? 0 : -1}
                 type="button"
               >
                 {usedSlices.has(i) && (

@@ -162,7 +162,7 @@ skips events already marked handled (`defaultPrevented`).
 | `Space`                      | Anywhere except a button, field or select, while the sequencer shows; the grid | Play or stop                                                             |
 | `Enter`                      | The grid                                                                       | Turn the focused step on or off                                          |
 | `Escape`                     | Step options                                                                   | Close them; focus returns to the grid                                    |
-| `Escape`                     | The grid, slicer open                                                          | Close the slicer                                                         |
+| `Escape`                     | The grid, slicer open                                                          | Hide the slicer                                                          |
 | `Escape`                     | The grid, slicer closed                                                        | Back to the kit list                                                     |
 | `Cmd/Ctrl+Z`, `Shift+Z`, `Y` | Anywhere but a text field                                                      | Undo or redo: sample edits only in editable kits, sequencer edits always |
 

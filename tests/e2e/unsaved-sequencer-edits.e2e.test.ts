@@ -106,7 +106,7 @@ test.describe("[UC-36] Sequencer edits that aren't saved say so (#511)", () => {
     // Slice voice 1 and turn its first step on, both saved
     const toggle = window.locator('[data-testid="slice-toggle-0"]');
     await toggle.click();
-    await expect(toggle).toHaveAttribute("aria-pressed", "true");
+    await expect(toggle).toHaveAccessibleName(/, sliced$/);
     const step = window.locator('[data-testid="seq-step-0-0"]');
     if ((await step.getAttribute("aria-pressed")) !== "true") {
       await step.click();
@@ -143,12 +143,14 @@ test.describe("[UC-36] Sequencer edits that aren't saved say so (#511)", () => {
     ).toBeVisible();
     await expect(division).toHaveValue(divisionBefore);
 
-    // Slice mode: turning it off isn't saved, so it stays on
-    await toggle.click();
+    // Slicing: turning it off isn't saved, so it stays on. Not uncheck(),
+    // which fails when the box goes back to checked
+    const slice = window.locator('[data-testid="slice-enabled"]');
+    await slice.click();
 
     await expect(
       window.getByText("Couldn't turn slicing off for voice 1. Try again."),
     ).toBeVisible();
-    await expect(toggle).toHaveAttribute("aria-pressed", "true");
+    await expect(slice).toBeChecked();
   });
 });

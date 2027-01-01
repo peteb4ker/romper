@@ -848,9 +848,17 @@ const KitStepSequencer: React.FC<KitStepSequencerProps> = (props) => {
       <div
         className="relative flex flex-col"
         data-testid="kit-step-sequencer-body"
+        // Hides the slicer first; the next Escape leaves the kit
+        onKeyDown={(e) => {
+          if (e.key !== "Escape" || editingVoice == null) return;
+          if (hasOwnEscape(e.target as HTMLElement)) return;
+          e.preventDefault();
+          e.stopPropagation();
+          slicer.closeEditor();
+        }}
         style={SEQUENCER_VARS}
       >
-        {slicer.editorOpen && editingVoice != null && (
+        {editingVoice != null && (
           <SliceStrip
             canUndo={props.sequenceUndo?.canUndo ?? false}
             division={slicerData.slicerDivision}
@@ -976,8 +984,8 @@ const KitStepSequencer: React.FC<KitStepSequencerProps> = (props) => {
             onPaintSteps={logic.paintSteps}
             onPlayRow={playRow}
             onSampleModeChange={handleSampleModeChange}
+            onSlicerToggle={slicer.toggleEditor}
             onSliceStepUpdate={slicer.updateSliceStep}
-            onSliceToggle={slicer.handleSliceToggle}
             onSoloToggle={toggleSolo}
             onStepClick={slicer.handleStepClick}
             onStepHover={slicer.setHoverStep}
@@ -994,6 +1002,7 @@ const KitStepSequencer: React.FC<KitStepSequencerProps> = (props) => {
             setFocusedStep={logic.setFocusedStep}
             sliceEnabled={sliceEnabled}
             slicerDivision={slicerData.slicerDivision}
+            slicerVoice={editingVoice}
             sliceSteps={shownSliceSteps}
             sliceUnavailable={sliceUnavailable}
             sliceViews={slicer.sliceViews}
@@ -1013,5 +1022,14 @@ const KitStepSequencer: React.FC<KitStepSequencerProps> = (props) => {
     </StepSequencerDrawer>
   );
 };
+
+/** Menus, popovers and text fields use Escape themselves. */
+function hasOwnEscape(target: HTMLElement): boolean {
+  return (
+    target.closest(
+      '[role="dialog"], [role="menu"], input:not([type="checkbox"], [type="range"])',
+    ) != null
+  );
+}
 
 export default KitStepSequencer;

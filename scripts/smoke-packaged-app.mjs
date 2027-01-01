@@ -126,6 +126,24 @@ export function windowProblems(seen) {
   return problems;
 }
 
+/**
+ * What the page's script returned, from DevTools' reply to
+ * `Runtime.evaluate`.
+ * @param {{ error?: { message: string }, result?: { exceptionDetails?: unknown, result: { value?: unknown } } }} reply
+ * @returns {unknown}
+ * @throws when DevTools couldn't run the script, as when the page navigated
+ *   while it ran, or the script threw
+ */
+export function evaluatedValue({ error, result }) {
+  if (error || !result) {
+    throw new Error(error?.message ?? "DevTools sent no result");
+  }
+  if (result.exceptionDetails) {
+    throw new Error(JSON.stringify(result.exceptionDetails));
+  }
+  return result.result.value;
+}
+
 /** @param {string | undefined} executable */
 async function main(executable) {
   if (!executable || !fs.existsSync(executable)) {
@@ -211,6 +229,7 @@ async function checkWindow(endpoint, localFileUrl) {
   if (!endpoint) return ["the app didn't log its DevTools endpoint"];
   /** @type {{ type: string, url: string, webSocketDebuggerUrl: string }[]} */
   let pages = [];
+  let unread = "";
   const deadline = Date.now() + RENDER_TIMEOUT_MS;
   while (Date.now() < deadline) {
     try {
@@ -228,11 +247,14 @@ async function checkWindow(endpoint, localFileUrl) {
           await readWindow(page.webSocketDebuggerUrl, localFileUrl),
         );
       } catch (error) {
-        return [`couldn't read the window: ${String(error)}`];
+        // A page is listed under its new address before it has finished
+        // navigating there, which ends the script: read it again
+        unread = `couldn't read the window: ${String(error)}`;
       }
     }
     await new Promise((resolve) => setTimeout(resolve, 500));
   }
+  if (unread) return [unread];
   return [
     `no window on ${APP_ORIGIN}; pages: ${pages.map((p) => p.url).join(", ") || "none"}`,
   ];
@@ -295,15 +317,8 @@ async function readWindow(webSocketUrl, localFileUrl) {
         }),
       );
     });
-    const { result } =
-      /** @type {{ result: { exceptionDetails?: unknown, result: { value: unknown } } }} */ (
-        reply
-      );
-    if (result.exceptionDetails) {
-      throw new Error(JSON.stringify(result.exceptionDetails));
-    }
     return /** @type {{ fonts: string[], href: string, localFile: string, rendered: boolean }} */ (
-      result.result.value
+      evaluatedValue(reply)
     );
   } finally {
     socket.close();

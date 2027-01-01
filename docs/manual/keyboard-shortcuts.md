@@ -73,7 +73,7 @@ In a read-only kit, the slash key rescans the kit, the same as **Scan Kit**. In 
 | Step options: strength and slice | `C` (or the context-menu key, or `Shift+F10`) |
 | Navigate between steps | Arrow keys |
 | Undo / redo a step or slice edit | `Cmd+Z` / `Cmd+Shift+Z` (macOS), `Ctrl+Z` / `Ctrl+Y` (Windows/Linux) |
-| Close the step options, then the slicer, then the kit | `Escape` |
+| Close the step options, hide the slicer, then close the kit | `Escape` |
 | Show all sequencer shortcuts | `?` |
 
 While the sequencer is showing, `Space` plays and stops it, as in a DAW, unless a button or field has focus. When the grid is focused, the arrow keys move between steps in the 4x16 grid and `Enter` toggles the step under the cursor.
@@ -82,7 +82,7 @@ Step, slice and roll edits go into the kit's undo history alongside sample edits
 
 ### Slicer
 
-These work on a step in a row with slice mode (✂) turned on. Everything they do can also be done with the mouse.
+These work on a step in a sliced row (one with a colored ✂), whether the slicer is showing or hidden. Everything they do can also be done with the mouse.
 
 | Action | Shortcut |
 |--------|----------|

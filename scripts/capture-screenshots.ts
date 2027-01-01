@@ -275,8 +275,8 @@ async function openFirstKit(window: Page) {
 }
 
 /**
- * Open the slicer kit with its sequencer showing, and wait for the slice
- * strip's waveform to draw.
+ * Open the slicer kit with its sequencer and slice strip showing, and wait
+ * for the strip's waveform to draw.
  */
 async function openSlicerKit(window: Page) {
   await window.waitForSelector('[data-testid="kit-grid"]', { timeout: 10000 });
@@ -285,7 +285,9 @@ async function openSlicerKit(window: Page) {
     timeout: 10000,
   });
   await showSequencer(window);
+  await window.locator(`[data-testid="slice-toggle-${SLICE_ROW}"]`).click();
   await window.locator('[data-testid="slice-strip"]').waitFor();
+  await window.evaluate(() => (document.activeElement as HTMLElement)?.blur());
   // Let the long sample decode and draw
   await window.waitForTimeout(2000);
 }
@@ -754,7 +756,7 @@ const SCREENSHOT_TARGETS = [
         path: outputPath,
       });
     },
-    description: "Voice settings: slice mode, sample mode, level",
+    description: "Voice settings: slicer, sample mode, level",
     name: "manual-voice-controls",
     navigate: openBeatKit,
     output: "manual/voice-controls.png",

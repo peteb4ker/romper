@@ -479,8 +479,8 @@ describe("StepSequencerGrid", () => {
       sliceViews[0][1] = { lengthSlices: 3, startSlice: 0 };
       return {
         ...defaultProps,
+        onSlicerToggle: vi.fn(),
         onSliceStepUpdate: vi.fn(),
-        onSliceToggle: vi.fn(),
         onStepClick: vi.fn(),
         onStepHover: vi.fn(),
         onStepWheel: vi.fn(),
@@ -507,16 +507,18 @@ describe("StepSequencerGrid", () => {
       expect(screen.queryByTestId("seq-slice-1-0")).not.toBeInTheDocument();
     });
 
-    it("toggles slice mode per voice and disables it for empty voices", () => {
+    it("has a slicer button per voice, disabled for empty voices", () => {
       const props = sliceProps();
-      render(<StepSequencerGrid {...props} />);
-      expect(screen.getByTestId("slice-toggle-0")).toHaveAttribute(
-        "aria-pressed",
-        "true",
-      );
+      const { rerender } = render(<StepSequencerGrid {...props} />);
+      const sliced = screen.getByRole("button", {
+        name: "Slicer for voice 1, sliced",
+      });
+      expect(sliced).toHaveAttribute("aria-expanded", "false");
+      rerender(<StepSequencerGrid {...props} slicerVoice={1} />);
+      expect(sliced).toHaveAttribute("aria-expanded", "true");
       expect(screen.getByTestId("slice-toggle-2")).toBeDisabled();
       fireEvent.click(screen.getByTestId("slice-toggle-1"));
-      expect(props.onSliceToggle).toHaveBeenCalledWith(2);
+      expect(props.onSlicerToggle).toHaveBeenCalledWith(2);
     });
 
     it("routes step clicks and hovers to the slicer", () => {

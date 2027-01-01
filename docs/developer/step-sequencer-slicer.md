@@ -71,17 +71,23 @@ the manual doesn't say, and it's unverified on hardware.
 
 ### The ✂ button
 
-Each row has a **✂** button. Off, the voice plays as usual. On, its lit steps
-show slice numbers and the slice strip opens. Turning it off keeps the slices,
-so turning it on again brings them back. Linked voices are one row with one
-button, and slices apply to both channels.
+Each row has a **✂** button that shows and hides the slice strip for its
+voice. Showing it the first time also starts slicing the voice, so its lit
+steps show slice numbers. The button never stops slicing: a button that hides
+a panel and also changes the sound surprised people. It's gray when the voice
+isn't sliced, in the voice's color when it is, and has a background while the
+strip shows that voice. Linked voices are one row with one button, and slices
+apply to both channels.
+
+**Slice** in the strip stops slicing, so the voice plays whole samples. The
+strip stays, and the slices are kept, so turning it on again brings them back.
 
 ### The slice strip
 
 The strip sits above the grid and edits one voice, the **editing voice**. If
-several voices are sliced, tabs switch between them. Closing the strip hides
-the editor only: sliced voices keep playing their slices. Clicking a step on a
-sliced row opens it again.
+several voices are sliced, tabs switch between them. Hiding the strip (✂, X or
+`Escape`) hides the editor only: sliced voices keep playing their slices. It
+stays hidden until ✂ is clicked, and a kit opens with it hidden.
 
 - It shows the slot selected in the voice panel, or the voice's first sample
   when another voice is selected. It doesn't jump between slots while playing.
@@ -97,6 +103,9 @@ sliced row opens it again.
   used without the manual.
 
 ### Steps on a sliced row
+
+While the strip is hidden, a click turns a step on or off, as on any row.
+While it shows:
 
 | Action                               | Result                                                                       |
 | ------------------------------------ | ---------------------------------------------------------------------------- |
@@ -165,7 +174,7 @@ and changing the division only changes how the ticks are read. That's why
 A step's slice is a `SliceStep` (`shared/sliceTypes.ts`): its start, its
 length, and whether it's random or locked. Each sequence has its own grid of
 them (`kits.slice_steps` and `slice_steps_b`), the division belongs to the kit
-(`kits.slicer_division`), and the ✂ button and roll settings belong to the
+(`kits.slicer_division`), and whether it is sliced and its roll settings belong to the
 voice (`voices.slice_*`). The columns are in [`romper-db.md`](romper-db.md).
 
 An empty cell plays the default slice for its step, so turning the slicer on

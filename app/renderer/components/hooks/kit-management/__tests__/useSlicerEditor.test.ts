@@ -147,12 +147,12 @@ describe("[UC-33] useSlicerEditor", () => {
     vi.restoreAllMocks();
   });
 
-  describe("slice mode toggle", () => {
-    it("turns slice mode on, persists it, and edits that voice", () => {
+  describe("the slicer button", () => {
+    it("starts slicing a voice, persists it, and edits that voice", () => {
       const { result } = renderHook(() => useHarness({}, onPlaySample));
       expect(result.current.editor.editingVoice).toBeNull();
 
-      act(() => result.current.editor.handleSliceToggle(1));
+      act(() => result.current.editor.toggleEditor(1));
 
       expect(result.current.sliceSettings[1].enabled).toBe(true);
       expect(api.updateVoiceSliceSettings).toHaveBeenCalledWith("A0", 1, {
@@ -162,7 +162,7 @@ describe("[UC-33] useSlicerEditor", () => {
       expect(result.current.editor.sliceVoices).toEqual([1]);
     });
 
-    it("loads slice settings from voice data", () => {
+    it("loads slice settings from voice data, with the slicer hidden", () => {
       const { result } = renderHook(() =>
         useHarness({ voices: voice3Settings }, onPlaySample),
       );
@@ -172,25 +172,31 @@ describe("[UC-33] useSlicerEditor", () => {
         rollAmount: 50,
         varyLength: true,
       });
-      expect(result.current.editor.editingVoice).toBe(3);
+      expect(result.current.editor.editingVoice).toBeNull();
     });
   });
 
-  const renderHarness = () =>
-    renderHook(() => useHarness({ voices: voice1Sliced }, onPlaySample));
+  /** Voice 1 sliced, with the strip showing it. */
+  const renderHarness = (options: HarnessOptions = {}) => {
+    const rendered = renderHook(() =>
+      useHarness({ voices: voice1Sliced, ...options }, onPlaySample),
+    );
+    act(() => rendered.result.current.editor.toggleEditor(1));
+    return rendered;
+  };
 
-  describe("closing the editor", () => {
-    it("hides the strip but leaves every sliced voice in slice mode", () => {
+  describe("hiding the strip", () => {
+    it("leaves every sliced voice sliced", () => {
       const { result } = renderHarness();
-      act(() => result.current.editor.handleSliceToggle(2));
+      act(() => result.current.editor.toggleEditor(2));
       act(() => result.current.editor.handleStepClick(1, 4));
-      expect(result.current.editor.editorOpen).toBe(true);
+      expect(result.current.editor.editingVoice).toBe(2);
 
       act(() => result.current.editor.closeEditor());
 
-      expect(result.current.editor.editorOpen).toBe(false);
+      expect(result.current.editor.editingVoice).toBeNull();
       expect(result.current.editor.selectedStep).toBeNull();
-      // Slice mode (what playback reads) is untouched for both voices
+      // Slicing (what playback reads) is untouched for both voices
       expect(result.current.sliceSettings[1].enabled).toBe(true);
       expect(result.current.sliceSettings[2].enabled).toBe(true);
       expect(api.updateVoiceSliceSettings).not.toHaveBeenCalledWith(
@@ -200,35 +206,46 @@ describe("[UC-33] useSlicerEditor", () => {
       );
     });
 
-    it("reopens when a step on a sliced row is clicked", () => {
+    it("stays hidden while steps on a sliced row are turned on and off", () => {
       const { result } = renderHarness();
       act(() => result.current.editor.closeEditor());
 
       act(() => result.current.editor.handleStepClick(0, 3));
+      expect(result.current.editor.editingVoice).toBeNull();
+      expect(result.current.pattern[0][3]).toBe(127);
 
-      expect(result.current.editor.editorOpen).toBe(true);
+      act(() => result.current.editor.handleStepClick(0, 3));
+      expect(result.current.pattern[0][3]).toBe(0);
+    });
+
+    it("the same voice's button hides and shows it, still sliced", () => {
+      const { result } = renderHarness();
+      act(() => result.current.editor.toggleEditor(1));
+      expect(result.current.editor.editingVoice).toBeNull();
+
+      act(() => result.current.editor.toggleEditor(1));
       expect(result.current.editor.editingVoice).toBe(1);
-      expect(result.current.editor.selectedStep).toBe(3);
+      expect(result.current.sliceSettings[1].enabled).toBe(true);
+      expect(api.updateVoiceSliceSettings).not.toHaveBeenCalled();
     });
 
-    it("stays closed while clicking steps on rows that aren't sliced", () => {
+    it("another voice's button switches to that voice", () => {
       const { result } = renderHarness();
-      act(() => result.current.editor.closeEditor());
-
-      act(() => result.current.editor.handleStepClick(1, 3));
-
-      expect(result.current.editor.editorOpen).toBe(false);
-    });
-
-    it("reopens on the voice whose slice mode is turned on", () => {
-      const { result } = renderHarness();
-      act(() => result.current.editor.closeEditor());
-
-      act(() => result.current.editor.handleSliceToggle(2));
-
-      expect(result.current.editor.editorOpen).toBe(true);
+      act(() => result.current.editor.toggleEditor(2));
       expect(result.current.editor.editingVoice).toBe(2);
+      expect(result.current.editor.sliceVoices).toEqual([1, 2]);
     });
+  });
+
+  it("keeps showing a voice whose slicing is turned off, with no step selected", () => {
+    const { result } = renderHarness();
+    act(() => result.current.editor.handleStepClick(0, 3));
+    act(() =>
+      result.current.editor.handleSliceSettingsChange(1, { enabled: false }),
+    );
+    expect(result.current.editor.editingVoice).toBe(1);
+    expect(result.current.editor.sliceVoices).toEqual([1]);
+    expect(result.current.editor.selectedStep).toBeNull();
   });
 
   describe("step clicks", () => {
@@ -246,12 +263,7 @@ describe("[UC-33] useSlicerEditor", () => {
     });
 
     it("on a slice row: selects an active step without turning it off", () => {
-      const { result } = renderHook(() =>
-        useHarness(
-          { pattern: patternWith([2]), voices: voice1Sliced },
-          onPlaySample,
-        ),
-      );
+      const { result } = renderHarness({ pattern: patternWith([2]) });
       act(() => result.current.editor.handleStepClick(0, 2));
       expect(result.current.pattern[0][2]).toBe(127);
       expect(result.current.editor.selectedStep).toBe(2);
@@ -270,12 +282,7 @@ describe("[UC-33] useSlicerEditor", () => {
 
   describe("assigning slices from the strip", () => {
     it("points the selected step at a slice span and auditions it", () => {
-      const { result } = renderHook(() =>
-        useHarness(
-          { pattern: patternWith([3]), voices: voice1Sliced },
-          onPlaySample,
-        ),
-      );
+      const { result } = renderHarness({ pattern: patternWith([3]) });
       act(() => result.current.editor.handleStepClick(0, 3));
       act(() => result.current.editor.assignSlice(9, 2));
 
@@ -289,12 +296,7 @@ describe("[UC-33] useSlicerEditor", () => {
     });
 
     it("turns the selected step on if it was off", () => {
-      const { result } = renderHook(() =>
-        useHarness(
-          { pattern: patternWith([3]), voices: voice1Sliced },
-          onPlaySample,
-        ),
-      );
+      const { result } = renderHarness({ pattern: patternWith([3]) });
       act(() => result.current.editor.handleStepClick(0, 3)); // select
       act(() => result.current.editor.handleStepClick(0, 3)); // turn off
       expect(result.current.pattern[0][3]).toBe(0);
@@ -311,31 +313,19 @@ describe("[UC-33] useSlicerEditor", () => {
     });
 
     it("does not audition while the sequencer is playing", () => {
-      const { result } = renderHook(() =>
-        useHarness({ isSeqPlaying: true, voices: voice1Sliced }, onPlaySample),
-      );
+      const { result } = renderHarness({ isSeqPlaying: true });
       act(() => result.current.editor.auditionSlice(0, 1));
       expect(onPlaySample).not.toHaveBeenCalled();
     });
   });
 
   const renderFirstStepSliced = () =>
-    renderHook(() =>
-      useHarness(
-        { pattern: patternWith([0]), voices: voice1Sliced },
-        onPlaySample,
-      ),
-    );
+    renderHarness({ pattern: patternWith([0]) });
 
   describe("rolls", () => {
     it("rolls active steps as one named undo step", () => {
       vi.spyOn(Math, "random").mockReturnValue(0.99);
-      const { result } = renderHook(() =>
-        useHarness(
-          { pattern: patternWith([0, 4]), voices: voice1Sliced },
-          onPlaySample,
-        ),
-      );
+      const { result } = renderHarness({ pattern: patternWith([0, 4]) });
 
       act(() => result.current.editor.roll(1));
       expect(toSliceView(result.current.sliceSteps[0][0]!, 16).startSlice).toBe(
@@ -357,12 +347,7 @@ describe("[UC-33] useSlicerEditor", () => {
       });
 
       function rollVoice1() {
-        const rendered = renderHook(() =>
-          useHarness(
-            { pattern: patternWith([0, 4]), voices: voice1Sliced },
-            onPlaySample,
-          ),
-        );
+        const rendered = renderHarness({ pattern: patternWith([0, 4]) });
         act(() => rendered.result.current.editor.roll(1));
         expect(rendered.result.current.editor.rolledSteps).not.toBeNull();
         return rendered;
@@ -467,23 +452,6 @@ describe("[UC-33] useSlicerEditor", () => {
           key("z", { ctrlKey: true }),
           focus,
         ),
-      ).toBe(false);
-    });
-
-    it("Escape closes the slicer first, then lets the kit have it", () => {
-      const { result } = setup();
-      expect(result.current.editor.editorOpen).toBe(true);
-      const escape = key("Escape");
-      let handled = false;
-      act(() => {
-        handled = result.current.editor.handleGridKeyDown(escape, focus);
-      });
-      expect(handled).toBe(true);
-      expect(escape.stopPropagation).toHaveBeenCalled();
-      expect(result.current.editor.editorOpen).toBe(false);
-
-      expect(
-        result.current.editor.handleGridKeyDown(key("Escape"), focus),
       ).toBe(false);
     });
 

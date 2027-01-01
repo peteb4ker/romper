@@ -155,10 +155,10 @@ export function useSlicerEditor(params: UseSlicerEditorParams) {
     voiceVolumes,
   } = params;
 
-  const [chosenVoice, setChosenVoice] = React.useState<null | number>(null);
-  // Whether the slice strip is showing. Separate from slice mode: closing
-  // the editor leaves every sliced voice playing its slices.
-  const [editorOpen, setEditorOpen] = React.useState(true);
+  // The voice the slice strip shows, or null while it's hidden. Only a row's
+  // slicer button shows it. Separate from slicing: hiding the strip leaves
+  // every sliced voice playing its slices.
+  const [editingVoice, setEditingVoice] = React.useState<null | number>(null);
   const [selection, setSelection] = React.useState<FocusedStep | null>(null);
   const [hoverStep, setHoverStep] = React.useState<FocusedStep | null>(null);
   const [playingSlice, setPlayingSlice] = React.useState<null | PlayingSlice>(
@@ -173,8 +173,7 @@ export function useSlicerEditor(params: UseSlicerEditorParams) {
   const [editorKit, setEditorKit] = React.useState(kitName);
   if (editorKit !== kitName) {
     setEditorKit(kitName);
-    setChosenVoice(null);
-    setEditorOpen(true);
+    setEditingVoice(null);
     setSelection(null);
     setRolledSteps(null);
     setPlayingSlice(null);
@@ -188,53 +187,62 @@ export function useSlicerEditor(params: UseSlicerEditorParams) {
     if (!isSeqPlaying) setPlayingSlice(null);
   }
 
+  // The strip's tabs: every sliced voice, and the one it's showing
   const sliceVoices = React.useMemo(
     () =>
       Object.entries(sliceSettings)
-        .filter(([, s]) => s.enabled)
+        .filter(([v, s]) => s.enabled || Number(v) === editingVoice)
         .map(([v]) => Number(v))
         .sort((a, b) => a - b),
-    [sliceSettings],
+    [editingVoice, sliceSettings],
   );
-
-  // The voice the slice strip edits: the last one used, else the first sliced
-  const editingVoice =
-    chosenVoice != null && sliceSettings[chosenVoice]?.enabled
-      ? chosenVoice
-      : (sliceVoices[0] ?? null);
 
   const isSliceVoice = React.useCallback(
     (voiceNumber: number) => sliceSettings[voiceNumber]?.enabled ?? false,
     [sliceSettings],
   );
 
-  // Keyboard focus on a slice row selects that step
+  // With the strip showing, keyboard focus on a slice row selects that step
   const [prevFocus, setPrevFocus] = React.useState(focusedStep);
   if (prevFocus !== focusedStep) {
     setPrevFocus(focusedStep);
     const voiceNumber = focusedStep.voice + 1;
-    if (isSliceVoice(voiceNumber)) {
+    if (editingVoice != null && isSliceVoice(voiceNumber)) {
       setSelection(focusedStep);
-      setChosenVoice(voiceNumber);
+      setEditingVoice(voiceNumber);
     }
   }
 
   const selectedStep =
-    selection && editingVoice != null && selection.voice === editingVoice - 1
+    selection &&
+    editingVoice != null &&
+    isSliceVoice(editingVoice) &&
+    selection.voice === editingVoice - 1
       ? selection.step
       : null;
 
-  const handleSliceToggle = React.useCallback(
+  const closeEditor = React.useCallback(() => {
+    setEditingVoice(null);
+    setSelection(null);
+  }, []);
+
+  /**
+   * A row's slicer button: shows the strip for its voice, or hides it. Showing
+   * it starts slicing a voice that isn't sliced; hiding it never stops.
+   */
+  const toggleEditor = React.useCallback(
     (voiceNumber: number) => {
-      const enabled = !isSliceVoice(voiceNumber);
-      updateSliceSettings(voiceNumber, { enabled });
-      if (enabled) {
-        setChosenVoice(voiceNumber);
-        setEditorOpen(true);
-        setNotice(null);
+      if (editingVoice === voiceNumber) {
+        closeEditor();
+        return;
+      }
+      setEditingVoice(voiceNumber);
+      setNotice(null);
+      if (!isSliceVoice(voiceNumber)) {
+        updateSliceSettings(voiceNumber, { enabled: true });
       }
     },
-    [isSliceVoice, updateSliceSettings],
+    [closeEditor, editingVoice, isSliceVoice, updateSliceSettings],
   );
 
   /** Apply an edit to one step's slice (materialising its default first). */
@@ -266,26 +274,35 @@ export function useSlicerEditor(params: UseSlicerEditorParams) {
     [setSliceSteps, slicerDivision],
   );
 
-  /** Slice rows: click selects an active step; clicking it again turns it off. */
+  /**
+   * Slice rows while the strip shows: click selects an active step; clicking
+   * it again turns it off. Otherwise a click turns a step on or off.
+   */
   const handleStepClick = React.useCallback(
     (voiceIdx: number, stepIdx: number) => {
       const voiceNumber = voiceIdx + 1;
       const wasSelected =
         selection?.voice === voiceIdx && selection?.step === stepIdx;
       setFocusedStep({ step: stepIdx, voice: voiceIdx });
-      if (!isSliceVoice(voiceNumber)) {
+      if (editingVoice == null || !isSliceVoice(voiceNumber)) {
         toggleStep(voiceIdx, stepIdx);
         return;
       }
-      setChosenVoice(voiceNumber);
-      setEditorOpen(true);
+      setEditingVoice(voiceNumber);
       setSelection({ step: stepIdx, voice: voiceIdx });
       const isOn = (stepPattern[voiceIdx]?.[stepIdx] ?? 0) > 0;
       if (!isOn || wasSelected) {
         toggleStep(voiceIdx, stepIdx);
       }
     },
-    [isSliceVoice, selection, setFocusedStep, stepPattern, toggleStep],
+    [
+      editingVoice,
+      isSliceVoice,
+      selection,
+      setFocusedStep,
+      stepPattern,
+      toggleStep,
+    ],
   );
 
   const handleStepWheel = React.useCallback(
@@ -430,14 +447,6 @@ export function useSlicerEditor(params: UseSlicerEditorParams) {
     (e: React.KeyboardEvent<HTMLDivElement>, focus: FocusedStep): boolean => {
       const voiceNumber = focus.voice + 1;
       if (e.metaKey || e.ctrlKey || e.altKey) return false;
-      // Escape closes the slicer first; the next Escape leaves the kit
-      if (e.key === "Escape") {
-        if (!editorOpen || sliceVoices.length === 0) return false;
-        setEditorOpen(false);
-        setSelection(null);
-        e.stopPropagation();
-        return true;
-      }
       if (!isSliceVoice(voiceNumber)) return false;
 
       const { step, voice } = focus;
@@ -481,15 +490,7 @@ export function useSlicerEditor(params: UseSlicerEditorParams) {
           return false;
       }
     },
-    [
-      editorOpen,
-      isSliceVoice,
-      roll,
-      slicerDivision,
-      sliceVoices.length,
-      stepPattern,
-      updateSliceStep,
-    ],
+    [isSliceVoice, roll, slicerDivision, stepPattern, updateSliceStep],
   );
 
   /** Slice views of every step, with defaults filled in, for display. */
@@ -506,11 +507,6 @@ export function useSlicerEditor(params: UseSlicerEditorParams) {
     [sliceSteps, slicerDivision],
   );
 
-  const closeEditor = React.useCallback(() => {
-    setEditorOpen(false);
-    setSelection(null);
-  }, []);
-
   return {
     assignSlice,
     auditionSlice,
@@ -518,10 +514,8 @@ export function useSlicerEditor(params: UseSlicerEditorParams) {
     displayedSample,
     displayedSlot,
     editingVoice,
-    editorOpen,
     handleGridKeyDown,
     handleSliceSettingsChange: updateSliceSettings,
-    handleSliceToggle,
     handleSliceTriggered,
     handleStepClick,
     handleStepWheel,
@@ -532,10 +526,11 @@ export function useSlicerEditor(params: UseSlicerEditorParams) {
     rolledSteps,
     selectedStep,
     selection,
-    setEditingVoice: setChosenVoice,
+    setEditingVoice,
     setHoverStep,
     sliceViews,
     sliceVoices,
+    toggleEditor,
     updateSliceStep,
   };
 }

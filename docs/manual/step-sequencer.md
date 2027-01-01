@@ -144,13 +144,17 @@ The slicer plays **parts of a long sample** from each step -- a drum break, a vo
 
 ![Slicer]({{ site.baseurl }}/images/manual/slicer.png)
 
+**To hide or show the slicer**, click **✂** on that row again. Hiding it changes nothing you hear: the steps keep their slice numbers and keep playing slices, and you can turn them on and off as usual. **✂** is colored on every sliced voice, and has a background while its slicer is showing. Kits open with the slicer hidden.
+
+**To play whole samples again**, clear **Slice** in the slicer. Your slices are kept, so checking it again brings them back.
+
 **To choose what a step plays**, click the step, then click a slice on the waveform. Drag across several slices for a longer hit. Hovering a step shows its slice on the waveform; while the sequencer is stopped, clicking a slice plays it so you can explore the sample by ear (hold Alt/Option while you click or drag to play it without assigning it). The line under the waveform always tells you what to do next.
 
 ![Slice strip]({{ site.baseurl }}/images/manual/slice-strip.png)
 
 ![Slice step options]({{ site.baseurl }}/images/manual/slice-step-options.png){: .img-right}
 
-On a slice row, clicking a lit step **selects** it; clicking the selected step again turns it off. The scroll wheel over a step moves it to the previous or next slice (Shift + scroll changes its length), and right-clicking a step lets you type a slice number, change the length, make it random, or lock it.
+While the slicer is showing, clicking a lit step on a sliced row **selects** it; clicking the selected step again turns it off. The scroll wheel over a step moves it to the previous or next slice (Shift + scroll changes its length), and right-clicking a step lets you type a slice number, change the length, make it random, or lock it.
 
 **Slices** sets how many equal parts the sample is cut into: /8, /12, /16, /24, /32, /48, /64 or /128. It applies to the whole kit. Changing it never loses anything -- switch back and your slices are exactly where they were -- so trying another division is a quick way to find something new.
 
@@ -225,7 +229,7 @@ Then try the voices' settings. If the snare has a quiet sample first and a loud 
 | Step options (strength, slice)                    | `C`, or right-click                           |
 | Navigate steps                                    | Arrow keys                                    |
 | Undo / redo a step or slice edit                  | `Cmd+Z` / `Cmd+Shift+Z` (`Ctrl+Z` / `Ctrl+Y`) |
-| Close step options, then the slicer, then the kit | `Escape`                                      |
+| Close step options, hide the slicer, then close the kit | `Escape`                                |
 | All sequencer shortcuts                           | `?`                                           |
 | Previous / next slice (slice rows)                | `[` / `]`                                     |
 | Shorter / longer slice (slice rows)               | `{` / `}`                                     |

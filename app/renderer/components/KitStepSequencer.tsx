@@ -815,6 +815,24 @@ const KitStepSequencer: React.FC<KitStepSequencerProps> = (props) => {
 
   const editingVoice = slicer.editingVoice;
   const editingIdx = editingVoice == null ? -1 : editingVoice - 1;
+
+  // Escape in the sequencer hides the slicer first; the next leaves the kit
+  const bodyRef = React.useRef<HTMLDivElement>(null);
+  const { closeEditor } = slicer;
+  const slicerShows = editingVoice != null;
+  React.useEffect(() => {
+    const body = bodyRef.current;
+    if (!body || !slicerShows) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || hasOwnEscape(e.target as HTMLElement)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      closeEditor();
+    };
+    body.addEventListener("keydown", onKeyDown);
+    return () => body.removeEventListener("keydown", onKeyDown);
+  }, [closeEditor, slicerShows]);
+
   // The file in the slot the strip shows, so it loads another file that
   // takes the slot (#575)
   const displayedRow = props.kitSamples?.find(
@@ -848,14 +866,7 @@ const KitStepSequencer: React.FC<KitStepSequencerProps> = (props) => {
       <div
         className="relative flex flex-col"
         data-testid="kit-step-sequencer-body"
-        // Hides the slicer first; the next Escape leaves the kit
-        onKeyDown={(e) => {
-          if (e.key !== "Escape" || editingVoice == null) return;
-          if (hasOwnEscape(e.target as HTMLElement)) return;
-          e.preventDefault();
-          e.stopPropagation();
-          slicer.closeEditor();
-        }}
+        ref={bodyRef}
         style={SEQUENCER_VARS}
       >
         {editingVoice != null && (

@@ -301,7 +301,7 @@ public decode.
   imported as a kit; setup and every write keep an opaque copy of it in
   the store instead (stage 2, #802). Scans read the store, not the card.
   The stage 1b reader (`electron/main/rample/`) decodes a copy of the
-  folder for `npm run rample:save`, and the kit editor's "On the Rample"
+  folder for `npm run rample:save`, and the kit editor's "Settings stored on the Rample"
   section shows a kit's file from the latest copy (stage 3, #800).
 - **Never changed by a write, by name.** The folder is named once
   (`DEVICE_SAVE_FOLDER` in `shared/rampleCardLayout.ts`, compared ignoring
@@ -548,7 +548,7 @@ Two PRs, both without UI.
 
 ### Stage 3: show the device's saved settings for a kit ([#800](https://github.com/peteb4ker/romper/issues/800)). **Done**, except the kit-card marker.
 
-- A read-only "On the Rample" view of a kit's latest copy of
+- A read-only "Settings stored on the Rample" view of a kit's latest copy of
   `<kit>.rpl`: per voice level, pitch, filter, bits, freeze, env, start,
   length and run mode; layer mode and selected layer; mute groups; CV
   assignments. Values are shown raw (0–254, with the middle marked) until
@@ -579,8 +579,12 @@ Two PRs, both without UI.
   `get-kit-rample-save`: found, no copy yet, no file for the kit, or
   unreadable. Unknown keys, and known keys of an unexpected shape, come
   with their values as "other values". The kit editor's section
-  (`app/renderer/components/rample-save/`) is collapsed by default and
-  reads only while open, so opening a kit costs no extra IPC call. Every
+  (`app/renderer/components/rample-save/`) is collapsed by default. It
+  reads once when a kit opens, because a kit without a file has no section,
+  and again each time it's opened. It opens to the knobs away from their
+  resting positions, each under its voice; everything else is behind "Show
+  all values". The resting positions are inferred (check 3): 127, but 0 for
+  start and 254 for length. Run mode's isn't known, so it isn't counted. Every
   string is in `rampleSaveText.ts`; the fields and which check confirms
   each are in `rampleSaveFields.ts`, all still inferred. The kit-card
   marker is left for a follow-up.
@@ -735,7 +739,7 @@ session, run the checks in the order listed.
 | Order | Session | Checks | Unblocks |
 |---|---|---|---|
 | 1 | **Changes made on the computer.** Edit the card, then load the kit on the device. Restore `L1.rpl` and F7's voice 3 from `00-baseline` afterwards. | 8, 9, 10 | Stage 4, the next stage to build (warn about settings left on the card, and the reset) |
-| 2 | **Voice 1 on L4.** Turn knobs and change modes, STORE after each. | 3, 4, 12 | Knob units, run mode and layer mode names in the "On the Rample" panel; stage 5's seeding |
+| 2 | **Voice 1 on L4.** Turn knobs and change modes, STORE after each. | 3, 4, 12 | Knob units, run mode and layer mode names in the "Settings stored on the Rample" panel; stage 5's seeding |
 | 3 | **Routing, device settings and autosave.** | 5, 6, 13, 2 | Mute groups, CV assignments, device settings and the autosave file in the panel |
 | 4 | **Spare card, part 1.** Romper prepares the files for 14 and 15; ask the coordinator first. | 11, 14, 15 | #573 (lower-case folders); stage 6 |
 | 5 | **Spare card, part 2.** Romper prepares the files. | 16, 17 | Stage 6 |

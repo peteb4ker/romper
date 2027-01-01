@@ -637,7 +637,7 @@ voice and slot):
   `autosave_<kit>.rpl`. The device owns them; the app doesn't change
   them. The reader (`electron/main/rample/`, #788) decodes them, for
   developers with `npm run rample:save`, and for the kit editor's
-  read-only "On the Rample" section, which shows a kit's file from the
+  read-only "Settings stored on the Rample" section, which shows a kit's file from the
   store's latest copy of the folder (#800). A kit's file belongs to its slot, so the device
   applies it to whatever samples a write puts there next. See
   [`rample-save-integration.md`](rample-save-integration.md) (#786).

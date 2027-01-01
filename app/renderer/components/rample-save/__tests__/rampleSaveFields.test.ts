@@ -1,15 +1,17 @@
 import { RAMPLE_KIT_SAVE_KEYS } from "@romper/shared/rampleSave";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   firmwareRelease,
   formatRampleValue,
+  formatTakenOn,
+  movedKnobs,
   RAMPLE_VOICE_FIELDS,
   voiceRows,
 } from "../rampleSaveFields";
 import { RAMPLE_SAVE_TEXT } from "../rampleSaveText";
 
-describe("[Q-08] the On the Rample section's fields (#800)", () => {
+describe("[Q-08] the stored settings section's fields (#800)", () => {
   it("covers every per-voice key of a kit file, once, by the device's key", () => {
     const perVoice = Object.entries(RAMPLE_KIT_SAVE_KEYS)
       .filter(([field]) => field !== "assignments" && field !== "muteGroup")
@@ -36,6 +38,34 @@ describe("[Q-08] the On the Rample section's fields (#800)", () => {
     expect(byKey.level).toEqual([42, 127, 127, undefined]);
     expect(byKey.pitch).toEqual([1, 2, 3, 4]);
     expect(byKey.filter).toEqual([undefined, undefined, undefined, undefined]);
+  });
+
+  it("finds the knobs away from rest: the middle, but 0 for start and 254 for length, and never run mode", () => {
+    const moved = movedKnobs({
+      length: [254, 200, 254],
+      level: [127, 127, 90],
+      loop: [0, 127, 0],
+      start: [0, 0, 127],
+    }).map((knobs) => knobs?.map(({ info, value }) => [info.deviceKey, value]));
+    expect(moved).toEqual([
+      [],
+      [["length", 200]],
+      [
+        ["level", 90],
+        ["start", 127],
+      ],
+      undefined,
+    ]);
+  });
+
+  describe("the day a copy was taken", () => {
+    afterEach(() => vi.useRealTimers());
+
+    it("has the year only when it isn't this one", () => {
+      vi.useFakeTimers({ now: new Date("2027-06-01T12:00:00") });
+      expect(formatTakenOn("2027-03-09T12:00:00")).not.toContain("2027");
+      expect(formatTakenOn("2026-10-09T12:00:00")).toContain("2026");
+    });
   });
 
   it.each([

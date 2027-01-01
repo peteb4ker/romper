@@ -271,15 +271,16 @@ Each kit card shows the kit ID and alias, sample counts per voice, voice
 names, a kit type tooltip, a stereo icon, a favourite star, a lock icon on
 read-only kits and an orange dot on kits changed since the last write.
 See [Kit Cards](../manual/kit-browser.md#kit-cards). The kit editor's
-"On the Rample" section shows what the device saved for the kit, read-only
-(#800; see [On the Rample](../manual/kit-editor.md#on-the-rample)).
+"Settings stored on the Rample" section shows the knobs the device saved away from
+their resting positions, read-only, for a kit it has saved settings for (#800; see
+[Settings stored on the Rample](../manual/kit-editor.md#settings-stored-on-the-rample)).
 
 **Concepts:** [Kit](domain-model.md#kit), [Voice](domain-model.md#voice), [Sample](domain-model.md#sample).
 
 - **Renderer:** `app/renderer/components/KitGridCard.tsx`, `app/renderer/components/KitGridItem.tsx`, `app/renderer/components/KitVoiceStrip.tsx`,
   `app/renderer/components/shared/kitItemUtils.ts`;
   `app/renderer/components/hooks/kit-management/useKitItem.ts`;
-  `app/renderer/components/rample-save/RampleSavePanel.tsx` (On the Rample).
+  `app/renderer/components/rample-save/RampleSavePanel.tsx` (Settings stored on the Rample).
 - **Main:** `electron/main/rample/rampleKitSaveView.ts` (`readKitRampleSave`).
 - **IPC:** `get-all-kits`, `get-kit-rample-save`.
 

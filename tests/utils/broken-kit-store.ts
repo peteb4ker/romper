@@ -11,7 +11,7 @@
  * which it does when a kit opens.
  *
  * It also has a copy of the card's `_save` folder with settings the Rample
- * saved for A0, for the kit editor's "On the Rample" section (#800).
+ * saved for A0, for the kit editor's "Settings stored on the Rample" section (#800).
  */
 import fs from "fs-extra";
 import path from "node:path";

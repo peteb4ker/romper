@@ -5,10 +5,9 @@ import React from "react";
 
 import { RAMPLE_SAVE_TEXT } from "./rampleSaveText";
 
-/** What the "On the Rample" section has for the kit it shows. */
+/** What the stored-settings section has for the kit it shows. */
 export type KitRampleSaveState =
   | { error: string; status: "error" }
-  | { status: "idle" }
   | { status: "loaded"; view: RampleKitSaveView }
   | { status: "loading" };
 
@@ -18,19 +17,18 @@ interface Loaded {
 }
 
 /**
- * The settings the Rample saved for a kit (#800), read from main while the
- * section is open: nothing is read while it's collapsed, so opening a kit
- * costs no extra IPC call. Reading again each time it opens picks up a
- * newer copy of the card's `_save` folder.
+ * The settings the Rample saved for a kit (#800), read from main when the
+ * kit opens, since a kit without any has no section. Reading again each
+ * time the section opens picks up a newer copy of the card's `_save`
+ * folder; what was read before shows until then.
  */
 export function useKitRampleSave(
-  kitName: string | undefined,
+  kitName: string,
   open: boolean,
 ): KitRampleSaveState {
   const [loaded, setLoaded] = React.useState<Loaded | null>(null);
 
   React.useEffect(() => {
-    if (!open || !kitName) return;
     let live = true;
     const settle = (state: KitRampleSaveState) => {
       if (live) setLoaded({ kitName, state });
@@ -59,6 +57,5 @@ export function useKitRampleSave(
     };
   }, [kitName, open]);
 
-  if (!open || !kitName) return { status: "idle" };
   return loaded?.kitName === kitName ? loaded.state : { status: "loading" };
 }

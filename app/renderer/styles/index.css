@@ -89,10 +89,6 @@
   /* Sequencer: the lit playhead column behind the pads */
   --seq-playhead-band: rgba(27, 27, 25, 0.07);
 
-  /* Sequencer: off pads, shaded by beat so each group of four reads */
-  --pad-off: #f0f0ee;
-  --pad-off-alt: #e6e6e3;
-
   /* Interactive */
   --focus-ring: #1b1b19;
   --hover-overlay: rgba(0, 0, 0, 0.04);
@@ -151,10 +147,6 @@
 
   /* Sequencer: the lit playhead column behind the pads */
   --seq-playhead-band: rgba(236, 235, 232, 0.08);
-
-  /* Sequencer: off pads, shaded by beat so each group of four reads */
-  --pad-off: #222221;
-  --pad-off-alt: #2c2c2a;
 
   /* Interactive */
   --focus-ring: #ecebe8;
@@ -240,6 +232,56 @@
   /* Sync panel animations */
   --animate-sync-panel-enter: sync-panel-enter 250ms ease-out both;
   --animate-sync-panel-exit: sync-panel-exit 200ms ease-in both;
+}
+
+/* ───────────────────────────────────────────────────────────
+   Sequencer tray — the sequencer sits on its own shade, a clear step away
+   from the page: darker in light mode, lighter in dark mode. Its menus are
+   drawn outside it, so they keep the page's colors.
+   ─────────────────────────────────────────────────────────── */
+
+.seq-tray {
+  --surface-1: #dfdfdb;
+  --surface-3: #cfcfca;
+  --surface-4: #c8c8c2;
+  --text-secondary: #45453f;
+  --text-tertiary: #55544e;
+  --border-subtle: #bdbcb5;
+  --border-default: #b5b4ad;
+  --border-strong: #8f8e87;
+  /* Off pads, shaded by beat so each group of four reads */
+  --pad-off: #fbfbfa;
+  --pad-off-alt: #eeeeeb;
+  /* How much of its voice's color a soft step takes */
+  --pad-soft: 50%;
+
+  /* @theme resolves its colors on the root, so point them here again */
+  --color-surface-1: var(--surface-1);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-surface-4: var(--surface-4);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-tertiary: var(--text-tertiary);
+  --color-border-subtle: var(--border-subtle);
+  --color-border-default: var(--border-default);
+  --color-border-strong: var(--border-strong);
+  --color-pad-off: var(--pad-off);
+  --color-pad-off-alt: var(--pad-off-alt);
+}
+
+.dark .seq-tray {
+  --surface-1: #2a2a28;
+  --surface-2: #2a2a28;
+  --surface-3: #3a3a37;
+  --surface-4: #565651;
+  --text-secondary: #bdbcb6;
+  --text-tertiary: #a8a7a0;
+  --border-subtle: #55544f;
+  --border-default: #5d5c57;
+  --border-strong: #75746e;
+  --pad-off: #3c3c39;
+  --pad-off-alt: #4a4a46;
+  --pad-soft: 36%;
 }
 
 /* ───────────────────────────────────────────────────────────

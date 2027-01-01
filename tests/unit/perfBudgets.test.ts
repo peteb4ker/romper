@@ -172,6 +172,16 @@ describe("performance budgets", () => {
         },
         {
           label: "Moving to the next kit",
+          max: 1,
+          measured: 0,
+          metric: "get-kit-rample-save",
+          name: "next kit",
+          suite: "e2e",
+          target: null,
+          until: null,
+        },
+        {
+          label: "Moving to the next kit",
           max: 2,
           measured: 4,
           metric: "get-sample-audio-buffer",

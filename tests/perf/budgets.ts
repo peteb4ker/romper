@@ -143,6 +143,7 @@ export const BUDGETS = {
       "get-all-kits": NO_RELOAD,
       "get-all-samples-for-kit": NO_SAMPLES_FETCH,
       "get-kit": { max: 1 },
+      "get-kit-rample-save": { max: 1 },
       "get-sample-audio-buffer": { max: 2 },
     },
     /**
@@ -153,12 +154,15 @@ export const BUDGETS = {
      * their status and reloads the kit once (`get-kit`). When nothing
      * changed, an open costs the check and no reload. The kit's sample
      * details come with the kit, so an open doesn't fetch them (#452).
+     * `get-kit-rample-save` says whether the kit has settings stored on the
+     * Rample, and so whether their section shows (#800).
      */
     "open a kit": {
       "check-kit-sample-files": { max: 1 },
       "get-all-kits": NO_RELOAD,
       "get-all-samples-for-kit": NO_SAMPLES_FETCH,
       "get-kit": { max: 1 },
+      "get-kit-rample-save": { max: 1 },
       "get-sample-audio-buffer": { max: 2 },
     },
     "open the write summary": {
@@ -173,6 +177,7 @@ export const BUDGETS = {
      */
     "previous kit": {
       "get-all-samples-for-kit": NO_SAMPLES_FETCH,
+      "get-kit-rample-save": { max: 1 },
       "get-sample-audio-buffer": { max: 2 },
       "get-sample-audio-buffer bytes": { max: kb(2) },
     },

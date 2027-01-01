@@ -323,7 +323,11 @@ export const BUDGETS = {
    */
   validation: {
     "back to the grid": { bytes: SMALL, mainBusyMs: STALL },
-    "cold start": { bytes: { max: mb(2) } },
+    /**
+     * Every kit comes with its samples, so a field added to a sample counts
+     * once per sample here. Trimming and tuning added four.
+     */
+    "cold start": { bytes: { max: mb(2.5) } },
     /** #452: edits reload one kit, so the library isn't sent each time */
     "delete a sample": { bytes: { max: kb(512) }, mainBusyMs: STALL },
     "drop a sample on voice 4": {
